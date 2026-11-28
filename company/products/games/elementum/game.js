@@ -1965,7 +1965,7 @@ function hud(){const w=WEAPONS[G.id];const c=CRYSTALS[G.crystal];const it=held()
 // ---------------- input ----------------
 const keys={};let look={yaw:0,pitch:.22},stick={x:0,y:0},jumpQ=false,runBtn=false,paused=false,started=false,camSide=1;
 addEventListener("keydown",e=>{if(e.target&&e.target.matches&&e.target.matches("input,textarea"))return;if(designOpen()){if(e.key==="Escape"){if(BUILD.ideasOpen())BUILD.closeIdeas();else if(BUILD.isOpen())BUILD.close();else DESIGN.close();}return;}keys[e.code]=true;if(e.code==="KeyM"){toggleRoom();return;}if(roomOpen&&e.key==="Escape"){toggleRoom(false);return;}if(e.code==="Space"){e.preventDefault();jumpQ=true;}if(e.code==="KeyE"||e.code==="KeyI"||e.code==="Tab"){e.preventDefault();toggleBag();return;}if(e.code==="KeyT"&&!bagOpen){useAct();return;}if(bagOpen){if(e.key==="Escape")toggleBag(false);return;}
-  if(e.code==="KeyR")reload();const dg=/^Digit([1-9])$/.exec(e.code);if(dg)select(+dg[1]-1);if(e.code==="KeyQ")cycleCrystal();if(e.code==="KeyG"){if(!INV[SEL])dropMoneyAsk();else dropOwn(SEL);}if(e.code==="KeyC")callPets();if(e.code==="KeyX")throwSnowball();if(e.code==="KeyF"){useHeld(true);}if(e.key==="p"||e.key==="P"||(e.key==="Escape"&&!document.pointerLockElement))togglePause();});
+  if(e.code==="KeyR")reload();const dg=/^Digit([1-9])$/.exec(e.code);if(dg)select(+dg[1]-1);if(e.code==="KeyQ")cycleCrystal();if(e.code==="KeyG"){if(!INV[SEL])dropMoneyAsk();else dropOwn(SEL);}if(e.code==="KeyC")callPets();if(e.code==="KeyB")botOrders();if(e.code==="KeyX")throwSnowball();if(e.code==="KeyF"){useHeld(true);}if(e.key==="p"||e.key==="P"||(e.key==="Escape"&&!document.pointerLockElement))togglePause();});
 addEventListener("wheel",e=>{if(!started||bagOpen||paused)return;select(SEL+(e.deltaY>0?1:-1));},{passive:true});
 addEventListener("keyup",e=>{keys[e.code]=false;});
 const touch=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;if(touch)document.body.classList.add("touch");
@@ -2230,7 +2230,7 @@ $("#bagBody").addEventListener("keydown",e=>{if(e.key!=="Enter"||!e.target.match
 $("#bagBody").addEventListener("input",e=>{if(e.target.id==="conWhy")CONTEST.draft=e.target.value;if(e.target.id==="conIn")CONTEST.ans=e.target.value;});
 document.querySelectorAll("#bag .tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{bagTab=b.dataset.tab;bagPick=-1;renderBag();}));
 $("#bagClose").addEventListener("click",()=>toggleBag(false));
-$("#online").addEventListener("click",()=>toggleRoom());$("#projBtn").addEventListener("click",()=>{if(started)toggleBag(true,"orders");});$("#wakeBtn").addEventListener("click",()=>endSleep(false));$("#roomClose").addEventListener("click",()=>toggleRoom(false));
+$("#online").addEventListener("click",()=>toggleRoom());$("#projBtn").addEventListener("click",()=>{if(started)toggleBag(true,"orders");});$("#botBtn").addEventListener("click",()=>{if(started)botOrders();});$("#wakeBtn").addEventListener("click",()=>endSleep(false));$("#roomClose").addEventListener("click",()=>toggleRoom(false));
 $("#trade").addEventListener("click",()=>useAct());
 $("#hotbar").addEventListener("pointerdown",e=>{const s=e.target.closest("[data-i]");if(!s)return;e.preventDefault();e.stopPropagation();select(+s.dataset.i);});
 
@@ -2549,7 +2549,8 @@ function placeThing(i){const it=INV[i];if(!it||it.t!=="build")return;
     const hit=BLOCKS.find(b=>!b.pass&&Math.abs(b.x-(bb.min.x+bb.max.x)/2)<b.w/2+(bb.max.x-bb.min.x)/2-.02&&Math.abs(b.z-(bb.min.z+bb.max.z)/2)<b.d/2+(bb.max.z-bb.min.z)/2-.02&&b.y<bb.max.y-.02&&b.y+b.h>at.y+.05);
     if(hit){const n=(BUILD.ITEMS[it.id]||{name:"thing"}).name;lawSay(hit.y>at.y+.3?`The ${n} is ${H.toFixed(1)} m tall — it doesn't fit under the ceiling here (only ${(hit.y-at.y).toFixed(1)} m). Find a higher space.`:`Something is in the way — there's no room for the ${n} there.`);return;}}
   INV[i]=null;select(SEL);invHud();const q=addPlaced({pid:"p"+Math.random().toString(36).slice(2,11),item:it,x:at.x,y:at.y,z:at.z,r:P.yaw+Math.PI});placedSave();placedShare(q);
-  FX.stars(at.clone().add(new THREE.Vector3(0,.8,0)),"gold",4,1);popNum(at.clone().add(new THREE.Vector3(0,1.6,0)),`set down your ${it.nm||(BUILD.ITEMS[it.id]||{name:"thing"}).name}`,"spell");}
+  FX.stars(at.clone().add(new THREE.Vector3(0,.8,0)),"gold",4,1);popNum(at.clone().add(new THREE.Vector3(0,1.6,0)),`set down your ${it.nm||(BUILD.ITEMS[it.id]||{name:"thing"}).name}`,"spell");
+  if(fnOf(it)==="robot")setTimeout(()=>botOrders(q),250);}
 {let v=[];try{v=JSON.parse(localStorage.getItem("elementum.placed")||"[]");}catch(e){}(Array.isArray(v)?v:[]).forEach(q=>{if(q&&q.item&&q.pid)restore("placed thing",()=>addPlaced(q));});}
 function placedKeyApply(pid,val){const mine=PLACED.mine.find(q=>q.pid===pid);if(mine){if(val){const ns=val.sp||null;if(JSON.stringify(ns)!==JSON.stringify(mine.item.sp||null)){mine.item.sp=ns||undefined;placedSave();}}if(val&&val.e)mine.useT=+val.e||0;if(val&&(!!val.o!==!!mine.open||!!val.f!==!!mine.flowers)){mine.open=!!val.o;mine.g.rotation.y=mine.r+(mine.open?Math.PI/2:0);if(val.f)addFlowers(mine);placedSave();}return;}
   const old=PLACED.remote[pid];const wasQ=old&&old.userData.q;if(old){if(wasQ)unsolidify(wasQ);scene.remove(old);if(wasQ&&wasQ.flowers)scene.remove(wasQ.flowers);delete PLACED.remote[pid];}
@@ -3200,7 +3201,7 @@ function callForBall(){if(!onPitch(P.pos))return;popNum(P.pos.clone().add(new TH
   if(fieldOwner()===MP.id)SOC.call={n:meName(),t:performance.now()};else share({k:"inv",f:"call",a:[LUD.x,0,LUD.z]});}
 // the keys (2026-11-27, Barbara: "add a menu to tell users what keys do what"): ⌨️ button or H; on the pitch a small soccer box shows its keys
 var KEYS_HTML=`<h3>⌨️ Keys</h3><div class="kc"><div><b>Moving</b><p><kbd>W A S D</kbd> walk<br><kbd>Shift</kbd> run<br><kbd>Space</kbd> jump<br>Mouse: look around</p>
-<b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)</p></div>
+<b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>B</kbd> give your robots a job (from anywhere)<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)</p></div>
 <div><b>⚽ Soccer</b><p>Walk to the ball: it stays at your feet (dribbling)<br><kbd>T</kbd> shoot where you look<br><kbd>V</kbd> pass to your team<br><kbd>V</kbd> without the ball: call for a pass<br><kbd>Shift</kbd> sprint with the ball</p>
 <b>🛝 Playground</b><p><kbd>T</kbd> get on / off<br><kbd>W</kbd> swing, spin, rock harder · <kbd>S</kbd> slow down<br><kbd>Space</kbd> jump off / push the see-saw</p>
 <b>Menus</b><p><kbd>E</kbd> bag & forge · <kbd>P</kbd> orders · <kbd>M</kbd> rooms<br><kbd>C</kbd> call your pets · <kbd>H</kbd> this list · <kbd>Esc</kbd> pause</p></div></div><p class="kx">Press H or tap anywhere to close</p>`;
@@ -3523,9 +3524,14 @@ function stepPet(q,dt){const o=q.remote?MP.others[q.val&&q.val.u]:null,to=q.remo
 // it a job. It works around you: chops the nearest tree, mines the nearest rock, fights the nearest monster or picks up what's lying about,
 // and anything that falls near it goes into your bag. Your own game runs it and tells the room where it is ~3 times a second.
 const BOT_JOBS={chop:"🪓 Chop trees",mine:"⛏️ Mine rocks",fight:"⚔️ Fight monsters",collect:"🧲 Pick things up",follow:"🚶 Just come with me"};
-function botOrders(q){if(q.remote){const o=MP.others[q.val&&q.val.u];lawSay(`🤖 That's ${o&&o.name?o.name+"'s":"someone's"} robot — only they can give it jobs.`);return;}
-  const job=q.item.job||"chop";ask(`🤖 ${q.item.nm||"Your robot"} (${BUILD.statLine("robot",q.item.st)}) is doing: ${BOT_JOBS[job]}. What should it do?`,
-    [...Object.keys(BOT_JOBS).map(j=>[BOT_JOBS[j],()=>{q.item.job=j;q.tg=null;q.retT=0;placedSave();lawSay(`🤖 Beep boop! ${BOT_JOBS[j]}.`);}]),["Cancel",null]]);}
+// ordering is easy (Barbara, 2026-11-28: "make robot order easier"): the job list pops up when you set a robot down, and from anywhere
+// B (or the 🤖 button) gives the same job to all your robots at once
+const myBots=()=>PLACED.mine.filter(q=>fnOf(q.item)==="robot");
+function botOrders(q){if(q&&q.remote){const o=MP.others[q.val&&q.val.u];lawSay(`🤖 That's ${o&&o.name?o.name+"'s":"someone's"} robot — only they can give it jobs.`);return;}
+  const L=q?[q]:myBots();if(!L.length){lawSay("🤖 You have no robot working. Make one in Experiment (name it robot), then set it down.");return;}
+  const job=L[0].item.job||"chop",who=L.length>1?`Your ${L.length} robots`:`${L[0].item.nm&&!/^robots?$/i.test(L[0].item.nm)?L[0].item.nm:"Your robot"}`;
+  ask(`🤖 ${who} ${L.length>1?"are":"is"} doing: ${BOT_JOBS[job]}. What now?`,
+    [...Object.keys(BOT_JOBS).map(j=>[BOT_JOBS[j]+(j===job?" ✓":""),()=>{L.forEach(r=>{r.item.job=j;r.tg=null;r.retT=0;});placedSave();lawSay(`🤖 Beep boop! ${BOT_JOBS[j]}.`);}]),["Cancel",null]]);}
 function botFind(q,job,R){if(job==="follow")return null;const L=job==="chop"?TREES:job==="mine"?NODES:job==="fight"?ENEMIES:PICKUPS.filter(d=>!d.hold&&!d.byMe&&(d.it.t==="coin"||canAdd(d.it)));
   let best=null,bd=R;for(const o of L){if(o.down)continue;const p=o.g.position,r=Math.hypot(p.x-P.pos.x,p.z-P.pos.z);if(r<bd){bd=r;best=o;}}return best;}
 function botTake(i,q){const dp=PICKUPS[i];if(dp.sid&&MP.ok){TAKING[dp.sid]=dp.it;share({k:"take",id:dp.sid});scene.remove(dp.g);PICKUPS.splice(i,1);return;}
@@ -3579,6 +3585,7 @@ function stepInvent(dt){stepFeel(dt);stepNeeds(dt);stepWild(dt);stepSeason(dt);s
     else if(f==="magnet"&&!q.remote){for(let i=PICKUPS.length-1;i>=0;i--){const dp=PICKUPS[i];if(dp.hold||dp.magT)continue;const m=dp.g.position,r=Math.hypot(m.x-q.x,m.z-q.z);if(r>12||!(dp.it.t==="coin"||canAdd(dp.it)))continue;
         if(r>.8){m.x+=(q.x-m.x)/r*dt*7;m.z+=(q.z-m.z)/r*dt*7;continue;}
         if(dp.sid&&MP.ok){TAKING[dp.sid]=dp.it;share({k:"take",id:dp.sid});scene.remove(dp.g);PICKUPS.splice(i,1);}else if(addItem(dp.it)){const fi=itemInfo(dp.it);popNum(P.pos.clone().add(new THREE.Vector3(0,2.3,0)),`your magnet collected ${fi.name}`,"spell",fi.pic);scene.remove(dp.g);PICKUPS.splice(i,1);}}}}
+  {const hb=myBots().length>0;if(hb!==stepInvent.hb){stepInvent.hb=hb;$("#botBtn").classList.toggle("hidden",!hb);}}
   lit.sort((a,b)=>a[0]-b[0]);INV_LIGHTS.forEach((l,i)=>{const q=lit[i];if(q){l.position.set(q[1].x,q[2]+.2,q[1].z);l.intensity=isNight()?2.2:.5;}else l.intensity=0;});}
 
 window.__world={P,ENEMIES,inArena,isNight,inTown,BLOCKS,season:()=>SEASON?SEASON.name:"summer",holiday:()=>SEASON&&SEASON.hol?SEASON.hol.id:""};   // what the music (music.js) listens to
