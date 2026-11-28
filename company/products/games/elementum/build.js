@@ -66,6 +66,7 @@ const FNS={
   shovel:{icon:"🪏",name:"shovel",what:"hold it and click: dig a hole (in jail, dig your way out!)",hand:1},
   fuel:{icon:"⛽",name:"gas can",what:"hold it and click: fill it at the gas station, then pour it into a car's tank",hand:1},
   trap:{icon:"🪤",name:"trap",what:"set it down: a monster that steps on it gets hurt and stuck"},
+  robot:{icon:"🤖",name:"robot",what:"set it down and press T to give it a job: it chops trees, mines rocks, fights monsters or picks things up for you"},
   armor:{icon:"🛡️",name:"armour",what:"keep it in your bag and you wear it: things hurt you less (the heavier it is, the slower you go)"},
   bomb:{icon:"💣",name:"bomb",what:"hold it and click: throw it and it blows up — or set it down and press T",hand:1},
   take:{icon:"✨",name:"special thing",what:"hold it and click: take some and feel what it does",hand:1},   // what take and aura do is on the thing itself (ef)
@@ -74,7 +75,7 @@ const FNS={
 // what a brought-to-life thing can become: a real thing (it works like one), or a power — whichever it looks most like (Barbara, 2026-11-25:
 // "it should be made into whatever the resemblance is; if they are similar resemblance, pick sticks")
 const ITEMDO={cup:"set it down and drink from it",bowl:"set it down and eat from it",plate:"set it down and eat from it",vase:"set it down and put flowers in it",bucket:"set it down and drink from it",door:"set it down, then open and close it",stool:"set it down and sit on it",chair:"set it down and sit on it",table:"set it down at home",bench:"set it down and sit on it",bed:"set it down and sleep in it",shelf:"set it down and read a book",ladder:"set it down and climb it",doghouse:"set it down anywhere",wheelbarrow:"set it down anywhere",house:"hold it and click to build it, then walk in",car:"it's parked outside the library — get in and drive",cart:"set it down anywhere",boat:"it's at the boat dock — climb in and sail",chest:"set it down and open it",book:"hold it and click to read it",stairs:"set it down and walk up",horn:"hold it and click: soldiers come running"};
-const ONLYFN=["bounce","zap","freeze","speed","fly","wand","music","firework","maker","bubbles","water","sword","food","pet","bomb","fuel","shovel","trap","armor"];   // the other powers belong to a thing (a lamp lights up, a gate is a portal…)
+const ONLYFN=["bounce","zap","freeze","speed","fly","wand","music","firework","maker","bubbles","water","sword","food","pet","bomb","fuel","shovel","trap","armor","robot"];   // the other powers belong to a thing (a lamp lights up, a gate is a portal…)
 const THINGS=ORDER.concat(ONLYFN),isThing=k=>THINGS.includes(k);
 const thingOf=k=>ITEMS[k]?{icon:ITEMS[k].icon,name:ITEMS[k].name,what:ITEMDO[k]||(FNS[ITEMFN[k]]||{}).what||"set it down anywhere"}:FNS[k];
 // what a named thing does to you (Barbara, 2026-11-25: "I made a container and named it drugs: it should be made into drugs and then have bad effects"):
@@ -91,7 +92,7 @@ const GOOD=[[/^(medicine|pills?|antidote|bandages?|vitamins?|cure|tablets?)$/,{h
   [/^(coffee|tea|soda|cola|coke|lemonade|juice|milk|milkshake|smoothie)$/,{hp:8,speed:12,say:"That gives you a little energy."},"take"],[/^(shoes?|boots?|sneakers|sandals|skates?)$/,{speed:25,say:"Your feet feel fast!"},"take"],[/^(campfire|fire|fireplace|bonfire|heater|oven|stove)$/,{hp:10,say:"It's warm and cosy here."},"aura"]];
 const WORDS={cup:"cup mug glass teacup",bowl:"bowl pot pan",plate:"plate dish tray",vase:"vase flowerpot",bucket:"bucket pail basket",door:"door",stool:"stool",chair:"chair armchair throne seat",table:"table desk",bench:"bench sofa couch",bed:"bed cot hammock crib",shelf:"shelf bookshelf bookcase cupboard closet",
   ladder:"ladder",doghouse:"doghouse kennel birdhouse pethouse stable hutch coop",wheelbarrow:"wheelbarrow barrow",house:"house home hut castle tent cottage cabin mansion",car:"car truck bus train tank van jeep taxi ferrari",cart:"cart wagon",boat:"boat ship raft canoe yacht submarine",chest:"chest safe trunk",book:"book notebook diary",
-  lamp:"lamp lantern torch candle light lighthouse",magnet:"magnet vacuum",stairs:"stairs staircase steps slide",healstone:"crystal gem diamond heart",computer:"computer laptop tv television phone tablet ipad robot",gate:"gate portal arch teleporter",horn:"horn trumpet",bounce:"trampoline spring ball",zap:"tower antenna cannon turret",
+  lamp:"lamp lantern torch candle light lighthouse",magnet:"magnet vacuum",stairs:"stairs staircase steps slide",healstone:"crystal gem diamond heart",computer:"computer laptop tv television phone tablet ipad",robot:"robot robots android droid cyborg bot mech",gate:"gate portal arch teleporter",horn:"horn trumpet",bounce:"trampoline spring ball",zap:"tower antenna cannon turret",
   freeze:"snowman ice freezer fridge",speed:"fan windmill",fly:"plane airplane rocket jetpack helicopter balloon kite wings spaceship ufo",wand:"wand staff gun pistol rifle blaster",music:"drum guitar piano bell violin flute radio speaker",firework:"firework fireworks",maker:"machine engine factory",bubbles:"bubbles bubble cloud fish octopus",
   water:"fountain well tap pool sink",sword:"sword axe hammer club knife spear dagger pickaxe",shovel:"shovel spade trowel",trap:"trap traps snare net cage spikes beartrap pit",armor:"armor armour helmet shield vest breastplate chainmail",food:"food cake pizza apple banana bread burger cookie candy sandwich fruit icecream donut pie cheese egg",fuel:"jerrycan gasoline petrol fuel diesel canister gascan",pet:"dog cat dragon dinosaur bird bear rabbit bunny horse cow pig monster doll person man girl boy animal pet unicorn snake turtle lion tiger penguin"};
 const HOLDS=["cup","bowl","plate","vase","bucket","chest","doghouse","house","book"];   // anything that could be full of it
@@ -658,14 +659,19 @@ const STATS={
   r:{icon:"🎯",t:"Range",L:[{n:"Normal",m:1,c:0},{n:"Long",m:1.5,c:15},{n:"Very long",m:2,c:35}]},
   h:{icon:"🪤",t:"Holds them",L:[{n:"Short",m:1,c:0},{n:"Long",m:2,c:15},{n:"Very long",m:3,c:40}]},
   p:{icon:"🛡️",t:"Protection",L:[{n:"Light",m:20,c:0},{n:"Good",m:35,c:15},{n:"Strong",m:50,c:40},{n:"Super",m:65,c:90}]},
-  w:{icon:"🪶",t:"Weight",L:[{n:"Heavy",m:.15,c:0},{n:"Normal",m:.05,c:15},{n:"Feather-light",m:0,c:35}]}};
+  w:{icon:"🪶",t:"Weight",L:[{n:"Heavy",m:.15,c:0},{n:"Normal",m:.05,c:15},{n:"Feather-light",m:0,c:35}]},
+  // a robot's stats are all free (Barbara, 2026-11-27: "make robots to do tasks, they should be good, the stats for free, no money")
+  k:{icon:"🦾",t:"Strength",L:[{n:"Strong",m:2,c:0},{n:"Very strong",m:3,c:0},{n:"Mighty",m:4,c:0}]},
+  v:{icon:"🏃",t:"Speed",L:[{n:"Fast",m:1.5,c:0},{n:"Very fast",m:2,c:0},{n:"Super fast",m:2.6,c:0}]},
+  a:{icon:"📡",t:"Looks how far",L:[{n:"Far",m:20,c:0},{n:"Very far",m:30,c:0},{n:"Super far",m:40,c:0}]}};
 // what each stat means for each thing, as the player sees it
 const STAT_OF={
   wand:{d:o=>85*o.m,s:o=>(2.5/o.m).toFixed(1)+" s wait",r:o=>40*o.m+" m"},
   sword:{d:o=>20*o.m,s:o=>(.45/o.m).toFixed(2)+" s wait",r:o=>(2+(o.m-1)*2)+" m reach"},
   bomb:{d:o=>70*o.m,s:o=>(10/o.m).toFixed(0)+" s wait",r:o=>Math.round(13*o.m)+" m throw"},
   trap:{d:o=>30*o.m,h:o=>2*o.m+" s stuck",s:o=>(8/o.m).toFixed(1)+" s to reset"},
-  armor:{p:o=>`hurt ${o.m}% less`,w:o=>o.m?`${Math.round(o.m*100)}% slower`:"no slower"}};
+  armor:{p:o=>`hurt ${o.m}% less`,w:o=>o.m?`${Math.round(o.m*100)}% slower`:"no slower"},
+  robot:{k:o=>10*o.m,v:o=>`${Math.round(4*o.m)} m a second`,a:o=>`finds work ${o.m} m away`}};
 const ATK_BASE=STAT_OF;   // the things that have stats
 const atkCost=st=>st?Object.keys(STATS).reduce((t,k)=>t+((STATS[k].L[st[k]|0]||STATS[k].L[0]).c),0):0;
 const atkMul=st=>{const o={};for(const k in STATS)o[k]=(STATS[k].L[(st&&st[k])|0]||STATS[k].L[0]).m;return o;};
@@ -673,7 +679,7 @@ const ATK_D=STATS.d.L,ATK_S=STATS.s.L;
 function statLine(as,st){const F=STAT_OF[as];return Object.keys(F).map(k=>`${STATS[k].icon} ${STATS[k].L[(st&&st[k])|0].n}`).join(", ");}
 function atkHtml(){const A=S.atk,F=STAT_OF[A.c.as],T=FNS[A.c.as],cost=atkCost(A.st),have=S.hooks.coins?S.hooks.coins():Infinity;
   const row=k=>`<p style="margin:6px 0 2px"><b>${STATS[k].icon} ${STATS[k].t}</b></p><div class="sr" style="flex-wrap:wrap;gap:6px;margin:4px 0 8px">${STATS[k].L.map((o,i)=>`<button data-st="${k}:${i}" style="${(A.st[k]|0)===i?"border-color:#ffd36a;background:#4a3a1a":""}">${o.n}<br><small>${typeof F[k](o)==="number"?Math.round(F[k](o))+" damage":F[k](o)} · ${o.c?o.c+" 🪙":"free"}</small></button>`).join("")}</div>`;
-  return `<p>${A.c.named?"It's":"It looks like"} a <b>${T.icon} ${esc(A.c.looks||A.nm||T.name)}</b>! Choose its stats. Better ones cost more.</p>${Object.keys(F).map(row).join("")}
+  return `<p>${A.c.named?"It's":"It looks like"} a <b>${T.icon} ${esc(A.c.looks||A.nm||T.name)}</b>! Choose its stats.${Object.keys(F).every(k=>STATS[k].L.every(o=>!o.c))?" They're all free!":" Better ones cost more."}</p>${Object.keys(F).map(row).join("")}
     <p>Total: <b>${cost?cost+" 🪙":"free"}</b> · you have ${have===Infinity?"?":have} 🪙</p><div class="row"><button class="go" id="bAtk" ${cost>have?"disabled":""}>✨ Make it${cost?` (${cost} 🪙)`:""}</button></div>${cost>have?`<p class="tip">You need ${cost-have} more denarii for that — pick something cheaper.</p>`:""}`;}
 function become(c,parts,nm,sure){if(ATK_BASE[c.as]&&!c.st){S.busy=false;S.sticks=null;S.atk={c,parts,nm,sure,st:{}};S.rep=atkHtml();side();return;}const bad=badEf(c.ef),T=c.ef?Object.assign({},FNS[c.as],{icon:bad?"🤢":FNS[c.as].icon,name:c.looks||nm}):thingOf(c.as),isItem=!!ITEMS[c.as],hooks=S.hooks;
   if(isItem&&!sure&&hooks.owns&&hooks.owns(c.as)){S.busy=false;S.sure={c,parts,nm};S.rep=`<p>${c.named?"It's":"It looks like"} a <b>${T.icon} ${esc(c.looks||T.name)}</b>! You already have a ${esc(T.name)} — this one would take its place.</p><div class="row"><button class="go" id="bSure">Yes, replace my old ${esc(T.name)}</button><button id="bKeep">No, keep my old one</button></div>`;side();return;}

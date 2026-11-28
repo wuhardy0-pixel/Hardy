@@ -4325,7 +4325,7 @@ ELEM_INVENT_THINGS = {
     "shelf": "a bookshelf or cupboard", "ladder": "a ladder", "doghouse": "a pet house, doghouse, stable or small animal house", "wheelbarrow": "a wheelbarrow", "house": "a house, hut, castle, tent or tower",
     "car": "a car, truck, bus, train or tank", "cart": "a cart or wagon", "boat": "a boat, ship or raft", "chest": "a chest, box with a lid or safe", "book": "a book or notebook",
     "lamp": "a lamp, lantern, torch, candle or lighthouse", "magnet": "a magnet, vacuum cleaner or hook", "stairs": "stairs, a slide or a pyramid with steps",
-    "healstone": "a crystal, gem, heart or medicine", "computer": "a computer, television, phone or robot with a screen", "gate": "a gate, arch, portal or ring to walk through", "horn": "a horn or trumpet",
+    "healstone": "a crystal, gem, heart or medicine", "computer": "a computer, television, phone or tablet with a screen", "gate": "a gate, arch, portal or ring to walk through", "horn": "a horn or trumpet",
     "bounce": "a trampoline, spring, mushroom or ball (it bounces you)", "zap": "a tower, spike, antenna or cannon (it strikes monsters with lightning)", "freeze": "a snowman, ice or something frozen (it slows monsters)",
     "speed": "a fan, windmill, arrow or skate (it makes people run faster)", "fly": "a plane, rocket, bird wings, balloon, kite or helicopter (it carries you through the air)", "wand": "a wand, staff, gun or magic stick (it shoots magic)",
     "music": "a musical instrument such as a drum, guitar, piano or bell", "firework": "a firework (it launches fireworks)", "maker": "a machine, engine, factory or gear (it makes materials)",
@@ -4335,7 +4335,8 @@ ELEM_INVENT_THINGS = {
     "fuel": "a gas can, fuel can, jerrycan or anything that holds gasoline (it carries fuel for a car)",
     "shovel": "a shovel, spade or trowel (it digs holes)",
     "trap": "a trap, bear trap, snare, net, cage or spike pit (set down, it catches monsters that step on it)",
-    "armor": "armour, a helmet, a shield, a breastplate, chainmail or a vest (you wear it and get hurt less)"}
+    "armor": "armour, a helmet, a shield, a breastplate, chainmail or a vest (you wear it and get hurt less)",
+    "robot": "a robot, android, droid, bot or mech (set down, it works for you: chops trees, mines rocks, fights monsters, picks things up)"}
 # Barbara, 2026-11-25: "make the name, and if resemblance then make it into that object; for example I made a container and named it drugs: it should be
 # made into drugs and then have bad effects". A name can also make these two, whose effects come with the answer ("ef").
 ELEM_INVENT_NAMED = {

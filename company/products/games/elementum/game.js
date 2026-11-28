@@ -494,8 +494,14 @@ function shareDrop(d){if(!MP.ok||!d)return;d.sid=MP.id.slice(0,6)+Math.random().
   setKey("drop:"+d.sid,{it,x:R2(d.g.position.x),y:R2(d.g.position.y),z:R2(d.g.position.z),s:d.sid,t:Math.round(Date.now()/1000)});}
 // dropping your own things (G, or Drop in the bag): they land in front of you, stay 5 minutes, and only pull back to you once you have walked away
 function dropOwn(i){const it=INV[i];if(!it||P.down)return false;const at=P.pos.clone().add(new THREE.Vector3(-Math.sin(P.yaw)*1.8,0,-Math.cos(P.yaw)*1.8));at.y=Math.max(0,floorUnder());at.drop=true;
-  if(it.t==="weapon")it.ammo=null;const dp=dropItem(at,it,300);dp.hold=true;shareDrop(dp);INV[i]=null;if(i===SEL)select(SEL);invHud();hud();
+  if(it.t==="weapon")it.ammo=null;const dp=dropItem(at,it,300);dp.hold=true;dp.byMe=true;shareDrop(dp);INV[i]=null;if(i===SEL)select(SEL);invHud();hud();
   const f=itemInfo(it);popNum(P.pos.clone().add(new THREE.Vector3(0,2.3,0)),`dropped ${f.name}`,"spell",f.pic);return true;}
+// money doesn't take a bag slot, but you can drop it (Barbara, 2026-11-27): G with empty hands, or click your coins. It lands as a pile anyone can pick up.
+function dropMoney(n){n=Math.floor(n);if(P.down||n<=0)return;if(n>COINS){lawSay(`You only have ${COINS} 🪙.`);return;}COINS-=n;coinHud();
+  const at=P.pos.clone().add(new THREE.Vector3(-Math.sin(P.yaw)*1.8,0,-Math.cos(P.yaw)*1.8));at.y=Math.max(0,floorUnder());at.drop=true;const dp=dropItem(at,{t:"coin",n},300);dp.hold=true;dp.byMe=true;shareDrop(dp);
+  popNum(P.pos.clone().add(new THREE.Vector3(0,2.3,0)),`dropped ${n} 🪙`,"spell");}
+function dropMoneyAsk(){if(P.down)return;if(!COINS){lawSay("You have no money to drop.");return;}const o=[1,5,10,25,50,100].filter(n=>n<COINS).map(n=>[`${n} 🪙`,()=>dropMoney(n)]);
+  ask(`🪙 Drop some money? You have ${COINS}.`,[...o.slice(-4),[`All of it (${COINS} 🪙)`,()=>dropMoney(COINS)],["Cancel",null]]);}
 function stepPickups(dt){for(let i=PICKUPS.length-1;i>=0;i--){const d=PICKUPS[i];d.t+=dt;d.life-=dt;d.bob.position.y=.9+Math.sin(d.t*3)*.12;if(d.bob.isMesh)d.bob.rotation.y+=dt*2.2;d.ring.scale.setScalar(1+Math.sin(d.t*4)*.08);
     if(d.life<6)d.g.visible=Math.sin(d.t*16)>-.2;
     const dx=P.pos.x-d.g.position.x,dz=P.pos.z-d.g.position.z,dist=Math.hypot(dx,dz);
@@ -539,6 +545,7 @@ function refreshOffers(){HAGNO.clear();HAG=null;refreshOffers.slot=offerSlot();c
     ...CRAFT.CORES.map(c=>({t:"mat",id:c,n:1,price:MAT[c].buy})),...sp.map(id=>({t:"spell",id,uses:SPELLS[id].uses,price:6*SPELLS[id].uses+8})),{t:"build",id:"invention",fn:"shovel",nm:"Shovel",n:1,parts:[{shape:"cylinder",r:1.6,h:95,y:62,mat:"wood"},{shape:"box",w:22,h:26,d:2,y:13,mat:"metal"},{shape:"box",w:14,h:3,d:3,y:110,mat:"wood"}],price:15}];}
 refreshOffers();
 function coinHud(){$("#coins").textContent="🪙 "+COINS;}
+$("#coins").addEventListener("click",e=>{e.stopPropagation();dropMoneyAsk();});$("#coins").title="Click to drop money";
 // the stall on the low platform north of the start, with KayKit's barbarian behind the counter
 const MERCHANT={pos:new THREE.Vector3(2,.4,13.2),rig:null};
 {const g=new THREE.Group();g.position.set(2,.4,12);scene.add(g);const wood=LOOK.toon(0x8a5a32),cloth=LOOK.toon(0xd8a03a),cloth2=LOOK.toon(0xf3ead6);
@@ -1958,7 +1965,7 @@ function hud(){const w=WEAPONS[G.id];const c=CRYSTALS[G.crystal];const it=held()
 // ---------------- input ----------------
 const keys={};let look={yaw:0,pitch:.22},stick={x:0,y:0},jumpQ=false,runBtn=false,paused=false,started=false,camSide=1;
 addEventListener("keydown",e=>{if(e.target&&e.target.matches&&e.target.matches("input,textarea"))return;if(designOpen()){if(e.key==="Escape"){if(BUILD.ideasOpen())BUILD.closeIdeas();else if(BUILD.isOpen())BUILD.close();else DESIGN.close();}return;}keys[e.code]=true;if(e.code==="KeyM"){toggleRoom();return;}if(roomOpen&&e.key==="Escape"){toggleRoom(false);return;}if(e.code==="Space"){e.preventDefault();jumpQ=true;}if(e.code==="KeyE"||e.code==="KeyI"||e.code==="Tab"){e.preventDefault();toggleBag();return;}if(e.code==="KeyT"&&!bagOpen){useAct();return;}if(bagOpen){if(e.key==="Escape")toggleBag(false);return;}
-  if(e.code==="KeyR")reload();const dg=/^Digit([1-9])$/.exec(e.code);if(dg)select(+dg[1]-1);if(e.code==="KeyQ")cycleCrystal();if(e.code==="KeyG")dropOwn(SEL);if(e.code==="KeyC")callPets();if(e.code==="KeyX")throwSnowball();if(e.code==="KeyF"){useHeld(true);}if(e.key==="p"||e.key==="P"||(e.key==="Escape"&&!document.pointerLockElement))togglePause();});
+  if(e.code==="KeyR")reload();const dg=/^Digit([1-9])$/.exec(e.code);if(dg)select(+dg[1]-1);if(e.code==="KeyQ")cycleCrystal();if(e.code==="KeyG"){if(!INV[SEL])dropMoneyAsk();else dropOwn(SEL);}if(e.code==="KeyC")callPets();if(e.code==="KeyX")throwSnowball();if(e.code==="KeyF"){useHeld(true);}if(e.key==="p"||e.key==="P"||(e.key==="Escape"&&!document.pointerLockElement))togglePause();});
 addEventListener("wheel",e=>{if(!started||bagOpen||paused)return;select(SEL+(e.deltaY>0?1:-1));},{passive:true});
 addEventListener("keyup",e=>{keys[e.code]=false;});
 const touch=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;if(touch)document.body.classList.add("touch");
@@ -2517,7 +2524,7 @@ function placedShare(q,gone,force){if(gone){try{localStorage.setItem("elementum.
 // walls and roofs of what you set down are solid (Barbara: "make the walls solid and roof"): each big part becomes a box you bump into and
 // can stand on (a doghouse's walls, a table top, a roof); thin bits (legs, rails, handles) and doors stay walk-through
 const NOGHOST={material:{visible:false}};
-function solidify(q){unsolidify(q);q.blks=[];if(q.item.id==="ladder"||fnOf(q.item)==="pet")return;q.g.updateMatrixWorld(true);const recs=[],doors=[];
+function solidify(q){unsolidify(q);q.blks=[];if(q.item.id==="ladder"||fnOf(q.item)==="pet"||fnOf(q.item)==="robot")return;q.g.updateMatrixWorld(true);const recs=[],doors=[];
   q.g.traverse(m=>{if(m.isMesh&&m.userData.part&&m.userData.part.mat==="door")doors.push(new THREE.Box3().setFromObject(m).expandByScalar(.05));});
   q.g.traverse(m=>{const pt=m.userData&&m.userData.part;if(!m.isMesh||!pt||pt.shape!=="tube"||(pt.r||0)<40)return;m.userData.ring=true;const c=m.getWorldPosition(new THREE.Vector3()),R=pt.r/100,t=Math.max(.15,(pt.wall||10)/100),H=(pt.h||200)/100,N=16;
     for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2,x=c.x+Math.cos(a)*(R-t/2),z=c.z+Math.sin(a)*(R-t/2),L=2*Math.PI*R/N;const box=new THREE.Box3(new THREE.Vector3(x-L/2,c.y-H/2,z-L/2),new THREE.Vector3(x+L/2,c.y+H/2,z+L/2));if(doors.some(D=>D.containsPoint(new THREE.Vector3(x,c.y,z))||D.intersectsBox(box)))continue;
@@ -2557,7 +2564,7 @@ ACTS.push({pos:PLACE_ACT.pos,r:1.6,hidden:()=>!PLACE_ACT.q||P.inCar||!!P.sitting
 // bed; open a chest (your chests all hold the same things); drink from a cup, bucket or bowl; read at a bookshelf; open and close a door;
 // put flowers in a vase. It works on other players' things too (except picking them up and their chests).
 const USE_ACT={pos:new THREE.Vector3(),q:null},SITS=["chair","stool","bench"];
-const TFN=["take","bomb","pet","music","firework","guard","maker","water","computer","storage"];
+const TFN=["robot","take","bomb","pet","music","firework","guard","maker","water","computer","storage"];
 function useKind(q){const k=q.item.id,f=fnOf(q.item);if(f)return TFN.includes(f)&&!(f==="storage"&&q.remote)?"fn":null;return k==="book"?"book":SITS.includes(k)?"sit":k==="bed"?"bed":k==="chest"&&!q.remote?"chest":k==="cup"||k==="bucket"?"drink":k==="bowl"||k==="plate"?"eat":k==="shelf"?"read":k==="door"?"door":k==="vase"?"vase":k==="ladder"?"climb":null;}
 function useLabel(q){const k=useKind(q),n=q.item.nm||(BUILD.ITEMS[q.item.id]||{name:"thing"}).name,ff=fnOf(q.item);return {book:"📕 Read the book",fn:ff?`${BUILD.FNS[ff].icon} ${{take:"Take some",bomb:"Set off",pet:"Stroke",music:"Play",firework:"Launch",guard:"Call soldiers with",maker:(q.useT||0)>Date.now()?"(still working)":"Take what it made —",water:"Drink from",computer:"Use",storage:"Open"}[ff]||"Use"} ${n}`:"",sit:`🪑 Sit on the ${n}`,bed:isNight()?"🛏️ Sleep until morning":"🛏️ Lie down for a nap",chest:"🧰 Open the chest",drink:`🥤 Have a drink from the ${n}`,eat:`🍲 Eat from the ${n}`,read:"📚 Read a book",door:q.open?"🚪 Close the door":"🚪 Open the door",vase:q.flowers?"🌸 Smell the flowers":"🌸 Put flowers in the vase",climb:"🪜 Climb the ladder"}[k]||"";}
 function seatOf(q){const parts=q.item.parts&&q.item.parts.length?q.item.parts:((BUILD.DESIGNS[q.item.id]||[])[0]||{parts:()=>[]}).parts();let top=.45;try{const t=BUILD.test(q.item.id,parts);if(t.A.surf)top=t.A.surf.top/100;}catch(e){}return top;}
@@ -2612,10 +2619,11 @@ const cool=(k,s)=>{if((INVCD[k]||0)>Date.now()){popNum(P.pos.clone().add(new THR
 const strHash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 function tune(seed){try{const A=hornSound.ctx||(hornSound.ctx=new (window.AudioContext||window.webkitAudioContext)()),R0=seedRnd(seed),S=[262,294,330,392,440,523,587,659];let t=A.currentTime+.05,i=3;for(let k=0;k<14;k++){i=Math.max(0,Math.min(7,i+Math.floor(R0()*5)-2));const len=R0()<.3?.4:.2,o=A.createOscillator(),g=A.createGain();o.type="triangle";o.frequency.value=S[i];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.14,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+len+.02);t+=len;}}catch(e){}}
 // what everyone sees and hears
-function invFx(ev,mine){const a=V3(ev.a||[0,0,0]);if(ev.f!=="ani"&&ev.f!=="tame"&&ev.f!=="pets"&&ev.f!=="adopt"&&ev.f!=="ball"&&ev.f!=="kick"&&a.distanceTo(P.pos)>80)return;
+function invFx(ev,mine){if(ev.f==="bot"){const g=PLACED.remote[ev.pid],q=g&&g.userData.q;if(q){q.tx=+ev.x||0;q.tz=+ev.z||0;q.tr=+ev.r||0;q.ty=+ev.y||0;}return;}const a=V3(ev.a||[0,0,0]);if(ev.f!=="ani"&&ev.f!=="tame"&&ev.f!=="pets"&&ev.f!=="adopt"&&ev.f!=="ball"&&ev.f!=="kick"&&a.distanceTo(P.pos)>80)return;
   if(ev.f==="music"){tune(ev.s|0);for(let k=0;k<7;k++)setTimeout(()=>{const s=iconSprite(k%2?"🎵":"🎶");s.scale.setScalar(.4);s.position.copy(a).add(new THREE.Vector3(rnd(-.6,.6),1.2,rnd(-.6,.6)));scene.add(s);tween(1.4,t=>{s.position.y+=.012;s.material.opacity=1-t;},()=>scene.remove(s));},k*450);}
   else if(ev.f==="firework"){for(let k=0;k<5;k++)setTimeout(()=>{const top=a.clone().add(new THREE.Vector3(rnd(-5,5),rnd(11,17),rnd(-5,5))),col=[0xff5a7a,0xffd84a,0x5ad8ff,0x9aff6a,0xc07aff][(k+(ev.s|0))%5],m=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:col}));m.position.copy(a);scene.add(m);
       tween(.8,t=>{m.position.lerpVectors(a,top,t);SPARK.emit(m.position,rnd3(.4),C(col),.4);},()=>{scene.remove(m);flash(top,col,10,.4);for(let i=0;i<60;i++)SPARK.emit(top,rnd3(1).normalize().multiplyScalar(rnd(3,7)),C(i%3?col:0xffffff),rnd(.7,1.3),{grav:3,drag:1});});},k*420);}
+  else if(ev.f==="bonk"){for(let i=0;i<8;i++)SPARK.emit(a.clone(),rnd3(2),C(0xffd86a),.4,{grav:6});}
   else if(ev.f==="snap"){if(a.distanceTo(P.pos)<60){popNum(a.clone().add(new THREE.Vector3(0,1.4,0)),"🪤 SNAP!","burn");for(let i=0;i<12;i++)SPARK.emit(a.clone(),new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-2,2)),C(0xb0b0b0),.5,{grav:6});}}
   else if(ev.f==="zap"){const b=V3(ev.b);boltLine(a,b,FX.HEX.lightning);FX.stars(b,"lightning",2,.9);}
   else if(ev.f==="yum"){for(let i=0;i<14;i++)SPARK.emit(a.clone().add(new THREE.Vector3(rnd(-.4,.4),rnd(.8,1.6),rnd(-.4,.4))),new THREE.Vector3(0,rnd(.8,2),0),C(0xffd27a),.6,{grav:-1});}
@@ -3192,7 +3200,7 @@ function callForBall(){if(!onPitch(P.pos))return;popNum(P.pos.clone().add(new TH
   if(fieldOwner()===MP.id)SOC.call={n:meName(),t:performance.now()};else share({k:"inv",f:"call",a:[LUD.x,0,LUD.z]});}
 // the keys (2026-11-27, Barbara: "add a menu to tell users what keys do what"): ⌨️ button or H; on the pitch a small soccer box shows its keys
 var KEYS_HTML=`<h3>⌨️ Keys</h3><div class="kc"><div><b>Moving</b><p><kbd>W A S D</kbd> walk<br><kbd>Shift</kbd> run<br><kbd>Space</kbd> jump<br>Mouse: look around</p>
-<b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>G</kbd> drop what you hold<br><kbd>X</kbd> throw a snowball (snow only)</p></div>
+<b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)</p></div>
 <div><b>⚽ Soccer</b><p>Walk to the ball: it stays at your feet (dribbling)<br><kbd>T</kbd> shoot where you look<br><kbd>V</kbd> pass to your team<br><kbd>V</kbd> without the ball: call for a pass<br><kbd>Shift</kbd> sprint with the ball</p>
 <b>🛝 Playground</b><p><kbd>T</kbd> get on / off<br><kbd>W</kbd> swing, spin, rock harder · <kbd>S</kbd> slow down<br><kbd>Space</kbd> jump off / push the see-saw</p>
 <b>Menus</b><p><kbd>E</kbd> bag & forge · <kbd>P</kbd> orders · <kbd>M</kbd> rooms<br><kbd>C</kbd> call your pets · <kbd>H</kbd> this list · <kbd>Esc</kbd> pause</p></div></div><p class="kx">Press H or tap anywhere to close</p>`;
@@ -3497,6 +3505,7 @@ function fnUse(q){const f=fnOf(q.item),p=[R2(q.x),R2((q.y||0)+.6),R2(q.z)];const
   if(f==="take")return takeSome(q.item);
   if(f==="bomb"){if(cool("bomb",10/BUILD.atkMul(q.item.st).s))invShow({f:"boom",a:p,b:p,pw:BUILD.atkMul(q.item.st).d});return;}
   if(f==="pet"){if(cool("pet",1.5))invShow({f:"love",a:p});return;}
+  if(f==="robot")return botOrders(q);
   if(f==="music"){if(cool("music",8))invShow({f:"music",a:p,s:strHash(q.item.nm||q.pid)%9999});return;}if(f==="firework"){if(cool("firework",8))invShow({f:"firework",a:p,s:ri(0,99)});return;}if(f==="guard")return blowHorn();
   if(f==="computer")return uiOpen(o=>DESIGN.openLibrary(Object.assign(o,{computer:true})));if(f==="storage"){toggleBag(true,"chest");return;}
   if((q.useT||0)>Date.now()){popNum(V3(p),`ready in ${Math.ceil((q.useT-Date.now())/1000)} s`,"burn");return;}
@@ -3510,12 +3519,43 @@ function stepPet(q,dt){const o=q.remote?MP.others[q.val&&q.val.u]:null,to=q.remo
     else q.go=false;q.y=(q.y||0)+((to.y>.3&&d<8?to.y:0)-(q.y||0))*Math.min(1,dt*6);}
   q.hop=moving?q.hop+dt*11:0;q.g.position.set(q.x,(q.y||0)+Math.abs(Math.sin(q.hop))*.22,q.z);q.g.rotation.y=q.r;q.g.rotation.z=moving?Math.sin(q.hop)*.08:0;
   if(!q.remote){q.sv=(q.sv||0)+(moving?dt:0);if(q.sv>6){q.sv=0;placedSave();placedShare(q);}}}
+// robots (Barbara, 2026-11-27: "make robots to do tasks, they should be good, the stats for free, no money"): set one down, press T and give
+// it a job. It works around you: chops the nearest tree, mines the nearest rock, fights the nearest monster or picks up what's lying about,
+// and anything that falls near it goes into your bag. Your own game runs it and tells the room where it is ~3 times a second.
+const BOT_JOBS={chop:"🪓 Chop trees",mine:"⛏️ Mine rocks",fight:"⚔️ Fight monsters",collect:"🧲 Pick things up",follow:"🚶 Just come with me"};
+function botOrders(q){if(q.remote){const o=MP.others[q.val&&q.val.u];lawSay(`🤖 That's ${o&&o.name?o.name+"'s":"someone's"} robot — only they can give it jobs.`);return;}
+  const job=q.item.job||"chop";ask(`🤖 ${q.item.nm||"Your robot"} (${BUILD.statLine("robot",q.item.st)}) is doing: ${BOT_JOBS[job]}. What should it do?`,
+    [...Object.keys(BOT_JOBS).map(j=>[BOT_JOBS[j],()=>{q.item.job=j;q.tg=null;q.retT=0;placedSave();lawSay(`🤖 Beep boop! ${BOT_JOBS[j]}.`);}]),["Cancel",null]]);}
+function botFind(q,job,R){if(job==="follow")return null;const L=job==="chop"?TREES:job==="mine"?NODES:job==="fight"?ENEMIES:PICKUPS.filter(d=>!d.hold&&!d.byMe&&(d.it.t==="coin"||canAdd(d.it)));
+  let best=null,bd=R;for(const o of L){if(o.down)continue;const p=o.g.position,r=Math.hypot(p.x-P.pos.x,p.z-P.pos.z);if(r<bd){bd=r;best=o;}}return best;}
+function botTake(i,q){const dp=PICKUPS[i];if(dp.sid&&MP.ok){TAKING[dp.sid]=dp.it;share({k:"take",id:dp.sid});scene.remove(dp.g);PICKUPS.splice(i,1);return;}
+  if(addItem(dp.it)){const fi=itemInfo(dp.it);popNum(P.pos.clone().add(new THREE.Vector3(0,2.3,0)),`your robot got ${fi.name}`,"spell",fi.pic);scene.remove(dp.g);PICKUPS.splice(i,1);}}
+function stepBot(q,dt){q.hop=q.hop||0;let moving=false;
+  if(q.remote){if(q.tx!==undefined){const dx=q.tx-q.x,dz=q.tz-q.z,k=Math.min(1,dt*6);moving=Math.hypot(dx,dz)>.08;q.x+=dx*k;q.z+=dz*k;q.y=(q.y||0)+((q.ty||0)-(q.y||0))*k;let a=q.tr-q.r;a=Math.atan2(Math.sin(a),Math.cos(a));q.r+=a*Math.min(1,dt*8);}}
+  else{const m=BUILD.atkMul(q.item.st),job=q.item.job||"chop",sp=4*m.v;q.bT=(q.bT||0)-dt;q.retT=(q.retT||0)-dt;
+    const gone=t=>!t||t.down||(job==="collect"&&!PICKUPS.includes(t));
+    if(gone(q.tg)||q.retT<=0){q.retT=1.5;q.tg=botFind(q,job,m.a);}
+    const tg=q.tg,to=tg?tg.g.position:P.pos,near=tg?(job==="chop"?1.3:job==="mine"?1.9:job==="fight"?1.6:.5):2.2;
+    const dx=to.x-q.x,dz=to.z-q.z,d=Math.hypot(dx,dz);
+    if(Math.hypot(P.pos.x-q.x,P.pos.z-q.z)>60){q.x=P.pos.x+1.5;q.z=P.pos.z+1.5;q.tg=null;}
+    else if(d>near){moving=true;const st=Math.min(sp*dt,d-near+.02);q.x+=dx/d*st;q.z+=dz/d*st;}
+    if(d>.05){let a=Math.atan2(dx,dz)+Math.PI-q.r;a=Math.atan2(Math.sin(a),Math.cos(a));q.r+=a*Math.min(1,dt*8);}
+    q.y=(q.y||0)+((!tg&&P.pos.y>.3&&d<8?P.pos.y:0)-(q.y||0))*Math.min(1,dt*6);
+    if(tg&&d<=near+.35&&q.bT<=0&&job!=="collect"){q.bT=1.1/m.v;const n=Math.round(10*m.k),at=tg.g.position.clone().add(new THREE.Vector3(0,job==="mine"?.8:1.1,0));
+      if(job==="chop")chopHit(tg,n,at);else if(job==="mine")mineHit(tg,n,at);else damage(tg,Math.round(n*1.5),at,false,{el:"plain"});
+      invShow({f:"bonk",a:V3r(at)});q.bump=.25;}
+    // anything lying near it (not what someone dropped on purpose) goes into your bag
+    for(let i=PICKUPS.length-1;i>=0;i--){const dp=PICKUPS[i];if(dp.hold||dp.byMe||dp.magT||!(dp.it.t==="coin"||canAdd(dp.it)))continue;if(Math.hypot(dp.g.position.x-q.x,dp.g.position.z-q.z)<(job==="collect"?1.2:2.8))botTake(i,q);}
+    q.shT=(q.shT||0)-dt;if(q.shT<=0&&MP.ok&&(moving||q.bump)){q.shT=.33;share({k:"inv",f:"bot",pid:q.pid,x:R2(q.x),y:R2(q.y||0),z:R2(q.z),r:+q.r.toFixed(2)});}
+    q.sv=(q.sv||0)+(moving?dt:0);if(q.sv>6){q.sv=0;placedSave();placedShare(q);}}
+  q.bump=Math.max(0,(q.bump||0)-dt);q.hop=moving?q.hop+dt*12:0;q.g.position.set(q.x,(q.y||0)+Math.abs(Math.sin(q.hop))*.12,q.z);q.g.rotation.y=q.r;q.g.rotation.x=q.bump>0?-.25:0;q.g.rotation.z=moving?Math.sin(q.hop)*.05:0;}
 // what's set down works by itself
 function stepInvent(dt){stepFeel(dt);stepNeeds(dt);stepWild(dt);stepSeason(dt);stepPets(dt);stepFun(dt);P.portT=Math.max(0,(P.portT||0)-dt);
   if(P.flyT>0){P.flyT-=dt;P.softLand=1;P.vel.y+=GRAV*dt+((P.flyT>2.5?2.6:-.6)-P.vel.y)*Math.min(1,dt*5);if(Math.random()<dt*20)PUFF.emit(P.pos.clone(),rnd3(1),C(0xdff1ff).multiplyScalar(.4),.5,{drag:2});if(P.down||P.inCar||P.climbing)P.flyT=0;}
   const lit=[];let all=null;
-  for(const q of placedAll()){if(!q)continue;const f=fnOf(q.item);if(!f)continue;const dx=q.x-P.pos.x,dz=q.z-P.pos.z,d=Math.hypot(dx,dz);if(d>45&&f!=="zap"&&f!=="trap"&&f!=="magnet"&&f!=="pet")continue;const bb=qBox(q),top=bb.max.y,mid=new THREE.Vector3(q.x,(bb.min.y+top)/2,q.z),dy=P.pos.y-(q.y||0);
+  for(const q of placedAll()){if(!q)continue;const f=fnOf(q.item);if(!f)continue;const dx=q.x-P.pos.x,dz=q.z-P.pos.z,d=Math.hypot(dx,dz);if(d>45&&f!=="zap"&&f!=="trap"&&f!=="magnet"&&f!=="pet"&&f!=="robot")continue;const bb=qBox(q),top=bb.max.y,mid=new THREE.Vector3(q.x,(bb.min.y+top)/2,q.z),dy=P.pos.y-(q.y||0);
     if(f==="pet"){stepPet(q,dt);continue;}
+    if(f==="robot"){stepBot(q,dt);continue;}
     if(f==="light"){lit.push([d,q,top]);continue;}
     if(f==="aura"){const e=BUILD.cleanEf(q.item.ef)||{hp:5},bad=BUILD.badEf(e),fire=/fire|flame|stove|oven|torch/i.test(q.item.nm||"");if(fire)lit.push([d,q,top]);
       if(Math.random()<dt*9)fire?SPARK.emit(new THREE.Vector3(q.x+rnd(-.2,.2),top,q.z+rnd(-.2,.2)),new THREE.Vector3(rnd(-.2,.2),rnd(.8,1.8),rnd(-.2,.2)),C(Math.random()<.5?0xff8a2a:0xffd24a),.6,{grav:-1}):PUFF.emit(mid.clone().add(rnd3(.5)),new THREE.Vector3(rnd(-.5,.5),rnd(.3,.9),rnd(-.5,.5)),C(bad?0x7aa83a:0xffe9a8).multiplyScalar(.45),1.2,{drag:1});
@@ -3542,5 +3582,5 @@ function stepInvent(dt){stepFeel(dt);stepNeeds(dt);stepWild(dt);stepSeason(dt);s
   lit.sort((a,b)=>a[0]-b[0]);INV_LIGHTS.forEach((l,i)=>{const q=lit[i];if(q){l.position.set(q[1].x,q[2]+.2,q[1].z);l.intensity=isNight()?2.2:.5;}else l.intensity=0;});}
 
 window.__world={P,ENEMIES,inArena,isNight,inTown,BLOCKS,season:()=>SEASON?SEASON.name:"summer",holiday:()=>SEASON&&SEASON.hol?SEASON.hol.id:""};   // what the music (music.js) listens to
-window.__el={petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
+window.__el={dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
 })();
