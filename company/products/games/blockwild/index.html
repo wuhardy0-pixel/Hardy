@@ -28,25 +28,40 @@ window.hwMute={set,get off(){return off;}};})();</script>
 .box{background:#1d2238;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:22px;max-width:620px;width:100%;max-height:92vh;overflow:auto;text-align:center}
 h1{margin:0 0 6px;font-size:44px;letter-spacing:2px;color:#9df07a;text-shadow:3px 3px 0 #2f5a1f}h2{margin:12px 0 6px;color:#ffd24a}
 .box button{display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;background:#3f7a2f;color:#fff}.box button:hover{filter:brightness(1.15)}
-#newC{background:#2f5a9a}#toMenu{background:#5a5a6a}
+#newC{background:#2f5a9a}#monA,#monB{background:#5a3a6a;font-size:15px}#toMenu{background:#5a5a6a}
 .keys{text-align:left;font-size:14px;line-height:1.6;opacity:.85;margin-top:12px}.tip{opacity:.8;font-size:14px;margin:4px 0}
 .grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.box .cell{width:86px;display:inline-block;margin:0;padding:6px 2px;background:#2a3050;font-size:11px;font-weight:600;position:relative}.cell img{width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 3px}.cell b{position:absolute;right:6px;top:4px;font-size:13px}
 .box .rec{text-align:left;font-size:14px;padding:8px 10px;background:#3a4a2a}.box .rec.no{opacity:.45}.rec img{width:24px;height:24px;vertical-align:middle;image-rendering:pixelated}
 .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#bars{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);width:476px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#bars>div{display:flex;gap:1px}#food{flex-direction:row-reverse}#air{position:absolute;right:0;bottom:22px;display:flex;gap:2px}
+#bars span{width:18px;height:18px;display:inline-block;background-size:contain;filter:drop-shadow(0 1px 1px #000)}
+.hf{background:radial-gradient(circle at 35% 35%,#ff8a8a,#d81818 60%)}.hh{background:linear-gradient(90deg,#d81818 50%,#3a1212 50%)}.he{background:#3a1212}
+.hf,.hh,.he{clip-path:path("M9 16 L2 9 A4 4 0 0 1 9 4 A4 4 0 0 1 16 9 Z")}
+.ff,.fh,.fe{border-radius:50% 50% 50% 10%;transform:scale(.8)}.ff{background:#c8802a}.fh{background:linear-gradient(90deg,#3a2810 50%,#c8802a 50%)}.fe{background:#3a2810}
+.ab{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#6ab0ff 60%);transform:scale(.7)}
+#held{bottom:118px}
+#hurt{position:fixed;inset:0;background:#c00;opacity:0;transition:opacity .4s;pointer-events:none}
+#sleep{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s;pointer-events:none;z-index:15}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:10px;font-weight:700;text-align:center;max-width:90vw;z-index:12}
+#dead .box{background:#4a1818}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="cross"></div><div id="digbar"><div id="dig"></div></div><div id="under" class="hidden"></div>
+<div id="hurt" class="hidden"></div><div id="sleep" class="hidden"></div><div id="toast" class="hidden"></div><div id="bars" class="hidden"><div id="hearts"></div><div id="air"></div><div id="food"></div></div>
 <div id="mode"></div><div id="pos"></div><div id="held"></div><div id="hot"></div>
 <div id="menu" class="panel"><div class="box">
   <h1>BLOCKWILD</h1><p class="tip">An endless world made of blocks. Dig, collect, make things and build anything you can think of.</p>
   <button id="cont" class="hidden">▶ Keep playing</button>
   <button id="newS">⛏️ New Survival world — collect blocks to build with</button>
   <button id="newC">✨ New Creative world — every block, and you can fly</button>
+  <button id="monA"></button>
   <div class="keys"><b>Keys</b><br>Click the world to look around with the mouse · <b>W A S D</b> walk · <b>Space</b> jump (swim up in water) · <b>Shift</b> run<br>
   <b>Hold left click</b> dig a block · <b>Right click</b> or <b>F</b> put a block down · <b>1–9</b> or the wheel pick a block · <b>E</b> your bag and making things<br>
-  Creative: tap <b>Space</b> twice to fly, Space up, Shift down · <b>Esc</b> pause. Your world is saved on this computer.</div>
+  <b>Right click</b> also eats food, sleeps in a bed and opens a chest · <b>Left click</b> a creature to hit it<br>Survival: watch your ❤️ hearts and 🍗 hunger. Animals roam by day; monsters come out at night — torches keep them away, and a bed skips the night.<br>Creative: tap <b>Space</b> twice to fly, Space up, Shift down · <b>Esc</b> pause. Your world is saved on this computer.</div>
 </div></div>
-<div id="pause" class="panel hidden"><div class="box"><h2>Paused</h2><button id="resume">▶ Back to the game</button><button id="toMenu">Save and go to the menu</button></div></div>
+<div id="pause" class="panel hidden"><div class="box"><h2>Paused</h2><button id="resume">▶ Back to the game</button><button id="monB"></button><button id="toMenu">Save and go to the menu</button></div></div>
+<div id="dead" class="panel hidden"><div class="box"><h2>You fell over!</h2><p class="tip" id="deadWhy"></p><p class="tip">You keep everything in your bag. You wake up at your bed, or where you started.</p><button id="respawn">Get up again</button></div></div>
 <div id="bag" class="panel hidden"><div class="box" id="bagIn"></div></div>
 <script src="three.min.js"></script>
 <script src="game.js"></script>
