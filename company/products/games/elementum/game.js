@@ -631,9 +631,12 @@ const HOUSE_X=[-33,-23,-13,13,23,33],HOUSE_Z=34,HW=7,HD=5.4,HH=3;
 const CHEST=new Array(18).fill(null);   // what you keep in your house / flat chest (on this device)
 // every chest you set down holds its own things (Barbara: "I put something in one chest, all the other chests had the same thing"): they
 // live on that chest (item.store), are saved with it, and stay inside if you pick it up and set it down again
-let OPENCHEST=null;   // the placed chest that is open now, or null for the house / flat chest
+let OPENCHEST=null;   // the placed chest that is open now, "flat" for the flat chest, or null for the house chest
+const FLATCHEST=new Array(18).fill(null);   // the chest in your flat in Insula Magna (2026-11-29, Barbara: "I want those two kept apart")
+{const ld=(k,A)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");if(Array.isArray(v))v.slice(0,18).forEach((it,i)=>{A[i]=it&&typeof it==="object"?it:null;});}catch(e){}};ld("elementum.chest.house",CHEST);ld("elementum.chest.flat",FLATCHEST);}
+function chestSave(){try{localStorage.setItem("elementum.chest.house",JSON.stringify(CHEST));localStorage.setItem("elementum.chest.flat",JSON.stringify(FLATCHEST));}catch(e){}}
 function chestStore(q){const it=q.item;if(!Array.isArray(it.store)||it.store.length!==18)it.store=new Array(18).fill(null);return it.store;}
-const chestArr=()=>OPENCHEST?chestStore(OPENCHEST):CHEST;
+const chestArr=()=>OPENCHEST==="flat"?FLATCHEST:OPENCHEST?chestStore(OPENCHEST):CHEST;
 function openChest(q){OPENCHEST=q||null;toggleBag(true,"chest");}
 const HOUSES=HOUSE_X.map((x,slot)=>{const z=HOUSE_Z,t=.4,tone=0xd9c7a6;
   block(x,z+HD/2,HW,HH,t,tone);block(x-HW/2,z,t,HH,HD,tone);block(x+HW/2,z,t,HH,HD,tone);
@@ -1062,9 +1065,9 @@ function schoolInside(bd){const f=bd.face,zb=bd.z-f*bd.d/2;
     [[-.7,-.3],[.7,-.3],[-.7,.3],[.7,.3]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,.78,.06),LOOK.toon(0x6b4423));l.position.set(x+a,.39,z+b);scene.add(l);bd.parts.push(l);});
     ACTS.push({pos:new THREE.Vector3(x,0,z+f*.8),r:1.1,label:"Sit down and listen",run:()=>uiOpen(o=>DESIGN.openSchool(o))});}
   TEACHER.g.position.set(bd.x+2.5,0,zb+f*1.4);TEACHER.g.rotation.y=f>0?0:Math.PI;}
-// Insula Alta: an apartment house with an elevator. Buy the flat on the 5th floor (80 denarii) and it's yours: a bed, your chest,
-// a table, windows over the city. The elevator rides between the lobby and your floor.
-const APT={owned:false,price:80,lobby:null,home:null,chest:null,bed:null,y:4*3.3};try{APT.owned=localStorage.getItem("elementum.apartment")==="1";}catch(e){}
+// Insula Alta: an apartment house with an elevator (the old flat on the 5th floor is for looking at now — the flats you buy are in Insula
+// Magna, below).
+const APT={lobby:null,home:null,chest:null,bed:null,y:4*3.3};
 function aptInside(bd){const f=bd.face,zb=bd.z-f*bd.d/2,ex=bd.x+bd.w/2-1.3,ez=zb+f*1.4,y=APT.y;
   const cab=(yy)=>{const g=new THREE.Group();g.position.set(ex,yy,ez);scene.add(g);bd.parts.push(g);const metal=LOOK.toon(0x9aa4b0);
     [[-.75,0],[.75,0]].forEach(([a])=>{const s2=LOOK.M(new THREE.BoxGeometry(.08,2.4,1.5),metal,.01);s2.position.set(a,1.2,0);g.add(s2);});const bk=LOOK.M(new THREE.BoxGeometry(1.6,2.4,.08),metal,.01);bk.position.set(0,1.2,-f*.75);g.add(bk);
@@ -1081,14 +1084,74 @@ function aptInside(bd){const f=bd.face,zb=bd.z-f*bd.d/2,ex=bd.x+bd.w/2-1.3,ez=zb
   {const bz=bd.z+f*(bd.d/2+.8),iron=LOOK.toon(0x2a2a30);const sl=block(bd.x,bz,3.2,.3,1.6,0x8a8a8a);sl.position.y=y-.15;BLOCKS[BLOCKS.length-1].y=y-.3;sl.material=LOOK.toon(0xb8b0a0);
     [[bd.x,bz+f*.75,3.2,.08],[bd.x-1.55,bz,.08,1.6],[bd.x+1.55,bz,.08,1.6]].forEach(([rx,rz,rw,rd])=>{const r=block(rx,rz,rw,.95,rd,0x2a2a30);r.position.y=y+.475;BLOCKS[BLOCKS.length-1].y=y;r.material=iron;});}
   APT.bed=new THREE.Vector3(bd.x-bd.w/2+1.2,y,bd.z);APT.chest=new THREE.Vector3(bd.x-bd.w/2+1,y,bd.z+2);
-  ACTS.push({pos:APT.lobby,r:1.4,label:()=>APT.owned?"Elevator: up to your flat (floor 5)":"Elevator: the flat on floor 5 is for sale",run:()=>{
-    if(APT.owned){ride(APT.home,"Going up… 1 · 2 · 3 · 4 · 5");return;}
-    ask(`The flat on floor 5 has a bed, a chest, a balcony and windows over the city. It costs ${APT.price} denarii.`,[[`Buy it (${APT.price})`,()=>{
-      if(COINS<APT.price){lawSay(`The flat costs ${APT.price} denarii — you have ${COINS}. Solve people's problems or read books at the school to earn more!`);return;}
-      COINS-=APT.price;coinHud();APT.owned=true;try{localStorage.setItem("elementum.apartment","1");}catch(e){}lawSay("The flat on floor 5 is yours! Here's the key.");ride(APT.home,"Going up… 1 · 2 · 3 · 4 · 5");}],["Not now",null]]);}});
-  ACTS.push({pos:APT.home,r:1.4,label:"Elevator: down to the lobby",run:()=>ride(APT.lobby,"Going down… 4 · 3 · 2 · 1 · lobby")});
-  ACTS.push({pos:APT.bed,r:1.8,label:()=>isNight()?"Sleep until morning":"Take a nap",hidden:()=>!APT.owned,run:sleep});
-  ACTS.push({pos:APT.chest,r:1.6,label:"Open your chest",hidden:()=>!APT.owned,run:()=>openChest(null)});}
+  // 2026-11-29: the flats moved to Insula Magna, the big tower north of the city wall (40 rooms); the lift here takes you there
+  ACTS.push({pos:APT.lobby,r:1.4,label:"🏨 The flats are in Insula Magna, the tower north of the city wall — go there",run:()=>ride(TOWER.lobbyP,"Off to Insula Magna…")});}
+// Insula Magna (2026-11-29, Barbara: "there should be more apartments so if somebody buys floor 1 room 1 then another person buys floor 1
+// room 2. There should be 10 rooms per floor with 4 floors like a hotel"): a tower in the meadow north of the city wall. A lobby with an
+// elevator, then floors 1–4: a corridor with rooms 1–5 on the south side and 6–10 on the north. Each room belongs to one player (shared key
+// apt:F-R, the last buyer of a room keeps it and the other gets the money back); its door opens only for them. Inside: a bed and the flat
+// chest, which is its own chest, apart from the one in your house. Walls, windows, doors, beds and chests are all solid.
+const TOWER={x:122,z:64,W:26,D:13,FH:3.3,floors:4,price:80,rooms:{},lv:[],list:[],mine:null,roomFor:null,okSince:0,lobbyP:null,bedP:new THREE.Vector3(),chestP:new THREE.Vector3(),plateKey:{}};
+function towerBuild(){const T=TOWER,{x:X,z:Z,W,D,FH}=T,x0=X-W/2,x1=X+W/2,z0=Z-D/2,z1=Z+D/2,WT=.3,top=(T.floors+1)*FH,HALL=4,CH=1.2;
+  const wallM=LOOK.toon(0xd8c8a8),trimM=LOOK.toon(0xa89070),glassM=new THREE.MeshLambertMaterial({color:0x6a9ac0,transparent:true,opacity:.82}),
+    woodM=LOOK.toon(0x8a5a32),doorM=LOOK.toon(0x5a3a22),inM=LOOK.toon(0xefe6d2),slabM=LOOK.toon(0x9a7a55),metal=LOOK.toon(0x9aa4b0);
+  const box=(g,cx,y,cz,w,h,d,mat,solid=true)=>{const m=LOOK.M(new THREE.BoxGeometry(w,h,d),mat,.01);m.position.set(cx,y+h/2,cz);m.castShadow=m.receiveShadow=true;g.add(m);
+    if(solid){const rec={x:cx,y,z:cz,w,h,d,mesh:m,marks:[]};m.userData.block=rec;m.userData.rec=rec;BLOCKS.push(rec);SOLIDS.push(m);}return m;};
+  const shell=new THREE.Group();scene.add(shell);
+  // walls: the two ends full height; front and back a band of windows on every level; the lobby front has the way in
+  box(shell,x0+WT/2,0,Z,WT,top,D,wallM);box(shell,x1-WT/2,0,Z,WT,top,D,wallM);
+  for(let L=0;L<=T.floors;L++){const y=L*FH;for(const zz of [z0+WT/2,z1-WT/2]){const front=zz<Z&&L===0;
+    const strip=(xa,xb)=>{const w=xb-xa,cx=(xa+xb)/2;box(shell,cx,y,zz,w,1,WT,wallM);box(shell,cx,y+1,zz,w,1.3,WT*.6,glassM);box(shell,cx,y+2.3,zz,w,FH-2.3,WT,trimM);};
+    if(front){strip(x0+WT,X-1.3);strip(X+1.3,x1-WT);box(shell,X,2.6,zz,2.6,FH-2.6,WT,trimM);}else strip(x0+WT,x1-WT);}
+    if(L>0)box(shell,X,y-.25,Z,W-2*WT,.25,D-2*WT,slabM);}
+  box(shell,X,top-.3,Z,W,.3,D,trimM);
+  {const s=signBoard("🏨 Insula Magna — apartments",0xffe08a);s.scale.setScalar(1.2);s.position.set(X,FH+.9,z0-.25);s.rotation.y=Math.PI;shell.add(s);}
+  const lobFl=new THREE.Mesh(new THREE.PlaneGeometry(W-2*WT,D-2*WT),new THREE.MeshLambertMaterial({color:0xb8a888}));lobFl.rotation.x=-Math.PI/2;lobFl.position.set(X,.03,Z);shell.add(lobFl);
+  T.lobbyP=new THREE.Vector3(X,0,z0-2);
+  const hallP=L=>new THREE.Vector3(x1-WT-2.2,L*FH,Z);
+  for(let L=0;L<=T.floors;L++){const g=new THREE.Group();scene.add(g);T.lv[L]=g;const y=L*FH,hh=FH-.25;
+    // the elevator at the east end
+    box(g,x1-WT-.45,y,Z,.12,2.5,1.8,metal,false);const es=signBoard(L?`Elevator · floor ${L}`:"Elevator",0xffe08a);es.scale.setScalar(.5);es.position.set(x1-WT-.52,y+2.75,Z);es.rotation.y=-Math.PI/2;g.add(es);
+    ACTS.push({pos:hallP(L).clone().setX(x1-WT-1.2),r:1.6,label:"🛗 Elevator — pick a floor",run:()=>{const o=[];for(let k=0;k<=T.floors;k++){if(k===L)continue;const mine=T.mine&&+T.mine.split("-")[0]===k;
+      o.push([k?`Floor ${k}${mine?" (your room)":""}`:"Lobby",()=>ride(hallP(k),k>L?`Going up… floor ${k}`:k?`Going down… floor ${k}`:"Going down… lobby")]);}ask("Which floor?",[...o,["Cancel",null]]);}});
+    if(!L){const b=signBoard("4 floors × 10 rooms · 80 denarii · take the elevator",0xffffff);b.scale.setScalar(.6);b.position.set(X,2.3,z1-WT-.05);b.rotation.y=Math.PI;g.add(b);
+      box(g,X-6,0,Z+2.5,3,1.05,.8,woodM);continue;}
+    const RW=(W-HALL-2*WT)/5,xs=x0+WT;
+    for(const s of [-1,1]){const zw=Z+s*CH,zb=s<0?z0+WT:z1-WT,zm=(zw+zb)/2,dep=Math.abs(zb-zw);
+      for(let i=0;i<5;i++){const xa=xs+i*RW,xb=xa+RW,xc=(xa+xb)/2,R=s<0?i+1:i+6,key=L+"-"+R;
+        box(g,(xa+xc-.6)/2,y,zw,xc-.6-xa,hh,.15,inM);box(g,(xc+.6+xb)/2,y,zw,xb-xc-.6,hh,.15,inM);box(g,xc,y+2.2,zw,1.2,hh-2.2,.15,inM);
+        const door=box(g,xc,y,zw,1.15,2.2,.08,doorM);
+        box(g,xb,y,zm,.15,hh,dep,inM);   // the wall to the next room (the last one closes the room off from the elevator hall)
+        const zbed=zb-s*1.15;box(g,xa+.85,y,zbed,1.3,.5,2.2,LOOK.toon(0xe8dcc4));box(g,xa+.85,y+.5,zb-s*.4,1.1,.14,.4,LOOK.toon(0xffffff),false);
+        box(g,xb-.7,y,zb-s*.4,.9,.6,.55,woodM);
+        const rug=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.4),new THREE.MeshLambertMaterial({color:[0xb5482f,0x2f6a8a,0x5a8a3a,0x8a5a9a][(R+L)%4]}));rug.rotation.x=-Math.PI/2;rug.position.set(xc+.4,y+.02,zm);g.add(rug);
+        T.list.push({key,F:L,R,s,door,rec:door.userData.rec,g,plate:null,at:new THREE.Vector3(xc,y,zw+s*-.8),bed:bedSpot(xa+.85,y,zbed,s<0?0:Math.PI),bedP:new THREE.Vector3(xa+.85,y,zbed),chestP:new THREE.Vector3(xb-.7,y,zb-s*.4),plateP:new THREE.Vector3(xc,y+2.75,zw-s*.12)});}}}
+  T.list.forEach(aptDoor);}
+const aptMe=()=>MP.you||"You";
+function aptDoor(r){const T=TOWER,o=T.rooms[r.key],mine=T.mine===r.key,[F,R]=r.key.split("-");r.rec.pass=mine;r.door.visible=!mine;
+  const txt=mine?`Room ${F}·${R} — yours`:o?`Room ${F}·${R} — ${String(o.n).slice(0,14)} 🔒`:`Room ${F}·${R} — for sale`;if(T.plateKey[r.key]===txt)return;T.plateKey[r.key]=txt;
+  if(r.plate)r.g.remove(r.plate);r.plate=label(txt,mine?0x9dffb0:o?0xffffff:0xffe08a);r.plate.scale.set(1.9,.36,1);r.plate.position.copy(r.plateP);r.g.add(r.plate);
+  if(mine){T.bedP.copy(r.bedP);T.chestP.copy(r.chestP);}}
+function aptSave(){try{const k="elementum.aptRoom."+(MP.room||"");if(TOWER.mine)localStorage.setItem(k,TOWER.mine);else localStorage.removeItem(k);}catch(e){}}
+function aptBuy(r){const T=TOWER,[F,R]=r.key.split("-");if(T.mine){lawSay(`You already have room ${T.mine.replace("-","·")} — one room each.`);return;}if(T.rooms[r.key]){lawSay("Someone already lives there.");return;}
+  let free=false;try{free=localStorage.getItem("elementum.apartment")==="1";}catch(e){}const price=free?0:T.price;
+  ask(free?`Room ${F}·${R}: a bed, your own chest and a window. You had the old flat, so this one is free!`:`Room ${F}·${R}: a bed, your own chest and a window. It costs ${price} denarii, and the door opens only for you.`,[[free?"Take it (free)":`Buy it (${price})`,()=>{
+    if(T.mine||T.rooms[r.key]){lawSay("Someone got it just before you.");return;}if(COINS<price){lawSay(`The room costs ${price} denarii — you have ${COINS}. Solve people's problems or read books at the school to earn more!`);return;}
+    COINS-=price;coinHud();T.paid=price;try{localStorage.removeItem("elementum.apartment");localStorage.setItem("elementum.aptPaid",String(price));}catch(e){}
+    T.mine=r.key;T.rooms[r.key]={n:aptMe()};aptSave();if(MP.ok)setKey("apt:"+r.key,{n:aptMe()});aptDoor(r);lawSay(`Room ${F}·${R} is yours! The door opens only for you. Your bed and your own chest are inside.`);}],["Not now",null]]);}
+function aptKey(k,val){const T=TOWER;if(val&&val.n)T.rooms[k]={n:String(val.n)};else delete T.rooms[k];
+  if(T.mine===k&&val&&val.n&&String(val.n)!==aptMe()){T.mine=null;aptSave();let paid=T.price;try{paid=+(localStorage.getItem("elementum.aptPaid")||T.price);}catch(e){}COINS+=paid;coinHud();lawSay(`${String(val.n).slice(0,14)} got room ${k.replace("-","·")} at the same moment — here are your ${paid} denarii back. Pick another room!`);}
+  const r=T.list.find(r=>r.key===k);if(r)aptDoor(r);}
+const DOOR_ACT={pos:new THREE.Vector3(),r:null};
+ACTS.push({pos:DOOR_ACT.pos,r:1.4,hidden:()=>!DOOR_ACT.r,label:()=>`🏷️ Room ${DOOR_ACT.r.key.replace("-","·")} is for sale — buy it`,run:()=>DOOR_ACT.r&&aptBuy(DOOR_ACT.r)});
+ACTS.push({get pos(){return TOWER.bedP;},r:1.7,hidden:()=>!TOWER.mine,label:()=>isNight()?"🛏️ Sleep until morning":"🛏️ Take a nap",run:()=>{const r=TOWER.list.find(r=>r.key===TOWER.mine);if(r)startSleep(r.bed);}});
+ACTS.push({get pos(){return TOWER.chestP;},r:1.6,hidden:()=>!TOWER.mine,label:"🧰 Open your flat's chest",run:()=>openChest("flat")});
+towerBuild();
+setInterval(()=>{const T=TOWER;if(T.roomFor!==(MP.room||"")){T.roomFor=MP.room||"";let k=null;try{k=localStorage.getItem("elementum.aptRoom."+T.roomFor);}catch(e){}T.mine=k&&T.list.some(r=>r.key===k)?k:null;T.list.forEach(aptDoor);}
+  if(MP.ok&&!T.okSince)T.okSince=Date.now();if(!MP.ok)T.okSince=0;
+  if(T.mine&&MP.ok&&T.okSince&&Date.now()-T.okSince>8000){const o=T.rooms[T.mine];if(!o)setKey("apt:"+T.mine,{n:aptMe()});else if(o.n!==aptMe())aptKey(T.mine,o);}   // still mine on the server
+  const inside=Math.abs(P.pos.x-T.x)<T.W/2+.5&&Math.abs(P.pos.z-T.z)<T.D/2+.5,lvl=Math.round(P.pos.y/T.FH);T.lv.forEach((g,L)=>{g.visible=L===0||(inside&&L===lvl);});
+  let best=null,bd=1.6;if(inside&&lvl>0)for(const r of T.list){if(r.F!==lvl||T.rooms[r.key]||T.mine===r.key)continue;const d=Math.hypot(r.at.x-P.pos.x,r.at.z-P.pos.z);if(d<bd){bd=d;best=r;}}DOOR_ACT.r=best;if(best)DOOR_ACT.pos.copy(best.at);},300);
 // Hospitium: rent a room for the night — sleep until morning and wake up fully healed
 function hotelInside(bd){const f=bd.face,zb=bd.z-f*bd.d/2,zc=zb+f*1.8;const desk=block(bd.x,zc,3.4,1.1,.8,0x5a2a3a);desk.material=LOOK.toon(0x6a3a4a);
   const bell=new THREE.Mesh(new THREE.SphereGeometry(.09,10,6,0,6.3,0,1.6),LOOK.toon(0xd8ac4a));bell.position.set(bd.x+.8,1.12,zc);scene.add(bell);bd.parts.push(bell);
@@ -1241,6 +1304,15 @@ function route(from,to){const A=snapStreet(from),B=snapStreet(to),r=[A];const ne
   r.push(B,to.clone());return r;}
 // a walking map of the whole walled city: points every 2 m that aren't inside anything, joined to their neighbours. People take the
 // shortest way along it, so they go round houses, stalls, walls and the creek (crossing at the footbridge) — old town and new city alike.
+// furniture inside buildings is solid (2026-11-29): desks, tables, counters, shelves, beds, crates — anything you could bump into
+// from the floor; thin legs, rugs, signs and things high up stay as they are
+function solidInteriors(){const GH={material:{visible:false}},bx=new THREE.Box3();BUILDINGS.forEach(bd=>{if(!bd.enter)return;bd.parts.forEach(m=>{if(!m.isMesh||m.userData.block||m.userData.solidIn)return;const gp=m.geometry&&m.geometry.parameters;if(!gp||m.geometry.type==="PlaneGeometry")return;
+  m.updateMatrixWorld(true);bx.setFromObject(m);const w=bx.max.x-bx.min.x,d=bx.max.z-bx.min.z,cx=(bx.min.x+bx.max.x)/2,cz=(bx.min.z+bx.max.z)/2;let lvl=0;   // the floor it stands over
+  for(const b of BLOCKS){const t=b.y+b.h;if(!b.inside&&t>lvl&&t<=bx.min.y+.05&&Math.abs(cx-b.x)<b.w/2&&Math.abs(cz-b.z)<b.d/2)lvl=t;}
+  if(Math.min(w,d)<.25||Math.max(w,d)>6||bx.min.y-lvl>1.3||bx.max.y-lvl<.25||bx.max.y-bx.min.y<.03)return;
+  if(Math.abs((bx.min.x+bx.max.x)/2-bd.x)>bd.w/2||Math.abs((bx.min.z+bx.max.z)/2-bd.z)>bd.d/2)return;   // only what's inside
+  m.userData.solidIn=true;const rec={x:(bx.min.x+bx.max.x)/2,y:lvl,z:(bx.min.z+bx.max.z)/2,w,h:bx.max.y-lvl,d,mesh:GH,marks:[],city:bd,inside:true};BLOCKS.push(rec);bd.blks.push(rec);});});}
+solidInteriors();
 const NAV={x0:TOWN.x0+2,x1:CITY.x1-2,z0:TOWN.z0+2,z1:TOWN.z1-2,step:2,ok:null,cols:0,rows:0,open:[]};
 {const N=NAV;N.cols=Math.floor((N.x1-N.x0)/N.step)+1;N.rows=Math.floor((N.z1-N.z0)/N.step)+1;N.ok=new Uint8Array(N.cols*N.rows);const solid=BLOCKS.filter(b=>!b.pass&&b.h>.3&&b.y<1.5);   // walls at ground level (upper floors are overhead)
   for(let r=0;r<N.rows;r++)for(let c=0;c<N.cols;c++){const x=N.x0+c*N.step,z=N.z0+r*N.step;let ok=!(x>122.4&&x<129.6&&z>-1.6&&z<13.6&&Math.abs(z-6)>.9);
@@ -1332,7 +1404,7 @@ const TEACHER=npc("villager.glb",102.3,19.6,Math.PI);{const t=setInterval(()=>{i
 const LIBRARIAN=npc("merchant.glb",80.6,19.6,Math.PI);{const t=setInterval(()=>{if(!LIBRARIAN.rig)return;clearInterval(t);LIBRARIAN.rig.root.traverse(m=>{if(m.name==="Mug")m.visible=false;if(m.isMesh&&m.material&&m.material.color){m.material=m.material.clone();m.material.color.set(0xdfe8ff);}});},400);
   const lb=label("Varro the librarian",0xffffff);lb.scale.set(2.4,.36,1);lb.position.y=2.4;LIBRARIAN.g.add(lb);LIBRARIAN.pp=personize(LIBRARIAN,"Varro");}
 function uiOpen(fn){if(!started||P.down)return;G.firing=false;if(document.exitPointerLock)document.exitPointerLock();fn({grade:MATH.lv,pay:(n,why)=>{COINS+=n;coinHud();lawSay(`+${n} denarii ${why}`);},onClose:()=>hud(),onSolved:problemSolved});}
-libraryInside(LIBRARY);schoolInside(SCHOOL);   // walk in: the shelves, the computer, the desks
+libraryInside(LIBRARY);schoolInside(SCHOOL);solidInteriors();   // walk in: the shelves, the computer, the desks
 // who's who: everyone who can own a problem, wherever they are right now
 function personNamed(n){const c=CITIZENS.find(c=>c.name===n);if(c)return c;const v=VILLAGERS.find(v=>v.name===n);if(v)return v.cz;
   const fixed={Polina:COOK.pp&&COOK.pp.o,Mercator:MERCHANT.o,Varro:LIBRARIAN,Cornelia:TEACHER}[n];if(!fixed)return null;return fixed.cz||(fixed.cz={name:n,o:fixed,pp:fixed.pp||PEOPLE.find(pp=>pp.o===fixed),bub:null,bubT:0,fixed:true});}
@@ -1671,6 +1743,7 @@ function applyKey(key,val){noteKey(key,val);
     if(val===null){if(i>=0){scene.remove(PICKUPS[i].g);PICKUPS.splice(i,1);}return;}
     if(i<0&&val&&val.it){const left=val.t?300-(Date.now()/1000-val.t):300;if(left<=0){if(left<-30)WORLD.dead.push(key);return;}dropItem(new THREE.Vector3(val.x,+val.y||0,val.z),val.it,Math.min(300,left),id,true);}return;}
   if(key.startsWith("pl:")){placedKeyApply(key.slice(3),val);return;}
+  if(key.startsWith("apt:")){aptKey(key.slice(4),val);return;}
   if(key.startsWith("bush:")){bushKey(+key.slice(5),val);return;}
   if(key==="cal:off"){CAL_OFF=val&&Number.isFinite(+val.d)?Math.max(0,Math.round(+val.d)):0;return;}
   if(key.startsWith("nest:")){nestKey(+key.slice(5),val);return;}
@@ -2023,7 +2096,7 @@ function step(dt){stepSleep();let inp=P.sleeping?{x:0,z:0,l:0}:needsInput(moveIn
   {const want=look.yaw;let d=want-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,14*dt);}   // holding a gun, the body faces where the camera looks
   if(jumpQ&&P.onGround&&!P.down){P.vel.y=JUMP*(P.buffT>0||P.jumpT>0?1.4:1);P.onGround=false;}jumpQ=false;
   P.vel.y-=GRAV*dt;
-  const was=P.pos.clone();P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
+  const was=P.pos.clone();P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;bumpThings();
   for(const b of BLOCKS){if(b.pass)continue;const ox=(b.w/2+RADIUS)-Math.abs(P.pos.x-b.x),oz=(b.d/2+RADIUS)-Math.abs(P.pos.z-b.z);if(ox<=0||oz<=0)continue;const top=b.y+b.h;if(was.y>=top-.02||P.pos.y>=top-.02)continue;if(P.pos.y+HEIGHT<=b.y)continue;
     if(P.onGround&&top-P.pos.y<=STEP)continue;   // a low block is a step: walk on, and you're lifted onto it once you're over it (below)
     if(ox<oz){P.pos.x=b.x+Math.sign(P.pos.x-b.x)*(b.w/2+RADIUS);P.vel.x=0;}else{P.pos.z=b.z+Math.sign(P.pos.z-b.z)*(b.d/2+RADIUS);P.vel.z=0;}}
@@ -2085,6 +2158,30 @@ function placeGun(dt){const f=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(look.p
   setHeld(held());if(itemMount.visible){   // held out to the right and up a little, so the body doesn't hide it from the camera behind you
     itemMount.position.copy(gunMount.position).add(new THREE.Vector3(Math.cos(P.yaw)*.6,-.05,-Math.sin(P.yaw)*.6));itemMount.rotation.set(0,P.yaw+.25,0);}
   if(P.inCar){gunMount.visible=false;itemMount.visible=false;}}
+// nobody walks through anything (2026-11-29, Barbara: "everything is solid and nobody should go through anything"): other players,
+// townspeople, animals, pets, trees, rocks, parked cars and the bed and chest in a house push you back (walls were solid already)
+const _bb=new THREE.Box3();
+function bumpThings(){if(P.inCar||P.sitting||P.climbing||P.sleeping||P.down)return;const px=P.pos.x,pz=P.pos.z;
+  const ring=(q,r,h)=>{const dx=P.pos.x-q.x,dz=P.pos.z-q.z,R=r+RADIUS;if(Math.abs(dx)>R||Math.abs(dz)>R)return;if(P.pos.y>=q.y+h-.05||P.pos.y+HEIGHT<=q.y+.05)return;const l=Math.hypot(dx,dz);if(l>=R)return;
+    if(l<1e-3){P.pos.x=q.x+R;return;}P.pos.x=q.x+dx/l*R;P.pos.z=q.z+dz/l*R;};
+  const near=(q,k)=>Math.abs(q.x-px)<k&&Math.abs(q.z-pz)<k;
+  for(const id in MP.others){const o=MP.others[id];if(o.g&&o.g.visible!==false&&!o.inCar)ring(o.g.position,.35,HEIGHT);}
+  for(const pp of PEOPLE){const g=pp.o&&pp.o.g;if(!pp.down&&g&&g.visible!==false&&g.parent&&near(g.position,2))ring(g.position,.35,HEIGHT);}
+  for(const o of TOWNFOLK){if(o.g&&o.g.visible!==false&&o.g.parent&&near(o.g.position,2))ring(o.g.position,.35,HEIGHT);}
+  for(const t of TREES){if(!t.down&&near(t.g.position,2))ring(t.g.position,.3*t.s,6);}
+  for(const n of NODES){if(!n.down&&n.g.visible!==false&&near(n.g.position,2.5))ring(n.g.position,.85,1.1);}
+  if(WILD)for(const h of WILD.herds)for(const an of h.list){if(an.g.visible&&near(an.g.position,2.5))ring(an.g.position,.5,1.4);}
+  if(PETS){for(const p of PETS.list){if(p!==PETS.riding&&p.g&&p.g.visible!==false&&near(p.g.position,2.5))ring(p.g.position,.4*(p.K&&p.K.h>1?1.3:1),(p.K&&p.K.h)||1);}
+    for(const id in PETS.remote){const p=PETS.remote[id];if(p&&p.g&&p.g.visible!==false&&near(p.g.position,2.5))ring(p.g.position,.4,1);}}
+  for(const c of CARS){if(c===P.inCar||!c.g.parent||!near(c.g.position,4))continue;if(!c.half){const r0=c.g.rotation.y;c.g.rotation.y=0;c.g.updateMatrixWorld(true);_bb.setFromObject(c.g);c.g.rotation.y=r0;c.g.updateMatrixWorld(true);
+      c.half=[Math.max(.6,(_bb.max.x-_bb.min.x)/2),Math.max(.8,(_bb.max.z-_bb.min.z)/2),_bb.max.y-_bb.min.y];}
+    const q=c.g.position;if(P.pos.y>=q.y+c.half[2]-.05)continue;const a=c.g.rotation.y,ca=Math.cos(a),sa=Math.sin(a),dx=P.pos.x-q.x,dz=P.pos.z-q.z;let lx=dx*ca-dz*sa,lz=dx*sa+dz*ca;
+    const ox=c.half[0]+RADIUS-Math.abs(lx),oz=c.half[1]+RADIUS-Math.abs(lz);if(ox<=0||oz<=0)continue;if(ox<oz)lx=Math.sign(lx||1)*(c.half[0]+RADIUS);else lz=Math.sign(lz||1)*(c.half[1]+RADIUS);
+    P.pos.x=q.x+lx*ca+lz*sa;P.pos.z=q.z-lx*sa+lz*ca;}
+  for(const h of HOUSES){if(!h.built||!near(h,9))continue;for(const G of [h.my_bed||h.bedG,h.my_chest||h.chestG]){if(!G||G.visible===false||!G.parent)continue;const k=G.position.x+","+G.position.z+","+G.children.length;
+      if(G.userData.bk!==k){G.userData.bk=k;_bb.setFromObject(G);G.userData.bx=_bb.clone();}const b=G.userData.bx;if(P.pos.y>=b.max.y-.05||b.max.y-b.min.y<.1)continue;
+      const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,hw=(b.max.x-b.min.x)/2+RADIUS,hd=(b.max.z-b.min.z)/2+RADIUS,ox=hw-Math.abs(P.pos.x-cx),oz=hd-Math.abs(P.pos.z-cz);if(ox<=0||oz<=0)continue;
+      if(b.max.y-P.pos.y<=STEP&&P.onGround)continue;if(ox<oz)P.pos.x=cx+Math.sign(P.pos.x-cx||1)*hw;else P.pos.z=cz+Math.sign(P.pos.z-cz||1)*hd;}}}
 function floorUnder(){let f=0;for(const b of BLOCKS){if(b.pass)continue;if(Math.abs(P.pos.x-b.x)<b.w/2&&Math.abs(P.pos.z-b.z)<b.d/2&&b.y+b.h<=P.pos.y+.01)f=Math.max(f,b.y+b.h);}return f;}
 
 // ---------------- camera ----------------
@@ -2147,8 +2244,8 @@ function renderBag(){const box=$("#bagBody");document.querySelectorAll("#bag .ta
     h+=`<p class="tip">Food heals a little, and some give you a boost for a while. Eat it from your hotbar (click / FIRE).</p><div class="list">`;
     Object.entries(FOODS).forEach(([id,f])=>{h+=`<button data-food="${id}" class="${COINS<f.price?"poor":""}">${foodIco(id)} <span>${esc(f.name)} <small>${esc(f.what)}</small></span><b>${f.price} 🪙</b></button>`;});
     box.innerHTML=h+`</div><p class="msg ${forgeOk?"ok":""}">${esc(forgeMsg)}</p>`;return;}
-  if(bagTab==="chest"){if(OPENCHEST&&(!PLACED.mine.includes(OPENCHEST)||Math.hypot(OPENCHEST.x-P.pos.x,OPENCHEST.z-P.pos.z)>3))OPENCHEST=null;if(!OPENCHEST&&P.pos.distanceTo(HOME.chest)>3&&!(APT.owned&&APT.chest&&P.pos.distanceTo(APT.chest)<3)){box.innerHTML=`<p class="tip">Your chest 📦 is in your house — the one with your name over the door, in the row along the north wall.</p>`;return;}
-    let h=`<p class="tip">Tap an item to move it between your bag and your chest. The chest keeps things safe while you go out.</p><h3>📦 Chest</h3><div class="grid">`;
+  if(bagTab==="chest"){if(OPENCHEST==="flat"){if(!TOWER.mine||P.pos.distanceTo(TOWER.chestP)>3)OPENCHEST=null;}else if(OPENCHEST&&(!PLACED.mine.includes(OPENCHEST)||Math.hypot(OPENCHEST.x-P.pos.x,OPENCHEST.z-P.pos.z)>3))OPENCHEST=null;if(!OPENCHEST&&P.pos.distanceTo(HOME.chest)>3){box.innerHTML=`<p class="tip">Your chest 📦 is in your house — the one with your name over the door, in the row along the north wall.</p>`;return;}
+    let h=`<p class="tip">Tap an item to move it between your bag and your chest. The chest keeps things safe while you go out.</p><h3>📦 ${OPENCHEST==="flat"?"Your flat's chest":OPENCHEST?"This chest":"Your house chest"}</h3><div class="grid">`;
     chestArr().forEach((it,i)=>{const f=itemInfo(it);h+=`<div class="slot" data-fromchest="${i}">${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}`:""}</div>`;});
     h+=`</div><h3>🎒 Your bag</h3><div class="grid">`;for(let i=9;i<36;i++){const f=itemInfo(INV[i]);h+=`<div class="slot" data-tochest="${i}">${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}`:""}</div>`;}
     h+=`</div><div class="grid hot">`;for(let i=0;i<9;i++){const f=itemInfo(INV[i]);h+=`<div class="slot" data-tochest="${i}">${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}`:""}</div>`;}
@@ -2227,8 +2324,8 @@ function bagClick(e){const t=e.target.closest("[data-slot],[data-mbuy],[data-mbu
   if(jobClick(t)||bizClick(t)||stocksClick(t))return;
   if(t.dataset.shopitem){shopBuy(+t.dataset.shopitem);renderBag();return;}
   if(t.dataset.food){const f=FOODS[t.dataset.food];if(COINS<f.price){forgeOk=false;forgeMsg="Not enough coins yet — sell something at Mercator's stall.";}else if(addItem({t:"food",id:t.dataset.food,n:1})){COINS-=f.price;coinHud();forgeOk=true;forgeMsg=`${f.icon} ${f.name} is in your bag.`;}else{forgeOk=false;forgeMsg="Your bag is full.";}renderBag();return;}
-  if(t.dataset.tochest!==undefined){const i=+t.dataset.tochest,C=chestArr(),k=C.indexOf(null);if(INV[i]&&k>=0){C[k]=INV[i];INV[i]=null;select(SEL);if(OPENCHEST)placedSave();}renderBag();return;}
-  if(t.dataset.fromchest!==undefined){const i=+t.dataset.fromchest,C=chestArr();if(C[i]&&addItem(C[i])){C[i]=null;if(OPENCHEST)placedSave();}renderBag();return;}
+  if(t.dataset.tochest!==undefined){const i=+t.dataset.tochest,C=chestArr(),k=C.indexOf(null);if(INV[i]&&k>=0){C[k]=INV[i];INV[i]=null;select(SEL);if(OPENCHEST&&OPENCHEST!=="flat")placedSave();else chestSave();}renderBag();return;}
+  if(t.dataset.fromchest!==undefined){const i=+t.dataset.fromchest,C=chestArr();if(C[i]&&addItem(C[i])){C[i]=null;if(OPENCHEST&&OPENCHEST!=="flat")placedSave();else chestSave();}renderBag();return;}
   if(t.id==="qAccept"&&QV){QV.q.accepted=true;forgeMsg="Thank you! Come back when it's done.";renderBag();return;}
   if(t.id==="qHand"&&QV){const pay=questTurnIn(QV);forgeMsg=pay?`+${pay} 🪙 — thank you! ${QV.name} has another job for you.`:"";renderBag();return;}
   if(t.id==="buildGo"){const pl=trainPlan();let lv="";
@@ -3460,7 +3557,7 @@ ACTS.push({pos:CELEB_ACT.pos,r:1.8,hidden:()=>!CELEB_ACT.c||P.inCar,label:()=>`�
 setInterval(()=>{if(!FUN)return;let best=null,bd=1.8;for(const c of FUN.celeb){const d=c.o.g.position.distanceTo(P.pos);if(d<bd){bd=d;best=c;}}CELEB_ACT.c=best;if(best)CELEB_ACT.pos.copy(best.o.g.position);},300);
 // ---------------- travel (2026-11-26, Barbara: "a button to teleport to the library, and anywhere you click"): 🧭 opens a map of the whole world;
 // tap a place name to go there, or click anywhere on the map. Not out of jail, and not while you're knocked down.
-const TRAVEL_SPOTS=[["📚 Library",83,23.5],["🏰 Town square",0,-3],["🏠 My house",null,null],["🛍️ Market",60,-5],["⚽ Ludus field",141,29],["🌲 Dark forest",-35,96],["⛏️ The mine",-12,-126],["🏟️ Arena",-135,8],["🎣 The lake",23,164],["⛽ Gas station",146,-10]];
+const TRAVEL_SPOTS=[["📚 Library",83,23.5],["🏰 Town square",0,-3],["🏠 My house",null,null],["🏨 Apartments",122,55],["🛍️ Market",60,-5],["⚽ Ludus field",141,29],["🌲 Dark forest",-35,96],["⛏️ The mine",-12,-126],["🏟️ Arena",-135,8],["🎣 The lake",23,164],["⛽ Gas station",146,-10]];
 const MAPB={x0:-185,x1:195,z0:-185,z1:195};
 function travelTo(x,z,name){if(P.down)return;if(LAW.jailT>0){lawSay("🔒 No teleporting out of jail!");return;}if(P.inCar)exitCar();if(PETS&&PETS.riding)dismount();if(P.sitting)standUp();P.swing=null;P.play=null;P.climbing=null;if(P.sleeping)endSleep(false,"");
   let p=new THREE.Vector3(x,0,z);for(let k=0;k<30&&(isWater(p.x,p.z,false)||blockAt(new THREE.Vector3(p.x,.9,p.z)));k++)p.add(new THREE.Vector3(Math.cos(k)*1.5*(1+k/6),0,Math.sin(k)*1.5*(1+k/6)));
@@ -3625,5 +3722,5 @@ function stepInvent(dt){stepFeel(dt);stepNeeds(dt);stepWild(dt);stepSeason(dt);s
   lit.sort((a,b)=>a[0]-b[0]);INV_LIGHTS.forEach((l,i)=>{const q=lit[i];if(q){l.position.set(q[1].x,q[2]+.2,q[1].z);l.intensity=isNight()?2.2:.5;}else l.intensity=0;});}
 
 window.__world={P,ENEMIES,inArena,isNight,inTown,BLOCKS,season:()=>SEASON?SEASON.name:"summer",holiday:()=>SEASON&&SEASON.hol?SEASON.hol.id:""};   // what the music (music.js) listens to
-window.__el={signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,chestArr,openChest,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
+window.__el={signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
 })();
