@@ -1,0 +1,1 @@
+- 2026-11-29 Barbara: "make a new game like minecraft and cubeberg on playgama". Blockwild v1: an endless block world (hills, beaches, oceans, snowy mountains, caves, trees, coal, iron and gold), Survival (dig, collect, make things in the bag) and Creative (every block, fly), day and night, swimming, and the world saved on the computer. Live at /play/blocks/, on the games page.

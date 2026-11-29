@@ -116,6 +116,9 @@ PORTFOLIO = {
             "elementum": {"name": "Elementum", "emoji": "🏃", "img": "/item/elementum.png",
                 "desc": "A 3D adventure in a walled Roman town. Start with nothing: chop wood, help the villagers, haggle at the market and forge weapons by solving math puzzles that grow with you — then head out the gates to fight monster packs with 28 elemental spells. Play with friends in your own room.",
                 "link": "/play/elementum", "link_label": "Play"},
+            "blockwild": {"name": "Blockwild", "emoji": "🧱",
+                "desc": "An endless world made of blocks: hills, beaches, oceans, snowy mountains, caves and ores. Dig, collect, make things and build anything — Survival or Creative (fly!). Your world is saved on your computer.",
+                "link": "/play/blocks/", "link_label": "Play"},
             "nova-strike": {"name": "Nova Strike", "emoji": "🚀", "img": "/item/novastrike.png",
                 "desc": "A fast-paced space shooter on itch.io.",
                 "link": "https://hardywu.itch.io/ns", "link_label": "Play"},
@@ -1155,7 +1158,7 @@ def friendly_label(path):
     if p.startswith("/play/"):
         slug = p.split("/play/")[1].strip("/")
         return {"nova": "Playing Nova Blast", "quest": "Playing Critter Quest",
-                "fifa": "Playing Football Sim", "zsy": "Playing 争上游", "latin": "Playing Elemental Latin", "elementum": "Playing Elementum", "news": "Reading the news"}.get(slug.split("/")[0], "Playing " + slug)
+                "fifa": "Playing Football Sim", "zsy": "Playing 争上游", "latin": "Playing Elemental Latin", "elementum": "Playing Elementum", "blocks": "Playing Blockwild", "news": "Reading the news"}.get(slug.split("/")[0], "Playing " + slug)
     parts = [x for x in p.split("/") if x]
     if len(parts) == 1 and parts[0] in PORTFOLIO:
         return PORTFOLIO[parts[0]]["title"]
@@ -2090,7 +2093,7 @@ def dest(tgt):
 
 # short login addresses: logbook.hardywu.com, lognovab.hardywu.com, …
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
-               "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "elementallatin": "loglatin", "elementum": "logelem",
+               "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
                "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "3d": "log3d", "": "log"}
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
 
@@ -2110,7 +2113,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/news": "newstracker"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/news": "newstracker"}
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2330,7 +2333,7 @@ def portfolio_section(section):
 GAME_TAGLINES = {"football-sim": "Broadcast-style 3D football with fictional clubs", "nova-blast": "Neon space shooter, a boss every fifth wave",
     "critter-quest": "32 critters to catch and evolve", "zheng-shang-you": "The family card game", "elemental-latin": "Throw fire with “ignem iacio”",
     "elementum": "Spells, monsters and math — build up from nothing", "nova-strike": "A fast-paced space shooter", "cmind-freecell": "A calm game of FreeCell",
-    "pokemon-adventure": "Creatures to catch and battle"}
+    "pokemon-adventure": "Creatures to catch and battle", "blockwild": "Dig, collect and build an endless block world"}
 
 def games_page():
     cards = "".join(
@@ -2929,6 +2932,23 @@ def play_fifa():
     # no-cache: every visit re-checks with the Mac, so game updates go live
     # immediately instead of sitting behind a 4-hour CDN cache.
     return _nocache(send_from_directory(FIFA_DIR, "index.html", max_age=0))
+
+# Blockwild (2026-11-29): Hardy's own block-building game, at /play/blocks/
+BLOCKS_DIR = GAMES_DIR / "blockwild"
+
+@app.get("/play/blocks")
+def play_blocks_noslash():
+    return redirect("/play/blocks/")
+
+@app.get("/play/blocks/")
+def play_blocks():
+    return _nocache(send_from_directory(BLOCKS_DIR, "index.html", max_age=0))
+
+@app.get("/play/blocks/<path:name>")
+def play_blocks_asset(name):
+    if not name.endswith((".js", ".png", ".webp", ".json")) or ".." in name:
+        return jsonify(error="Not found."), 404
+    return _nocache(send_from_directory(BLOCKS_DIR, name, max_age=0))
 
 @app.get("/play/nova")
 def play_nova():
