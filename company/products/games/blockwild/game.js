@@ -101,6 +101,14 @@ tile("bed_side",each((px,r,x,y)=>px(x,y,y<7?J(0,65,45,8,r):y<11?J(34,50,48,8,r):
 tile("chest_side",each((px,r,x,y)=>px(x,y,(y===6||y===7)?hsl(30,40,20):(x>=7&&x<=8&&y>=5&&y<=9)?hsl(0,0,75):(x===0||x===15||y===0||y===15)?hsl(30,45,24):J(32,50,40,8,r))));
 tile("chest_top",each((px,r,x,y)=>px(x,y,(x===0||x===15||y===0||y===15)?hsl(30,45,24):J(32,50,42,8,r))));
 tile("boneblock_side",each((px,r,x,y)=>px(x,y,x%4===0?J(45,20,74,4,r):J(45,25,88,5,r))));tile("boneblock_top",each((px,r,x,y)=>{const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));px(x,y,Math.floor(d)%3===0?J(45,20,74,4,r):J(45,25,88,5,r));}));
+const ARMC=[[25,50,40],[0,0,80],[180,70,60]];
+const armTile=(piece,tr)=>(px)=>{const [h,s,l]=ARMC[tr],c=d=>hsl(h,s,l+d);const on=(x,y)=>{if(piece==="helmet")return y>=3&&y<=10&&x>=3&&x<=12&&(y<=5||x<=4||x>=11);
+    if(piece==="chestplate")return (y>=2&&y<=14&&x>=3&&x<=12&&!(y<=3&&x>=6&&x<=9))||(y>=2&&y<=7&&(x<=2&&x>=0||x>=13&&x<=15));
+    if(piece==="leggings")return (y>=2&&y<=5&&x>=3&&x<=12)||(y>=6&&y<=14&&((x>=3&&x<=6)||(x>=9&&x<=12)));return y>=8&&y<=13&&((x>=1&&x<=6)||(x>=9&&x<=14))&&!(y<=10&&(x===1||x===14));};
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(on(x,y))px(x,y,on(x-1,y)&&on(x,y-1)?(on(x+1,y)&&on(x,y+1)?c(0):c(-18)):c(18));};
+["helmet","chestplate","leggings","boots"].forEach(pc=>[0,1,2].forEach(tr=>tile(`${pc}_${tr}`,armTile(pc,tr))));
+tile("leather",blob(8,8,6,5,(d,x,y)=>hsl(25,50,(x+y)%5===0?30:38+(d>.7?-6:0))));
+tile("gold_ingot",px=>{for(let y=6;y<12;y++)for(let x=2+(11-y)/2;x<14-(11-y)/2;x++)px(Math.floor(x),y,hsl(48,90,y===6?80:y>9?42:58));});
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -140,6 +148,8 @@ BL.push({n:"Iron ingot",tex:"iron_ingot",item:true},{n:"Apple",tex:"apple",item:
  {n:"Melon slice",tex:"melon_slice",item:true,food:2},{n:"Bone",tex:"bone",item:true},{n:"String",tex:"string",item:true},
  {n:"Torch",tex:"torch",hard:0,plant:true,glow:true},{n:"Bed",tex:["bed_top","bed_side","oak_planks"],hard:.4,see:true},{n:"Chest",tex:["chest_top","chest_side","chest_top"],hard:1},
  {n:"Bone block",tex:["boneblock_top","boneblock_side","boneblock_top"],hard:1.5});
+BL.push({n:"Leather",tex:"leather",item:true},{n:"Gold ingot",tex:"gold_ingot",item:true});
+["Leather","Iron","Diamond"].forEach((w,tr)=>["helmet","chestplate","leggings","boots"].forEach((pc,slot)=>BL.push({n:`${w} ${pc}`,tex:`${pc}_${tr}`,item:true,armor:{slot,tier:tr+1,pts:[[1,3,2,1],[2,6,5,2],[3,8,6,3]][tr][slot]}})));
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
 BL.forEach(b=>{if(typeof b.drop==="string")b.drop=ID[b.drop.replace(/ /g,"").toUpperCase()];});
@@ -302,8 +312,8 @@ function stepBits(dt){for(let i=BITS.length-1;i>=0;i--){const b=BITS[i];b.t-=dt;
     if(b.t<=0){scene.remove(b.m);b.m.material.dispose();BITS.splice(i,1);}}}
 // what you hold: the block in your hand (or your arm), swinging when you dig or build
 const hand=new THREE.Group();cam.add(hand);hand.position.set(.62,-.52,-.95);const armM=new THREE.MeshBasicMaterial({color:0xe0b48a});const arm=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.6),armM);arm.position.set(.05,-.05,.15);arm.rotation.x=.3;hand.add(arm);
-let held=null,heldId=-1,swing=0;const heldMat=new THREE.MeshBasicMaterial({map:tex,alphaTest:.5,side:THREE.DoubleSide,depthTest:false});hand.renderOrder=10;
-function heldMesh(id){if(id===heldId)return;heldId=id;if(held){hand.remove(held);held.geometry.dispose();held=null;}arm.visible=!id||!BL[id]||!BL[id].t;if(arm.visible)return;
+let held=null,heldShown=-1,swing=0;const heldMat=new THREE.MeshBasicMaterial({map:tex,alphaTest:.5,side:THREE.DoubleSide,depthTest:false});hand.renderOrder=10;
+function heldMesh(id){if(id===heldShown)return;heldShown=id;if(held){hand.remove(held);held.geometry.dispose();held=null;}arm.visible=!id||!BL[id]||!BL[id].t;if(arm.visible)return;
   const B=BL[id];let G;if(B.plant||B.item){G=new THREE.PlaneGeometry(.42,.42);const [tu,tv,ts]=tileUV(B.t[1]);const uv=G.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,tu+uv.getX(i)*ts,tv+uv.getY(i)*ts);}
   else{G=new THREE.BoxGeometry(.34,.34,.34);const uv=G.attributes.uv,ft=[1,1,0,2,1,1];for(let f=0;f<6;f++){const [tu,tv,ts]=tileUV(B.t[ft[f]]);for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,tu+uv.getX(i)*ts,tv+uv.getY(i)*ts);}}}
   held=new THREE.Mesh(G,heldMat);held.rotation.set(.1,.7,0);held.renderOrder=10;hand.add(held);}
@@ -332,7 +342,7 @@ function stepVillagers(dt){villT-=dt;if(villT<=0){villT=1;const rx=Math.floor(P.
 
 // ---------------- you ----------------
 const P={x:.5,y:60,z:.5,vx:0,vy:0,vz:0,yaw:0,pitch:0,ground:false,fly:false,inWater:false},HW=.3,PH=1.8,EYE=1.62;
-let MODE="survival",SEL=0;const HOT=[0,0,0,0,0,0,0,0,0];const INV={};
+let MODE="survival",SEL=0;
 const keys={};let locked=false,playing=false,clock=.3,lastSpace=0;
 const boxHit=(x,y,z)=>{for(let bx=Math.floor(x-HW);bx<=Math.floor(x+HW);bx++)for(let by=Math.floor(y);by<=Math.floor(y+PH-.001);by++)for(let bz=Math.floor(z-HW);bz<=Math.floor(z+HW);bz++)if(solid(get(bx,by,bz)))return true;return false;};
 function spawn(){let x=.5,z=.5;
@@ -359,16 +369,16 @@ const survival=()=>MODE==="survival";
 function toast(t,ms){const el=$("#toast");el.textContent=t;el.classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.add("hidden"),ms||3000);}
 function tone(f1,f2,len,type,vol){if(!AC)return;if(AC.state==="suspended")AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||"sine";o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+len);
   g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+len+.02);}
-function hurtMe(n,fx,fz,why){if(!survival()||ME.dead||ME.iframe>0)return;ME.hp=Math.max(0,ME.hp-n);ME.iframe=.5;ME.why=why||"";tone(320,140,.18,"square",.12);
+function hurtMe(n,fx,fz,why){if(!survival()||ME.dead||ME.iframe>0)return;if(fx!==undefined)n=Math.max(1,Math.round(n*(1-armorPts()*.04)));ME.hp=Math.max(0,ME.hp-n);ME.iframe=.5;ME.why=why||"";tone(320,140,.18,"square",.12);
   const f=$("#hurt");f.classList.remove("hidden");f.style.opacity=.55;setTimeout(()=>f.style.opacity=0,120);
   if(fx!==undefined){const l=Math.hypot(fx,fz)||1;P.vx+=fx/l*6;P.vz+=fz/l*6;P.vy=Math.max(P.vy,4.5);}
   if(ME.hp<=0)die();bars();}
 function die(){ME.dead=true;mouseL=false;if(document.exitPointerLock)document.exitPointerLock();$("#deadWhy").textContent=ME.why||"";$("#dead").classList.remove("hidden");tone(300,80,.8,"sawtooth",.1);}
 function respawn(){ME.dead=false;ME.hp=20;ME.food=20;ME.air=10;ME.exh=0;$("#dead").classList.add("hidden");const s=ME.spawn;if(s){P.x=s.x+.5;P.z=s.z+.5;P.y=s.y+1;while(boxHit(P.x,P.y,P.z))P.y++;}else spawn();P.vx=P.vy=P.vz=0;ME.peak=null;bars();lock();}
-function eat(id){if(ME.food>=20){toast("You're full!");return false;}ME.food=Math.min(20,ME.food+BL[id].food);ME.exh=0;INV[id]--;hud();bars();tone(500,300,.12,"triangle",.1);setTimeout(()=>tone(450,280,.12,"triangle",.1),160);burst(Math.floor(P.x),Math.floor(P.y+1),Math.floor(P.z),id,true);return true;}
+function eat(id){if(ME.food>=20){toast("You're full!");return false;}ME.food=Math.min(20,ME.food+BL[id].food);ME.exh=0;takeHeld(1);bars();tone(500,300,.12,"triangle",.1);setTimeout(()=>tone(450,280,.12,"triangle",.1),160);burst(Math.floor(P.x),Math.floor(P.y+1),Math.floor(P.z),id,true);return true;}
 function bars(){const on=survival();$("#bars").classList.toggle("hidden",!on);if(!on)return;
   const row=(v,full,half,empty)=>Array.from({length:10},(_,i)=>`<span class="${v>=(i+1)*2?full:v>=i*2+1?half:empty}"></span>`).join("");
-  $("#hearts").innerHTML=row(ME.hp,"hf","hh","he");$("#food").innerHTML=row(ME.food,"ff","fh","fe");$("#air").innerHTML=ME.air<10?Array.from({length:Math.ceil(ME.air)},()=>"<span class='ab'></span>").join(""):"";}
+  $("#hearts").innerHTML=row(ME.hp,"hf","hh","he");$("#food").innerHTML=row(ME.food,"ff","fh","fe");const ap=armorPts();$("#armor").innerHTML=ap?row(ap,"af","ah","ae"):"";$("#air").innerHTML=ME.air<10?Array.from({length:Math.ceil(ME.air)},()=>"<span class='ab'></span>").join(""):"";}
 function needs(dt,moved,ran){if(!survival()||ME.dead)return;ME.iframe=Math.max(0,ME.iframe-dt);
   ME.exh+=dt*(.012+(moved?.02:0)+(ran?.03:0));if(ME.exh>=1){ME.exh-=1;if(ME.food>0)ME.food--;bars();}
   if(ME.food>=16&&ME.hp<20){ME.regen+=dt;if(ME.regen>=3){ME.regen=0;ME.hp++;ME.exh+=.5;bars();}}else ME.regen=0;
@@ -383,7 +393,7 @@ function fallCheck(wasGround){if(P.fly||P.inWater){ME.peak=null;return;}if(!P.gr
 // Our own creatures: cows, pigs, sheep and chickens; at night (and in dark caves) Shamblers, Bone archers and Big spiders.
 // Torches and lamps keep monsters from appearing near them, and villages are safe. Monsters can be switched off in the menu.
 const KINDS={
- cow:{name:"Cow",hp:10,hw:.45,h:1.35,speed:1.1,animal:true,drop:[["RAWBEEF",1,3]],say:()=>tone(150,105,.7,"sawtooth",.07)},
+ cow:{name:"Cow",hp:10,hw:.45,h:1.35,speed:1.1,animal:true,drop:[["RAWBEEF",1,3],["LEATHER",0,2]],say:()=>tone(150,105,.7,"sawtooth",.07)},
  pig:{name:"Pig",hp:10,hw:.42,h:.95,speed:1.2,animal:true,drop:[["RAWPORK",1,3]],say:()=>{tone(330,230,.14,"square",.05);setTimeout(()=>tone(300,210,.14,"square",.05),180);}},
  sheep:{name:"Sheep",hp:8,hw:.45,h:1.3,speed:1.1,animal:true,drop:[["WHITEWOOL",1,2],["RAWMUTTON",1,2]],say:()=>tone(430,400,.5,"sawtooth",.05)},
  chicken:{name:"Chicken",hp:4,hw:.25,h:.75,speed:1.3,animal:true,drop:[["RAWCHICKEN",1,1]],say:()=>tone(1000,760,.09,"square",.04)},
@@ -478,27 +488,18 @@ function mobAim(){const o=new THREE.Vector3(P.x,P.y+EYE,P.z),d=new THREE.Vector3
     let t0=0,t1=4;for(const [ax,lo,hi] of [["x",p.x-hw,p.x+hw],["y",p.y,p.y+m.K.h],["z",p.z-hw,p.z+hw]]){const dd=d[ax],oo=o[ax];if(Math.abs(dd)<1e-6){if(oo<lo||oo>hi){t0=9;break;}continue;}let a=(lo-oo)/dd,b=(hi-oo)/dd;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);}
     if(t0<=t1&&t0<4&&(!best||t0<best.t))best={m,t:t0};}return best;}
 function attack(m){if(ME.atkCool>0)return;ME.atkCool=.35;swing=1;if(m.villager){tone(200,160,.3,"sine",.06);toast("Hmm! (Villagers don't like that.)",1500);return;}
-  const it=BL[HOT[SEL]]||{};const dmg=it.tool==="sword"?[0,4,5,6,8][it.tier]:it.tool==="axe"?[0,3,4,5,6][it.tier]:it.tool?2:1;ME.exh+=.1;
+  const it=BL[heldId()]||{};if(it.tool)wearHeld();const dmg=it.tool==="sword"?[0,4,5,6,8][it.tier]:it.tool==="axe"?[0,3,4,5,6][it.tier]:it.tool?2:1;ME.exh+=.1;
   hitMob(m,dmg,m.g.position.x-P.x,m.g.position.z-P.z);pop(600,.08,.3);}
 // tools: the right one digs faster (pickaxe for stone, axe for wood, shovel for earth); stone by hand is slow
 const CAT=id=>{const n=BL[id].n;if(/Log|Planks|table|Bookshelf|Chest|Pumpkin|Melon|Bed/.test(n))return "axe";if(/^(Dirt|Grass|Sand|Gravel|Snow|Clay|Path|Farmland)$/.test(n))return "shovel";if(/Leaves|wool|Hay|Cactus|Glass|Lamp/i.test(n)||BL[id].plant)return "";return "pick";};
-function digTime(b){const h=BL[b].hard,it=BL[HOT[SEL]]||{},c=CAT(b);if(it.tool&&it.tool===c)return h/[1,2,4,6,9][it.tier];if(c==="pick")return h*2;return h;}
-// beds and chests
-const CHESTS={};
-function useBlock(t){if(t.b===ID.BED){const night=isNight();ME.spawn={x:t.x,y:t.y,z:t.z};
+function digTime(b){const h=BL[b].hard,it=BL[heldId()]||{},c=CAT(b);if(it.tool&&it.tool===c)return h/[1,2,4,6,9][it.tier];if(c==="pick")return h*2;return h;}
+// beds, crafting tables, furnaces and chests: right click them
+function useBlock(t){const k=t.x+","+t.y+","+t.z;if(t.b===ID.CRAFTINGTABLE){openWin("table");return true;}if(t.b===ID.FURNACE){openWin("furnace",k);return true;}if(t.b===ID.CHEST){openWin("chest",k);return true;}
+  if(t.b===ID.BED){const night=isNight();ME.spawn={x:t.x,y:t.y,z:t.z};
     if(!night){toast("You can only sleep at night — but you'll wake up at this bed now.");return true;}
     if(MOBS.some(m=>!m.K.animal&&m.g.position.distanceTo(new THREE.Vector3(P.x,P.y,P.z))<10)){toast("You can't sleep now — there are monsters nearby!");return true;}
     const f=$("#sleep");f.classList.remove("hidden");f.style.opacity=1;setTimeout(()=>{clock=.03;MOBS.filter(m=>!m.K.animal).forEach(removeMob);f.style.opacity=0;setTimeout(()=>f.classList.add("hidden"),600);toast("Good morning! ☀️");save();},1400);return true;}
-  if(t.b===ID.CHEST){openChest(t.x+","+t.y+","+t.z);return true;}return false;}
-let chestAt=null;
-function openChest(k){chestAt=k;const b=$("#bag");b.classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();const C=CHESTS[k]||(CHESTS[k]={});
-  let h=`<h2>📦 Chest</h2><p class="tip">Tap something to move all of it. Things in a chest stay here.</p><div class="grid">`;let any=false;for(const id in C){if(C[id]<1)continue;any=true;h+=`<button class="cell" data-cout="${id}"><img src="${iconOf(+id)}"><span>${BL[id].n}</span><b>${C[id]}</b></button>`;}
-  if(!any)h+=`<p class="tip">Empty.</p>`;h+=`</div><h2>Your bag</h2><div class="grid">`;any=false;
-  const mine=survival()?Object.keys(INV).filter(id=>INV[id]>0):HOT.filter(Boolean).map(String);for(const id of mine){any=true;h+=`<button class="cell" data-cin="${id}"><img src="${iconOf(+id)}"><span>${BL[id].n}</span>${survival()?`<b>${INV[id]}</b>`:""}</button>`;}
-  if(!any)h+=`<p class="tip">Your bag is empty.</p>`;h+=`</div><button id="bagClose">Back to the game (E)</button>`;$("#bagIn").innerHTML=h;}
-function chestClick(t){const C=CHESTS[chestAt];if(!C)return false;
-  if(t.dataset.cout){const id=+t.dataset.cout;if(survival())give(id,C[id]);delete C[id];openChest(chestAt);saveSoon();return true;}
-  if(t.dataset.cin){const id=+t.dataset.cin,n=survival()?INV[id]:64;C[id]=(C[id]||0)+n;if(survival()){INV[id]=0;hud();}openChest(chestAt);saveSoon();return true;}return false;}
+  return false;}
 // saplings grow into trees after a while
 const GROW=[];
 function growTick(){const now=Date.now();for(let i=GROW.length-1;i>=0;i--){const g=GROW[i];if(now<g.at)continue;if(get(g.x,g.y,g.z)!==ID.SAPLING){GROW.splice(i,1);continue;}
@@ -518,65 +519,171 @@ const AC=window.AudioContext?new AudioContext():null;
 function pop(f,len,vol){if(!AC)return;if(AC.state==="suspended")AC.resume();const n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
   n.buffer=b;const fl=AC.createBiquadFilter();fl.frequency.value=f;const g=AC.createGain();g.gain.value=vol||.3;n.connect(fl);fl.connect(g);g.connect(AC.destination);n.start();}
 const soundOf=id=>{const n=BL[id].n;return /Glass|Ice/.test(n)?2400:/Leaves|Grass|flower|mushroom|Sapling|bush|Wheat|Hay|wool/i.test(n)?1400:/Sand|Dirt|Gravel|Snow|Path|Farmland|Clay/.test(n)?700:/Log|Planks|table|shelf|Pumpkin|Melon|Cactus/.test(n)?500:300;};
-function count(id){return MODE==="creative"?Infinity:(INV[id]||0);}
 const dropOf=id=>BL[id].drop===null?(id===ID.TALLGRASS&&Math.random()<.12?ID.WHEAT:0):(BL[id].drop||id);
-function give(id,n){if(!id||!n)return;INV[id]=(INV[id]||0)+n;if(!HOT.includes(id)){const e=HOT.findIndex(h=>!h||!count(h));if(e>=0)HOT[e]=id;}hud();saveSoon();}
 function breakIt(t){const B=BL[t.b];if(B.hard===Infinity)return;set(t.x,t.y,t.z,0);burst(t.x,t.y,t.z,t.b);pop(soundOf(t.b),.14,.35);swing=1;
   // water flows into the hole from beside or above
   for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]])if(BL[get(t.x+a,t.y+b,t.z+c)].water&&t.y<=SEA){set(t.x,t.y,t.z,ID.WATER);break;}
-  if(t.b===ID.CHEST){const k=t.x+","+t.y+","+t.z,C=CHESTS[k];if(C&&survival())for(const id in C)give(+id,C[id]);delete CHESTS[k];}
+  {const k=t.x+","+t.y+","+t.z;const C=t.b===ID.CHEST?CHESTS[k]:t.b===ID.FURNACE&&FURN[k]?FURN[k].s:null;if(C&&survival()&&Array.isArray(C))C.forEach(st=>{if(st)addTo(SL,ALLI,st);});delete CHESTS[k];if(t.b===ID.FURNACE)delete FURN[k];}
+  if(BL[heldId()].tool)wearHeld();
   if(ME.spawn&&t.b===ID.BED&&ME.spawn.x===t.x&&ME.spawn.y===t.y&&ME.spawn.z===t.z)ME.spawn=null;
   if(MODE==="survival"){give(dropOf(t.b),B.dropN||1);if(t.b===ID.LEAVES&&Math.random()<.08)give(ID.APPLE,1);if(BL[t.b].leaf&&Math.random()<.1)give(ID.SAPLING,1);}}
-function useHeld(){if(!survival()&&target&&target.b===ID.CHEST){useBlock(target);return;}if(target&&useBlock(target))return;const id=HOT[SEL];if(id&&BL[id].food&&survival()&&count(id)>0){eat(id);swing=1;return;}place();}
-function place(){if(!target)return;const id=HOT[SEL];if(!id||count(id)<1||BL[id].item)return;const x=target.x+target.n[0],y=target.y+target.n[1],z=target.z+target.n[2];const cur=get(x,y,z);if(cur&&!BL[cur].water&&!BL[cur].plant)return;
+function useHeld(){if(target&&useBlock(target))return;const id=heldId();if(target&&BL[id].tool==="shovel"&&(target.b===ID.GRASS||target.b===ID.DIRT)&&!solid(get(target.x,target.y+1,target.z))){set(target.x,target.y,target.z,ID.PATH);pop(700,.12,.3);swing=1;wearHeld();return;}if(id&&BL[id].food&&survival()&&count(id)>0){eat(id);swing=1;return;}place();}
+function place(){if(!target)return;const id=heldId();if(!id||count(id)<1||BL[id].item)return;const x=target.x+target.n[0],y=target.y+target.n[1],z=target.z+target.n[2];const cur=get(x,y,z);if(cur&&!BL[cur].water&&!BL[cur].plant)return;
   if(BL[id].plant&&!solid(get(x,y-1,z)))return;
   if(solid(id)&&x+1>P.x-HW&&x<P.x+HW&&z+1>P.z-HW&&z<P.z+HW&&y+1>P.y&&y<P.y+PH)return;
   if(solid(id)&&MOBS.some(m=>Math.abs(m.g.position.x-(x+.5))<m.K.hw+.5&&Math.abs(m.g.position.z-(z+.5))<m.K.hw+.5&&m.g.position.y<y+1&&m.g.position.y+m.K.h>y))return;
   if(solid(id)&&VILLAGERS.some(o=>Math.abs(o.g.position.x-(x+.5))<.8&&Math.abs(o.g.position.z-(z+.5))<.8&&o.g.position.y<y+1&&o.g.position.y+1.9>y))return;
-  set(x,y,z,id);if(id===ID.SAPLING)GROW.push({x,y,z,at:Date.now()+60000+Math.random()*60000});pop(soundOf(id)*.8,.08,.3);burst(x,y,z,id,true);swing=1;if(MODE==="survival"){INV[id]--;hud();}}
+  set(x,y,z,id);if(id===ID.SAPLING)GROW.push({x,y,z,at:Date.now()+60000+Math.random()*60000});pop(soundOf(id)*.8,.08,.3);burst(x,y,z,id,true);swing=1;takeHeld(1);}
 
-// ---------------- making things (Survival) ----------------
-const RC=(make,n,...need)=>({make:ID[make],n,need:need.map(([k,c])=>[ID[k],c])});
+// ---------------- the inventory, crafting table, furnace and chests — laid out the way block-game players know them ----------------
+// (2026-11-29, Barbara: "I can't access the crafting table, and the inventory when you press E should look just like Minecraft")
+// E opens your inventory: armour, a picture of you, a 2×2 crafting square → result, 27 slots and the hotbar. A crafting table (right
+// click it) gives a 3×3 square. Recipes are shapes. Click to pick up a stack and click to put it down; right click to take half or put one;
+// shift-click to send a stack across. The 📖 recipe book shows every recipe and fills the square for you.
+const SL=new Array(36).fill(null),ARM=[null,null,null,null],CRAFT=new Array(9).fill(null);   // SL 0–8 hotbar, 9–35 the inventory; ARM head, chest, legs, feet
+const CHESTS={},FURN={};let CUR=null,WIN=null,bookOn=false;
+const maxOf=id=>(BL[id].tool||BL[id].armor)?1:64;
+const DUR=[0,60,132,251,1562];
+const heldId=()=>SL[SEL]?SL[SEL].id:0;
+function count(id){if(MODE==="creative")return Infinity;let n=0;for(const s of SL)if(s&&s.id===id)n+=s.n;return n;}
+function addTo(arr,idx,st){for(const i of idx){const s=arr[i];if(s&&s.id===st.id&&s.n<maxOf(s.id)){const m=Math.min(st.n,maxOf(s.id)-s.n);s.n+=m;st.n-=m;if(!st.n)return 0;}}
+  for(const i of idx){if(!arr[i]){const m=Math.min(st.n,maxOf(st.id));arr[i]=Object.assign({},st,{n:m});st.n-=m;if(!st.n)return 0;}}return st.n;}
+const HOTI=[0,1,2,3,4,5,6,7,8],MAINI=Array.from({length:27},(_,i)=>i+9),ALLI=[...HOTI,...MAINI];
+function give(id,n){if(!id||!n||MODE==="creative")return;const left=addTo(SL,ALLI,{id,n});if(left)toast("Your inventory is full!",1500);hud();saveSoon();}
+function takeHeld(n){if(MODE==="creative")return;const s=SL[SEL];if(!s)return;s.n-=n||1;if(s.n<=0)SL[SEL]=null;hud();saveSoon();}
+function wearHeld(){if(MODE==="creative")return;const s=SL[SEL];if(!s||!BL[s.id].tool)return;s.d=(s.d||0)+1;if(s.d>=DUR[BL[s.id].tier]){SL[SEL]=null;toast(`Your ${BL[s.id].n.toLowerCase()} broke!`,1800);pop(3000,.25,.3);}hud();}
+const armorPts=()=>ARM.reduce((a,s)=>a+(s?BL[s.id].armor.pts:0),0);
+
+// recipes: shapes in a 3×3 (or 2×2) square; P = any planks, W = any wool
+const PL=()=>[ID.PLANKS,ID.BIRCHPLANKS,ID.SPRUCEPLANKS],WOOLS=()=>[ID.WHITEWOOL,ID.REDWOOL,ID.BLUEWOOL,ID.YELLOWWOOL,ID.GREENWOOL,ID.BLACKWOOL,ID.PURPLEWOOL,ID.ORANGEWOOL,ID.PINKWOOL];
+const RP=(p,k,out,n)=>({p,k,out:ID[out],n:n||1}),RSL=(s,out,n)=>({s,out:ID[out],n:n||1});
 const RECIPES=[
- RC("PLANKS",4,["LOG",1]),RC("BIRCHPLANKS",4,["BIRCHLOG",1]),RC("SPRUCEPLANKS",4,["SPRUCELOG",1]),RC("CRAFTINGTABLE",1,["PLANKS",4]),RC("BOOKSHELF",1,["PLANKS",4]),
- RC("FURNACE",1,["COBBLESTONE",8]),RC("STONEBRICKS",4,["STONE",4]),RC("MOSSYCOBBLESTONE",1,["COBBLESTONE",1],["LEAVES",1]),RC("SANDSTONE",1,["SAND",4]),
- RC("GLASS",2,["SAND",2],["COAL",1]),RC("BRICK",2,["CLAY",2],["COAL",1]),RC("TERRACOTTA",2,["CLAY",2],["SAND",1]),RC("LAMP",2,["GLASS",1],["COAL",1]),
- RC("IRONBLOCK",1,["IRONORE",3],["COAL",1]),RC("GOLDBLOCK",1,["GOLDORE",3],["COAL",1]),RC("DIAMONDBLOCK",1,["DIAMOND",4]),RC("RUBYBLOCK",1,["RUBYORE",3],["COAL",1]),
- RC("LAPISBLOCK",1,["LAPISORE",3],["COAL",1]),RC("EMERALDBLOCK",1,["EMERALDORE",3],["COAL",1]),RC("HAYBALE",1,["WHEAT",6]),RC("OBSIDIAN",1,["ICE",2],["COAL",2]),
- RC("WHITEWOOL",1,["LEAVES",4]),RC("REDWOOL",1,["WHITEWOOL",1],["REDFLOWER",1]),RC("YELLOWWOOL",1,["WHITEWOOL",1],["YELLOWFLOWER",1]),RC("BLUEWOOL",1,["WHITEWOOL",1],["BLUEFLOWER",1]),
- RC("GREENWOOL",1,["WHITEWOOL",1],["CACTUS",1]),RC("BLACKWOOL",1,["WHITEWOOL",1],["COAL",1]),RC("PURPLEWOOL",1,["WHITEWOOL",1],["LAPISORE",1]),RC("ORANGEWOOL",1,["WHITEWOOL",1],["PUMPKIN",1]),
- RC("PINKWOOL",2,["WHITEWOOL",2],["REDFLOWER",1]),RC("PATH",2,["DIRT",2]),RC("ICE",1,["SNOW",4]),
- RC("STICK",4,["PLANKS",2]),RC("STICK",4,["BIRCHPLANKS",2]),RC("STICK",4,["SPRUCEPLANKS",2]),RC("TORCH",4,["COAL",1],["STICK",1]),RC("IRONINGOT",1,["IRONORE",1],["COAL",1]),
- ...[["WOODEN","PLANKS"],["STONE","COBBLESTONE"],["IRON","IRONINGOT"],["DIAMOND","DIAMOND"]].flatMap(([w,m])=>[RC(w+"PICKAXE",1,[m,3],["STICK",2]),RC(w+"SWORD",1,[m,2],["STICK",1]),RC(w+"AXE",1,[m,3],["STICK",2]),RC(w+"SHOVEL",1,[m,1],["STICK",2])]),
- RC("BED",1,["WHITEWOOL",3],["PLANKS",3]),RC("CHEST",1,["PLANKS",8]),RC("BREAD",1,["WHEAT",3]),RC("STEAK",2,["RAWBEEF",2],["COAL",1]),RC("COOKEDPORK",2,["RAWPORK",2],["COAL",1]),
- RC("COOKEDCHICKEN",2,["RAWCHICKEN",2],["COAL",1]),RC("COOKEDMUTTON",2,["RAWMUTTON",2],["COAL",1]),RC("WHITEWOOL",1,["STRING",4]),RC("BONEBLOCK",1,["BONE",3]),RC("MELON",1,["MELONSLICE",9])];
-function openBag(){chestAt=null;const b=$("#bag");b.classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();let h="";
-  if(MODE==="creative"){h+=`<h2>All blocks</h2><p class="tip">Tap a block to put it in your hand (slot ${SEL+1}).</p><div class="grid">`;BL.forEach((B,i)=>{if(!i||B.water)return;h+=`<button class="cell" data-pick="${i}" title="${B.n}"><img src="${iconOf(i)}"><span>${B.n}</span></button>`;});h+="</div>";}
-  else{h+=`<h2>Your bag</h2><p class="tip">Tap a block to put it in your hand (slot ${SEL+1}).</p><div class="grid">`;let any=false;for(const id in INV){if(INV[id]<1)continue;any=true;h+=`<button class="cell" data-pick="${id}"><img src="${iconOf(+id)}"><span>${BL[id].n}</span><b>${INV[id]}</b></button>`;}
-    if(!any)h+=`<p class="tip">Empty — dig some blocks!</p>`;h+=`</div><h2>Make</h2><p class="tip">Bright ones you can make now.</p><div class="recipes">`;
-    RECIPES.map((r,i)=>[r,i,r.need.every(([id,n])=>count(id)>=n)]).sort((a,b)=>b[2]-a[2]).forEach(([r,i,ok])=>{h+=`<button class="rec${ok?"":" no"}" data-rec="${i}"><img src="${iconOf(r.make)}"> ${r.n} ${BL[r.make].n} ← ${r.need.map(([id,n])=>`${n} ${BL[id].n}`).join(" + ")}</button>`;});h+="</div>";}
-  h+=`<button id="bagClose">Back to the game (E)</button>`;$("#bagIn").innerHTML=h;}
-$("#bag").addEventListener("click",e=>{const t=e.target.closest("[data-pick],[data-rec],#bagClose,[data-cout],[data-cin]");if(!t)return;if(t.dataset.cout||t.dataset.cin){chestClick(t);return;}
-  if(t.id==="bagClose"){closeBag();return;}
-  if(t.dataset.pick){HOT[SEL]=+t.dataset.pick;hud();openBag();return;}
-  const r=RECIPES[+t.dataset.rec];const need={};r.need.forEach(([id,n])=>need[id]=(need[id]||0)+n);if(!Object.entries(need).every(([id,n])=>count(+id)>=n)){t.classList.add("shake");setTimeout(()=>t.classList.remove("shake"),300);return;}
-  for(const id in need)INV[id]-=need[id];give(r.make,r.n);pop(1500,.1,.25);openBag();});
-const closeBag=()=>{$("#bag").classList.add("hidden");lock();};
-const bagOpen=()=>!$("#bag").classList.contains("hidden");
+ RP(["L"],{L:ID.LOG},"PLANKS",4),RP(["L"],{L:ID.BIRCHLOG},"BIRCHPLANKS",4),RP(["L"],{L:ID.SPRUCELOG},"SPRUCEPLANKS",4),
+ RP(["P","P"],{P:PL()},"STICK",4),RP(["PP","PP"],{P:PL()},"CRAFTINGTABLE"),RP(["C","S"],{C:ID.COAL,S:ID.STICK},"TORCH",4),
+ ...[["WOODEN",PL()],["STONE",[ID.COBBLESTONE,ID.MOSSYCOBBLESTONE]],["IRON",ID.IRONINGOT],["DIAMOND",ID.DIAMOND]].flatMap(([w,m])=>[
+   RP(["MMM"," S "," S "],{M:m,S:ID.STICK},w+"PICKAXE"),RP(["MM","MS"," S"],{M:m,S:ID.STICK},w+"AXE"),RP(["M","S","S"],{M:m,S:ID.STICK},w+"SHOVEL"),RP(["M","M","S"],{M:m,S:ID.STICK},w+"SWORD")]),
+ ...[["LEATHER",ID.LEATHER],["IRON",ID.IRONINGOT],["DIAMOND",ID.DIAMOND]].flatMap(([w,m])=>[
+   RP(["MMM","M M"],{M:m},w+"HELMET"),RP(["M M","MMM","MMM"],{M:m},w+"CHESTPLATE"),RP(["MMM","M M","M M"],{M:m},w+"LEGGINGS"),RP(["M M","M M"],{M:m},w+"BOOTS")]),
+ RP(["PPP","P P","PPP"],{P:PL()},"CHEST"),RP(["CCC","C C","CCC"],{C:[ID.COBBLESTONE,ID.MOSSYCOBBLESTONE]},"FURNACE"),RP(["WWW","PPP"],{W:WOOLS(),P:PL()},"BED"),
+ RP(["WWW"],{W:ID.WHEAT},"BREAD"),RP(["PPP","WWW","PPP"],{P:PL(),W:ID.WHEAT},"BOOKSHELF"),RP(["SS","SS"],{S:ID.STONE},"STONEBRICKS",4),RP(["SS","SS"],{S:ID.SAND},"SANDSTONE"),
+ RP(["SS","SS"],{S:ID.STRING},"WHITEWOOL"),RP(["SS","SS"],{S:ID.SNOW},"ICE"),RP(["CC","CC"],{C:ID.CLAY},"BRICK"),RP([" G ","GCG"," G "],{G:ID.GLASS,C:ID.COAL},"LAMP",2),
+ RP(["XXX","XXX","XXX"],{X:ID.IRONINGOT},"IRONBLOCK"),RP(["XXX","XXX","XXX"],{X:ID.GOLDINGOT},"GOLDBLOCK"),RP(["XXX","XXX","XXX"],{X:ID.DIAMOND},"DIAMONDBLOCK"),
+ RP(["XXX","XXX","XXX"],{X:ID.RUBYORE},"RUBYBLOCK"),RP(["XXX","XXX","XXX"],{X:ID.LAPISORE},"LAPISBLOCK"),RP(["XXX","XXX","XXX"],{X:ID.EMERALDORE},"EMERALDBLOCK"),
+ RP(["XXX","XXX","XXX"],{X:ID.WHEAT},"HAYBALE"),RP(["XXX","XXX","XXX"],{X:ID.MELONSLICE},"MELON"),RP(["XXX","XXX","XXX"],{X:ID.BONE},"BONEBLOCK"),
+ RSL([ID.COBBLESTONE,ID.LEAVES],"MOSSYCOBBLESTONE"),RSL([ID.WHITEWOOL,ID.REDFLOWER],"REDWOOL"),RSL([ID.WHITEWOOL,ID.YELLOWFLOWER],"YELLOWWOOL"),RSL([ID.WHITEWOOL,ID.BLUEFLOWER],"BLUEWOOL"),
+ RSL([ID.WHITEWOOL,ID.CACTUS],"GREENWOOL"),RSL([ID.WHITEWOOL,ID.COAL],"BLACKWOOL"),RSL([ID.WHITEWOOL,ID.LAPISORE],"PURPLEWOOL"),RSL([ID.WHITEWOOL,ID.PUMPKIN],"ORANGEWOOL"),
+ RSL([ID.WHITEWOOL,ID.REDFLOWER,ID.WHITEWOOL],"PINKWOOL",2),RSL([ID.DIRT,ID.GRAVEL],"PATH",2),RSL([ID.CLAY,ID.SAND],"TERRACOTTA",2)];
+const fits=(k,id)=>Array.isArray(k)?k.includes(id):k===id;
+function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const s=CRAFT[y*w+x];g.push(s?s.id:0);}
+  let x0=9,x1=-1,y0=9,y1=-1;for(let y=0;y<w;y++)for(let x=0;x<w;x++)if(g[y*w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}if(x1<0)return null;
+  const W=x1-x0+1,H=y1-y0+1,cell=(x,y)=>g[(y0+y)*w+x0+x];const items=g.filter(Boolean);
+  for(const r of RECIPES){if(r.p){if(r.p.length!==H||Math.max(...r.p.map(s=>s.length))!==W)continue;
+      for(const mir of [false,true]){let ok=true;for(let y=0;y<H&&ok;y++)for(let x=0;x<W&&ok;x++){const ch=(r.p[y][mir?W-1-x:x]||" "),id=cell(x,y);if(ch===" "?id!==0:!fits(r.k[ch],id))ok=false;}if(ok)return {id:r.out,n:r.n,r};}}
+    else{if(r.s.length!==items.length)continue;const left=items.slice();if(r.s.every(k=>{const i=left.findIndex(id=>fits(k,id));if(i<0)return false;left.splice(i,1);return true;}))return {id:r.out,n:r.n,r};}}return null;}
+function useCraft(){for(let i=0;i<9;i++){const s=CRAFT[i];if(s){s.n--;if(s.n<=0)CRAFT[i]=null;}}}
+// the furnace: something to cook on top, fuel below, it comes out on the right
+const SMELT={};const FUEL={};
+function smeltInit(){Object.assign(SMELT,{[ID.SAND]:ID.GLASS,[ID.COBBLESTONE]:ID.STONE,[ID.IRONORE]:ID.IRONINGOT,[ID.GOLDORE]:ID.GOLDINGOT,[ID.CLAY]:ID.TERRACOTTA,[ID.RAWBEEF]:ID.STEAK,[ID.RAWPORK]:ID.COOKEDPORK,
+  [ID.RAWCHICKEN]:ID.COOKEDCHICKEN,[ID.RAWMUTTON]:ID.COOKEDMUTTON,[ID.LOG]:ID.COAL,[ID.BIRCHLOG]:ID.COAL,[ID.SPRUCELOG]:ID.COAL,[ID.CACTUS]:ID.GREENWOOL});
+  Object.assign(FUEL,{[ID.COAL]:8,[ID.LOG]:1.5,[ID.BIRCHLOG]:1.5,[ID.SPRUCELOG]:1.5,[ID.PLANKS]:1.5,[ID.BIRCHPLANKS]:1.5,[ID.SPRUCEPLANKS]:1.5,[ID.STICK]:.5,[ID.SAPLING]:.5,[ID.CRAFTINGTABLE]:1.5,[ID.BOOKSHELF]:1.5,[ID.CHEST]:1.5,[ID.HAYBALE]:2});
+  BL.forEach((b,i)=>{if(/^Wooden /.test(b.n))FUEL[i]=1;});}
+const COOK=4;   // seconds to cook one thing
+function furnTick(dt){for(const k in FURN){const f=FURN[k],[a,b,c]=f.s,out=a&&SMELT[a.id];const can=out&&(!c||(c.id===out&&c.n<64));
+  if(f.burn>0)f.burn-=dt;if(can&&f.burn<=0&&b&&FUEL[b.id]){f.burn=f.burnMax=FUEL[b.id]*COOK;b.n--;if(!b.n)f.s[1]=null;}
+  if(can&&f.burn>0){f.cook+=dt;if(f.cook>=COOK){f.cook=0;a.n--;if(!a.n)f.s[0]=null;if(c)c.n++;else f.s[2]={id:out,n:1};if(WIN&&WIN.key===k)renderWin();}}else f.cook=0;
+  if(WIN&&WIN.key===k&&WIN.type==="furnace"){const fl=$("#fFlame"),ar=$("#fArrow");if(fl)fl.style.setProperty("--p",f.burn>0?f.burn/f.burnMax:0);if(ar)ar.style.setProperty("--p",f.cook/COOK);}}}
+
+// windows
+function openWin(type,key){if(ME.dead)return;WIN={type,key,search:""};CUR=null;if(type==="chest"){const c=CHESTS[key];if(!Array.isArray(c))CHESTS[key]=new Array(27).fill(null);}
+  if(type==="furnace"&&!FURN[key])FURN[key]={s:[null,null,null],burn:0,burnMax:0,cook:0};
+  $("#bag").classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();renderWin();}
+function closeWin(){if(!WIN)return;for(let i=0;i<9;i++)if(CRAFT[i]){const st=CRAFT[i];CRAFT[i]=null;if(MODE!=="creative")addTo(SL,ALLI,st);}
+  if(CUR){if(MODE!=="creative"||WIN.type!=="creative")addTo(SL,ALLI,CUR);CUR=null;}WIN=null;bookOn=false;$("#bag").classList.add("hidden");$("#tip").classList.add("hidden");$("#cur").innerHTML="";hud();saveSoon();lock();}
+const bagOpen=()=>!!WIN;
+function arrOf(c){return c==="inv"?SL:c==="arm"?ARM:c==="craft"?CRAFT:c==="chest"?CHESTS[WIN.key]:c==="f"?FURN[WIN.key].s:null;}
+function slotHtml(c,i,st,cls,ph){const B=st&&BL[st.id];let h=`<div class="sl ${cls||""}" data-c="${c}" data-i="${i}">`;
+  if(st){h+=`<img src="${iconOf(st.id)}">`;if(st.n>1)h+=`<b>${st.n}</b>`;if(B.tool&&st.d){const f=1-st.d/DUR[B.tier];h+=`<u style="--w:${Math.round(f*100)}%;--c:hsl(${Math.round(f*120)},90%,45%)"></u>`;}}
+  else if(ph)h+=`<em>${ph}</em>`;return h+"</div>";}
+const rowOf=(c,idx,arr,cls)=>idx.map(i=>slotHtml(c,i,arr[i],cls)).join("");
+function invPart(){return `<div class="lbl">Inventory</div><div class="g9">${rowOf("inv",MAINI,SL)}</div><div class="g9 hb">${rowOf("inv",HOTI,SL)}</div>`;}
+function renderWin(){if(!WIN)return;const T=WIN.type;let h=`<div class="mcwin ${T}">`;
+  if(T==="inv"){h+=`<div class="top"><div class="arm">${[0,1,2,3].map(i=>slotHtml("arm",i,ARM[i],"",["⛑","👕","👖","👢"][i])).join("")}</div><canvas id="pv" width="88" height="140"></canvas>
+      <div class="cr"><div class="lbl">Crafting</div><div class="crow"><div class="g2">${rowOf("craft",[0,1,2,3],CRAFT)}</div><div class="arrow">➜</div>${slotHtml("res",0,craftResult(),"big")}</div></div></div>`+invPart();}
+  else if(T==="table"){h+=`<div class="lbl">Crafting</div><div class="crow tbl"><div class="g3">${rowOf("craft",[0,1,2,3,4,5,6,7,8],CRAFT)}</div><div class="arrow">➜</div>${slotHtml("res",0,craftResult(),"big")}</div>`+invPart();}
+  else if(T==="chest"){h+=`<div class="lbl">Chest</div><div class="g9">${rowOf("chest",Array.from({length:27},(_,i)=>i),CHESTS[WIN.key])}</div>`+invPart();}
+  else if(T==="furnace"){const f=FURN[WIN.key];h+=`<div class="lbl">Furnace</div><div class="fur"><div class="fcol">${slotHtml("f",0,f.s[0])}<div id="fFlame" class="flame" style="--p:${f.burn>0?f.burn/f.burnMax:0}"></div>${slotHtml("f",1,f.s[1])}</div>
+      <div id="fArrow" class="farrow" style="--p:${f.cook/COOK}"></div>${slotHtml("f",2,f.s[2],"big")}</div>`+invPart();}
+  else if(T==="creative"){const q=WIN.search.toLowerCase();const list=BL.map((b,i)=>i).filter(i=>i&&!BL[i].water&&BL[i].n.toLowerCase().includes(q));
+    h+=`<div class="lbl">Search items <input id="crSearch" value="${WIN.search.replace(/"/g,"")}" placeholder="type to search…" autocomplete="off"></div><div class="g9 crlist">${list.map(i=>slotHtml("cr",i,{id:i,n:1})).join("")}</div>`+invPart()+`<div class="trash">${slotHtml("del",0,null,"","🗑")}</div>`;}
+  h+=`</div>`;if(T==="inv"||T==="table")h+=`<button id="bookBtn" class="book">📖 Recipes</button>`;if(bookOn&&(T==="inv"||T==="table"))h+=bookHtml();
+  $("#bagIn").innerHTML=h;const s=$("#crSearch");if(s){s.oninput=()=>{WIN.search=s.value;const pos=s.selectionStart;renderWin();const n=$("#crSearch");n.focus();n.setSelectionRange(pos,pos);};}
+  const pv=$("#pv");if(pv)drawMe(pv);curShow();}
+function bookHtml(){const have=r=>r.p?Object.entries(needOf(r)).every(([k,n])=>haveKey(k,n)):r.s.every(id=>count(id)>=r.s.filter(x=>x===id).length);
+  const list=RECIPES.map((r,i)=>({r,i,ok:have(r)})).sort((a,b)=>b.ok-a.ok);
+  return `<div class="bookp"><div class="lbl">Recipe book — click one to fill the square</div><div class="g9">${list.map(({r,i,ok})=>`<div class="sl rb ${ok?"":"no"}" data-rb="${i}"><img src="${iconOf(r.out)}">${r.n>1?`<b>${r.n}</b>`:""}</div>`).join("")}</div></div>`;}
+function needOf(r){const n={};r.p.join("").split("").forEach(ch=>{if(ch!==" ")n[ch]=(n[ch]||0)+1;});return Object.fromEntries(Object.entries(n).map(([ch,c])=>[JSON.stringify(r.k[ch]),c]));}
+function haveKey(k,n){const ids=[].concat(JSON.parse(k));return ids.reduce((a,id)=>a+(count(id)===Infinity?99:count(id)),0)>=n;}
+function takeOneOf(k){const ids=[].concat(k);for(const i of ALLI){const s=SL[i];if(s&&ids.includes(s.id)){if(MODE==="creative")return {id:s.id,n:1};s.n--;const id=s.id;if(!s.n)SL[i]=null;return {id,n:1};}}
+  if(MODE==="creative")return {id:ids[0],n:1};return null;}
+function bookFill(i){const r=RECIPES[i],w=WIN.type==="table"?3:2;if(r.p&&(r.p.length>w||Math.max(...r.p.map(s=>s.length))>w)){toast("This one needs a crafting table — make one and right-click it.",2200);return;}
+  for(let j=0;j<9;j++)if(CRAFT[j]){const st=CRAFT[j];CRAFT[j]=null;if(MODE!=="creative")addTo(SL,ALLI,st);}
+  const cells=r.p?r.p.flatMap((row,y)=>row.split("").map((ch,x)=>[x,y,ch])).filter(([, ,ch])=>ch!==" ").map(([x,y,ch])=>[y*w+x,r.k[ch]]):r.s.map((k,j)=>[j,k]);
+  const back=[];for(const [slot,k] of cells){const st=takeOneOf(k);if(!st){back.forEach(([s2,st2])=>{CRAFT[s2]=null;if(MODE!=="creative")addTo(SL,ALLI,st2);});toast(`You need more things for ${BL[r.out].n.toLowerCase()}.`,1800);renderWin();return;}CRAFT[slot]=st;back.push([slot,st]);}
+  renderWin();}
+function accepts(c,i,st){if(c==="arm")return !!BL[st.id].armor&&BL[st.id].armor.slot===i;if(c==="f"&&i===2)return false;return true;}
+function quick(c,i){const arr=arrOf(c),st=arr[i];if(!st)return;arr[i]=null;let left;
+  if(c!=="inv")left=addTo(SL,ALLI,st);
+  else if(WIN.type==="chest")left=addTo(CHESTS[WIN.key],Array.from({length:27},(_,k)=>k),st);
+  else if(WIN.type==="furnace"){const F=FURN[WIN.key].s;left=SMELT[st.id]?addTo(F,[0],st):FUEL[st.id]?addTo(F,[1],st):st.n;}
+  else if(BL[st.id].armor&&!ARM[BL[st.id].armor.slot]){ARM[BL[st.id].armor.slot]=st;left=0;}
+  else left=addTo(SL,i<9?MAINI:HOTI,st);
+  if(left){st.n=left;arr[i]=st;}}
+function slotClick(c,i,btn,shift){const T=WIN.type;
+  if(c==="del"){CUR=null;return;}
+  if(c==="cr"){if(CUR){CUR=null;return;}const id=i;if(shift){addTo(SL,HOTI.includes(SEL)&&!SL[SEL]?[SEL,...HOTI]:HOTI,{id,n:maxOf(id)});return;}CUR={id,n:btn===2?1:maxOf(id)};return;}
+  if(c==="res"){let r=craftResult();if(!r)return;if(shift){let k=0;while(r&&k++<64){const st={id:r.id,n:r.n};const left=addTo(SL,ALLI,st);if(left)break;useCraft();r=craftResult();}tone(900,1200,.08,"square",.05);return;}
+    if(!CUR){CUR={id:r.id,n:r.n};useCraft();}else if(CUR.id===r.id&&CUR.n+r.n<=maxOf(r.id)){CUR.n+=r.n;useCraft();}tone(900,1200,.08,"square",.05);return;}
+  const arr=arrOf(c),s=arr[i];if(shift&&s){quick(c,i);return;}
+  if(c==="f"&&i===2){if(!s)return;if(!CUR){CUR=s;arr[i]=null;}else if(CUR.id===s.id){const m=Math.min(s.n,64-CUR.n);CUR.n+=m;s.n-=m;if(!s.n)arr[i]=null;}return;}
+  if(btn===2){if(!CUR){if(s){const h=Math.ceil(s.n/2);CUR=Object.assign({},s,{n:h});s.n-=h;if(!s.n)arr[i]=null;}}
+    else if(!s){if(accepts(c,i,CUR)){arr[i]=Object.assign({},CUR,{n:1});CUR.n--;}}else if(s.id===CUR.id&&s.n<maxOf(s.id)){s.n++;CUR.n--;}if(CUR&&CUR.n<=0)CUR=null;return;}
+  if(!CUR){if(s){CUR=s;arr[i]=null;}return;}
+  if(!s){if(accepts(c,i,CUR)){arr[i]=CUR;CUR=null;}return;}
+  if(s.id===CUR.id&&maxOf(s.id)>1){const m=Math.min(CUR.n,maxOf(s.id)-s.n);s.n+=m;CUR.n-=m;if(!CUR.n)CUR=null;return;}
+  if(accepts(c,i,CUR)){arr[i]=CUR;CUR=s;}}
+let mx=0,my=0;
+function curShow(){const el=$("#cur");el.innerHTML=CUR?`<img src="${iconOf(CUR.id)}">${CUR.n>1?`<b>${CUR.n}</b>`:""}`:"";el.style.left=mx+"px";el.style.top=my+"px";}
+$("#bag").addEventListener("mousemove",e=>{mx=e.clientX;my=e.clientY;const el=$("#cur");el.style.left=mx+"px";el.style.top=my+"px";
+  const t=e.target.closest(".sl"),tip=$("#tip");let name="";if(t){const c=t.dataset.c,i=+t.dataset.i;if(t.dataset.rb){const r=RECIPES[+t.dataset.rb];name=`${BL[r.out].n} — ${r.p?r.p.map(row=>row.split("").map(ch=>ch===" "?"·":BL[[].concat(r.k[ch])[0]].n.split(" ")[0][0]).join("")).join(" / ")+"  ("+[...new Set(Object.values(r.k).map(k=>BL[[].concat(k)[0]].n))].join(", ")+")":r.s.map(id=>BL[id].n).join(" + ")}`;}
+    else if(c==="cr")name=BL[i].n;else if(c==="res"){const r=craftResult();name=r?BL[r.id].n:"";}else if(c==="del")name="Throw away";else{const a=arrOf(c),st=a&&a[i];if(st){name=BL[st.id].n;if(BL[st.id].food)name+=` (food +${BL[st.id].food/2} 🍗)`;if(BL[st.id].armor)name+=` (+${BL[st.id].armor.pts} armour)`;}}}
+  if(name&&!CUR){tip.textContent=name;tip.style.left=(mx+14)+"px";tip.style.top=(my-30)+"px";tip.classList.remove("hidden");}else tip.classList.add("hidden");});
+$("#bag").addEventListener("mousedown",e=>{if(!WIN)return;const rb=e.target.closest("[data-rb]");if(rb){bookFill(+rb.dataset.rb);return;}
+  if(e.target.id==="bookBtn"){bookOn=!bookOn;renderWin();return;}if(e.target.id==="crSearch")return;
+  const t=e.target.closest(".sl");if(!t){if(!e.target.closest(".mcwin,.bookp")&&CUR){CUR=null;renderWin();}return;}e.preventDefault();slotClick(t.dataset.c,+t.dataset.i,e.button,e.shiftKey);renderWin();if(WIN&&WIN.type==="inv")hud();});
+// a picture of you in the inventory, wearing what you wear
+function drawMe(cv){const g=cv.getContext("2d"),u=4;g.fillStyle="#1c1c1c";g.fillRect(0,0,cv.width,cv.height);const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x*u+12,y*u+6,w*u,h*u);};
+  box(6,0,8,8,"#e0b48a");box(6,0,8,3,"#6a3a1a");box(7,4,2,1,"#222");box(11,4,2,1,"#222");box(9,6,2,1,"#b07a5a");
+  box(6,8,8,10,"#f08a20");box(2,8,4,10,"#f08a20");box(14,8,4,10,"#f08a20");box(2,17,4,2,"#e0b48a");box(14,17,4,2,"#e0b48a");box(8,9,4,2,"#ffb050");
+  box(6,18,4,9,"#2f4a8a");box(10,18,4,9,"#2f4a8a");box(6,27,4,3,"#ddd");box(10,27,4,3,"#ddd");
+  const col=s=>s?{1:"#8a5a32",2:"#d0d4da",3:"#5ad8e0"}[BL[s.id].armor.tier]:null;
+  let c;if(c=col(ARM[0]))box(5,-1,10,4,c);if(c=col(ARM[1])){box(6,8,8,10,c);box(2,8,4,5,c);box(14,8,4,5,c);}if(c=col(ARM[2])){box(6,18,8,4,c);box(6,22,4,5,c);box(10,22,4,5,c);}if(c=col(ARM[3])){box(5,26,5,4,c);box(10,26,5,4,c);}}
+function openChest(k){openWin("chest",k);}
+smeltInit();
 
 // ---------------- the screen ----------------
-function hud(){$("#hot").innerHTML=HOT.map((id,i)=>{const c=id?count(id):0;return `<div class="slot${i===SEL?" on":""}">${id&&c>0?`<img src="${iconOf(id)}">${MODE==="survival"?`<b>${c}</b>`:""}`:""}<i>${i+1}</i></div>`;}).join("");
-  const id=HOT[SEL];$("#held").textContent=id&&count(id)>0?BL[id].n:"";heldMesh(id&&count(id)>0?id:0);bars();}
+function hud(){$("#hot").innerHTML=SL.slice(0,9).map((st,i)=>{const B=st&&BL[st.id];return `<div class="slot${i===SEL?" on":""}">${st?`<img src="${iconOf(st.id)}">${st.n>1?`<b>${st.n}</b>`:""}${B.tool&&st.d?`<u style="--w:${Math.round((1-st.d/DUR[B.tier])*100)}%"></u>`:""}`:""}<i>${i+1}</i></div>`;}).join("");
+  const id=heldId();$("#held").textContent=id?BL[id].n:"";heldMesh(id);bars();}
 function lock(){if(!playing)return;const c=$("#view");if(c.requestPointerLock)c.requestPointerLock();}
-document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===$("#view");$("#pause").classList.toggle("hidden",locked||!playing||bagOpen());});
+document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===$("#view");setTimeout(()=>$("#pause").classList.toggle("hidden",locked||!playing||bagOpen()||ME.dead),60);});
 $("#view").addEventListener("mousedown",e=>{if(!playing)return;if(!locked){lock();return;}if(ME.dead)return;if(e.button===0){const mh=mobAim();if(mh&&(!target||mh.t<target.t)){attack(mh.m);return;}mouseL=true;swing=1;if(MODE==="creative"&&target)breakIt(target);}if(e.button===2)useHeld();});
 addEventListener("mouseup",e=>{if(e.button===0)mouseL=false;dig.t=0;});
 addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("mousemove",e=>{if(!locked)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-e.movementY*.0024));});
 addEventListener("wheel",e=>{if(!locked)return;SEL=(SEL+(e.deltaY>0?1:8))%9;hud();});
-addEventListener("keydown",e=>{keys[e.code]=true;if(!playing)return;
+addEventListener("keydown",e=>{if(e.target&&e.target.id==="crSearch"&&e.code!=="Escape")return;keys[e.code]=true;if(!playing)return;
   if(/^Digit[1-9]$/.test(e.code)){SEL=+e.code.slice(5)-1;hud();}
-  if(e.code==="KeyE"&&!ME.dead){if(bagOpen())closeBag();else openBag();}
+  if(e.code==="KeyE"&&!ME.dead){if(WIN){if(document.activeElement&&document.activeElement.id==="crSearch")return;closeWin();}else openWin(MODE==="creative"?"creative":"inv");}
+  if(e.code==="Escape"&&WIN)closeWin();
   if(e.code==="KeyF")useHeld();
   if(e.code==="Space"&&MODE==="creative"&&!e.repeat){const t=performance.now();if(t-lastSpace<300){P.fly=!P.fly;P.vy=0;}lastSpace=t;}
   if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();});
@@ -585,15 +692,21 @@ $("#resume").onclick=()=>lock();
 
 // ---------------- saving (on this device) ----------------
 let saveT=0;const saveSoon=()=>{saveT=saveT||setTimeout(save,2500);};
-function save(){saveT=0;if(!playing)return;try{localStorage.setItem("blockwild.world",JSON.stringify({seed:SEED,mode:MODE,edits:EDITS,inv:INV,hot:HOT,clock,v:3,me:{hp:ME.hp,food:ME.food,spawn:ME.spawn},chests:CHESTS,grow:GROW,p:{x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3),fly:P.fly}}));}catch(e){$("#held").textContent="Your world is too big to save on this device!";}}
+function save(){saveT=0;if(!playing)return;try{localStorage.setItem("blockwild.world",JSON.stringify({seed:SEED,mode:MODE,edits:EDITS,slots:SL,arm:ARM,furn:FURN,clock,v:4,me:{hp:ME.hp,food:ME.food,spawn:ME.spawn},chests:CHESTS,grow:GROW,p:{x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3),fly:P.fly}}));}catch(e){$("#held").textContent="Your world is too big to save on this device!";}}
 addEventListener("beforeunload",save);setInterval(save,15000);
 function loadSaved(){try{return JSON.parse(localStorage.getItem("blockwild.world")||"null");}catch(e){return null;}}
-function clearWorld(){CHUNKS.forEach(c=>{for(const k of ["mesh","water"])if(c[k]){scene.remove(c[k]);c[k].geometry.dispose();}});CHUNKS.clear();VCACHE.clear();VILLAGERS.forEach(o=>scene.remove(o.g));VILLAGERS.length=0;MOBS.slice().forEach(removeMob);ARROWS.forEach(a=>scene.remove(a.m));ARROWS.length=0;for(const k in CHESTS)delete CHESTS[k];GROW.length=0;Object.assign(ME,{hp:20,food:20,exh:0,air:10,dead:false,spawn:null,peak:null});$("#dead").classList.add("hidden");
-  for(const k in EDITS)delete EDITS[k];for(const k in INV)delete INV[k];}
-function start(saved,mode){clearWorld();if(saved){SEED=saved.seed|0||1;MODE=saved.mode==="creative"?"creative":"survival";Object.assign(EDITS,saved.edits||{});Object.assign(INV,saved.inv||{});Object.assign(CHESTS,saved.chests||{});if(Array.isArray(saved.grow))GROW.push(...saved.grow);if(saved.me){ME.hp=Math.max(1,+saved.me.hp||20);ME.food=+saved.me.food>=0?+saved.me.food:20;ME.spawn=saved.me.spawn||null;}
-    if(Array.isArray(saved.hot))saved.hot.slice(0,9).forEach((v,i)=>HOT[i]=BL[v]?v:0);clock=+saved.clock||.3;const p=saved.p||{};spawn();if(Number.isFinite(p.x)){Object.assign(P,{x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,pitch:p.pitch||0,fly:!!p.fly&&MODE==="creative"});}}
-  else{SEED=1+Math.floor(Math.random()*1e9);MODE=mode;clock=.3;P.fly=false;HOT.splice(0,9,...(mode==="creative"?[ID.GRASS,ID.STONEBRICKS,ID.PLANKS,ID.LOG,ID.GLASS,ID.BRICK,ID.REDFLOWER,ID.LAMP,ID.DIAMONDBLOCK]:[0,0,0,0,0,0,0,0,0]));P.pitch=0;spawn();}
-  playing=true;$("#menu").classList.add("hidden");$("#bag").classList.add("hidden");$("#pause").classList.add("hidden");$("#mode").textContent=MODE==="creative"?"Creative — double-tap Space to fly":"Survival";hud();save();lock();}
+function clearWorld(){CHUNKS.forEach(c=>{for(const k of ["mesh","water"])if(c[k]){scene.remove(c[k]);c[k].geometry.dispose();}});CHUNKS.clear();VCACHE.clear();VILLAGERS.forEach(o=>scene.remove(o.g));VILLAGERS.length=0;MOBS.slice().forEach(removeMob);ARROWS.forEach(a=>scene.remove(a.m));ARROWS.length=0;for(const k in CHESTS)delete CHESTS[k];for(const k in FURN)delete FURN[k];SL.fill(null);ARM.fill(null);CRAFT.fill(null);CUR=null;GROW.length=0;Object.assign(ME,{hp:20,food:20,exh:0,air:10,dead:false,spawn:null,peak:null});$("#dead").classList.add("hidden");
+  for(const k in EDITS)delete EDITS[k];}
+function start(saved,mode){clearWorld();if(saved){SEED=saved.seed|0||1;MODE=saved.mode==="creative"?"creative":"survival";Object.assign(EDITS,saved.edits||{});
+    const okSt=st=>st&&BL[st.id]&&st.n>0?{id:st.id,n:Math.min(st.n,maxOf(st.id)),...(st.d?{d:st.d}:{})}:null;
+    if(Array.isArray(saved.slots))saved.slots.slice(0,36).forEach((st,i)=>SL[i]=okSt(st));
+    else{const inv=Object.assign({},saved.inv||{}),hot=Array.isArray(saved.hot)?saved.hot:[];hot.slice(0,9).forEach((id,i)=>{if(BL[id]&&inv[id]>0){SL[i]={id,n:Math.min(64,inv[id])};inv[id]-=SL[i].n;}else if(BL[id]&&MODE==="creative")SL[i]={id,n:1};});for(const id in inv)if(inv[id]>0&&BL[id])addTo(SL,ALLI,{id:+id,n:inv[id]});}
+    if(Array.isArray(saved.arm))saved.arm.slice(0,4).forEach((st,i)=>ARM[i]=okSt(st));
+    for(const k in saved.chests||{}){const c=saved.chests[k];if(Array.isArray(c))CHESTS[k]=c.slice(0,27).map(okSt);else{const a=new Array(27).fill(null);for(const id in c)if(c[id]>0&&BL[id])addTo(a,Array.from({length:27},(_,i)=>i),{id:+id,n:c[id]});CHESTS[k]=a;}}
+    for(const k in saved.furn||{}){const f=saved.furn[k];if(f&&Array.isArray(f.s))FURN[k]={s:f.s.slice(0,3).map(okSt),burn:+f.burn||0,burnMax:+f.burnMax||1,cook:+f.cook||0};}if(Array.isArray(saved.grow))GROW.push(...saved.grow);if(saved.me){ME.hp=Math.max(1,+saved.me.hp||20);ME.food=+saved.me.food>=0?+saved.me.food:20;ME.spawn=saved.me.spawn||null;}
+    clock=+saved.clock||.3;const p=saved.p||{};spawn();if(Number.isFinite(p.x)){Object.assign(P,{x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,pitch:p.pitch||0,fly:!!p.fly&&MODE==="creative"});}}
+  else{SEED=1+Math.floor(Math.random()*1e9);MODE=mode;clock=.3;P.fly=false;if(mode==="creative")[ID.GRASS,ID.STONEBRICKS,ID.PLANKS,ID.LOG,ID.GLASS,ID.BRICK,ID.CRAFTINGTABLE,ID.TORCH,ID.DIAMONDSWORD].forEach((id,i)=>SL[i]={id,n:1});P.pitch=0;spawn();}
+  playing=true;$("#menu").classList.add("hidden");WIN=null;$("#bag").classList.add("hidden");$("#pause").classList.add("hidden");$("#mode").textContent=MODE==="creative"?"Creative — double-tap Space to fly":"Survival";hud();save();lock();}
 function menu(){const s=loadSaved();$("#cont").classList.toggle("hidden",!s);if(s)$("#cont").textContent=`▶ Keep playing (${s.mode==="creative"?"Creative":"Survival"} world)`;}
 $("#cont").onclick=()=>start(loadSaved());
 $("#newS").onclick=()=>{if(loadSaved()&&!confirm("Start a new world? Your old world will be gone."))return;start(null,"survival");};
@@ -610,7 +723,7 @@ function loadChunks(){const pcx=Math.floor(P.x/CS),pcz=Math.floor(P.z/CS);let to
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   const active=playing&&!ME.dead&&!bagOpen()&&(locked||window.__bwFree);
   if(playing){const y0=P.y;if(!bagOpen()&&!ME.dead){const px=P.x,pz=P.z;step(dt);fallCheck();needs(active?dt:0,Math.hypot(P.x-px,P.z-pz)>.001,keys.ShiftLeft||keys.ShiftRight);}
-    loadChunks();stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);growT-=dt;if(growT<=0){growT=1;growTick();}
+    loadChunks();stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);furnTick(dt);growT-=dt;if(growT<=0){growT=1;growTick();}
     target=(locked||window.__bwFree)?aim():null;outline.visible=!!target;if(target)outline.position.set(target.x+.5,target.y+.5,target.z+.5);
     if(mouseL&&target&&MODE==="survival"){const k=target.x+","+target.y+","+target.z;if(dig.at!==k){dig.at=k;dig.t=0;}dig.t+=dt;const need=Math.max(.05,digTime(target.b));
       const stage=Math.min(9,Math.floor(dig.t/need*10));crack.visible=need>.1;crackM.map=CRACK[stage];crack.position.set(target.x+.5,target.y+.5,target.z+.5);swing=Math.max(swing,.6);
@@ -630,6 +743,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;
-window.__bw={MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,INV,HOT,start,openBag,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();

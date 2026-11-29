@@ -45,10 +45,37 @@ h1{margin:0 0 6px;font-size:44px;letter-spacing:2px;color:#9df07a;text-shadow:3p
 #sleep{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s;pointer-events:none;z-index:15}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:10px;font-weight:700;text-align:center;max-width:90vw;z-index:12}
 #dead .box{background:#4a1818}
+/* inventory windows (2026-11-29: "look just like Minecraft") */
+.mcwrap{display:flex;gap:12px;align-items:flex-start;justify-content:center;flex-wrap:wrap;max-height:96vh;overflow:auto;user-select:none}
+.mcwin{background:#c6c6c6;border:3px solid;border-color:#fff #555 #555 #fff;border-radius:5px;padding:8px 12px 12px;color:#3f3f3f;box-shadow:0 0 0 2px #111}
+.lbl{font:700 14px system-ui,sans-serif;color:#404040;margin:6px 2px 4px;text-align:left}
+.sl{width:40px;height:40px;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737;position:relative;cursor:pointer;box-sizing:border-box}
+.sl:hover{background:#a9a9a9}.sl img{width:32px;height:32px;position:absolute;left:2px;top:2px;image-rendering:pixelated;pointer-events:none}
+.sl b{position:absolute;right:1px;bottom:-1px;font:700 14px system-ui,sans-serif;color:#fff;text-shadow:2px 2px 0 #3f3f3f;pointer-events:none}
+.sl u,.slot u{position:absolute;left:4px;bottom:3px;height:3px;width:calc(var(--w) * .8);background:var(--c,#3c3);pointer-events:none}
+.sl em{font-style:normal;opacity:.3;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;filter:grayscale(1)}
+.sl.big{width:52px;height:52px}.sl.big img{width:40px;height:40px;left:4px;top:4px}
+.g9{display:grid;grid-template-columns:repeat(9,40px)}.g9.hb{margin-top:8px}.g2{display:grid;grid-template-columns:repeat(2,40px)}.g3{display:grid;grid-template-columns:repeat(3,40px)}
+.top{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.arm{display:flex;flex-direction:column}
+#pv{border:2px solid;border-color:#373737 #fff #fff #373737;width:88px;height:160px;image-rendering:pixelated}
+.cr{margin-left:auto}.crow{display:flex;align-items:center;gap:10px}.arrow{font-size:28px;color:#8b8b8b}.crow.tbl{margin:4px 0 8px 40px}
+.fur{display:flex;align-items:center;gap:18px;margin:6px 0 8px 70px}.fcol{display:flex;flex-direction:column;align-items:center;gap:4px}
+.flame{width:26px;height:26px;background:linear-gradient(to top,#ff8a00 calc(var(--p) * 100%),#8b8b8b 0);clip-path:polygon(50% 0,80% 40%,92% 75%,70% 100%,30% 100%,8% 75%,20% 40%)}
+.farrow{width:46px;height:24px;background:linear-gradient(90deg,#fff calc(var(--p) * 100%),#8b8b8b 0);clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%)}
+.crlist{max-height:200px;overflow-y:auto;width:max-content}#crSearch{font:14px system-ui;padding:3px 6px;border:2px solid #373737;background:#111;color:#fff;width:200px;margin-left:8px}
+.trash{display:flex;justify-content:flex-end;margin-top:6px}
+.book{background:#c6c6c6;color:#333;border:3px solid;border-color:#fff #555 #555 #fff;border-radius:5px;padding:8px 12px;font:700 14px system-ui;cursor:pointer;align-self:flex-start}
+.bookp{background:#c6c6c6;border:3px solid;border-color:#fff #555 #555 #fff;border-radius:5px;padding:8px 12px 12px;flex-basis:100%;display:flex;flex-direction:column;align-items:center}
+.bookp .g9{max-height:180px;overflow-y:auto}.rb.no{opacity:.35}
+#cur{position:fixed;pointer-events:none;z-index:40;width:32px;height:32px;margin:-16px 0 0 -16px}#cur img{width:32px;height:32px;image-rendering:pixelated}
+#cur b{position:absolute;right:-4px;bottom:-6px;font:700 14px system-ui;color:#fff;text-shadow:2px 2px 0 #3f3f3f}
+#tip{position:fixed;z-index:41;background:rgba(16,0,16,.92);border:2px solid #2a0a5a;color:#fff;padding:3px 7px;font:600 13px system-ui;border-radius:3px;pointer-events:none;white-space:nowrap}
+#armor{position:absolute;left:0;bottom:22px;display:flex;gap:1px}.af,.ah,.ae{clip-path:polygon(15% 0,40% 0,50% 15%,60% 0,85% 0,100% 30%,85% 40%,85% 100%,15% 100%,15% 40%,0 30%)}
+.af{background:#d8dce2}.ah{background:linear-gradient(90deg,#d8dce2 50%,#333 50%)}.ae{background:#333}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="cross"></div><div id="digbar"><div id="dig"></div></div><div id="under" class="hidden"></div>
-<div id="hurt" class="hidden"></div><div id="sleep" class="hidden"></div><div id="toast" class="hidden"></div><div id="bars" class="hidden"><div id="hearts"></div><div id="air"></div><div id="food"></div></div>
+<div id="hurt" class="hidden"></div><div id="sleep" class="hidden"></div><div id="toast" class="hidden"></div><div id="bars" class="hidden"><div id="armor"></div><div id="hearts"></div><div id="air"></div><div id="food"></div></div>
 <div id="mode"></div><div id="pos"></div><div id="held"></div><div id="hot"></div>
 <div id="menu" class="panel"><div class="box">
   <h1>BLOCKWILD</h1><p class="tip">An endless world made of blocks. Dig, collect, make things and build anything you can think of.</p>
@@ -58,11 +85,11 @@ h1{margin:0 0 6px;font-size:44px;letter-spacing:2px;color:#9df07a;text-shadow:3p
   <button id="monA"></button>
   <div class="keys"><b>Keys</b><br>Click the world to look around with the mouse · <b>W A S D</b> walk · <b>Space</b> jump (swim up in water) · <b>Shift</b> run<br>
   <b>Hold left click</b> dig a block · <b>Right click</b> or <b>F</b> put a block down · <b>1–9</b> or the wheel pick a block · <b>E</b> your bag and making things<br>
-  <b>Right click</b> also eats food, sleeps in a bed and opens a chest · <b>Left click</b> a creature to hit it<br>Survival: watch your ❤️ hearts and 🍗 hunger. Animals roam by day; monsters come out at night — torches keep them away, and a bed skips the night.<br>Creative: tap <b>Space</b> twice to fly, Space up, Shift down · <b>Esc</b> pause. Your world is saved on this computer.</div>
+  <b>Right click</b> also eats food, sleeps in a bed, opens a crafting table, furnace or chest · <b>E</b> inventory: click to pick up, right click for half, shift-click to send across, 📖 for recipes · <b>Left click</b> a creature to hit it<br>Survival: watch your ❤️ hearts and 🍗 hunger. Animals roam by day; monsters come out at night — torches keep them away, and a bed skips the night.<br>Creative: tap <b>Space</b> twice to fly, Space up, Shift down · <b>Esc</b> pause. Your world is saved on this computer.</div>
 </div></div>
 <div id="pause" class="panel hidden"><div class="box"><h2>Paused</h2><button id="resume">▶ Back to the game</button><button id="monB"></button><button id="toMenu">Save and go to the menu</button></div></div>
 <div id="dead" class="panel hidden"><div class="box"><h2>You fell over!</h2><p class="tip" id="deadWhy"></p><p class="tip">You keep everything in your bag. You wake up at your bed, or where you started.</p><button id="respawn">Get up again</button></div></div>
-<div id="bag" class="panel hidden"><div class="box" id="bagIn"></div></div>
+<div id="bag" class="panel hidden"><div id="bagIn" class="mcwrap"></div></div><div id="cur"></div><div id="tip" class="hidden"></div>
 <script src="three.min.js"></script>
 <script src="game.js"></script>
 <script>window.FEEDBACK_GAME="Blockwild";window.FEEDBACK_POS={right:"14px",top:"60px"};</script>
