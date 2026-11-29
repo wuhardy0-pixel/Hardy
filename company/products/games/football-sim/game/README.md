@@ -1,5 +1,16 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.1 — real footballers from free CC0 assets (no save wipe)
+- **Players are real 3D athletes:** Quaternius *Universal Base Characters* (CC0, free Standard pack) — athletic body with face, light/dark skin, buzzed/parted/long hair and beards — animated with Quaternius *Universal Animation Library* (CC0, free Standard pack): idle, jog and sprint blend by running speed. Files in `game/models/` (≈2.6 MB) with the two licence texts.
+- **Kits painted onto the body** in the shader from the bind pose: shirt (solid/stripes/hoops/sash), short sleeves with cuffs, shorts, socks, coloured boots, shirt number on the back, keeper gloves. No per-club textures needed.
+- Kicks, throws, dives, slides, jockey crouch and celebrations are layered on top of the animation (bone offsets), so all existing actions still show.
+- Falls back to the old built-in players if the files fail to load, or with `?simple` in the address.
+- Engine moved from three.js r149 to r158 (same files as Elementum, copied) plus its GLTF loader.
+- **Keepers dive:** they read a shot heading for the corner and launch across goal early (reach grows with the keeper rating and Cat Reflexes); a dive that gets there saves more often.
+- **Skill moves by direction (Q + stick):** back = drag-back, sideways = stepover, forward = knock-on, no direction = roulette; a good one wrong-foots nearby defenders.
+- **Strikers' runs:** forwards hold the last defender's shoulder and make timed runs in behind; AI passers look for them with through balls (and your through ball L prefers a runner).
+- **Replays** pick one of three angles: wide, behind the goal, or low at pitch level.
+
 ### Added in v2.0 — broadcast look + new controls (no save wipe)
 - **Colour:** proper sRGB colour handling, so kits are rich instead of pastel; deeper turf with mow stripes, a cross-cut, worn goalmouths and stand shade; new lighting.
 - **Stadium bowl:** two-tier stepped stands on all four sides with roofs, corner blocks, a scrolling LED ribbon, and ~17,000 3D fans (instanced) wearing the two teams' colours (away fans behind the right goal). Fans jump when the crowd gets excited. Phones get half the fans and a smaller shadow map.

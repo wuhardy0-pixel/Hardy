@@ -27,11 +27,10 @@ function fmtM(m) { return '£' + (Math.round(m * 10) / 10) + 'M'; }
 
 // ---------- Renderer / scene ----------
 // v2.0 colour: treat every hex colour and painted canvas as sRGB so kits come out rich, not pastel
-THREE.ColorManagement.legacyMode = false;
 (function () {
   var Base = THREE.CanvasTexture;
   THREE.CanvasTexture = class extends Base {
-    constructor(a, b, c, d, e, f, g, h, i) { super(a, b, c, d, e, f, g, h, i); this.encoding = THREE.sRGBEncoding; }
+    constructor(a, b, c, d, e, f, g, h, i) { super(a, b, c, d, e, f, g, h, i); this.colorSpace = THREE.SRGBColorSpace; }
   };
 })();
 var scene = new THREE.Scene();
@@ -46,7 +45,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;      // filmic broadcast look
 renderer.toneMappingExposure = 0.92;
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.useLegacyLights = true;          // keep the tuned v2.0 light levels
 document.body.insertBefore(renderer.domElement, document.body.firstChild);
 
 window.addEventListener('resize', function () {
@@ -718,7 +718,8 @@ var TORSO_GEO = new THREE.LatheGeometry([
   new THREE.Vector2(0.2, 0.53), new THREE.Vector2(0.11, 0.57), new THREE.Vector2(0.07, 0.58), new THREE.Vector2(0.001, 0.58)
 ], 16);
 var SHOULDER_GEO = new THREE.SphereGeometry(0.085, 10, 8);
-function makeHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build) {
+function makeHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isGK) {
+  if (FOOT) return makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isGK);
   build = build || {};
   var skinMat = new THREE.MeshLambertMaterial({ color: pick(SKIN_TONES) });
   var hairMat = new THREE.MeshLambertMaterial({ color: pick(HAIR_COLORS) });
@@ -862,6 +863,7 @@ function makeHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build) {
 }
 
 function animateHuman(h, speed, phase, throwPose) {
+  if (h.isModel) return animateModel(h, speed, throwPose);
   var amp = clamp(speed * 0.13, 0.05, 0.85);
   var s = Math.sin(phase);
   var c2 = Math.cos(phase);
@@ -889,6 +891,216 @@ function animateHuman(h, speed, phase, throwPose) {
   h.torsoGrp.rotation.x = clamp(speed * 0.028, 0, 0.22);
   h.torsoGrp.rotation.y = c2 * amp * 0.07;      // subtle counter-rotation
 }
+
+
+// ============================================================
+// v2.1 REAL FOOTBALLERS — free CC0 assets by Quaternius:
+//   Universal Base Characters (athletic body, skin, hair) + Universal Animation Library (idle/jog/sprint/...)
+// The kit is painted onto the body in the shader from the bind-pose position, so every club's
+// colours, stripes/hoops/sash and shirt numbers work without extra textures.
+// Until the files arrive (or if they fail) the simple built-in players are used.
+// ============================================================
+var FOOT = null;
+var MODEL_HUMANS = [];
+function cloneSkinned(source) {
+  var srcMap = new Map(), cloneMap = new Map();
+  var clone = source.clone();
+  (function walk(a, b) {
+    srcMap.set(b, a); cloneMap.set(a, b);
+    for (var i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]);
+  })(source, clone);
+  clone.traverse(function (node) {
+    if (!node.isSkinnedMesh) return;
+    var src = srcMap.get(node);
+    node.skeleton = src.skeleton.clone();
+    node.bindMatrix.copy(src.bindMatrix);
+    node.skeleton.bones = src.skeleton.bones.map(function (b) { return cloneMap.get(b); });
+    node.bind(node.skeleton, node.bindMatrix);
+  });
+  return clone;
+}
+var KIT_GLSL = [
+  'float ax = abs(vBind.x);',
+  'vec3 kc = diffuseColor.rgb; float useKit = 0.0;',
+  'if (vBind.y > KY_WAIST && vBind.y < KY_NECK && ax < KX_SLEEVE) {',
+  '  vec3 c = uShirt;',
+  '  if (uPat > 0.5 && uPat < 1.5 && mod(vBind.x * 11.0 + 40.0, 2.0) < 1.0) c = uShirt2;',
+  '  if (uPat > 1.5 && uPat < 2.5 && mod(vBind.y * 11.0, 2.0) < 0.8) c = uShirt2;',
+  '  if (uPat > 2.5 && uPat < 3.5 && abs(vBind.x * 0.85 + (vBind.y - 1.27)) < 0.065) c = uShirt2;',
+  '  if (ax > KX_SLEEVE - 0.035) c = mix(c, uShorts, 0.85);',               // sleeve cuff
+  '  if (vBind.z < -0.03 && ax < 0.14 && vBind.y > 1.06 && vBind.y < 1.36) {', // number on the back
+  '    vec4 n = texture2D(uNum, vec2(0.5 - vBind.x / 0.28, (vBind.y - 1.06) / 0.30));',
+  '    c = mix(c, n.rgb, n.a);',
+  '  }',
+  '  kc = c; useKit = 1.0;',
+  '} else if (vBind.y > KY_SHORTS && vBind.y <= KY_WAIST && ax < 0.3) { kc = uShorts; useKit = 1.0; }',
+  'else if (vBind.y > KY_BOOT && vBind.y < KY_SOCK) { kc = uSocks; useKit = 1.0; }',
+  'else if (vBind.y <= KY_BOOT) { kc = uBoot; useKit = 1.0; }',
+  'if (uGloves > 0.5 && ax > KX_GLOVE) { kc = uShirt2; useKit = 1.0; }',
+  'diffuseColor.rgb = mix(diffuseColor.rgb, kc, useKit);'
+].join('\n');
+var KIT_DEFS = { KY_WAIST: 0.99, KY_NECK: 1.53, KX_SLEEVE: 0.4, KY_SHORTS: 0.71, KY_SOCK: 0.5, KY_BOOT: 0.125, KX_GLOVE: 0.72 };
+function kitMaterial(map, k) {
+  var m = new THREE.MeshStandardMaterial({ map: map, roughness: 0.82, metalness: 0 });
+  var u = {
+    uShirt: { value: new THREE.Color(k.shirt) }, uShirt2: { value: new THREE.Color(k.shirt2) },
+    uPat: { value: k.pat }, uShorts: { value: new THREE.Color(k.shorts) }, uSocks: { value: new THREE.Color(k.socks) },
+    uBoot: { value: new THREE.Color(k.boot) }, uNum: { value: k.numTex }, uGloves: { value: k.gloves ? 1 : 0 }
+  };
+  m.defines = Object.assign({}, KIT_DEFS);
+  Object.keys(m.defines).forEach(function (key) { m.defines[key] = m.defines[key].toFixed(3); });
+  m.onBeforeCompile = function (sh) {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'varying vec3 vBind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
+    sh.fragmentShader = 'varying vec3 vBind;\nuniform vec3 uShirt; uniform vec3 uShirt2; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uBoot;\nuniform float uPat; uniform float uGloves; uniform sampler2D uNum;\n' +
+      sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + KIT_GLSL);
+  };
+  return m;
+}
+var EMPTY_NUM = (function () { var c = document.createElement('canvas'); c.width = c.height = 4; return new THREE.CanvasTexture(c); })();
+var HAIR_TINTS = [0x1a1410, 0x2b1d14, 0x3d2816, 0x5a3b20, 0x8a6236, 0xc8a46a, 0x141414];
+function makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isGK) {
+  build = build || {};
+  var g = new THREE.Group();
+  var root = cloneSkinned(FOOT.body);
+  g.add(root);
+  var kd = kitMat.userData.kit || { c1: kitMat.color.getHex(), c2: shortsMat.color.getHex(), pattern: 'solid' };
+  var pats = { solid: 0, stripes: 1, hoops: 2, sash: 3 };
+  var dark = Math.random() < 0.42;
+  var bootHex = pick([0x111111, 0x111111, 0xf5f5f5, 0xff3d00, 0x00b0ff, 0xc6ff00, 0xd500f9]);
+  var spec = {
+    shirt: isGK ? kitMat.color.getHex() : kd.c1, shirt2: isGK ? 0x222222 : kd.c2, pat: isGK ? 0 : (pats[kd.pattern] || 0),
+    shorts: isGK ? 0x1c1c1c : shortsMat.color.getHex(), socks: isGK ? kitMat.color.getHex() : sockMat.color.getHex(),
+    boot: bootHex, gloves: !!isGK,
+    numTex: (shirtNum !== undefined && kitHex !== undefined) ? numberTexture(shirtNum, isGK ? kitMat.color.getHex() : kd.c1) : EMPTY_NUM
+  };
+  var bones = {};
+  root.traverse(function (o) {
+    if (o.isBone) bones[o.name] = o;
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.frustumCulled = false;
+      if (o.material && /Superhero/.test(o.material.name)) {
+        o.material = kitMaterial(dark ? FOOT.skinDark : o.material.map, spec);
+      }
+    }
+  });
+  // hair: buzzed / parted / long / bald, sometimes a beard — tinted per player
+  root.updateMatrixWorld(true);
+  var head = bones.Head;
+  var styles = [];
+  var r = Math.random();
+  if (r < 0.38) styles.push('hair_buzzed'); else if (r < 0.75) styles.push('hair_simpleparted'); else if (r < 0.86) styles.push('hair_long');
+  if (Math.random() < 0.25) styles.push('hair_beard');
+  var tint = dark ? pick([0x0e0b09, 0x1a1410, 0x141414]) : pick(HAIR_TINTS);
+  styles.forEach(function (name) {
+    var src = FOOT.hair[name];
+    if (!src || !head) return;
+    var hair = src.clone();
+    hair.traverse(function (o) {
+      if (o.isMesh) {
+        o.material = o.material.clone();
+        o.material.color.setHex(tint).multiplyScalar(3.2);
+        o.castShadow = true;
+      }
+    });
+    hair.applyMatrix4(new THREE.Matrix4().copy(head.matrixWorld).invert());
+    head.add(hair);
+  });
+  g.scale.set((build.w || 1) * 0.9, build.h || 1, (build.w || 1) * 0.9);   // footballers are leaner than superheroes
+  var mixer = new THREE.AnimationMixer(root);
+  function act(name) {
+    var c = FOOT.clips[name]; if (!c) return null;
+    var a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); a.time = Math.random() * c.duration; return a;
+  }
+  var h = {
+    group: g, isModel: true, mixer: mixer, bones: bones, saved: [],
+    act: { idle: act('Idle_Loop'), jog: act('Jog_Fwd_Loop'), sprint: act('Sprint_Loop') },
+    torsoGrp: { rotation: { x: 0, y: 0, z: 0 } },
+    armL: { rotation: { x: 0, y: 0, z: 0 } }, armR: { rotation: { x: 0, y: 0, z: 0 } },
+    elbowL: { rotation: { x: 0, y: 0, z: 0 } }, elbowR: { rotation: { x: 0, y: 0, z: 0 } },
+    legL: { rotation: { x: 0, y: 0, z: 0 } }, legR: { rotation: { x: 0, y: 0, z: 0 } },
+    kneeL: { rotation: { x: 0, y: 0, z: 0 } }, kneeR: { rotation: { x: 0, y: 0, z: 0 } }
+  };
+  if (h.act.idle) h.act.idle.setEffectiveWeight(1);
+  MODEL_HUMANS.push(h);
+  return h;
+}
+function animateModel(h, speed, throwPose) {
+  var wIdle = clamp(1 - speed / 1.4, 0, 1);
+  var wSprint = clamp((speed - 5.0) / 1.8, 0, 1);
+  var wJog = clamp(1 - wIdle - wSprint, 0, 1);
+  if (h.act.idle) h.act.idle.setEffectiveWeight(wIdle);
+  if (h.act.jog) { h.act.jog.setEffectiveWeight(wJog); h.act.jog.timeScale = clamp(speed / 3.3, 0.7, 1.7); }
+  if (h.act.sprint) { h.act.sprint.setEffectiveWeight(wSprint); h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.35); }
+  ['torsoGrp', 'armL', 'armR', 'elbowL', 'elbowR', 'legL', 'legR', 'kneeL', 'kneeR'].forEach(function (k) { h[k].rotation.x = 0; h[k].rotation.y = 0; });
+  if (throwPose) { h.armL.rotation.x = -2.7; h.armR.rotation.x = -2.7; h.elbowL.rotation.x = -0.5; h.elbowR.rotation.x = -0.5; }
+}
+var PROXY_BONES = [['torsoGrp', 'spine_01'], ['legL', 'thigh_l'], ['kneeL', 'calf_l'], ['legR', 'thigh_r'], ['kneeR', 'calf_r'],
+  ['armL', 'upperarm_l'], ['elbowL', 'lowerarm_l'], ['armR', 'upperarm_r'], ['elbowR', 'lowerarm_r']];
+var _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pax = new THREE.Vector3(), _pgq = new THREE.Quaternion();
+function finalizeModelHumans(dt) {
+  var paused = match.paused || menuOpen;
+  for (var i = MODEL_HUMANS.length - 1; i >= 0; i--) {
+    var h = MODEL_HUMANS[i];
+    if (!h.group.parent) { MODEL_HUMANS.splice(i, 1); continue; }   // subbed off, sent off or replaced
+    // undo last frame's pose offsets, then let the animation clips pose the body
+    for (var s = 0; s < h.saved.length; s++) h.saved[s][0].quaternion.copy(h.saved[s][1]);
+    h.saved.length = 0;
+    h.mixer.update(paused ? 0 : dt);
+    // layer the game's action poses (kicks, throws, dives, slides, celebrations) on top
+    var any = false;
+    for (var j = 0; j < PROXY_BONES.length; j++) if (Math.abs(h[PROXY_BONES[j][0]].rotation.x) > 1e-3) { any = true; break; }
+    if (!any) continue;
+    h.group.updateMatrixWorld(true);
+    h.group.getWorldQuaternion(_pgq);
+    for (j = 0; j < PROXY_BONES.length; j++) {
+      var a = h[PROXY_BONES[j][0]].rotation.x;
+      if (Math.abs(a) < 1e-3) continue;
+      var b = h.bones[PROXY_BONES[j][1]];
+      if (!b) continue;
+      h.saved.push([b, b.quaternion.clone()]);
+      _pax.set(1, 0, 0).applyQuaternion(_pgq);
+      b.parent.getWorldQuaternion(_pq2).invert();
+      _pax.applyQuaternion(_pq2).normalize();
+      _pq.setFromAxisAngle(_pax, a);
+      b.quaternion.premultiply(_pq);
+      b.updateMatrixWorld(true);
+    }
+  }
+}
+// swap every on-pitch figure for a real footballer once the models have loaded
+function upgradeHumans() {
+  function swap(obj) {
+    if (!obj || !obj.humanArgs || (obj.human && obj.human.isModel)) return;
+    var old = obj.human.group;
+    var nh = makeHuman.apply(null, obj.humanArgs);
+    nh.group.position.copy(old.position);
+    nh.group.rotation.copy(old.rotation);
+    old.children.slice().forEach(function (c) { if (c === cardMesh) nh.group.add(c); });
+    if (old.parent) { old.parent.add(nh.group); old.parent.remove(old); }
+    obj.human = nh;
+    if (obj.mesh) obj.mesh = nh.group;
+  }
+  teams.forEach(function (t) { t.players.forEach(swap); });
+  swap(referee);
+  console.log('[Hardy FC] real footballer models in');
+}
+(function loadFootballers() {
+  if (!THREE.GLTFLoader || /[?&]simple/.test(location.search)) return;
+  var L = new THREE.GLTFLoader(), base = 'models/';
+  var got = { hair: {} }, need = 7, failed = false;
+  function done() { if (failed || --need) return; FOOT = got; upgradeHumans(); }
+  function fail(e) { failed = true; console.warn('[Hardy FC] player models failed — keeping simple players', e); }
+  L.load(base + 'footballer.glb', function (gl) { got.body = gl.scene; done(); }, undefined, fail);
+  L.load(base + 'anims.glb', function (gl) { got.clips = {}; gl.animations.forEach(function (c) { got.clips[c.name] = c; }); done(); }, undefined, fail);
+  ['hair_buzzed', 'hair_simpleparted', 'hair_beard', 'hair_long'].forEach(function (n) {
+    L.load(base + n + '.glb', function (gl) { got.hair[n] = gl.scene; done(); }, undefined, fail);
+  });
+  new THREE.TextureLoader().load(base + 'skin_dark.jpg', function (t) {
+    t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; got.skinDark = t; done();
+  }, undefined, fail);
+})();
 
 // ---------- Clubs & world ----------
 var HARDY_DEF = { name: 'Hardy FC', short: 'HFC', color: 0xe53935, shorts: 0xffffff, sock: 0xe53935, keeper: 0xff9800, strength: 74, formation: '4-3-3' };
@@ -1313,7 +1525,8 @@ function Player(team, slot, data) {
     h: clamp(0.93 + (data.phys || 70) / 900 + rand(-0.02, 0.03), 0.9, 1.08),
     w: clamp(0.92 + (data.phys || 70) / 700 - (data.pace || 70) / 1400, 0.85, 1.12)
   };
-  this.human = makeHuman(kit, team.shortsMat, team.sockMat, this.num || data.num || 0, kitHex, buildSpec);
+  this.humanArgs = [kit, team.shortsMat, team.sockMat, this.num || data.num || 0, kitHex, buildSpec, this.role === 'GK'];
+  this.human = makeHuman.apply(null, this.humanArgs);
   this.mesh = this.human.group;
   scene.add(this.mesh);
 }
@@ -1357,6 +1570,7 @@ function Team(def, attackDir, isUser) {
   this.kitMat = pattern === 'solid' ?
     new THREE.MeshLambertMaterial({ color: def.color }) :
     new THREE.MeshLambertMaterial({ map: kitTexture(def.color, c2, pattern) });
+  this.kitMat.userData.kit = { c1: def.color, c2: c2, pattern: pattern };
   this.shortsMat = new THREE.MeshLambertMaterial({ color: def.shorts });
   this.sockMat = new THREE.MeshLambertMaterial({ color: def.sock });
   this.keeperMat = new THREE.MeshLambertMaterial({ color: def.keeper });
@@ -1574,6 +1788,7 @@ var referee = {
   facing: new THREE.Vector3(1, 0, 0),
   runPhase: 0,
   human: makeHuman(refMats.kit, refMats.shorts, refMats.sock),
+  humanArgs: [refMats.kit, refMats.shorts, refMats.sock],
   cardTimer: 0
 };
 scene.add(referee.human.group);
@@ -2188,7 +2403,7 @@ function recordReplayFrame() {
 }
 function startReplay() {
   if (replayBuf.length < 30) return;
-  match.replay = { frames: replayBuf.slice(-120), i: 0 };
+  match.replay = { frames: replayBuf.slice(-120), i: 0, angle: (Math.random() * 3) | 0 };
   el.commentary.textContent = '▶ REPLAY';
   el.commentary.style.opacity = 1;
   commentTimer = 3.5;
@@ -3656,7 +3871,7 @@ function doPass(player, desiredDir, through, charge) {
     var open = 1e9;
     opps.forEach(function (o) { open = Math.min(open, dist2d(o.pos.x, o.pos.z, m.pos.x, m.pos.z)); });
     var forward = (m.pos.x - player.pos.x) * player.team.attackDir;
-    var runBonus = (m.style === 'Poacher' || m.style === 'Winger') && through ? 6 : 0;
+    var runBonus = ((m.style === 'Poacher' || m.style === 'Winger') && through ? 6 : 0) + (through && (m.runT || 0) > 0 ? 12 : 0);
     var score = align * 40 + Math.min(open, 12) * 2 + (through ? forward * 1.6 : forward * 0.4) - d * 0.35 + runBonus;
     if (wantD !== null) score -= Math.abs(d - wantD) * 1.1;
     if (score > bestScore) { bestScore = score; best = m; }
@@ -3767,6 +3982,42 @@ function doFinesseShot(player, aimDir, charge, perfect) {
 
 // skill move (Q): burst past a defender — high-skill players and wingers pull it off more often
 function doTrick(p, dir) {
+  // v2.1 the move depends on the stick: back = DRAG-BACK, sideways = STEPOVER, forward = KNOCK-ON, none = ROULETTE
+  if (dir && dir.lengthSq() > 0 && ball.carrier === p) {
+    var dd = dir.clone().normalize();
+    var fwd = dd.x * p.facing.x + dd.z * p.facing.z;
+    var ok = Math.random() < 0.55 + p.skill * 0.4 + (hasTrait(p, 'Technical') ? 0.12 : 0);
+    var name;
+    p.trickCd = 1.2;
+    if (fwd < -0.45) {
+      name = 'DRAG-BACK';
+      p.facing.copy(dd); p.vel.copy(dd).multiplyScalar(2.5);
+      ball.pos.set(p.pos.x + dd.x * 0.5, BALL_R, p.pos.z + dd.z * 0.5);
+      ball.vel.copy(dd).multiplyScalar(3);
+      setAnim(p, 'stumble', 0.3, 1);
+    } else if (fwd > 0.5) {
+      name = 'KNOCK-ON';
+      ball.carrier = null; ball.lastKicker = p; ball.kickCooldown = 0.28;
+      ball.vel.set(dd.x * (ok ? 9.5 : 12), 0.2, dd.z * (ok ? 9.5 : 12));
+      p.vel.addScaledVector(dd, ok ? 3.5 : 1.5);
+      setAnim(p, 'kick', 0.22);
+    } else {
+      name = 'STEPOVER';
+      setAnim(p, 'kick', 0.25);
+      if (ok) { p.vel.addScaledVector(dd, 4.8); ball.vel.x += dd.x * 4; ball.vel.z += dd.z * 4; }
+      else { p.vel.multiplyScalar(0.4); }
+    }
+    if (ok) {
+      exciteCrowd(0.2);
+      // nearby defenders are wrong-footed for a moment
+      otherTeam(p.team).players.forEach(function (o) {
+        if (dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z) < 3.2) { o.vel.multiplyScalar(0.25); setAnim(o, 'stumble', 0.35, Math.random() < 0.5 ? 1 : -1); }
+      });
+      if (Math.random() < 0.5) sayTrick(p.name);
+    }
+    if (p === controlledPlayer) flashPowerLabel((ok ? '✨ ' : '✖ ') + name, ok ? '#ffd54f' : '#ff7043');
+    return;
+  }
   p.trickCd = 1.6;
   p.trickAnim = 0.45;
   var d = (dir && dir.lengthSq() > 0) ? dir.clone() : p.facing.clone();
@@ -4096,6 +4347,11 @@ function aiDecideCarrier(p, dt) {
     doShot(p, new THREE.Vector3(0, 0, rand(-0.6, 0.6)), undefined, curl ? 'finesse' : undefined);
     return;
   }
+  // a team-mate is bursting in behind: slip him in
+  if (p.team.players.some(function (m) { return (m.runT || 0) > 0.6; }) && Math.random() < (p.style === 'Playmaker' ? 0.55 : 0.3)) {
+    doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.5, 0.5)), true);
+    return;
+  }
   if (nearestOpp < passUnder && Math.random() < passChance) {
     doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.7, 0.7)), Math.random() < (p.style === 'Playmaker' ? 0.5 : 0.3));
     return;
@@ -4175,15 +4431,23 @@ function aiMovement(p, dt) {
     var fp = p.team.formationPoint(p, ball.pos);
     var teamHasBall = ball.carrier && ball.carrier.team === p.team;
     if (teamHasBall && p.role === 'FW') {
-      fp.x += p.team.attackDir * 8;
-      fp.x = clamp(fp.x, -HALF_L + 2, HALF_L - 3);
+      // v2.1 strikers play on the last defender's shoulder and make timed runs in behind
+      var adR = p.team.attackDir;
+      var lineR = otherTeam(p.team).players.map(function (o) { return o.pos.x * adR; }).sort(function (a, b) { return b - a; });
+      var line2 = lineR.length > 1 ? lineR[1] : 0;
+      var cx = ball.carrier.pos.x * adR;
+      p.runCd = (p.runCd === undefined ? rand(1, 4) : p.runCd) - dt;
+      if (p.runCd <= 0 && (p.runT || 0) <= 0 && cx > -20) { p.runT = 2.4; p.runCd = rand(5, 9); }
+      var tgt = Math.max(line2 - 0.7, cx + 3);
+      if ((p.runT || 0) > 0) { p.runT -= dt; tgt = line2 + 8; fp.z *= 0.65; }
+      fp.x = clamp(tgt * adR, -HALF_L + 2, HALF_L - 3);
     }
     if (teamHasBall && p.role === 'MF') fp.x += p.team.attackDir * 4;
     desired.set(fp.x - p.pos.x, 0, fp.z - p.pos.z);
     var d = desired.length();
     if (d < 0.6) desired.set(0, 0, 0);
     else { desired.normalize(); if (d < 3) desired.multiplyScalar(0.5); }
-    sprinting = d > 14;
+    sprinting = d > 14 || (p.runT || 0) > 0;
   }
 
   movePlayer(p, desired, sprinting, dt);
@@ -4209,12 +4473,36 @@ function aiKeeper(p, dt) {
     tx = ball.pos.x; tz = ball.pos.z;
   }
 
-  desired.set(tx - p.pos.x, 0, tz - p.pos.z);
-  var d = desired.length();
-  if (d < 0.2) desired.set(0, 0, 0); else desired.normalize();
-  movePlayer(p, desired, d > 4, dt);
-
   var reach = 1.9;
+  if (p.diveT > 0) {
+    // v2.1 committed DIVE: the keeper flies across the goal; arms give a longer reach while airborne
+    p.diveT -= dt;
+    p.pos.addScaledVector(p.diveVel, dt);
+    p.diveVel.multiplyScalar(Math.pow(0.12, dt));
+    p.pos.z = clamp(p.pos.z, -GOAL_W / 2 - 1.2, GOAL_W / 2 + 1.2);
+    p.mesh.position.set(p.pos.x, 0, p.pos.z);
+    animateHuman(p.human, 0, 0, false);
+    applyActionAnim(p, dt);
+    reach = 2.3;
+  } else {
+    desired.set(tx - p.pos.x, 0, tz - p.pos.z);
+    var d = desired.length();
+    if (d < 0.2) desired.set(0, 0, 0); else desired.normalize();
+    movePlayer(p, desired, d > 4, dt);
+    // read the shot and launch early when it is out of reach of a simple step
+    if (ballComing && ballClose && ball.wasShot && !ball.carrier) {
+      var tArr = Math.abs((ownGoalX - ball.pos.x) / (ball.vel.x || 0.001));
+      var lat = (ball.pos.z + ball.vel.z * tArr) - p.pos.z;
+      if (tArr < 0.55 && Math.abs(lat) > 0.9 && Math.abs(ball.pos.z + ball.vel.z * tArr) < GOAL_W / 2 + 0.6) {
+        var maxDive = 1.9 + p.defSkill / 55 + (hasTrait(p, 'Cat Reflexes') ? 0.4 : 0);
+        var go = clamp(lat, -maxDive, maxDive);
+        p.diveT = 0.75;
+        p.diveVel = new THREE.Vector3(0, 0, go / Math.max(0.28, tArr) * 1.15);
+        setAnim(p, 'dive', 0.85, Math.sign(go) * (p.team.attackDir >= 0 ? 1 : -1));
+      }
+    }
+  }
+
   var bd = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
   if (!ball.carrier && bd < reach && ball.pos.y < 2.3) {
     var sp = ball.vel.length();
@@ -4222,12 +4510,13 @@ function aiKeeper(p, dt) {
     if (sp > 9 && shotAtGoal && ball.kickCooldown < 0.35) {
       // keeper rating matters, but hard-struck shots are much harder to keep out
       var saveChance = clamp(0.15 + p.defSkill / 170 - Math.max(0, sp - 16) * 0.022, 0.1, 0.8);
+      if (p.diveT > 0) saveChance = clamp(saveChance + 0.08, 0, 0.88);   // got across in time
       if (hasTrait(p, 'Cat Reflexes')) saveChance = clamp(saveChance + 0.12, 0, 0.9);
       if (ball.lastKicker && ball.lastKicker.team !== p.team && match.state === 'play') {
         statsFor(ball.lastKicker.team).onT++;
       }
       if (Math.random() < saveChance) {
-        setAnim(p, 'dive', 0.75, Math.sign(ball.pos.z - p.pos.z) * (p.team.attackDir >= 0 ? 1 : -1) || 1);
+        if (!(p.diveT > 0)) setAnim(p, 'dive', 0.75, Math.sign(ball.pos.z - p.pos.z) * (p.team.attackDir >= 0 ? 1 : -1) || 1);
         saySave(p.name);
         p.matchRating = clamp((p.matchRating || 6) + 0.3, 4, 10);
         if (sp < 15 && Math.random() < 0.35) {
@@ -4403,6 +4692,11 @@ function flashPowerLabel(text, color) {
 var CAMERA_NAMES = ['Broadcast', 'Tele High', 'Pitchside', 'End-to-End'];
 var camTarget = new THREE.Vector3();
 function updateCamera(dt) {
+  if (window.__fsDebug && window.__fsDebug.freeCam) {
+    var fc = window.__fsDebug.follow;
+    if (fc && controlledPlayer) { camera.position.set(controlledPlayer.pos.x + fc[0], fc[1], controlledPlayer.pos.z + fc[2]); camera.lookAt(controlledPlayer.pos.x, 0.9, controlledPlayer.pos.z); }
+    return;
+  }
   var desired, look;
   if (trophyScene) {
     // slow orbit around the trophy lift
@@ -4416,7 +4710,10 @@ function updateCamera(dt) {
     // cinematic replay camera: low, near the goal the ball is heading for
     var bp = ballMesh.position;
     var gs = Math.sign(bp.x) || 1;
-    desired = new THREE.Vector3(gs * (HALF_L - 14), 6, bp.z > 0 ? 24 : -24);
+    var ang = match.replay.angle || 0;
+    if (ang === 1) desired = new THREE.Vector3(gs * (HALF_L + 7), 4.2, bp.z * 0.4);          // behind the goal
+    else if (ang === 2) desired = new THREE.Vector3(bp.x - gs * 7, 1.7, bp.z + 8);          // low, at pitch level
+    else desired = new THREE.Vector3(gs * (HALF_L - 14), 6, bp.z > 0 ? 24 : -24);
     camera.position.lerp(desired, clamp(3.5 * dt, 0, 1));
     camTarget.lerp(bp, clamp(5 * dt, 0, 1));
     camera.lookAt(camTarget);
@@ -5074,7 +5371,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match }; };
+window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
 
 function updateCrowd(dt) {
@@ -5219,6 +5516,7 @@ function frame(now) {
   }
 
   updateNameTag();
+  finalizeModelHumans(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
   justPressed = {};
