@@ -3565,8 +3565,17 @@ function travelTo(x,z,name){if(P.down)return;if(LAW.jailT>0){lawSay("🔒 No tel
   P.pos.copy(p);P.vel.set(0,0,0);P.fallTop=undefined;FX.stars(p.clone().add(new THREE.Vector3(0,1,0)),"air",5,1.4);if(PETS)PETS.list.forEach(q=>{if(q.mode==="follow"||q.mode==="fight")q.g.position.set(p.x+rnd(-2,2),0,p.z+rnd(-2,2));});
   toggleTravel(false);lawSay(`🧭 ${name||"Whoosh!"}`);}
 function toggleTravel(on){const el=$("#travel");if(on===undefined)on=el.classList.contains("hidden");el.classList.toggle("hidden",!on);if(!on)return;if(document.exitPointerLock)document.exitPointerLock();G.firing=false;
-  $("#travelSpots").innerHTML=TRAVEL_SPOTS.map(([n,x],i)=>(x===null&&!(HOME.h&&HOME.h.built&&HOME.door))?"":`<button data-ts="${i}">${n}</button>`).join("");
-  document.querySelectorAll("[data-ts]").forEach(b=>b.onclick=()=>{const [n,x,z]=TRAVEL_SPOTS[+b.dataset.ts];if(x===null){const d=HOME.door;travelTo(d.x,d.z,n);}else travelTo(x,z,n);});drawMap();}
+  const shops=travelShops();
+  $("#travelSpots").innerHTML=TRAVEL_SPOTS.map(([n,x],i)=>(x===null&&!(HOME.h&&HOME.h.built&&HOME.door))?"":`<button data-ts="${i}">${n}</button>`).join("")+
+    `<div style="flex-basis:100%;margin-top:6px;color:var(--gold);font-weight:700">🛍️ Shops</div>`+shops.map((s,i)=>`<button data-tshop="${i}">${esc(s.n)}</button>`).join("");
+  document.querySelectorAll("[data-ts]").forEach(b=>b.onclick=()=>{const [n,x,z]=TRAVEL_SPOTS[+b.dataset.ts];if(x===null){const d=HOME.door;travelTo(d.x,d.z,n);}else travelTo(x,z,n);});
+  document.querySelectorAll("[data-tshop]").forEach(b=>b.onclick=()=>{const s=shops[+b.dataset.tshop];travelTo(s.x,s.z,s.n);});drawMap();}
+// every shop in the town and the city on the travel list (2026-11-29, Barbara: "make the shops in the city and town show up on teleport"):
+// taken from where shoppers stand, one button each, with a picture for what it sells
+const SHOP_ICON=[[/pizza|Taberna —/,"🍕"],[/hot food|Thermopolium/,"🍲"],[/bakery|Pistrinum/,"🥖"],[/grocer|Macellum/,"🥬"],[/hotel|Hospitium/,"🛏️"],[/your shop|Tua/,"🏪"],[/barber|Tonsor/,"💈"],[/shoes|Sutor/,"👟"],[/Mercator/,"⚖️"],[/Popina/,"🍖"]];
+function travelShops(){const seen={},out=[];for(const sp of SPOTS.shop){const nm=String(sp.name||"");const w=nm==="your shop"?"Taberna Tua":nm.split(" ")[0];if(!nm||/Insula/.test(nm))continue;
+    let full=nm==="your shop"?"Taberna Tua — your shop":nm;if(!/ — /.test(full)){const bd=BUILDINGS.find(b=>b.name&&b.name.startsWith(w+" — "));if(bd)full=bd.name;}const prev=seen[w];if(prev){if(full.length>prev.n.length)prev.n=full;continue;}seen[w]={n:full,x:sp.pos.x,z:sp.pos.z};out.push(seen[w]);}
+  out.forEach(o=>{const ic=(SHOP_ICON.find(([r])=>r.test(o.n))||[0,"🛍️"])[1];if(!o.ic){o.ic=ic;o.n=ic+" "+o.n;}});return out;}
 function drawMap(){const cv=$("#travelMap"),W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=cv.clientHeight*devicePixelRatio,c=cv.getContext("2d"),B=MAPB;
   const X=x=>(x-B.x0)/(B.x1-B.x0)*W,Z=z=>(z-B.z0)/(B.z1-B.z0)*H,S=v=>v/(B.x1-B.x0)*W;c.fillStyle=SEASON&&SEASON.w&&snowAmt()>.3?"#dfe7ec":"#8fbf6a";c.fillRect(0,0,W,H);
   const rect=(x0,z0,x1,z1,col)=>{c.fillStyle=col;c.fillRect(X(x0),Z(z0),X(x1)-X(x0),Z(z1)-Z(z0));},circ=(x,z,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(X(x),Z(z),S(r),0,7);c.fill();};
