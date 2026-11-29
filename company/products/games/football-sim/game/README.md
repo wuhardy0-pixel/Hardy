@@ -1,5 +1,17 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.0 — broadcast look + new controls (no save wipe)
+- **Colour:** proper sRGB colour handling, so kits are rich instead of pastel; deeper turf with mow stripes, a cross-cut, worn goalmouths and stand shade; new lighting.
+- **Stadium bowl:** two-tier stepped stands on all four sides with roofs, corner blocks, a scrolling LED ribbon, and ~17,000 3D fans (instanced) wearing the two teams' colours (away fans behind the right goal). Fans jump when the crowd gets excited. Phones get half the fans and a smaller shadow map.
+- **Players:** athletic torso (narrow waist, broad shoulders), shoulder caps, shorts legs, numbers with transparent backs so striped kits show through; a name + stamina tag over your player.
+- **Camera:** broadcast camera lower and closer, leads the play.
+- **Pass power:** tap Space = assisted pass as before; hold Space = the blue bar sets how far you want to pass (over/under-hit if it's off).
+- **Finesse shot (hold E / LT / CURL):** side-foot curler aimed wide that bends back to the far corner (real ball spin). AI players with Finesse use it too.
+- **Perfect strike:** the shot bar has a green band; let go inside it for a cleaner, more accurate shot.
+- **Jockey (hold E / LT / JOCKEY without the ball):** side-on, slower, stays goal-side of the dribbler; standing tackles from a jockey win more and foul less.
+- **Team-mate press (hold X / right-stick click / PRESS):** your nearest team-mate hunts the ball with you.
+- Phones no longer show the keyboard help box.
+
 ### Added in v1.6 — PlayStyles + surface play (no save wipe)
 - **PlayStyles (traits):** every player carries 1–2 badges with real mechanical effects, shown as ⚡chips in squad/market: Power Shot (+12% shot power), Finesse (accuracy), Low Driven / Chip Master (boost height-modified kicks), Rapid (+6% speed), Technical (+15% skill-move success), Tiki-Taka (near-perfect short passes), Long Ball (faster/truer long passes & through balls), Interceptor (bigger loose-ball reach), Anchor (standing tackles), Slide Master (cleaner slides, half the foul risk), Aerial (+35% header power), Bruiser (−28% chance of being dispossessed), Second Wind (−40% stamina drain), Set-Piece Spec (laser free kicks/corners); GK-only: Cat Reflexes (+12% saves), Sweeper Keeper (claims far off his line), Footwork (better distribution). Existing careers get traits backfilled; the create-a-player builder offers a choice of 3 role-appropriate PlayStyles.
 - **Surface & weather gameplay (v1.5.1):** per-match grass cut (short = quick surface, long = slow), rain accelerates low driven balls (+15%), and hold **1** (low & driven) / **2** (lofted) to control the height of any pass or shot — mirrored in the set-piece aim line.

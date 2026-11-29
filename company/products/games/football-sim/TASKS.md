@@ -166,3 +166,6 @@
 - 💬 feedback button (top right under TEAM); the game now loads /track.js like the others.
 
 - 2026-11-24 Barbara: "a mute button for every game" — a 🔊/🔇 button that silences everything (sounds, music, voices) and is remembered on this device. Browser test on computer and phone size: shows, can be clicked on the start screen too, no errors.
+
+- 2026-11-29 Barbara: "make football sim better. Better art and better mechanisms like fifa 26 keep improving" — v2.0: colour fix (sRGB), new turf, 3D two-tier stadium with ~17k instanced fans in team colours, athletic player bodies, name/stamina tag, closer broadcast camera; new controls: pass power (hold Space), finesse curl shot (E), perfect-strike green band, jockey (E without ball), team-mate press (X); phone buttons CURL / JOCKEY / PRESS; keyboard help hidden on phones. Browser test on computer and phone size: no errors, Sim Match still finishes.
+- Next ideas: goalkeeper dive saves with real reach, skill-move list (stepover/drag-back/roulette by direction), better AI attacking runs, set-piece camera, replays from more angles.

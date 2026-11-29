@@ -69,7 +69,8 @@ window.hwMute={set,get off(){return off;}};})();</script>
   #playerbar .pmeta { font-size: 12px; color: #90a4ae; margin-bottom: 6px; }
   #stamina-wrap { height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; }
   #stamina { height: 100%; width: 100%; background: linear-gradient(90deg, #66bb6a, #9ccc65); border-radius: 3px; }
-  #power-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  #power-wrap { position: relative; height: 8px; background: rgba(255,255,255,.15); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  #power-wrap::after { content: ''; position: absolute; left: 58%; width: 18%; top: 0; bottom: 0; border-left: 2px solid #7ed957; border-right: 2px solid #7ed957; background: rgba(126,217,87,.22); pointer-events: none; }
   #power { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd54f, #ff7043, #e53935); border-radius: 4px; }
   #power-label { font-size: 10px; color: #78909c; margin-top: 2px; letter-spacing: 1px; }
 
@@ -135,6 +136,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
     padding: 12px 16px; color: #cfd8dc; font-size: 13px; line-height: 1.75;
     box-shadow: 0 4px 18px rgba(0,0,0,.5);
   }
+  body:not(.computer) #controls { display: none !important; }   /* phones: buttons on screen, no keyboard help */
   #controls b { color: #ffd54f; font-weight: 700; display: inline-block; min-width: 86px; }
   #controls .title { color: #fff; font-weight: 700; font-size: 13px; margin-bottom: 4px; letter-spacing: 1px; }
 
@@ -255,6 +257,9 @@ window.hwMute={set,get off(){return off;}};})();</script>
   #tb-tackle { right: 118px; bottom: 34px; background: rgba(30,136,229,.55); }
   #tb-slide { right: 18px; bottom: 118px; width: 88px; height: 88px; background: rgba(229,57,53,.55); }
   #tb-switch { right: 122px; bottom: 138px; }
+  #tb-curl { right: 208px; bottom: 112px; width: 58px; height: 58px; font-size: 11px; background: rgba(0,172,193,.45); }
+  #tb-jockey { right: 208px; bottom: 40px; width: 58px; height: 58px; font-size: 11px; background: rgba(0,172,193,.45); }
+  #tb-press { right: 208px; bottom: 112px; width: 58px; height: 58px; font-size: 11px; }
   #tb-sprint { right: 20px; bottom: 20px; width: 64px; height: 64px; font-size: 11px; background: rgba(102,187,106,.4); }
 
   #start-overlay .menu-row { display: flex; gap: 16px; margin-top: 8px; }
@@ -311,11 +316,14 @@ window.hwMute={set,get off(){return off;}};})();</script>
       <div class="tbtn" id="tb-pass" data-key="Space">PASS</div>
       <div class="tbtn" id="tb-thru" data-key="KeyL">THRU</div>
       <div class="tbtn" id="tb-skill" data-key="KeyQ">SKILL</div>
+      <div class="tbtn" id="tb-curl" data-key="KeyE">CURL</div>
     </div>
     <div id="touch-defense">
       <div class="tbtn" id="tb-slide" data-key="KeyJ">SLIDE</div>
       <div class="tbtn" id="tb-tackle" data-key="Space">TACKLE</div>
       <div class="tbtn" id="tb-switch" data-key="KeyC">SWITCH</div>
+      <div class="tbtn" id="tb-jockey" data-key="KeyE">JOCKEY</div>
+      <div class="tbtn" id="tb-press" data-key="KeyX">PRESS</div>
     </div>
     <div class="tbtn" id="tb-sprint" data-key="ShiftLeft">RUN</div>
   </div>
@@ -351,15 +359,17 @@ window.hwMute={set,get off(){return off;}};})();</script>
     <div class="title">CONTROLS &nbsp;<span style="color:#78909c;font-weight:400">(H to hide)</span></div>
     <b>WASD / Arrows</b> Move<br>
     <b>Shift</b> Sprint<br>
-    <b>Space</b> Pass / Throw / Tackle<br>
-    <b>K (hold)</b> Shoot — hold for power<br>
+    <b>Space</b> Pass (hold = longer) / Tackle<br>
+    <b>K (hold)</b> Shoot — let go in the <span style="color:#7ed957">green</span><br>
+    <b>E (hold)</b> Curl shot · no ball: Jockey<br>
+    <b>X (hold)</b> Team-mate presses<br>
     <b>L</b> Through ball &nbsp; <b>Q</b> Skill move<br>
     <b>J</b> Sliding tackle &nbsp; <b>V</b> Camera<br>
     <b>hold 1</b> Low &amp; driven &nbsp; <b>hold 2</b> Lofted<br>
     <b>M</b> Team menu (subs!) &nbsp; <b>T</b> Table<br>
     <b>C</b> Switch &nbsp; <b>P</b> Pause &nbsp; <b>6</b> Continue<br>
     <b>N</b> Commentary voice on/off<br>
-    <b>🎮 Gamepad</b> A pass · B shoot · X skill · Y through
+    <b>🎮 Gamepad</b> A pass · B shoot · X skill · Y through · LT curl/jockey
   </div>
 </div>
 
