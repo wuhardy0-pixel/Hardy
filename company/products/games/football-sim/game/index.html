@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Hardy FC — Meridian League</title>
 <script>/* mute button (Barbara, 2026-11-24: "a mute button for every game"): silences everything — sounds, music, voices — and remembers it */
 (()=>{let off=false;try{off=localStorage.getItem("hw.mute")==="1";}catch(e){}const gains=new Set(),media=new Set();
@@ -18,8 +18,10 @@ window.hwMute={set,get off(){return off;}};})();</script>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0f0a; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
   canvas { display: block; }
+  /* phones: size to the part of the screen you can actually see (not behind the browser bar) */
+  @supports (height: 100dvh) { html, body { height: 100dvh; } }
 
-  #hud { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+  #hud { position: absolute; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); pointer-events: none; user-select: none; }
 
   #scoreboard {
     position: absolute; top: 18px; left: 22px;

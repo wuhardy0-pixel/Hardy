@@ -49,11 +49,18 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.useLegacyLights = true;          // keep the tuned v2.0 light levels
 document.body.insertBefore(renderer.domElement, document.body.firstChild);
 
-window.addEventListener('resize', function () {
-  camera.aspect = window.innerWidth / window.innerHeight;
+// fit the visible screen: phones change it when the browser bar shows/hides or the phone turns
+function fitScreen() {
+  var w = document.documentElement.clientWidth || window.innerWidth;
+  var h = document.body.clientHeight || window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', fitScreen);
+window.addEventListener('orientationchange', function () { setTimeout(fitScreen, 300); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitScreen);
+setTimeout(fitScreen, 0);
 
 var hemi = new THREE.HemisphereLight(0xcfe2ff, 0x1d3a14, 0.6);
 scene.add(hemi);
@@ -1539,6 +1546,7 @@ var POSE = {
   hug: { armL: [-1.35, 0, -0.35], armR: [-1.35, 0, 0.35], elbowL: [-1.1, 0, 0], elbowR: [-1.1, 0, 0], torsoGrp: [0.2, 0, 0] },
   handsOnHead: { armL: [-0.6, 0, 2.4], armR: [-0.6, 0, -2.4], elbowL: [0, 0, 2.0], elbowR: [0, 0, -2.0], head: [0.25, 0, 0], torsoGrp: [0.08, 0, 0] },
   handsOnHips: { armL: [0.25, 0, 0.75], armR: [0.25, 0, -0.75], elbowL: [-0.3, 0, -1.7], elbowR: [-0.3, 0, 1.7], head: [0.35, 0, 0], torsoGrp: [0.1, 0, 0] },
+  gkHold: { armL: [-1.05, 0, 0.3], armR: [-1.05, 0, -0.3], elbowL: [-1.25, 0, 0], elbowR: [-1.25, 0, 0], torsoGrp: [0.08, 0, 0] },
   crouchDown: { torsoGrp: [0.7, 0, 0], head: [0.4, 0, 0], legL: [-1.3, 0, 0.1], legR: [-1.3, 0, -0.1], kneeL: [2.2, 0, 0], kneeR: [2.2, 0, 0], footL: [-0.6, 0, 0], footR: [-0.6, 0, 0], armL: [-0.9, 0, 0], armR: [-0.9, 0, 0], elbowL: [-0.8, 0, 0], elbowR: [-0.8, 0, 0] },
   handsFace: { armL: [-1.2, 0, 2.0], armR: [-1.2, 0, -2.0], elbowL: [-0.6, 0, 1.9], elbowR: [-0.6, 0, -1.9], head: [0.3, 0, 0], torsoGrp: [0.15, 0, 0] },
   appeal: { armL: [-1.6, 0, 0.5], armR: [-0.4, 0, -0.5], elbowL: [-0.1, 0, 0], elbowR: [-1.2, 0, 0], torsoGrp: [-0.05, 0.3, 0] }
@@ -2049,6 +2057,7 @@ function Player(team, slot, data) {
   this.throwIn = false;
   this.throwTimer = 0;
   this.holdBall = 0;
+  this.inHands = false;     // keeper holding the ball in his gloves
   this.setPiece = null;
   this.trickCd = 0;
   this.trickAnim = 0;
@@ -4051,6 +4060,7 @@ function resetToFormation(kickoffTeam) {
       p.pos.copy(fp);
       p.vel.set(0, 0, 0);
       p.throwIn = false;
+      p.inHands = false;
       p.holdBall = 0;
       p.setPiece = null;
       setPieceAim = null;
@@ -4423,6 +4433,7 @@ function callFoul(offender, spot, typeLabel, severity) {
 }
 
 function attemptTackle(tackler, carrier, dt, instant, isSlide) {
+  if (carrier.inHands) return;
   var q = Math.pow(tackler.defSkill / 70, 1.4);   // defending rating strongly drives clean steals
   var stealP = (instant ? (isSlide ? 0.72 : 0.6) : 2.0 * dt) * q;
   var foulP = (instant ? (isSlide ? 0.32 : 0.18) : 0.55 * dt) * (2 - q);
@@ -4470,6 +4481,13 @@ function updateBall(dt) {
   ball.restartProtect = Math.max(0, ball.restartProtect - dt);
   ball.inPlayGrace = Math.max(0, ball.inPlayGrace - dt);
 
+  if (ball.carrier && ball.carrier.inHands) {
+    var g = ball.carrier;
+    ball.pos.set(clamp(g.pos.x + g.facing.x * 0.38, -HALF_L + 0.4, HALF_L - 0.4), 1.12, g.pos.z + g.facing.z * 0.38);
+    ball.vel.set(0, 0, 0);
+    ballMesh.position.copy(ball.pos);
+    return;
+  }
   if (ball.carrier && ball.carrier.throwIn) {
     var t = ball.carrier;
     ball.pos.set(t.pos.x + t.facing.x * 0.18, 1.95, t.pos.z + t.facing.z * 0.18);
@@ -4610,6 +4628,21 @@ function updateBall(dt) {
   }
 }
 
+// keeper inside his own penalty area: the only place he may use his hands
+function inOwnBox(p) {
+  var gx = -p.team.attackDir * HALF_L;
+  return Math.abs(p.pos.x - gx) < BOX_D + 0.3 && Math.abs(p.pos.z) < BOX_W + 0.3;
+}
+function keeperPickUp(k) {
+  ball.carrier = k;
+  k.inHands = true;
+  k.holdBall = rand(1.6, 2.4);           // look up, let the team spread out
+  k.facing.set(k.team.attackDir, 0, 0);
+  ball.vel.set(0, 0, 0);
+  ball.passTarget = null; ball.passT = 0;
+  ball.lastTouchTeam = k.team;
+  ball.lastKicker = k;
+}
 function updatePossession() {
   if (ball.passT > 0) ball.passT -= 1 / 60;
   if (ball.passT <= 0) ball.passTarget = null;
@@ -4624,6 +4657,8 @@ function updatePossession() {
     var target = p === ball.passTarget;
     var reach = target ? 1.75 : mate ? 1.45 : (hasTrait(p, 'Interceptor') ? 1.6 : 1.25);
     var maxH = (target || mate) ? 1.7 : 0.9, maxV = (target || mate) ? 26 : 11;
+    // a keeper in his box gathers crosses and loose balls with his hands (shots are left to the save logic)
+    if (p.role === 'GK' && inOwnBox(p) && !mate) { reach = 1.9; maxH = 2.5; maxV = ball.wasShot ? 9 : 24; }
     if (ball.pos.y > maxH || speed > maxV) return;
     var score = d - (target ? 0.6 : 0);
     if (d < reach && score < bd) { bd = score; best = p; friendly = target || mate; }
@@ -4655,7 +4690,12 @@ function updatePossession() {
     if (friendly) { ball.vel.set(0, 0, 0); ball.pos.y = BALL_R; }   // a clean first touch
     ball.lastTouchTeam = best.team;
     ball.lastKicker = best;          // scorer credit follows the ball carrier
-    if (best.role === 'GK' && speed > 2) {
+    // keeper picks it up — unless a team-mate deliberately played it back to him (back-pass rule: feet only)
+    var backPass = friendly;
+    if (best.role === 'GK' && inOwnBox(best) && !backPass) {
+      keeperPickUp(best);
+      if (speed > 6) exciteCrowd(0.25);
+    } else if (best.role === 'GK' && speed > 2) {
       ball.vel.set(0, 0, 0);
       best.holdBall = 1.1;
     }
@@ -4668,7 +4708,9 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.setPieceLock = null;
   if (!isPass) { ball.passTarget = null; ball.passT = 0; }
   var wasThrow = player.throwIn;
+  var fromHands = player.inHands;
   player.throwIn = false;
+  player.inHands = false;
   ball.carrier = null;
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
@@ -4683,7 +4725,8 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   var cos = Math.cos(ang), sin = Math.sin(ang);
   var dx = d.x * cos - d.z * sin, dz = d.x * sin + d.z * cos;
   ball.wasShot = false;
-  if (wasThrow) setAnim(player, 'throw', 0.55);
+  if (wasThrow || (fromHands && power < 17)) setAnim(player, 'throw', 0.55);
+  else if (fromHands) { setAnim(player, 'kick', 0.6); player.anim.kind = 'loft'; }   // drop-kick punt
   else {
     var kind = power >= 21 ? 'shot' : (lift >= 2.6 ? 'loft' : 'pass');
     setAnim(player, 'kick', kind === 'shot' ? 0.62 : kind === 'loft' ? 0.55 : 0.42);
@@ -4963,6 +5006,7 @@ function movePlayer(p, desired, sprinting, dt) {
   var sp = p.vel.length();
   p.runPhase += dt * (2 + sp * 3.6);
   animateHuman(p.human, sp, p.runPhase, p.throwIn);
+  if (p.inHands && ball.carrier === p && !p.anim) holdPose(p.human, POSE.gkHold, false, 1);
   if (p.jockey) { p.human.torsoGrp.rotation.x = 0.32; p.human.kneeL.rotation.x += 0.35; p.human.kneeR.rotation.x += 0.35; }
 
   // sliding tackle pose: laid out, legs extended
@@ -5341,13 +5385,16 @@ function aiMovement(p, dt) {
   }
   if (p.setPiece && ball.carrier !== p) p.setPiece = null;
 
+  if (p.inHands && ball.carrier !== p) p.inHands = false;
   if (p.role === 'GK' && ball.carrier === p && !(p.holdBall > 0)) p.holdBall = 1.0;
 
   if (p.holdBall > 0) {
     p.holdBall -= dt;
     if (p.holdBall <= 0 && ball.carrier === p) {
-      doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.6, 0.6)), true);
+      if (p.inHands) keeperDistribute(p);
+      else doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.6, 0.6)), true);
     }
+    if (p.inHands && ball.carrier === p) p.facing.set(p.team.attackDir, 0, 0);   // looks upfield
     movePlayer(p, new THREE.Vector3(), false, dt);
     return;
   }
@@ -5491,6 +5538,31 @@ function supportRun(p, fp, dt) {
   return true;
 }
 
+// ball in the gloves: roll/throw it to a free team-mate nearby, otherwise punt it long upfield
+function keeperDistribute(p) {
+  var opps = otherTeam(p.team).players;
+  var best = null, bestS = -1e9;
+  p.team.players.forEach(function (m) {
+    if (m === p || m.sentOff) return;
+    var d = dist2d(m.pos.x, m.pos.z, p.pos.x, p.pos.z);
+    if (d < 6 || d > 32) return;
+    var open = 1e9;
+    opps.forEach(function (o) { open = Math.min(open, dist2d(o.pos.x, o.pos.z, m.pos.x, m.pos.z)); });
+    if (open < 7 || !laneClear(p.pos, m.pos, opps, 2.2)) return;
+    var s = open * 1.5 + (m.pos.x - p.pos.x) * p.team.attackDir * 0.3 - d * 0.2;
+    if (s > bestS) { bestS = s; best = m; }
+  });
+  if (best && Math.random() < 0.75) {
+    var to = new THREE.Vector3(best.pos.x - p.pos.x, 0, best.pos.z - p.pos.z);
+    var d = to.length();
+    kickBall(p, to, clamp(7 + d * 0.5, 9, 16), d > 16 ? 3.2 : 0.8, 0.97, true);
+    ball.passTarget = best; ball.passT = 3.0;
+    best.receiveAt = best.pos.clone();
+  } else {
+    var aim = new THREE.Vector3(p.team.attackDir, 0, rand(-0.45, 0.45));
+    kickBall(p, aim, rand(23, 27), rand(7, 8.5), p.passSkill, false);
+  }
+}
 function aiKeeper(p, dt) {
   var ownGoalX = -p.team.attackDir * HALF_L;
   var desired = new THREE.Vector3();
@@ -5557,13 +5629,8 @@ function aiKeeper(p, dt) {
         if (!(p.diveT > 0)) setAnim(p, 'dive', 0.75, Math.sign(ball.pos.z - p.pos.z) * (p.team.attackDir >= 0 ? 1 : -1) || 1);
         saySave(p.name);
         p.matchRating = clamp((p.matchRating || 6) + 0.3, 4, 10);
-        if (sp < 15 && Math.random() < 0.35) {
-          ball.carrier = p;
-          ball.vel.set(0, 0, 0);
-          ball.pos.y = BALL_R;
-          p.holdBall = 1.1;
-          ball.lastTouchTeam = p.team;
-          ball.lastKicker = p;
+        if (sp < 21 && Math.random() < clamp(0.35 + p.defSkill / 250 - Math.max(0, sp - 14) * 0.05, 0.15, 0.75)) {
+          keeperPickUp(p);                  // caught and held
           exciteCrowd(0.4);
         } else {
           ball.vel.x = -ball.vel.x * 0.35;
