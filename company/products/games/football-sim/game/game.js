@@ -331,35 +331,122 @@ function crowdTexture(w, h) {
 var LOW_GFX = /hw_device=phone/.test(document.cookie) ||
   (('ontouchstart' in window) && !/hw_device=computer/.test(document.cookie));
 if (LOW_GFX) sun.shadow.mapSize.set(1024, 1024);
-var crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0 } };
-var crowdMeshes = [];           // {body, head, home:bool[]} — recoloured for each fixture
+var crowdUniforms = { uTime: { value: 0 }, uExH: { value: 0 }, uExA: { value: 0 }, uClap: { value: 0 } };
+var crowdMeshes = [];           // {mesh, seats, away, len, local} — recoloured for each fixture
 var ledRibbons = [];
+var crowdFlags = [];            // waving flags, recoloured per fixture
+var standBanners = [];          // {mesh, away, idx}
+// ---- v2.3 supporters: a little low-poly person (legs, shirt, head with hair, two arms, a scarf) per seat ----
+// one instanced draw per stand; the vertex shader poses the arms: hanging, clapping, scarf held high or both arms up cheering
+function buildFanGeometry() {
+  var pos = [], nor = [], part = [], arm = [];
+  function add(geo, partFn, armSide) {
+    var g = geo.index ? geo.toNonIndexed() : geo;
+    g.computeVertexNormals();
+    var p = g.attributes.position.array, n = g.attributes.normal.array;
+    for (var i = 0; i < p.length; i += 9) {
+      var cy = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+      var pt = typeof partFn === 'function' ? partFn(cy, cz) : partFn;
+      for (var j = 0; j < 9; j++) { pos.push(p[i + j]); nor.push(n[i + j]); }
+      part.push(pt, pt, pt); arm.push(armSide, armSide, armSide);
+    }
+  }
+  var legs = new THREE.BoxGeometry(0.3, 0.45, 0.2); legs.translate(0, 0.225, 0); add(legs, 3, 0);
+  var torso = new THREE.CylinderGeometry(0.17, 0.14, 0.5, LOW_GFX ? 5 : 6); torso.scale(1, 1, 0.62); torso.translate(0, 0.7, 0); add(torso, 0, 0);
+  var head = new THREE.SphereGeometry(0.105, LOW_GFX ? 5 : 6, LOW_GFX ? 3 : 4); head.scale(1, 1.08, 1); head.translate(0, 1.07, 0);
+  add(head, function (cy, cz) { return (cy > 1.1 || (cz > 0.03 && cy > 1.02)) ? 2 : 1; }, 0);   // hair on top and at the back
+  [-1, 1].forEach(function (s) {
+    var a = new THREE.BoxGeometry(0.085, 0.5, 0.085, 1, LOW_GFX ? 2 : 3, 1); a.translate(0.2 * s, 0.92 - 0.25, 0);
+    add(a, function (cy) { return cy < 0.92 - (LOW_GFX ? 0.3 : 0.36) ? 1 : 5; }, s);   // sleeve, then a skin-coloured hand
+  });
+  var scarf = new THREE.BoxGeometry(0.8, 0.13, 0.02); scarf.translate(0, 1.36, -0.06); add(scarf, 4, 0);
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
+  geo.setAttribute('aArm', new THREE.Float32BufferAttribute(arm, 1));
+  return geo;
+}
+var FAN_GEO = buildFanGeometry();
 function crowdMaterial() {
   var m = new THREE.MeshLambertMaterial({ color: 0xffffff });
   m.onBeforeCompile = function (sh) {
-    sh.uniforms.uTime = crowdUniforms.uTime;
-    sh.uniforms.uExcite = crowdUniforms.uExcite;
-    sh.vertexShader = 'uniform float uTime;\nuniform float uExcite;\nattribute float aPhase;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>',
+    ['uTime', 'uExH', 'uExA', 'uClap'].forEach(function (k) { sh.uniforms[k] = crowdUniforms[k]; });
+    sh.vertexShader = 'uniform float uTime, uExH, uExA, uClap;\nattribute float aPhase, aStyle, aAway, aPart, aArm;\n' +
+      'attribute vec3 aShirt, aSkin, aHair;\nvarying vec3 vCC;\n' +
+      sh.vertexShader.replace('#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\n' +
+        'float ex = mix(uExH, uExA, aAway);\n' +
+        'float me = clamp(ex * 1.7 - aPhase * 0.6, 0.0, 1.0);\n' +
+        'float clapAmt = (aStyle > 0.5 && aStyle < 1.5) ? uClap * (1.0 - aAway) : 0.0;\n' +
+        'float scarfAmt = aStyle > 1.5 ? max(uClap * (1.0 - aAway), me) : 0.0;\n' +
+        'float side = 0.12 + 0.05 * sin(uTime * 0.7 + aPhase * 9.0), fwd = 0.1;\n' +
+        'float cl = abs(sin(uTime * 6.2832 + aPhase * 0.4));\n' +
+        'side = mix(side, -0.2 - 0.2 * cl, clapAmt); fwd = mix(fwd, 1.2, clapAmt);\n' +
+        'float wav = sin(uTime * (6.0 + aPhase * 4.0) + aPhase * 20.0);\n' +
+        'float up = me * (aStyle > 1.5 ? 0.0 : 1.0);\n' +
+        'side = mix(side, 2.5 + 0.28 * wav, up); fwd = mix(fwd, -0.3, up);\n' +
+        'side = mix(side, 2.75, scarfAmt); fwd = mix(fwd, -0.2, scarfAmt);\n' +
+        'float th = side * aArm, czr = cos(th), szr = sin(th), cxr = cos(fwd), sxr = sin(fwd);\n' +
+        'mat3 armR = abs(aArm) > 0.5 ? mat3(1.0, 0.0, 0.0, 0.0, cxr, sxr, 0.0, -sxr, cxr) * mat3(czr, szr, 0.0, -szr, czr, 0.0, 0.0, 0.0, 1.0) : mat3(1.0);\n' +
+        'objectNormal = armR * objectNormal;')
+      .replace('#include <begin_vertex>',
         '#include <begin_vertex>\n' +
+        'if (abs(aArm) > 0.5) { vec3 shp = vec3(0.2 * aArm, 0.92, 0.0); transformed = armR * (transformed - shp) + shp; }\n' +
+        'if (aPart > 3.5 && aPart < 4.5) { transformed.x *= scarfAmt; transformed.y -= (1.0 - scarfAmt) * 0.9; }\n' +
         'float jmp = max(0.0, sin(uTime * (7.0 + aPhase * 3.0) + aPhase * 6.2831));\n' +
-        'transformed.y += uExcite * jmp * 0.55 + 0.03 * sin(uTime * 1.7 + aPhase * 6.2831);');
+        'transformed.y += me * jmp * 0.42 + 0.02 * sin(uTime * 1.7 + aPhase * 6.2831);\n' +
+        'vec3 trous = aPhase < 0.5 ? vec3(0.16, 0.2, 0.3) : vec3(0.07, 0.07, 0.08);\n' +
+        'vCC = aPart < 0.5 ? aShirt : aPart < 1.5 ? aSkin : aPart < 2.5 ? aHair : aPart < 3.5 ? trous : aShirt;\n' +
+        'if (aPart > 3.5 && aPart < 4.5 && fract(position.x * 5.0 + 0.5) < 0.5) vCC = vec3(0.95);');
+    sh.fragmentShader = 'varying vec3 vCC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vCC;');
   };
   return m;
 }
-var CROWD_BODY_GEO = new THREE.BoxGeometry(0.42, 0.5, 0.26);
-CROWD_BODY_GEO.translate(0, 0.25, 0);
-var CROWD_HEAD_GEO = new THREE.OctahedronGeometry(0.12, 0);
-CROWD_HEAD_GEO.translate(0, 0.62, 0);
+var CROWD_MAT = crowdMaterial();
+// waving flags on poles, held up by a few fans in each stand
+var FLAG_GEO = (function () {
+  var pole = new THREE.BoxGeometry(0.035, 1.9, 0.035); pole.translate(0, 0.95, 0);
+  var cloth = new THREE.PlaneGeometry(1.15, 0.72, 10, 1); cloth.translate(0.58, 1.5, 0);
+  var g1 = pole.toNonIndexed(), g2 = cloth.toNonIndexed();
+  var pos = [].concat(Array.from(g1.attributes.position.array), Array.from(g2.attributes.position.array));
+  var nor = [].concat(Array.from(g1.attributes.normal.array), Array.from(g2.attributes.normal.array));
+  var pt = []; for (var i = 0; i < g1.attributes.position.count; i++) pt.push(0); for (i = 0; i < g2.attributes.position.count; i++) pt.push(1);
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(pt, 1));
+  return g;
+})();
+var FLAG_MAT = (function () {
+  var m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  m.onBeforeCompile = function (sh) {
+    ['uTime', 'uExH', 'uExA'].forEach(function (k) { sh.uniforms[k] = crowdUniforms[k]; });
+    sh.vertexShader = 'uniform float uTime, uExH, uExA;\nattribute float aPhase, aAway, aPart;\nattribute vec3 aShirt, aHair;\nvarying vec3 vCC, vC2;\nvarying vec2 vFP;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n' +
+        'float ex = mix(uExH, uExA, aAway);\n' +
+        'float sp = 3.0 + ex * 6.0;\n' +
+        'float ang = 0.35 * sin(uTime * (1.2 + ex * 2.5) + aPhase * 6.28) * (0.4 + ex);\n' +   // swing the whole flag side to side
+        'float ca = cos(ang), sa = sin(ang);\n' +
+        'if (aPart > 0.5) transformed.z += sin(position.x * 4.5 - uTime * sp + aPhase * 6.28) * 0.12 * position.x;\n' +
+        'transformed.xy = vec2(ca * transformed.x - sa * transformed.y, sa * transformed.x + ca * transformed.y);\n' +
+        'vCC = aPart < 0.5 ? vec3(0.55) : aShirt; vC2 = aPart < 0.5 ? vec3(0.55) : aHair; vFP = position.xy;');
+    sh.fragmentShader = 'varying vec3 vCC, vC2;\nvarying vec2 vFP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= (fract(vFP.x * 2.6) < 0.5 ? vCC : vC2);');
+  };
+  return m;
+})();
 var STAND_CONCRETE = new THREE.MeshLambertMaterial({ color: 0x59636e });
 var STAND_SEAT = new THREE.MeshLambertMaterial({ color: 0x23324a });
 var STAND_DARK = new THREE.MeshLambertMaterial({ color: 0x161c24 });
 var ROOF_MAT = new THREE.MeshLambertMaterial({ color: 0xc9ced4, side: THREE.DoubleSide });
+var ROOF_LIGHT = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
+var AISLE_MAT = new THREE.MeshLambertMaterial({ color: 0x7d8792 });
 function ledTexture() {
   var c = document.createElement('canvas');
   c.width = 1024; c.height = 32;
   var g = c.getContext('2d');
-  var brands = ['MERIDIAN AIR', 'VOLT COLA', 'NORDPEAK', 'AURUM BANK', 'STRIDE 90', 'LUMA TEL', 'HARDY FC'];
+  var brands = ['MERIDIAN AIR', 'VOLT COLA', 'NORDPEAK', 'AURUM BANK', 'STRIDE 90', 'LUMA TEL', 'HARDY 3D'];
   var cols = ['#0b2a66', '#7a0d0d', '#0f3d14', '#2c0b52', '#7a3300', '#00363a', '#8a1010'];
   for (var i = 0; i < 7; i++) {
     g.fillStyle = cols[i]; g.fillRect(i * 147, 0, 147, 32);
@@ -381,13 +468,89 @@ function stairShape(u0, v0, rows, depth, rise) {
   sh.lineTo(u0, 0);
   return sh;
 }
-function buildStand(len, inset, rotY) {
+var STAND_ROWD = 0.85;
+var STAND_TIERS = [
+  { u0: 0, v0: 0.9, rows: 16, rise: 0.42 },
+  { u0: 15.4, v0: 9.2, rows: 14, rise: 0.62 }
+];
+STAND_TIERS.forEach(function (t) { t.top = t.v0 + t.rows * t.rise; t.end = t.u0 + t.rows * STAND_ROWD; });
+var STAND_BACK_H = STAND_TIERS[1].top + 5.5;
+var FAN_GAP = LOW_GFX ? 1.45 : 0.72;
+var SKIN_TONES = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4226, 0xf5d0b0, 0xa0673f];
+var FAN_HAIR = [0x1a1410, 0x1a1410, 0x2b1d14, 0x3d2816, 0x5a3a22, 0x9c7a48, 0x8a8a8a, 0xc9a36a, 0x141414];
+// fill seats[] ([x, y, z, rotY] in the parent's frame) with a crowd mesh
+function addCrowd(parent, seats, away) {
+  var n = seats.length;
+  var mesh = new THREE.InstancedMesh(FAN_GEO.clone(), CROWD_MAT, n);
+  var g = mesh.geometry;
+  var phase = new Float32Array(n), style = new Float32Array(n), aw = new Float32Array(n);
+  var shirt = new Float32Array(n * 3), skin = new Float32Array(n * 3), hair = new Float32Array(n * 3);
+  var mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color(), sc = new THREE.Vector3();
+  var flags = [];
+  seats.forEach(function (st, i) {
+    var s = rand(0.88, 1.08);
+    q.setFromEuler(e.set(0, st[3] || 0, 0));
+    mtx.compose(new THREE.Vector3(st[0], st[1], st[2]), q, sc.set(s, s * rand(0.95, 1.06), s));
+    mesh.setMatrixAt(i, mtx);
+    phase[i] = Math.random();
+    var r = Math.random();
+    style[i] = r < 0.3 ? 1 : r < 0.4 ? 2 : 0;
+    aw[i] = away ? 1 : 0;
+    col.setHex(pick(SKIN_TONES)).toArray(skin, i * 3);
+    if (Math.random() < 0.1) col.setHex(pick(SKIN_TONES)).multiplyScalar(0.9);   // bald or shaved
+    else col.setHex(pick(FAN_HAIR));
+    col.toArray(hair, i * 3);
+    if (Math.random() < (LOW_GFX ? 0.008 : 0.012)) flags.push([st[0], st[1] + 0.85, st[2] - 0.05, st[3] || 0, Math.random()]);
+  });
+  g.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+  g.setAttribute('aStyle', new THREE.InstancedBufferAttribute(style, 1));
+  g.setAttribute('aAway', new THREE.InstancedBufferAttribute(aw, 1));
+  g.setAttribute('aShirt', new THREE.InstancedBufferAttribute(shirt, 3));
+  g.setAttribute('aSkin', new THREE.InstancedBufferAttribute(skin, 3));
+  g.setAttribute('aHair', new THREE.InstancedBufferAttribute(hair, 3));
+  mesh.frustumCulled = false;
+  parent.add(mesh);
+  var fm = null;
+  if (flags.length) {
+    fm = new THREE.InstancedMesh(FLAG_GEO.clone(), FLAG_MAT, flags.length);
+    var fp = new Float32Array(flags.length), fa = new Float32Array(flags.length);
+    flags.forEach(function (f, i) {
+      q.setFromEuler(e.set(0, f[3], 0));
+      mtx.compose(new THREE.Vector3(f[0], f[1], f[2]), q, sc.set(1, 1, 1));
+      fm.setMatrixAt(i, mtx); fp[i] = f[4]; fa[i] = away ? 1 : 0;
+    });
+    fm.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(fp, 1));
+    fm.geometry.setAttribute('aAway', new THREE.InstancedBufferAttribute(fa, 1));
+    fm.geometry.setAttribute('aShirt', new THREE.InstancedBufferAttribute(new Float32Array(flags.length * 3), 3));
+    fm.geometry.setAttribute('aHair', new THREE.InstancedBufferAttribute(new Float32Array(flags.length * 3), 3));
+    fm.frustumCulled = false;
+    parent.add(fm);
+    crowdFlags.push({ mesh: fm, away: away });
+  }
+  window.__fsDebug = window.__fsDebug || { crowd: [] };
+  window.__fsDebug.crowd.push(mesh);
+  var entry = { mesh: mesh, seats: seats, away: away, flags: fm };
+  crowdMeshes.push(entry);
+  return entry;
+}
+function bannerTexture(text, bgHex, fgHex) {
+  var c = document.createElement('canvas'); c.width = 512; c.height = 72;
+  var g = c.getContext('2d');
+  var bg = '#' + bgHex.toString(16).padStart(6, '0'), fg = '#' + fgHex.toString(16).padStart(6, '0');
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 72);
+  g.fillStyle = fg; g.fillRect(0, 4, 512, 5); g.fillRect(0, 63, 512, 5);
+  g.font = 'bold 44px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  var w = g.measureText(text).width; if (w > 480) g.font = 'bold ' + Math.floor(44 * 480 / w) + 'px Arial Black, Arial';
+  g.fillStyle = fg; g.fillText(text, 256, 38);
+  var t = new THREE.CanvasTexture(c);
+  return t;
+}
+function buildStand(len, inset, rotY, away) {
   var grp = new THREE.Group();
-  var ROWD = 0.85;
-  var tiers = [
-    { u0: 0, v0: 0.9, rows: 16, rise: 0.42 },
-    { u0: 15.4, v0: 9.2, rows: 14, rise: 0.62 }
-  ];
+  var tiers = STAND_TIERS, ROWD = STAND_ROWD;
+  // aisles: stair strips every ~14 m where nobody stands
+  var aisleXs = [];
+  for (var ax = -len / 2 + 14; ax < len / 2 - 6; ax += 14) aisleXs.push(ax);
   // concrete + seating (extruded along the stand's length, local x)
   tiers.forEach(function (t) {
     var geo = new THREE.ExtrudeGeometry(stairShape(t.u0, t.v0, t.rows, ROWD, t.rise), { depth: len, bevelEnabled: false });
@@ -396,8 +559,12 @@ function buildStand(len, inset, rotY) {
     m.position.x = len / 2;
     m.receiveShadow = true;
     grp.add(m);
-    t.top = t.v0 + t.rows * t.rise;
-    t.end = t.u0 + t.rows * ROWD;
+    aisleXs.forEach(function (x) {
+      var ag = new THREE.ExtrudeGeometry(stairShape(t.u0, t.v0, t.rows, ROWD, t.rise), { depth: 1.1, bevelEnabled: false });
+      var am = new THREE.Mesh(ag, AISLE_MAT);
+      am.rotation.y = -Math.PI / 2; am.position.set(x + 0.55, 0.012, -0.005);
+      grp.add(am);
+    });
   });
   // concourse slab + balcony fascia between tiers, with a scrolling LED ribbon
   var conc = new THREE.Mesh(new THREE.BoxGeometry(len, 1.6, 1.8), STAND_DARK);
@@ -410,12 +577,20 @@ function buildStand(len, inset, rotY) {
   ribbon.rotation.y = Math.PI;
   grp.add(ribbon);
   ledRibbons.push(ribbonTex);
-  // front wall of the lower tier
+  // front wall of the lower tier, with supporters' banners hung over it
   var wall = new THREE.Mesh(new THREE.BoxGeometry(len, 1.1, 0.3), STAND_CONCRETE);
   wall.position.set(0, 0.55, -0.15);
   grp.add(wall);
-  // back wall + roof (cantilevered, sloping slightly up toward the pitch)
-  var backH = tiers[1].top + 5.5;
+  var nB = Math.max(2, Math.floor(len / 22));
+  for (var b = 0; b < nB; b++) {
+    var bm = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 1.05), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    bm.position.set(-len / 2 + (b + 0.5) * len / nB + rand(-2, 2), 0.6, -0.32);
+    bm.rotation.y = Math.PI;
+    grp.add(bm);
+    standBanners.push({ mesh: bm, away: away, idx: standBanners.length });
+  }
+  // back wall + roof (cantilevered, sloping slightly up toward the pitch) with trusses and a light strip
+  var backH = STAND_BACK_H;
   var back = new THREE.Mesh(new THREE.BoxGeometry(len, backH, 0.6), STAND_DARK);
   back.position.set(0, backH / 2, tiers[1].end + 0.3);
   grp.add(back);
@@ -425,47 +600,44 @@ function buildStand(len, inset, rotY) {
   roof.rotation.x = 0.06;
   roof.castShadow = true;
   grp.add(roof);
+  var fasciaY = backH - 0.1 + Math.sin(0.06) * roofLen / 2;
   var fascia = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 1.3, 0.3), STAND_DARK);
-  fascia.position.set(0, backH - 0.1 + Math.sin(0.06) * roofLen / 2, 7);
+  fascia.position.set(0, fasciaY, 7);
   grp.add(fascia);
-  // supporters: one per seat, a few empty seats for realism
+  var strip = new THREE.Mesh(new THREE.BoxGeometry(len, 0.18, 0.5), ROOF_LIGHT);
+  strip.position.set(0, fasciaY - 0.75, 7.4);
+  grp.add(strip);
+  var trussMat = STAND_CONCRETE;
+  for (var tx = -len / 2 + 6; tx <= len / 2 - 5; tx += 12) {
+    var tr = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, roofLen + 1), trussMat);
+    tr.position.set(tx, backH + 0.2, tiers[1].end - roofLen / 2);
+    tr.rotation.x = 0.06;
+    grp.add(tr);
+    var tie = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, roofLen * 0.9, 5), trussMat);
+    tie.position.set(tx, backH + 2.2, tiers[1].end - roofLen * 0.45);
+    tie.rotation.x = Math.PI / 2 - 0.12;
+    grp.add(tie);
+    var mast = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.5, 0.4), trussMat);
+    mast.position.set(tx, backH + 2, tiers[1].end + 0.2);
+    grp.add(mast);
+  }
+  // supporters: one per seat, a few empty seats, nobody standing in the aisles
   var seats = [];
   tiers.forEach(function (t) {
     for (var r = 0; r < t.rows; r++) {
       var zU = t.u0 + r * ROWD + ROWD * 0.55;
       var yV = t.v0 + (r + 1) * t.rise;
-      for (var xx = -len / 2 + 0.6; xx < len / 2 - 0.4; xx += (LOW_GFX ? 1.05 : 0.7)) {
-        if (Math.random() < 0.08) continue;
-        seats.push([xx + rand(-0.06, 0.06), yV, zU]);
+      for (var xx = -len / 2 + 0.6; xx < len / 2 - 0.4; xx += FAN_GAP) {
+        if (Math.random() < 0.06) continue;
+        var inAisle = false;
+        for (var k = 0; k < aisleXs.length; k++) if (xx > aisleXs[k] - 0.1 && xx < aisleXs[k] + 1.3) inAisle = true;
+        if (inAisle) continue;
+        seats.push([xx + rand(-0.06, 0.06), yV, zU, rand(-0.12, 0.12)]);
       }
     }
   });
-  var bodyMat = crowdMaterial(), headMat = crowdMaterial();
-  var body = new THREE.InstancedMesh(CROWD_BODY_GEO, bodyMat, seats.length);
-  var head = new THREE.InstancedMesh(CROWD_HEAD_GEO, headMat, seats.length);
-  var phase = new Float32Array(seats.length);
-  var mtx = new THREE.Matrix4();
-  var skins = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4226];
-  var col = new THREE.Color();
-  seats.forEach(function (st, i) {
-    var sc = rand(0.9, 1.08);
-    mtx.makeScale(sc, sc, sc);
-    mtx.setPosition(st[0], st[1], st[2]);
-    body.setMatrixAt(i, mtx);
-    head.setMatrixAt(i, mtx);
-    phase[i] = Math.random();
-    head.setColorAt(i, col.setHex(pick(skins)));
-    body.setColorAt(i, col.setHex(0x888888));
-  });
-  body.geometry = CROWD_BODY_GEO.clone();
-  head.geometry = CROWD_HEAD_GEO.clone();
-  body.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
-  head.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
-  body.frustumCulled = head.frustumCulled = false;
-  grp.add(body); grp.add(head);
-  window.__fsDebug = window.__fsDebug || { crowd: [] };
-  window.__fsDebug.crowd.push(body, head);
-  crowdMeshes.push({ body: body, seats: seats, len: len, rotY: rotY });
+  var entry = addCrowd(grp, seats, away);
+  entry.len = len; entry.end = rotY < 0 ? 'home' : rotY > 0 && rotY < 3 ? 'away' : 'side';
   // place: local z points away from the pitch
   grp.rotation.y = rotY;
   var dirX = Math.sin(rotY), dirZ = Math.cos(rotY);
@@ -473,31 +645,99 @@ function buildStand(len, inset, rotY) {
   scene.add(grp);
   return grp;
 }
-// near (camera) side, far side, and both ends
-buildStand(FIELD_L + 18, HALF_W + 7, 0);
-buildStand(FIELD_L + 18, HALF_W + 7, Math.PI);
-buildStand(FIELD_W + 14, HALF_L + 7, Math.PI / 2);
-buildStand(FIELD_W + 14, HALF_L + 7, -Math.PI / 2);
-// corner blocks close the bowl
-[[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (q) {
-  var blk = new THREE.Mesh(new THREE.BoxGeometry(26, 20, 26), STAND_DARK);
-  blk.position.set(q[0] * (HALF_L + 22), 10, q[1] * (HALF_W + 22));
-  scene.add(blk);
-});
-// fans wear their team's colours: home colours everywhere, the away end (behind the right goal) for the visitors
-function paintCrowd(homeHex, awayHex) {
+// near (camera) side, far side, and both ends (the end at +x is the away end)
+buildStand(FIELD_L + 18, HALF_W + 7, 0, false);
+buildStand(FIELD_L + 18, HALF_W + 7, Math.PI, false);
+buildStand(FIELD_W + 14, HALF_L + 7, Math.PI / 2, true);
+buildStand(FIELD_W + 14, HALF_L + 7, -Math.PI / 2, false);
+// corner stands close the bowl: each row is an L that continues the side and end rows around the corner
+(function () {
+  var box = new THREE.BoxGeometry(1, 1, 1);
+  var parts = [];   // [cx, cy, cz, sx, sy, sz, mat]
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (q) {
+    var X0 = HALF_L + 7, Z0 = HALF_W + 7, sideEnd = (FIELD_L + 18) / 2 - X0;   // side stands reach 2 m past X0
+    function L(ua, ub, h, y0, mat) {   // an L-shaped block from distance ua to ub, height h
+      var hh = h - (y0 || 0), yc = (y0 || 0) + hh / 2;
+      parts.push([q[0] * (X0 + (ua + ub) / 2), yc, q[1] * (Z0 + ub / 2), ub - ua, hh, ub, mat]);
+      if (ua > sideEnd) parts.push([q[0] * (X0 + (sideEnd + ua) / 2), yc, q[1] * (Z0 + (ua + ub) / 2), ua - sideEnd, hh, ub - ua, mat]);
+    }
+    var seats = [];
+    STAND_TIERS.forEach(function (t, ti) {
+      for (var r = 0; r < t.rows; r++) {
+        var ua = t.u0 + r * STAND_ROWD, ub = ua + STAND_ROWD, top = t.v0 + (r + 1) * t.rise;
+        L(ua, ub, top, 0, STAND_SEAT);
+        var u = ua + STAND_ROWD * 0.55;
+        // leg A continues the end stand, leg B continues the side stand
+        for (var dz = 0.4; dz < u; dz += FAN_GAP) if (Math.random() > 0.06) seats.push([q[0] * (X0 + u), top, q[1] * (Z0 + dz)]);
+        for (var dx = sideEnd + 0.4; dx < u - 0.3; dx += FAN_GAP) if (Math.random() > 0.06) seats.push([q[0] * (X0 + dx), top, q[1] * (Z0 + u)]);
+      }
+      if (ti === 0) L(t.end, STAND_TIERS[1].u0, t.top + 1.0, 0, STAND_DARK);   // concourse
+    });
+    var t1 = STAND_TIERS[1];
+    L(t1.end, t1.end + 0.6, STAND_BACK_H, 0, STAND_DARK);   // back wall
+    L(7, t1.end + 0.6, STAND_BACK_H - 0.35, STAND_BACK_H - 0.85, ROOF_MAT);   // roof
+    // each fan turns to face the centre circle
+    seats.forEach(function (s) { s[3] = Math.atan2(s[0], s[2]); });
+    addCrowd(scene, seats, false).end = 'corner';
+  });
+  var byMat = new Map();
+  parts.forEach(function (p) { if (!byMat.has(p[6])) byMat.set(p[6], []); byMat.get(p[6]).push(p); });
+  var m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
+  byMat.forEach(function (list, mat) {
+    var im = new THREE.InstancedMesh(box, mat, list.length);
+    list.forEach(function (p, i) { m4.compose(v.set(p[0], p[1], p[2]), qq, s3.set(p[3], p[4], p[5])); im.setMatrixAt(i, m4); });
+    im.receiveShadow = true;
+    scene.add(im);
+  });
+})();
+// the ground outside the stadium
+(function () {
+  var outside = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: 0x1b2321 }));
+  outside.rotation.x = -Math.PI / 2; outside.position.y = -0.06;
+  scene.add(outside);
+})();
+// fans wear their team's colours: home colours everywhere, the away end (behind the right goal) for the visitors;
+// the home end makes a striped mosaic, and the banners carry the club names
+function secondColour(hex) {
+  var c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl);
+  return hsl.l > 0.75 ? 0x1a1a1a : 0xffffff;
+}
+function paintCrowd(homeHex, awayHex, homeName, awayName, homeShort) {
   var col = new THREE.Color();
   var neutral = [0xeceff1, 0x263238, 0x546e7a, 0x8d6e63, 0x1e88e5, 0xfdd835];
+  var h2 = secondColour(homeHex), a2 = secondColour(awayHex);
   crowdMeshes.forEach(function (cm) {
-    var awayEnd = Math.abs(cm.rotY - Math.PI / 2) < 0.01;
+    var attr = cm.mesh.geometry.attributes.aShirt;
     cm.seats.forEach(function (st, i) {
       var r = Math.random(), hex;
-      if (awayEnd) hex = r < 0.72 ? awayHex : (r < 0.84 ? 0xffffff : pick(neutral));
-      else hex = r < 0.62 ? homeHex : (r < 0.78 ? 0xffffff : pick(neutral));
-      cm.body.setColorAt(i, col.setHex(hex).multiplyScalar(rand(0.75, 1.05)));
+      if (cm.away) hex = r < 0.74 ? awayHex : (r < 0.86 ? a2 : pick(neutral));
+      else if (cm.end === 'home') hex = r < 0.9 ? (Math.floor((st[0] + 200) / 3.2) % 2 ? homeHex : h2) : pick(neutral);
+      else hex = r < 0.62 ? homeHex : (r < 0.78 ? h2 : pick(neutral));
+      col.setHex(hex).multiplyScalar(rand(0.78, 1.04)).toArray(attr.array, i * 3);
     });
-    cm.body.instanceColor.needsUpdate = true;
+    attr.needsUpdate = true;
   });
+  crowdFlags.forEach(function (cf) {
+    var a = cf.mesh.geometry.attributes.aShirt, b = cf.mesh.geometry.attributes.aHair;
+    for (var i = 0; i < cf.mesh.count; i++) {
+      col.setHex(cf.away ? awayHex : homeHex).toArray(a.array, i * 3);
+      col.setHex(cf.away ? a2 : h2).toArray(b.array, i * 3);
+    }
+    a.needsUpdate = b.needsUpdate = true;
+  });
+  if (homeName) {
+    var hn = homeName.toUpperCase(), an = (awayName || '').toUpperCase(), hs = (homeShort || '').toUpperCase();
+    var homeTexts = [hn, 'COME ON ' + hs, 'WE ARE ' + hn, '★ ' + hn + ' ★', 'OUR CLUB · OUR CITY', hn + ' TILL I DIE', 'NORTH STAND ULTRAS', 'ALL THE WAY ' + hs];
+    standBanners.forEach(function (sb, i) {
+      var old = sb.mesh.material.map;
+      var away = sb.away, flip = i % 3 === 1;
+      var text = away ? (i % 2 ? an : 'AWAY DAYS · ' + an) : homeTexts[i % homeTexts.length];
+      var bg = away ? (flip ? a2 : awayHex) : (flip ? h2 : homeHex), fg = away ? (flip ? awayHex : a2) : (flip ? homeHex : h2);
+      sb.mesh.material.map = bannerTexture(text, bg, fg);
+      sb.mesh.material.needsUpdate = true;
+      if (old) old.dispose();
+    });
+  }
 }
 // sponsor boards (fictional brands) — a proper broadcast touch
 function adBoardTexture() {
@@ -520,12 +760,44 @@ function adBoardTexture() {
   return t;
 }
 var adTex = adBoardTexture();
+// pitch-side LED boards: they scroll, and flash GOAL in the scorers' colours
+var BOARD_MAT = new THREE.MeshBasicMaterial({ map: adTex });
+var boardGoalTex = null, boardFlashT = 0;
 [-1, 1].forEach(function (s) {
-  var board = new THREE.Mesh(new THREE.BoxGeometry(FIELD_L + 8, 1, 0.3),
-    new THREE.MeshLambertMaterial({ map: adTex }));
+  var board = new THREE.Mesh(new THREE.BoxGeometry(FIELD_L + 8, 1, 0.3), BOARD_MAT);
   board.position.set(0, 0.5, s * (HALF_W + 4));
   scene.add(board);
 });
+[-1, 1].forEach(function (s) {   // behind each goal too, either side of the net
+  [-1, 1].forEach(function (z) {
+    var board = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 22), BOARD_MAT);
+    board.position.set(s * (HALF_L + 4), 0.5, z * 17);
+    scene.add(board);
+  });
+});
+function flashBoards(team) {
+  var c = document.createElement('canvas'); c.width = 1024; c.height = 48;
+  var g = c.getContext('2d');
+  var bg = '#' + team.def.color.toString(16).padStart(6, '0');
+  for (var i = 0; i < 4; i++) {
+    g.fillStyle = i % 2 ? '#111' : bg; g.fillRect(i * 256, 0, 256, 48);
+    g.fillStyle = i % 2 ? '#ffd54f' : '#fff'; g.font = 'bold 26px Arial'; g.textAlign = 'center';
+    g.fillText(i % 2 ? 'GOAL!' : team.short + ' GOAL', i * 256 + 128, 33);
+  }
+  if (boardGoalTex) boardGoalTex.dispose();
+  boardGoalTex = new THREE.CanvasTexture(c); boardGoalTex.wrapS = THREE.RepeatWrapping; boardGoalTex.repeat.set(3, 1);
+  BOARD_MAT.map = boardGoalTex; BOARD_MAT.needsUpdate = true;
+  boardFlashT = 7;
+}
+function updateBoards(dt) {
+  adTex.offset.x = (adTex.offset.x + dt * 0.02) % 1;
+  if (boardFlashT > 0) {
+    boardFlashT -= dt;
+    boardGoalTex.offset.x = (boardGoalTex.offset.x + dt * 0.25) % 1;
+    BOARD_MAT.color.setScalar(0.75 + 0.25 * Math.sin(boardFlashT * 12));
+    if (boardFlashT <= 0) { BOARD_MAT.map = adTex; BOARD_MAT.color.setScalar(1); BOARD_MAT.needsUpdate = true; }
+  }
+}
 // jumbotron screen above the far stand — live score & clock
 var jumboCanvas = document.createElement('canvas');
 jumboCanvas.width = 512; jumboCanvas.height = 160;
@@ -571,14 +843,15 @@ function updateJumbotron(dt) {
 // floodlight towers (they glow when the match is at night)
 var floodHeads = [];
 [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (q) {
-  var px2 = q[0] * (HALF_L + 14), pz2 = q[1] * (HALF_W + 12);
-  var pole2 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 36, 8),
+  // towers stand outside the corner stands now that the bowl is closed
+  var px2 = q[0] * (HALF_L + 7 + 31), pz2 = q[1] * (HALF_W + 7 + 31);
+  var pole2 = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 46, 8),
     new THREE.MeshLambertMaterial({ color: 0x546e7a }));
-  pole2.position.set(px2, 18, pz2);
+  pole2.position.set(px2, 23, pz2);
   scene.add(pole2);
-  var head2 = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 0.8),
+  var head2 = new THREE.Mesh(new THREE.BoxGeometry(7, 3.2, 0.8),
     new THREE.MeshBasicMaterial({ color: 0x37474f }));
-  head2.position.set(px2, 37, pz2);
+  head2.position.set(px2, 47, pz2);
   head2.lookAt(0, 0, 0);
   scene.add(head2);
   floodHeads.push(head2);
@@ -1696,6 +1969,41 @@ save.squad.forEach(function (p) { if (!p.id) p.id = genId(); });
 save.squad.forEach(function (p) { if (!p.traits) p.traits = rollTraits(p.role); });
 (save.market || []).forEach(function (m) { if (m.p && !m.p.traits) m.p.traits = rollTraits(m.p.role); });
 if (save.difficulty === undefined) save.difficulty = 3;
+// ---- your own club name (v2.3): saved games store results under the club's name, so a rename rewrites them ----
+var DEFAULT_CLUB = 'Hardy FC';
+function cleanClubName(t, max) { return String(t || '').replace(/[<>"&\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
+function autoShort(name) {
+  var words = name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean);
+  var sh = words.length >= 3 ? words.map(function (w) { return w[0]; }).join('') : words.length === 2 ? (words[0].slice(0, 2) + words[1][0]) : (words[0] || 'YOU').slice(0, 3);
+  return sh.slice(0, 3).toUpperCase();
+}
+function applyClubName() {
+  delete DOMESTIC[HARDY_DEF.name];
+  HARDY_DEF.name = save.teamName || DEFAULT_CLUB;
+  HARDY_DEF.short = save.teamShort || (save.teamName ? autoShort(save.teamName) : 'HFC');
+  DOMESTIC[HARDY_DEF.name] = HARDY_DEF;
+}
+function renameClub(name, short) {
+  name = cleanClubName(name, 22); short = cleanClubName(short, 4).toUpperCase() || autoShort(name);
+  if (name.length < 2) return 'Type at least 2 letters.';
+  var taken = Object.keys(DOMESTIC).concat(Object.keys(FOREIGN_DEFS), Object.keys(NAT_DEFS)).some(function (n) { return n.toLowerCase() === name.toLowerCase() && n !== HARDY_DEF.name; });
+  if (taken) return 'Another club already has that name.';
+  var old = HARDY_DEF.name;
+  if (name !== old) {
+    var js = JSON.stringify(save).split(JSON.stringify(old)).join(JSON.stringify(name));
+    try { save = JSON.parse(js); } catch (e) { return 'Could not rename — try other letters.'; }
+  }
+  save.teamName = name; save.teamShort = short;
+  applyClubName();
+  if (home && home.isUser && match.fixture && match.fixture.type !== 'wc') {
+    home.name = name; home.short = short;
+    el.sbHomeName.textContent = short;
+  }
+  refreshCrest();
+  persist();
+  return '';
+}
+applyClubName();
 var DIFF_NAMES = ['Beginner', 'Amateur', 'Semi-Pro', 'Professional', 'World Class', 'Legendary'];
 function persist() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
@@ -1827,7 +2135,7 @@ function Team(def, attackDir, isUser) {
     new THREE.MeshLambertMaterial({ color: def.color }) :
     new THREE.MeshLambertMaterial({ map: kitTexture(def.color, c2, pattern) });
   this.kitMat.userData.kit = { c1: def.color, c2: c2, pattern: pattern };
-  var spon = /hardy/i.test(def.name) ? 'HARDY 3D' : SPONSORS[nameHash(def.name + 'sp') % SPONSORS.length];
+  var spon = (def.name === HARDY_DEF.name || /hardy/i.test(def.name)) ? 'HARDY 3D' : SPONSORS[nameHash(def.name + 'sp') % SPONSORS.length];
   this.shortsMat = new THREE.MeshLambertMaterial({ color: def.shorts });
   this.sockMat = new THREE.MeshLambertMaterial({ color: def.sock });
   this.keeperMat = new THREE.MeshLambertMaterial({ color: def.keeper });
@@ -2006,7 +2314,7 @@ function setupMatch() {
   assignNumbers(oppSquad);
   away.build(oppSquad, oppDef.formation);
   teams = [home, away];
-  paintCrowd(home.def.color, oppDef.color);
+  paintCrowd(home.def.color, oppDef.color, home.name, away ? away.name : oppDef.name, home.short);
   // scoreboard
   el.sbHomeName.textContent = home.short;
   el.sbAwayName.textContent = away.short;
@@ -2363,6 +2671,7 @@ function startAudio() {
     src.connect(lp); lp.connect(crowdGain); crowdGain.connect(AC.destination);
     src.start();
   } catch (e) {}
+  crowdInit();
   voiceInit();
 }
 function whistle(n) {
@@ -2388,7 +2697,53 @@ function kickSound(power) {
   o.connect(g); g.connect(AC.destination);
   o.start(t); o.stop(t + 0.12);
 }
-function exciteCrowd(a) { crowdExcite = Math.max(crowdExcite, a); }
+var crowdSide = 'both';   // which fans are going wild: 'home', 'away' or 'both'
+function exciteCrowd(a, side) { if (a >= crowdExcite || side) crowdSide = side || 'both'; crowdExcite = Math.max(crowdExcite, a); }
+// ---- v2.3 real crowd: layered voices (murmur bed, cheer, ooh, groan, boo, applause) and a clap-and-drum chant ----
+var CROWD = { buf: {}, out: null, bed: null, bedGain: null, chantGain: null, chantSrc: null, chantT: 18, chantOn: 0, lastReact: {} };
+function crowdInit() {
+  if (!AC || CROWD.out) return;
+  CROWD.out = AC.createGain(); CROWD.out.gain.value = 0.9; CROWD.out.connect(AC.destination);
+  ['murmur', 'chant', 'cheer', 'ooh', 'groan', 'applause', 'boo'].forEach(function (n) {
+    fetch('audio/crowd/' + n + '.mp3').then(function (r) { return r.arrayBuffer(); })
+      .then(function (ab) { return AC.decodeAudioData(ab); })
+      .then(function (b) {
+        CROWD.buf[n] = b;
+        if (n === 'murmur' || n === 'chant') {
+          var src = AC.createBufferSource(); src.buffer = b; src.loop = true;
+          var g = AC.createGain(); g.gain.value = 0;
+          src.connect(g); g.connect(CROWD.out); src.start(0, Math.random() * b.duration * 0.8);
+          if (n === 'murmur') { CROWD.bed = src; CROWD.bedGain = g; } else { CROWD.chantSrc = src; CROWD.chantGain = g; }
+        }
+      }).catch(function () {});
+  });
+}
+function crowdReact(name, vol) {
+  if (!AC || !CROWD.buf[name]) return;
+  var now = AC.currentTime;
+  if (CROWD.lastReact[name] && now - CROWD.lastReact[name] < 1.2) return;
+  CROWD.lastReact[name] = now;
+  var src = AC.createBufferSource(); src.buffer = CROWD.buf[name];
+  src.playbackRate.value = 0.94 + Math.random() * 0.12;
+  var g = AC.createGain(); g.gain.value = vol === undefined ? 1 : vol;
+  src.connect(g); g.connect(CROWD.out); src.start();
+  if (name === 'cheer' || name === 'groan') CROWD.chantOn = 0;   // a big moment stops the chant
+}
+function updateCrowdSound(dt) {
+  if (!CROWD.bedGain) return;
+  var playing = match.state === 'play';
+  var t = AC.currentTime;
+  CROWD.bedGain.gain.setTargetAtTime(0.32 + crowdExcite * 0.35 + (playing ? 0.06 : 0), t, 0.3);
+  // now and then the home end starts clapping and chanting when it's quiet
+  if (CROWD.chantGain) {
+    if (CROWD.chantOn > 0) CROWD.chantOn -= dt;
+    else if (playing) {
+      CROWD.chantT -= dt;
+      if (CROWD.chantT <= 0) { CROWD.chantOn = 10 + Math.random() * 8; CROWD.chantT = 30 + Math.random() * 30; }
+    }
+    CROWD.chantGain.gain.setTargetAtTime(CROWD.chantOn > 0 && crowdExcite < 0.5 ? 0.55 : 0, t, CROWD.chantOn > 0 ? 0.8 : 0.5);
+  }
+}
 
 // ---------- HUD ----------
 var el = {
@@ -2648,6 +3003,7 @@ function sayShot(name, far) {
       far ? ['n:' + name, 'longshot'] : (Math.random() < 0.6 ? ['x:' + name, 'shot'] : ['shot']));
 }
 function saySave(keeper) {
+  crowdReact('ooh', 0.9);
   var parts = [{ t: pickT(['Kept out! ' + keeper + ' with the save!', 'What a stop by ' + keeper + '!', keeper + ' says no!', 'Ohhh, brilliant from ' + keeper + ' in goal!']), e: 'excited' }];
   var col = colorPart('save');
   if (col) parts.push(col);
@@ -2657,6 +3013,7 @@ function sayGoal(scorerObjName, team, scoringTeam) {
   var scorer = scorerObjName;
   var scoreline = home.short + ' ' + home.score + ', ' + away.short + ' ' + away.score + '.';
   var userScored = scoringTeam === home;
+  crowdReact(userScored ? 'cheer' : 'groan', 1);
   var late = match.half === 2 && match.clock > HALF_REAL_SECONDS * 0.78;
   var diff = home.score - away.score;
   var nGoals = (match.scorerCounts && scorer) ? match.scorerCounts[scorer] || 0 : 0;
@@ -2698,7 +3055,8 @@ function sayTrick(name) {
   say(pickT(['Ohh, lovely feet from ' + name + '!', name + ' dances past his man!', 'Beautiful skill by ' + name + '!']), 2, 'excited',
     Math.random() < 0.5 ? ['x:' + name, 'trick'] : ['trick']);
 }
-function sayFoul(name, card, fromBehind) {
+function sayFoul(name, card, fromBehind, team) {
+  if (team && team !== home) crowdReact('boo', card ? 0.95 : 0.6);
   if (card === 'red') {
     var rparts = [
       { t: fromBehind ? 'Straight through the back of him! That is horrible!' : 'Oh, this looks bad...', e: 'drama' },
@@ -2989,7 +3347,7 @@ function renderCupView() {
   }
   if (c.stage === 'groups' && !c.done) {
     html += '<div style="text-align:center;color:#90a4ae;font-size:13px;margin-bottom:10px">Group stage — match ' + Math.min(3, c.groupRound + 1) + ' of 3' +
-      (c.hardyIn ? ' · <span style="color:#66bb6a;font-weight:700">Hardy FC in Group ' + String.fromCharCode(65 + c.hardyGroup) + '</span>' : '') + '</div>';
+      (c.hardyIn ? ' · <span style="color:#66bb6a;font-weight:700">' + HARDY_DEF.name + ' in Group ' + String.fromCharCode(65 + c.hardyGroup) + '</span>' : '') + '</div>';
     html += '<div style="columns:2;gap:20px;font-size:12px;line-height:1.7">';
     c.groups.forEach(function (g, gi) {
       html += '<div style="break-inside:avoid;margin-bottom:10px"><b style="color:' + (gi === c.hardyGroup ? '#ffd54f' : '#90a4ae') + '">GROUP ' + String.fromCharCode(65 + gi) + '</b>';
@@ -3005,8 +3363,8 @@ function renderCupView() {
   html += '<div style="text-align:center;color:#78909c;font-size:12px;margin-bottom:6px">Knockout stage — the 16 group survivors</div>';
   var stage = c.done ? '🏆 Winners: ' + c.winner : (CUP_ROUND_NAMES[c.round] || 'Complete') + ' up next';
   var hardyNote = c.qualified && c.qualified.indexOf(HARDY_DEF.name) < 0 ?
-    ' — <span style="color:#ef5350">Hardy FC did not qualify this season</span>' :
-    (c.hardyIn ? ' — <span style="color:#66bb6a;font-weight:700">Hardy FC still in it!</span>' : ' — <span style="color:#ef5350">Hardy FC are out</span>');
+    ' — <span style="color:#ef5350">' + HARDY_DEF.name + ' did not qualify this season</span>' :
+    (c.hardyIn ? ' — <span style="color:#66bb6a;font-weight:700">' + HARDY_DEF.name + ' still in it!</span>' : ' — <span style="color:#ef5350">' + HARDY_DEF.name + ' are out</span>');
   html += '<div style="text-align:center;color:#90a4ae;font-size:13px;margin-bottom:10px">' + stage + hardyNote + '</div>';
   html += '<div style="columns:2;font-size:13px;line-height:1.9">';
   c.alive.forEach(function (n) {
@@ -3033,7 +3391,7 @@ var menuOpen = false;
 var menuTab = 'squad';
 var menuAutoPaused = false;
 
-var crestDataURL = (function () {
+function drawCrest() {
   var c = document.createElement('canvas');
   c.width = 96; c.height = 112;
   var g = c.getContext('2d');
@@ -3043,24 +3401,32 @@ var crestDataURL = (function () {
   g.quadraticCurveTo(88, 96, 48, 108);
   g.quadraticCurveTo(8, 96, 8, 62);
   g.closePath();
-  g.fillStyle = '#b71c1c'; g.fill();
+  var kc = new THREE.Color(save.kitColor || 0xe53935);
+  g.fillStyle = '#' + kc.clone().multiplyScalar(0.7).getHexString(); g.fill();
   g.save(); g.clip();
-  g.fillStyle = '#e53935';
+  g.fillStyle = '#' + kc.getHexString();
   for (var i = 0; i < 5; i++) if (i % 2 === 0) g.fillRect(8 + i * 16, 0, 16, 112);
   g.restore();
   g.lineWidth = 4; g.strokeStyle = '#ffd54f'; g.stroke();
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 30px Arial';
+  g.fillStyle = (save.kitColor === 0xf5f5f5) ? '#222' : '#ffffff';
+  g.font = 'bold ' + (HARDY_DEF.short.length > 3 ? 24 : 30) + 'px Arial';
   g.textAlign = 'center';
-  g.fillText('HFC', 48, 52);
+  g.fillText(HARDY_DEF.short, 48, 52);
   g.font = 'bold 13px Arial';
   g.fillStyle = '#ffd54f';
   g.fillText('EST. S1', 48, 78);
   return c.toDataURL();
-})();
+}
+var crestImg = null;
+function refreshCrest() {
+  if (crestImg) crestImg.src = drawCrest();
+  var ct = document.getElementById('club-title');
+  if (ct) ct.textContent = HARDY_DEF.name.toUpperCase();
+}
 (function () {
-  var img = document.createElement('img');
-  img.src = crestDataURL;
+  var img = crestImg = document.createElement('img');
+  img.src = drawCrest();
+  setTimeout(refreshCrest, 0);
   img.style.cssText = 'width:34px;height:40px;margin-right:10px';
   var head = document.getElementById('menu-head');
   head.insertBefore(img, head.firstChild);
@@ -3267,6 +3633,14 @@ function renderClubTab() {
     ' players per matchday. Higher levels discover better and higher-potential players from across the leagues.</div>' +
     (sLvl < 5 ? '<span class="btn big' + (save.budget >= sCost ? '' : ' disabled') + '" data-act="upscout">Upgrade scouting to level ' + (sLvl + 1) + ' — ' + fmtM(sCost) + '</span>'
       : '<div class="note">Scouting network is at maximum level.</div>');
+  html += '<h3 style="margin-top:22px">🏷️ CLUB NAME</h3>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+    '<input id="club-name" value="' + HARDY_DEF.name + '" maxlength="22" placeholder="your club name" ' +
+    'style="background:#0d1420;border:1px solid #2c3e57;border-radius:6px;color:#fff;padding:7px 10px;font-size:15px;width:210px">' +
+    '<input id="club-short" value="' + HARDY_DEF.short + '" maxlength="4" placeholder="ABC" title="short name on the scoreboard" ' +
+    'style="background:#0d1420;border:1px solid #2c3e57;border-radius:6px;color:#fff;padding:7px 10px;font-size:15px;width:64px;text-transform:uppercase">' +
+    '<span class="btn big" data-act="rename">SAVE NAME</span></div>' +
+    '<div class="note" id="club-name-note">Call your club anything you like. The big box is the full name; the small one is the 3–4 letters on the scoreboard (leave it empty and we make one).</div>';
   html += '<h3 style="margin-top:22px">👕 KIT COLOR</h3><div>';
   [[0xe53935, 'RED'], [0x1e88e5, 'BLUE'], [0x2e7d32, 'GREEN'], [0x212121, 'BLACK'], [0xf5f5f5, 'WHITE'], [0x7b1fa2, 'PURPLE']].forEach(function (k) {
     var sel = (save.kitColor || 0xe53935) === k[0];
@@ -3328,8 +3702,8 @@ function renderClubTab() {
     '<div class="note" style="margin-top:0">Finish in the <b>top 8 of the Meridian League</b> to qualify for next season\'s Champions Cup, ' +
     'where the best 8 foreign clubs from Azuria, Valdorra and Norland await. ' +
     (save.cup && save.cup.qualified && save.cup.qualified.indexOf(HARDY_DEF.name) >= 0 ?
-      '<span style="color:#66bb6a;font-weight:700">Hardy FC are in this season\'s cup.</span>' :
-      '<span style="color:#ef5350">Hardy FC are not in this season\'s cup.</span>') + '</div>';
+      '<span style="color:#66bb6a;font-weight:700">' + HARDY_DEF.name + ' are in this season\'s cup.</span>' :
+      '<span style="color:#ef5350">' + HARDY_DEF.name + ' are not in this season\'s cup.</span>') + '</div>';
   el.menuBody.innerHTML = html;
 }
 
@@ -3343,7 +3717,7 @@ function buyPlayer(i) {
   assignNumbers(save.squad);
   persist();
   renderMenu();
-  showMessage('SIGNED!', m.p.name + ' joins Hardy FC — plays from next match', 2.5);
+  showMessage('SIGNED!', m.p.name + ' joins ' + HARDY_DEF.name + ' — plays from next match', 2.5);
 }
 function sellPlayerAt(i) {
   var p = save.squad[i];
@@ -3439,8 +3813,19 @@ el.menuPanel.addEventListener('click', function (e) {
       renderMenu();
     }
   }
+  else if (act === 'rename') {
+    var nIn = document.getElementById('club-name'), sIn = document.getElementById('club-short');
+    var nameChanged = nIn && cleanClubName(nIn.value, 22) !== HARDY_DEF.name;
+    var shortVal = sIn ? sIn.value.trim() : '';
+    var shortTyped = (shortVal && shortVal.toUpperCase() !== HARDY_DEF.short) ? shortVal : (nameChanged ? '' : HARDY_DEF.short);
+    var err = renameClub(nIn ? nIn.value : '', shortTyped);
+    renderMenu();
+    var note = document.getElementById('club-name-note');
+    if (note) { note.textContent = err || ('Done! You are now ' + HARDY_DEF.name + ' (' + HARDY_DEF.short + ').'); note.style.color = err ? '#ef9a9a' : '#9ccc65'; }
+  }
   else if (act === 'kit') {
     save.kitColor = parseInt(t.getAttribute('data-f'), 10);
+    refreshCrest();
     persist();
     renderMenu();
   }
@@ -3704,7 +4089,7 @@ function scoreGoal(scoringTeam, scorer) {
   scoringTeam.score++;
   el.scoreHome.textContent = home.score;
   el.scoreAway.textContent = away.score;
-  exciteCrowd(scoringTeam.isUser ? 1.0 : 0.75);
+  exciteCrowd(scoringTeam.isUser ? 1.0 : 0.75, scoringTeam === home ? 'home' : 'away'); flashBoards(scoringTeam);
   whistle(1);
   statsFor(scoringTeam).onT++;
   match.stoppages++;
@@ -3874,7 +4259,8 @@ function executeRestart(r) {
     taker.pos.set(r.spot.x - r.team.attackDir * 1.4, 0, r.spot.z);
     taker.vel.set(0, 0, 0);
     ball.carrier = taker;
-    if (r.team.isUser) setPieceAim = { taker: taker, spot: r.spot.clone() };
+    if (r.team.isUser) { setPieceAim = { taker: taker, spot: r.spot.clone() }; taker.setPieceLock = 'penalty'; }
+    else taker.setPiece = { t: 1.4, type: 'penalty' };
   } else {
     taker = nearestPlayer(r.team, r.spot, true);
     taker.pos.set(r.spot.x - r.team.attackDir * 0.9, 0, r.spot.z);
@@ -3882,10 +4268,15 @@ function executeRestart(r) {
     ball.carrier = taker;
     pushOpponentsAway(r.team, r.spot, r.type === 'corner' ? 6 : 9.15);
     if (!r.team.isUser) taker.setPiece = { t: 1.1, type: r.type };
-    else if (r.type === 'freekick') setPieceAim = { taker: taker, spot: r.spot.clone() };
+    else {
+      taker.setPieceLock = r.type;
+      if (r.type === 'freekick') setPieceAim = { taker: taker, spot: r.spot.clone() };
+    }
   }
   if (taker) ball.lastKicker = taker;
-  beginFreeze(1.0, 'play', r.label, r.sub);
+  allPlayers().forEach(function (pl) { if (pl !== taker) pl.setPieceLock = null; });
+  beginFreeze(1.0, 'play', r.label, (r.team.isUser && (r.type === 'freekick' || r.type === 'penalty' || r.type === 'corner')) ?
+    (r.type === 'penalty' ? 'Aim with the stick · hold K to shoot' : 'Pass (SPACE / L) or shoot (K / E) — no dribbling') : r.sub);
   whistle(1);
 }
 
@@ -3914,11 +4305,13 @@ function handleBallOut() {
     } else {
       if (ball.wasShot && ball.lastKicker) {
         if (ball.lastKicker.team === home) {
+          crowdReact('ooh', 0.8);
           var mparts = [{ t: pickT(['Ohh, just wide! So close!', 'He drags it wide... agonising.', 'Inches away! He cannot believe it.']), e: 'sad' }];
           var mcol = colorPart('miss');
           if (mcol) mparts.push(mcol);
           sayParts(mparts, 2, ['miss'].concat(mcol ? ['a_miss'] : []));
         } else {
+          crowdReact('applause', 0.45);
           say(pickT(['Wide! A let-off there.', 'Off target — they survive.', 'He should have hit the target from there.']), 2, 'build', ['wide']);
         }
         ball.wasShot = false;
@@ -3985,17 +4378,17 @@ function callFoul(offender, spot, typeLabel, severity) {
     cardMesh.material.color.set(0xe53935);
     referee.cardTimer = 2.4;
     exciteCrowd(0.8);
-    sayFoul(offender.name, 'red', severity === 'behind');
+    sayFoul(offender.name, 'red', severity === 'behind', offender.team);
   } else if (card === 'yellow') {
     main = cardChip('#fdd835') + ' YELLOW CARD';
     sub = offender.name + ' (' + offender.team.name + ') goes in the book';
     cardMesh.material.color.set(0xfdd835);
     referee.cardTimer = 2.2;
-    sayFoul(offender.name, 'yellow');
+    sayFoul(offender.name, 'yellow', false, offender.team);
   } else {
     main = typeLabel;
     sub = 'Free kick to ' + fouledTeam.name;
-    sayFoul(offender.name, null);
+    sayFoul(offender.name, null, false, offender.team);
   }
 
   var ownGoalSign = Math.sign(-offender.team.attackDir);
@@ -4176,7 +4569,7 @@ function updateBall(dt) {
           ball.curveT = 0;
           kickSound(10);
           exciteCrowd(0.45);
-          commentate('post');
+          commentate('post'); crowdReact('ooh', 1);
         }
       }
     });
@@ -4218,18 +4611,25 @@ function updateBall(dt) {
 }
 
 function updatePossession() {
-  if (ball.carrier || ball.pos.y > 0.9) return;
+  if (ball.passT > 0) ball.passT -= 1 / 60;
+  if (ball.passT <= 0) ball.passTarget = null;
+  if (ball.carrier) return;
   var speed = ball.vel.length();
-  if (speed > 11) return;
-  var best = null, bd = 1e9;
+  var best = null, bd = 1e9, friendly = false;
   allPlayers().forEach(function (p) {
     if (p === ball.lastKicker && ball.kickCooldown > 0) return;
     var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
-    var reach = hasTrait(p, 'Interceptor') ? 1.6 : 1.25;
-    if (d < reach && d < bd) { bd = d; best = p; }
+    // v2.3 a pass that reaches a team-mate's circle is his: bigger reach, chest/thigh height, any sensible pace
+    var mate = ball.lastKicker && p.team === ball.lastKicker.team && p !== ball.lastKicker && !ball.wasShot;
+    var target = p === ball.passTarget;
+    var reach = target ? 1.75 : mate ? 1.45 : (hasTrait(p, 'Interceptor') ? 1.6 : 1.25);
+    var maxH = (target || mate) ? 1.7 : 0.9, maxV = (target || mate) ? 26 : 11;
+    if (ball.pos.y > maxH || speed > maxV) return;
+    var score = d - (target ? 0.6 : 0);
+    if (d < reach && score < bd) { bd = score; best = p; friendly = target || mate; }
   });
   if (best) {
-    if (speed > 6 && Math.random() > best.skill) {
+    if (!friendly && speed > 6 && Math.random() > best.skill) {
       ball.vel.multiplyScalar(0.45);
       return;
     }
@@ -4246,7 +4646,13 @@ function updatePossession() {
       return;
     }
     if (ball.offside && best.team !== ball.offside.team) ball.offside = null;
+    if (ball.passTarget || ball.lastKicker) {
+      var PL = window.__fsDebug && window.__fsDebug.passLog;
+      if (PL && ball.passTarget) { if (best.team === ball.passTarget.team) PL.ok++; else PL.lost++; }
+    }
     ball.carrier = best;
+    ball.passTarget = null; ball.passT = 0;
+    if (friendly) { ball.vel.set(0, 0, 0); ball.pos.y = BALL_R; }   // a clean first touch
     ball.lastTouchTeam = best.team;
     ball.lastKicker = best;          // scorer credit follows the ball carrier
     if (best.role === 'GK' && speed > 2) {
@@ -4257,8 +4663,10 @@ function updatePossession() {
 }
 
 // ---------- Kicking ----------
-function kickBall(player, dir, power, lift, errSkill) {
+function kickBall(player, dir, power, lift, errSkill, isPass) {
   if (setPieceAim && player === setPieceAim.taker) { setPieceAim = null; aimLine.visible = false; }
+  player.setPieceLock = null;
+  if (!isPass) { ball.passTarget = null; ball.passT = 0; }
   var wasThrow = player.throwIn;
   player.throwIn = false;
   ball.carrier = null;
@@ -4270,7 +4678,7 @@ function kickBall(player, dir, power, lift, errSkill) {
   var d = dir.clone().normalize();
   var effSkill = errSkill || player.skill;
   if (ball.restartProtect > 0 && hasTrait(player, 'Set-Piece Spec')) effSkill = 0.98;
-  var err = (1 - effSkill) * 0.22;   // low-rated players genuinely spray it
+  var err = (1 - effSkill) * (isPass ? 0.08 : 0.22);   // low-rated players genuinely spray shots; passes are mostly true
   var ang = rand(-err, err);
   var cos = Math.cos(ang), sin = Math.sin(ang);
   var dx = d.x * cos - d.z * sin, dz = d.x * sin + d.z * cos;
@@ -4339,7 +4747,8 @@ function doPass(player, desiredDir, through, charge) {
     opps.forEach(function (o) { open = Math.min(open, dist2d(o.pos.x, o.pos.z, m.pos.x, m.pos.z)); });
     var forward = (m.pos.x - player.pos.x) * player.team.attackDir;
     var runBonus = ((m.style === 'Poacher' || m.style === 'Winger') && through ? 6 : 0) + (through && (m.runT || 0) > 0 ? 12 : 0);
-    var score = align * 40 + Math.min(open, 12) * 2 + (through ? forward * 1.6 : forward * 0.4) - d * 0.35 + runBonus;
+    var score = align * 40 + Math.min(open, 12) * 2 + (through ? forward * 1.6 : forward * 0.4) - d * 0.35 + runBonus -
+      (laneClear(player.pos, m.pos, opps, 1.4) ? 0 : 14);
     if (wantD !== null) score -= Math.abs(d - wantD) * 1.1;
     if (score > bestScore) { bestScore = score; best = m; }
   });
@@ -4349,16 +4758,22 @@ function doPass(player, desiredDir, through, charge) {
   }
   if (Math.random() < 0.1 && match.state === 'play' && !trainingMode) sayPass(player.name, best.name);
   var target = best.pos.clone();
+  var d0 = dist2d(best.pos.x, best.pos.z, player.pos.x, player.pos.z);
+  var p0 = clamp(7 + d0 * 0.55, 8, 24);
+  var tTravel = d0 / (p0 * 0.75);                       // rough flight time, ball slows on the grass
   if (through) {
-    target.x += player.team.attackDir * 9;
-    target.z += (best.vel.z || 0) * 0.6;
+    target.x += player.team.attackDir * clamp(5 + d0 * 0.15, 6, 11);
+    target.z += (best.vel.z || 0) * tTravel * 0.7;
     target.x = clamp(target.x, -HALF_L + 2, HALF_L - 2);
+    target.z = clamp(target.z, -HALF_W + 2, HALF_W - 2);
   } else {
-    target.addScaledVector(best.vel, 0.35);
+    target.addScaledVector(best.vel, Math.min(tTravel, 1.6));   // lead the runner to where he will be
   }
   var to = new THREE.Vector3(target.x - player.pos.x, 0, target.z - player.pos.z);
   var d = to.length();
   var power = clamp(7 + d * 0.55, 8, 24);
+  ball.passTarget = best; ball.passT = 3.0;
+  best.receiveAt = target.clone();
   // overhit / underhit: a held pass far from the right weight is driven or short
   if (wantD !== null) power = clamp(power * (1 + clamp((wantD - d) / 60, -0.18, 0.22)), 7, 26);
   var lift = d > 26 ? 4.2 : d > 15 ? 1.6 : 0.4;
@@ -4372,7 +4787,8 @@ function doPass(player, desiredDir, through, charge) {
     statsFor(player.team).passes++;
     player.matchRating = clamp((player.matchRating || 6) + 0.02, 4, 10);
   }
-  kickBall(player, to, power, lift, passSk);
+  kickBall(player, to, power, lift, passSk, true);
+  ball.passTarget = best; ball.passT = 3.0;
 }
 
 // hold 1 while kicking = keep it LOW and driven · hold 2 = LOFT it
@@ -4858,6 +5274,27 @@ function aiDecideCarrier(p, dt) {
     doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.5, 0.5)), true);
     return;
   }
+  // v2.3 look up: find the open team-mate further forward with a clear lane (better sides see more)
+  var smart = p.team.isUser ? 0.7 : clamp(0.45 + save.difficulty * 0.1, 0.45, 0.95);
+  if (Math.random() < smart) {
+    var ad = p.team.attackDir, bestM = null, bestS = 0;
+    p.team.players.forEach(function (m) {
+      if (m === p || m.role === 'GK' || m.sentOff) return;
+      var dm = dist2d(m.pos.x, m.pos.z, p.pos.x, p.pos.z);
+      if (dm < 6 || dm > 40) return;
+      var gain = (m.pos.x - p.pos.x) * ad;
+      var open = 1e9;
+      opps.forEach(function (o) { open = Math.min(open, dist2d(o.pos.x, o.pos.z, m.pos.x, m.pos.z)); });
+      if (open < 3.5 || !laneClear(p.pos, m.pos, opps, 1.7)) return;
+      var sc = gain * 1.2 + Math.min(open, 10) * 1.5 - dm * 0.2 + ((m.supT || 0) > 0 ? 6 : 0) + (nearestOpp < 4 ? 10 : 0);
+      if (sc > bestS) { bestS = sc; bestM = m; }
+    });
+    if (bestM && bestS > (nearestOpp < 4 ? 6 : 16)) {
+      var toM = new THREE.Vector3(bestM.pos.x - p.pos.x, 0, bestM.pos.z - p.pos.z).normalize();
+      doPass(p, toM, false);
+      return;
+    }
+  }
   if (nearestOpp < passUnder && Math.random() < passChance) {
     doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.7, 0.7)), Math.random() < (p.style === 'Playmaker' ? 0.5 : 0.3));
     return;
@@ -4881,7 +5318,15 @@ function aiMovement(p, dt) {
   if (p.setPiece && ball.carrier === p) {
     p.setPiece.t -= dt;
     if (p.setPiece.t <= 0) {
-      if (p.setPiece.type === 'corner') {
+      var gxS = p.team.attackDir * HALF_L, dG = dist2d(p.pos.x, p.pos.z, gxS, 0);
+      if (p.setPiece.type === 'penalty') {
+        // pick a corner; better takers go closer to the post
+        var side = Math.random() < 0.5 ? -1 : 1;
+        var aimZp = side * (Math.random() < 0.15 ? 0.1 : rand(0.55, 1.0));
+        doShot(p, new THREE.Vector3(0, 0, aimZp), rand(0.45, 0.75), undefined, Math.random() < p.shootSkill * 0.6);
+      } else if (p.setPiece.type === 'freekick' && dG < 30 && Math.abs(p.pos.z) < 18 && Math.random() < 0.65) {
+        doShot(p, new THREE.Vector3(0, 0, rand(-1, 1)), rand(0.4, 0.7), Math.random() < 0.6 ? 'finesse' : undefined, Math.random() < p.shootSkill * 0.4);
+      } else if (p.setPiece.type === 'corner') {
         var boxX = p.team.attackDir * (HALF_L - 9);
         var boxZ = rand(-6, 6);
         var cd = dist2d(p.pos.x, p.pos.z, boxX, boxZ);
@@ -4933,6 +5378,13 @@ function aiMovement(p, dt) {
         dist2d(p.pos.x, p.pos.z, ball.carrier.pos.x, ball.carrier.pos.z) < 1.25) {
       attemptTackle(p, ball.carrier, dt, false);
     }
+  } else if (ball.passTarget === p && !ball.carrier) {
+    // v2.3 meet the pass: step onto the line of the ball instead of waiting for it
+    var ip = ballInterceptPoint(p);
+    desired.set(ip.x - p.pos.x, 0, ip.z - p.pos.z);
+    var di = desired.length();
+    if (di < 0.3) desired.set(0, 0, 0); else desired.normalize();
+    sprinting = di > 3;
   } else {
     var fp = p.team.formationPoint(p, ball.pos);
     var teamHasBall = ball.carrier && ball.carrier.team === p.team;
@@ -4949,14 +5401,94 @@ function aiMovement(p, dt) {
       fp.x = clamp(tgt * adR, -HALF_L + 2, HALF_L - 3);
     }
     if (teamHasBall && p.role === 'MF') fp.x += p.team.attackDir * 4;
+    var supporting = teamHasBall && p.role !== 'FW' && p !== controlledPlayer && supportRun(p, fp, dt);
+    if (!teamHasBall) p.supT = 0;
+    // v2.3 defending shape: squeeze toward the ball side and drop goal-side of the nearest attacker
+    if (!teamHasBall && ball.carrier && p.role !== 'GK') {
+      fp.z += (ball.pos.z - fp.z) * 0.22;
+      if (p.role === 'DF') {
+        var adD = p.team.attackDir, mk = null, md = 1e9;
+        otherTeam(p.team).players.forEach(function (o) {
+          if (o === ball.carrier || o.role === 'GK') return;
+          var dd = dist2d(o.pos.x, o.pos.z, fp.x, fp.z); if (dd < md) { md = dd; mk = o; }
+        });
+        if (mk && md < 9) { fp.x = mk.pos.x - adD * 1.6; fp.z = mk.pos.z * 0.85 + fp.z * 0.15; }
+      }
+    }
     desired.set(fp.x - p.pos.x, 0, fp.z - p.pos.z);
     var d = desired.length();
     if (d < 0.6) desired.set(0, 0, 0);
     else { desired.normalize(); if (d < 3) desired.multiplyScalar(0.5); }
-    sprinting = d > 14 || (p.runT || 0) > 0;
+    sprinting = d > 14 || (p.runT || 0) > 0 || (supporting && d > 4);
   }
 
   movePlayer(p, desired, sprinting, dt);
+}
+
+// no opponent standing in the passing lane
+function laneClear(a, b, opps, w) {
+  var dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+  if (L2 < 0.01) return true;
+  for (var i = 0; i < opps.length; i++) {
+    var o = opps[i];
+    var t = clamp(((o.pos.x - a.x) * dx + (o.pos.z - a.z) * dz) / L2, 0, 1);
+    if (t < 0.08) continue;
+    if (dist2d(o.pos.x, o.pos.z, a.x + dx * t, a.z + dz * t) < w) return false;
+  }
+  return true;
+}
+// where along the ball's path this player can get to first
+function ballInterceptPoint(p) {
+  var bx = ball.pos.x, bz = ball.pos.z, vx = ball.vel.x, vz = ball.vel.z;
+  var sp = Math.sqrt(vx * vx + vz * vz);
+  if (sp < 1.5) return new THREE.Vector3(bx, 0, bz);
+  var best = null;
+  for (var t = 0.1; t < 3; t += 0.1) {
+    var decay = Math.pow(0.6, t);
+    var trav = sp * (1 - decay) / 0.51;       // ball keeps slowing
+    var px = bx + vx / sp * trav, pz = bz + vz / sp * trav;
+    var need = dist2d(p.pos.x, p.pos.z, px, pz) / 7.5;
+    best = new THREE.Vector3(px, 0, pz);
+    if (need <= t) break;
+  }
+  return best;
+}
+
+// v2.3 smarter off-ball runs for the team in possession: overlaps, runs into channels, checking short to help
+function supportRun(p, fp, dt) {
+  var c = ball.carrier, ad = p.team.attackDir;
+  p.supCd = (p.supCd === undefined ? rand(0.5, 3) : p.supCd) - dt;
+  if (p.supT > 0) {
+    p.supT -= dt;
+    fp.x = p.supX; fp.z = p.supZ;
+    return true;
+  }
+  if (p.supCd > 0) return false;
+  p.supCd = rand(3.5, 7);
+  var cx = c.pos.x * ad, opps = otherTeam(p.team).players;
+  var px = p.pos.x * ad;
+  var dC = dist2d(p.pos.x, p.pos.z, c.pos.x, c.pos.z);
+  var tx, tz;
+  if ((p.role === 'DF') && Math.abs(p.pos.z) > 12 && cx > -10 && Math.sign(p.pos.z) === Math.sign(c.pos.z) && Math.random() < 0.5) {
+    // full-back overlap: bomb on outside the carrier
+    tx = cx + 12; tz = Math.sign(c.pos.z) * (HALF_W - 4);
+  } else if (p.role === 'MF' && dC < 25 && Math.random() < 0.5) {
+    // run into the channel between the opposition centre-back and full-back
+    tx = Math.min(cx + rand(10, 16), HALF_L - 10); tz = Math.sign(p.pos.z || rand(-1, 1)) * rand(9, 16);
+  } else if (dC > 18 && Math.random() < 0.6) {
+    // come short to offer a simple pass
+    tx = cx + rand(-4, 3); tz = c.pos.z + (p.pos.z > c.pos.z ? 1 : -1) * rand(6, 10);
+  } else return false;
+  tx = clamp(tx, -HALF_L + 4, HALF_L - 4); tz = clamp(tz, -HALF_W + 2, HALF_W - 2);
+  // look for space: shift away from the nearest defender to the target spot
+  var nx = 1e9, near = null;
+  opps.forEach(function (o) { var d = dist2d(o.pos.x * ad, o.pos.z, tx, tz); if (d < nx) { nx = d; near = o; } });
+  if (near && nx < 4) tz += (tz - near.pos.z) >= 0 ? 4 - nx : nx - 4;
+  p.supX = tx * ad; p.supZ = clamp(tz, -HALF_W + 2, HALF_W - 2);
+  p.supT = rand(2, 3.2);
+  p.runT = Math.max(p.runT || 0, p.role === 'MF' ? 1.4 : 0);   // shows up for through balls
+  fp.x = p.supX; fp.z = p.supZ;
+  return true;
 }
 
 function aiKeeper(p, dt) {
@@ -5055,6 +5587,10 @@ function pickControlledPlayer() {
     controlledPlayer = ball.carrier;
     return;
   }
+  if (!ball.carrier && ball.passTarget && ball.passTarget.team === home && ball.passTarget.role !== 'GK') {
+    controlledPlayer = ball.passTarget;
+    return;
+  }
   var candidate = nearestPlayer(home, ball.pos, true);
   if (!controlledPlayer || controlledPlayer.sentOff || controlledPlayer.role === 'GK') { controlledPlayer = candidate; return; }
   var curD = dist2d(controlledPlayer.pos.x, controlledPlayer.pos.z, ball.pos.x, ball.pos.z);
@@ -5095,7 +5631,15 @@ function updateUser(dt) {
       if (toJ.length() > 0.35) dir = toJ.normalize();
     }
   }
-  movePlayer(p, dir, sprinting, dt);
+  if (!ball.carrier && ball.passTarget === p && dir.lengthSq() === 0) {
+    var ipU = ballInterceptPoint(p);
+    var toI = new THREE.Vector3(ipU.x - p.pos.x, 0, ipU.z - p.pos.z);
+    if (toI.length() > 0.3) dir = toI.normalize();
+  }
+  // v2.3 free kicks, corners and penalties: the taker must pass or shoot — no dribbling off the spot
+  var locked = ball.carrier === p && p.setPieceLock;
+  movePlayer(p, locked ? new THREE.Vector3() : dir, sprinting, dt);
+  if (locked && dir.lengthSq() > 0) p.facing.lerp(dir, 0.15).normalize();
 
   var hasBall = ball.carrier === p;
   if (!hasBall) { passCharging = null; passCharge = 0; }
@@ -5116,7 +5660,7 @@ function updateUser(dt) {
       }
     }
     if (justPressed['KeyL']) { cancelCharge(); passCharging = null; doPass(p, dir, true); }
-    else if (justPressed['KeyQ'] && p.trickCd <= 0) { doTrick(p, dir); }
+    else if (justPressed['KeyQ'] && p.trickCd <= 0 && !p.setPieceLock) { doTrick(p, dir); }
     else if (passCharging !== p) {
       // hold K to charge a shot, release to fire · hold E for a curled FINESSE shot
       if (justPressed['KeyK']) { chargingP = p; shotCharge = 0.08; shotKind = 'power'; }
@@ -5449,6 +5993,9 @@ function finishMatch() {
   match.state = 'fulltime';
   whistle(3);
   exciteCrowd(0.8);
+  if (home.score > away.score) { crowdReact('cheer', 0.8); setTimeout(function () { crowdReact('applause', 1); }, 2500); }
+  else if (home.score < away.score) crowdReact('boo', 0.7);
+  else crowdReact('applause', 0.9);
   say('There is the final whistle! It finishes ' + home.name + ' ' + home.score + ', ' + away.name + ' ' + away.score + '.', 3,
     home.score > away.score ? 'excited' : home.score < away.score ? 'sad' : 'build',
     ['fulltime', home.score > away.score ? 'ftwin' : home.score < away.score ? 'ftlose' : 'ftdraw'].concat(anaTok('fulltime')));
@@ -5518,7 +6065,7 @@ function finishMatch() {
         c.winner = HARDY_DEF.name;
         awardTrophy('Champions Cup');
         startTrophyScene('THE CHAMPIONS CUP');
-        extra = '🏆 HARDY FC WIN THE CHAMPIONS CUP!  Prize ' + fmtM(reward) + '  ·  press 6 to continue';
+        extra = '🏆 ' + HARDY_DEF.name.toUpperCase() + ' WIN THE CHAMPIONS CUP!  Prize ' + fmtM(reward) + '  ·  press 6 to continue';
       } else if (hWin) {
         drawCupRound();
         extra = 'Through to the ' + CUP_ROUND_NAMES[roundIdx + 1] + ' — vs ' + save.cupPending.opp + ' next!' + (reward ? '  Prize ' + fmtM(reward) : '');
@@ -5559,7 +6106,7 @@ function finishMatch() {
       var cwReward = cwWin ? 8 : 4;
       save.budget = Math.round((save.budget + cwReward) * 10) / 10;
       if (cwWin) { awardTrophy('Club World Cup'); startTrophyScene('THE CLUB WORLD CUP'); }
-      extra = (cwWin ? '🏆 HARDY FC ARE CLUB WORLD CHAMPIONS!' : 'Runners-up in the Club World Cup.') + '  Prize ' + fmtM(cwReward) + '  ·  press 6 to continue';
+      extra = (cwWin ? '🏆 ' + HARDY_DEF.name.toUpperCase() + ' ARE CLUB WORLD CHAMPIONS!' : 'Runners-up in the Club World Cup.') + '  Prize ' + fmtM(cwReward) + '  ·  press 6 to continue';
       showMessage('FULL TIME', 'CLUB WORLD CUP FINAL: ' + home.name + ' ' + home.score + ' – ' + away.score + ' ' + away.name + cwShoot + '  ·  ' + extra + '   (6 = continue)', 9999);
     }
     persist();
@@ -5890,18 +6437,25 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart };
+window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
 
 function updateCrowd(dt) {
   crowdUniforms.uTime.value += dt;
-  crowdUniforms.uExcite.value += (Math.min(1, crowdExcite * 1.6) - crowdUniforms.uExcite.value) * Math.min(1, dt * 4);
+  var exT = Math.min(1, crowdExcite * 1.6), kk = Math.min(1, dt * 4);
+  crowdUniforms.uExH.value += ((crowdSide === 'away' ? exT * 0.08 : exT) - crowdUniforms.uExH.value) * kk;
+  crowdUniforms.uExA.value += ((crowdSide === 'home' ? exT * 0.08 : exT) - crowdUniforms.uExA.value) * kk;
+  crowdUniforms.uClap.value += ((CROWD.chantOn > 0 && crowdExcite < 0.5 ? 1 : 0) - crowdUniforms.uClap.value) * Math.min(1, dt * 2);
+  if (crowdExcite < 0.05) crowdSide = 'both';
+  updateBoards(dt);
   ledRibbons.forEach(function (t) { t.offset.x = (t.offset.x + dt * 0.05) % 1; });
   if (!crowdGain) { crowdExcite = Math.max(0, crowdExcite - dt * 0.35); return; }
   crowdExcite = Math.max(0, crowdExcite - dt * 0.35);
-  var base = 0.045 + (match.state === 'play' ? 0.015 : 0);
-  crowdGain.gain.value = base + crowdExcite * 0.22;
+  var base = (CROWD.bedGain ? 0.012 : 0.045) + (match.state === 'play' ? 0.012 : 0);
+  crowdGain.gain.value = base + crowdExcite * (CROWD.bedGain ? 0.16 : 0.22);
+  updateCrowdSound(dt);
 }
 
 // ---------- Boot ----------
@@ -5909,7 +6463,7 @@ setupMatch();
 resetToFormation(home);
 beginFreeze(1.6, 'play', match.fixture.type === 'cup' ? 'CUP TIE' : 'KICK OFF',
   fixtureTitle(match.fixture) + ' — ' + home.name + ' vs ' + away.name + ' · ' + weatherLabel());
-el.startTitle.innerHTML = 'HARDY FC <span class="vs">vs</span> ' + away.name.toUpperCase();
+el.startTitle.innerHTML = home.name.toUpperCase() + ' <span class="vs">vs</span> ' + away.name.toUpperCase();
 el.startSub.textContent = fixtureTitle(match.fixture) + ' — Season ' + save.season + ' · Budget ' + fmtM(save.budget) +
   (storageOK ? '' : '  ·  ⚠ this browser cannot save progress — try Google Chrome');
 console.log('[Hardy FC] season ' + save.season + ', division ' + save.division + ', matchday ' + (save.md + 1) + ', budget ' + fmtM(save.budget) + ', saving ' + (storageOK ? 'ON' : 'OFF'));
