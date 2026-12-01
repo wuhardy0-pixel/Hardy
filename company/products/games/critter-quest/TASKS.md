@@ -13,3 +13,6 @@
 - 💬 feedback button (top right under ⏸) → hardywu.com/feedback.
 
 - 2026-11-24 Barbara: "a mute button for every game" — a 🔊/🔇 button that silences everything (sounds, music, voices) and is remembered on this device. Browser test on computer and phone size: shows, can be clicked on the start screen too, no errors.
+
+## 2026-11-30
+- Barbara: "the character is glitching". Walking used the keyboard's own repeat (one step, a long stop, then a rush), ran faster on fast screens, and the character shook 2.5 px every few frames. Now holding an arrow/WASD key or a pad button walks smoothly, one tile every 170 ms on every screen; a tap is one tile; the bob follows each step. Browser test: steady 12 px per 50 ms, walks through exits, no errors.

@@ -82,9 +82,9 @@ body.playing #pauseBtn{display:block}
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
 <div id="pad">
-  <button class="sp"></button><button onpointerdown="press('up')">▲</button><button class="sp"></button>
-  <button onpointerdown="press('left')">◀</button><button onpointerdown="press('act')">●</button><button onpointerdown="press('right')">▶</button>
-  <button class="sp"></button><button onpointerdown="press('down')">▼</button><button class="sp"></button>
+  <button class="sp"></button><button onpointerdown="hold('up');press('up')" onpointerup="letGo('up')" onpointerleave="letGo('up')" onpointercancel="letGo('up')">▲</button><button class="sp"></button>
+  <button onpointerdown="hold('left');press('left')" onpointerup="letGo('left')" onpointerleave="letGo('left')" onpointercancel="letGo('left')">◀</button><button onpointerdown="press('act')">●</button><button onpointerdown="hold('right');press('right')" onpointerup="letGo('right')" onpointerleave="letGo('right')" onpointercancel="letGo('right')">▶</button>
+  <button class="sp"></button><button onpointerdown="hold('down');press('down')" onpointerup="letGo('down')" onpointerleave="letGo('down')" onpointercancel="letGo('down')">▼</button><button class="sp"></button>
 </div>
 <div id="acts">
   <button class="lbl" onpointerdown="toggleMenu()">MENU</button>
@@ -343,7 +343,7 @@ const npcAt=(cl,r)=>AREAS[area].npcs.find(n=>n.c===cl&&n.r===r);
 
 /* ---------- movement ---------- */
 function move(dc,dr,dir){
-  if(state!=="world"||player.walk>0)return;
+  if(state!=="world"||walking())return;
   player.dir=dir;
   const nc=player.c+dc,nr=player.r+dr,ex=AREAS[area].exits;
   if(nr<0&&ex.up)return go(ex.up,player.c,ROWS-2);
@@ -352,7 +352,7 @@ function move(dc,dr,dir){
   if(nc>=COLS&&ex.right)return go(ex.right,1,player.r);
   const t=map[nr]&&map[nr][nc];
   if(t===undefined||t===2||t===3||t===7||npcAt(nc,nr))return;
-  player.c=nc;player.r=nr;player.walk=8;player.step++;steps++;
+  player.c=nc;player.r=nr;player.step++;steps++;
   if(player.r===0&&ex.up)return go(ex.up,player.c,ROWS-2);
   if(player.r===ROWS-1&&ex.down)return go(ex.down,player.c,1);
   if(player.c===0&&ex.left)return go(ex.left,COLS-2,player.r);
@@ -360,9 +360,18 @@ function move(dc,dr,dir){
   if(t===4){party.forEach(p=>{p.hp=p.max;p.mp=p.mpmax;p.st=null;});say("The pond restores your team!");return;}
   if(t===1&&Math.random()<.22)startBattle();
 }
+// 2026-11-30 Barbara: "the character is glitching" — walking used to rely on the keyboard's own
+// repeat (step, long stop, then a rush), ran faster on fast screens and shook 2.5 px every few frames.
+// Now: a held key or pad button walks smoothly, one tile every STEP_MS, the same on every screen.
+const STEP_MS=170,HELD=[];
+const walking=()=>Math.abs(player.px-(player.c*T+T/2))>.01||Math.abs(player.py-(player.r*T+T/2))>.01;
+function hold(d){const i=HELD.indexOf(d);if(i>=0)HELD.splice(i,1);HELD.push(d);}
+function letGo(d){const i=HELD.indexOf(d);if(i>=0)HELD.splice(i,1);}
+addEventListener("blur",()=>{HELD.length=0;});
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function go(k,cl,r){area=k;map=genMap(k);fade=22;
   player.c=Math.max(1,Math.min(COLS-2,cl));player.r=Math.max(1,Math.min(ROWS-2,r));
-  player.px=player.c*T+T/2;player.py=player.r*T+T/2;player.walk=0;
+  player.px=player.c*T+T/2;player.py=player.r*T+T/2;
   say("— "+AREAS[k].name+" —",190);}
 
 function interact(){
@@ -781,11 +790,13 @@ function battlePress(a){
     else battleAct("item",battle.sel);
   }
 }
+const KEYDIR={arrowup:"up",w:"up",arrowdown:"down",s:"down",arrowleft:"left",a:"left",arrowright:"right",d:"right"};
+addEventListener("keyup",e=>{const dk=KEYDIR[e.key.toLowerCase()];if(dk)letGo(dk);});
 addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
-  if(k==="arrowup"||k==="w")press("up");else if(k==="arrowdown"||k==="s")press("down");
-  else if(k==="arrowleft"||k==="a")press("left");else if(k==="arrowright"||k==="d")press("right");
+  const dk=KEYDIR[k];
+  if(dk){hold(dk);if(state!=="world"||!e.repeat)press(dk);}
   else if(k===" "||k==="enter")press("act");
   else if(k==="m"){ if(state==="menu")state="world"; else openMenu(); }
   else if(k==="escape"&&state==="menu")state="world";
@@ -901,9 +912,14 @@ function drawWorld(){
   }
   // player (smooth walk)
   const tx=player.c*T+T/2,ty=player.r*T+T/2;
-  player.px+=(tx-player.px)*.35;player.py+=(ty-player.py)*.35;
-  if(player.walk>0)player.walk--;
-  const bob=player.walk>0?Math.sin(frameN*.9)*2.5:Math.sin(frameN*.06)*1;
+  if(state==="world"){
+    const now=performance.now(),dt=Math.min(50,now-(player.last||now));player.last=now;
+    const sp=T*dt/STEP_MS,mv=(a,b)=>Math.abs(b-a)<=sp?b:a+Math.sign(b-a)*sp;
+    player.px=mv(player.px,tx);player.py=mv(player.py,ty);
+    if(!walking()&&HELD.length){const d=HELD[HELD.length-1];move(DIRS[d][0],DIRS[d][1],d);}
+  }else player.last=0;
+  const part=Math.abs(player.px-tx)+Math.abs(player.py-ty);
+  const bob=part>.01?-Math.sin(Math.PI*(1-part/T))*2:Math.sin(performance.now()/400)*.8;
   x.save();x.translate(player.px,player.py+bob);
   x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(0,16,12,5,0,0,7);x.fill();
   x.fillStyle="#1d4ed8";x.fillRect(-10,-2,20,18);
