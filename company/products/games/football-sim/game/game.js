@@ -4712,6 +4712,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.throwIn = false;
   player.inHands = false;
   ball.carrier = null;
+  ball.saveTried = false; ball.shotPerfect = false;
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
   ball.lastKicker = player;
@@ -4873,6 +4874,7 @@ function doShot(player, aimDir, charge, kind, perfect) {
   }
   kickBall(player, to, power, lift, errSk);
   ball.wasShot = true;
+  ball.shotPerfect = !!perfect;
   exciteCrowd(0.35);
 }
 
@@ -4902,6 +4904,7 @@ function doFinesseShot(player, aimDir, charge, perfect) {
   ball.curveZ = -side * 2 * outward / (t * t);           // bends back in
   ball.curveT = t * 1.25;
   ball.wasShot = true;
+  ball.shotPerfect = !!perfect;
   exciteCrowd(0.35);
   if (player === controlledPlayer) flashPowerLabel(perfect ? '🟢 PERFECT FINESSE' : '🌀 FINESSE', perfect ? '#7ed957' : '#80deea');
 }
@@ -5617,11 +5620,21 @@ function aiKeeper(p, dt) {
   if (!ball.carrier && bd < reach && ball.pos.y < 2.3) {
     var sp = ball.vel.length();
     var shotAtGoal = Math.sign(ball.vel.x) === Math.sign(ownGoalX - ball.pos.x);
-    if (sp > 9 && shotAtGoal && ball.kickCooldown < 0.35) {
+    if (sp > 9 && shotAtGoal && ball.kickCooldown < 0.35 && !ball.saveTried) {
+      ball.saveTried = true;               // one save attempt per shot (it used to re-roll every frame)
       // keeper rating matters, but hard-struck shots are much harder to keep out
       var saveChance = clamp(0.15 + p.defSkill / 170 - Math.max(0, sp - 16) * 0.022, 0.1, 0.8);
       if (p.diveT > 0) saveChance = clamp(saveChance + 0.08, 0, 0.88);   // got across in time
       if (hasTrait(p, 'Cat Reflexes')) saveChance = clamp(saveChance + 0.12, 0, 0.9);
+      // v2.4 the level and a green-zone release decide how often your shots beat the keeper
+      var lvl = (save && save.difficulty !== undefined) ? save.difficulty : 3;
+      var shooter = ball.lastKicker;
+      if (shooter && shooter.team !== p.team && shooter.team.isUser) {
+        saveChance *= ball.shotPerfect ? (0.4 + lvl * 0.08) : (0.75 + lvl * 0.08);
+      } else if (shooter && shooter.team !== p.team) {
+        saveChance *= 1.15 - lvl * 0.05;   // your keeper is a bit better on easy levels
+      }
+      saveChance = clamp(saveChance, 0.08, 0.92);
       if (ball.lastKicker && ball.lastKicker.team !== p.team && match.state === 'play') {
         statsFor(ball.lastKicker.team).onT++;
       }
@@ -6504,7 +6517,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
