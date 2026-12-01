@@ -920,22 +920,37 @@ function cloneSkinned(source) {
   return clone;
 }
 var KIT_GLSL = [
+  'diffuseColor.rgb *= uSkin;',                                              // per-player skin tone
   'float ax = abs(vBind.x);',
   'vec3 kc = diffuseColor.rgb; float useKit = 0.0;',
-  'if (vBind.y > KY_WAIST && vBind.y < KY_NECK && ax < KX_SLEEVE) {',
+  'float sleeveX = uLong > 0.5 ? KX_GLOVE : KX_SLEEVE;',
+  'if (vBind.y > KY_WAIST && vBind.y < KY_NECK && ax < sleeveX) {',
   '  vec3 c = uShirt;',
   '  if (uPat > 0.5 && uPat < 1.5 && mod(vBind.x * 11.0 + 40.0, 2.0) < 1.0) c = uShirt2;',
   '  if (uPat > 1.5 && uPat < 2.5 && mod(vBind.y * 11.0, 2.0) < 0.8) c = uShirt2;',
   '  if (uPat > 2.5 && uPat < 3.5 && abs(vBind.x * 0.85 + (vBind.y - 1.27)) < 0.065) c = uShirt2;',
-  '  if (ax > KX_SLEEVE - 0.035) c = mix(c, uShorts, 0.85);',               // sleeve cuff
+  '  if (ax > sleeveX - 0.035) c = mix(c, uShorts, 0.85);',                 // sleeve cuff
+  '  if (vBind.y > KY_NECK - 0.035 && ax < 0.12) c = mix(c, uShorts, 0.85);', // collar
   '  if (vBind.z < -0.03 && ax < 0.14 && vBind.y > 1.06 && vBind.y < 1.36) {', // number on the back
   '    vec4 n = texture2D(uNum, vec2(0.5 - vBind.x / 0.28, (vBind.y - 1.06) / 0.30));',
   '    c = mix(c, n.rgb, n.a);',
   '  }',
+  '  if (vBind.z > 0.04 && ax < 0.16 && vBind.y > 1.16 && vBind.y < 1.32) {', // sponsor across the chest
+  '    vec4 sp = texture2D(uSpon, vec2(0.5 + vBind.x / 0.32, (vBind.y - 1.16) / 0.16));',
+  '    c = mix(c, sp.rgb, sp.a);',
+  '  }',
+  '  if (vBind.z > 0.04 && length(vec2(vBind.x - 0.085, vBind.y - 1.405)) < 0.024) c = mix(uShirt2, vec3(1.0, 0.84, 0.3), 0.35);', // club crest
   '  kc = c; useKit = 1.0;',
-  '} else if (vBind.y > KY_SHORTS && vBind.y <= KY_WAIST && ax < 0.3) { kc = uShorts; useKit = 1.0; }',
-  'else if (vBind.y > KY_BOOT && vBind.y < KY_SOCK) { kc = uSocks; useKit = 1.0; }',
-  'else if (vBind.y <= KY_BOOT) { kc = uBoot; useKit = 1.0; }',
+  '} else if (vBind.y > KY_SHORTS && vBind.y <= KY_WAIST && ax < 0.3) {',
+  '  kc = uShorts; useKit = 1.0;',
+  '  if (ax > 0.255) kc = mix(uShorts, uShirt, 0.8);',                         // side stripe
+  '} else if (vBind.y > KY_BOOT && vBind.y < KY_SOCK) {',
+  '  kc = uSocks; useKit = 1.0;',
+  '  if (vBind.y > KY_SOCK - 0.035) kc = mix(uSocks, uShorts, 0.7);',         // sock band
+  '} else if (vBind.y <= KY_BOOT) {',
+  '  kc = uBoot; useKit = 1.0;',
+  '  if (vBind.y < 0.022) kc = vec3(0.92);',                                   // sole
+  '}',
   'if (uGloves > 0.5 && ax > KX_GLOVE) { kc = uShirt2; useKit = 1.0; }',
   'diffuseColor.rgb = mix(diffuseColor.rgb, kc, useKit);'
 ].join('\n');
@@ -945,35 +960,120 @@ function kitMaterial(map, k) {
   var u = {
     uShirt: { value: new THREE.Color(k.shirt) }, uShirt2: { value: new THREE.Color(k.shirt2) },
     uPat: { value: k.pat }, uShorts: { value: new THREE.Color(k.shorts) }, uSocks: { value: new THREE.Color(k.socks) },
-    uBoot: { value: new THREE.Color(k.boot) }, uNum: { value: k.numTex }, uGloves: { value: k.gloves ? 1 : 0 }
+    uBoot: { value: new THREE.Color(k.boot) }, uNum: { value: k.numTex }, uGloves: { value: k.gloves ? 1 : 0 },
+    uSpon: { value: k.sponTex || EMPTY_NUM }, uSkin: { value: new THREE.Color(k.skin || 0xffffff) }, uLong: { value: k.longSleeve ? 1 : 0 }
   };
   m.defines = Object.assign({}, KIT_DEFS);
   Object.keys(m.defines).forEach(function (key) { m.defines[key] = m.defines[key].toFixed(3); });
   m.onBeforeCompile = function (sh) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vBind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
-    sh.fragmentShader = 'varying vec3 vBind;\nuniform vec3 uShirt; uniform vec3 uShirt2; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uBoot;\nuniform float uPat; uniform float uGloves; uniform sampler2D uNum;\n' +
+    sh.fragmentShader = 'varying vec3 vBind;\nuniform vec3 uShirt; uniform vec3 uShirt2; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uBoot; uniform vec3 uSkin;\nuniform float uPat; uniform float uGloves; uniform float uLong; uniform sampler2D uNum; uniform sampler2D uSpon;\n' +
       sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + KIT_GLSL);
   };
   return m;
 }
 var EMPTY_NUM = (function () { var c = document.createElement('canvas'); c.width = c.height = 4; return new THREE.CanvasTexture(c); })();
-var HAIR_TINTS = [0x1a1410, 0x2b1d14, 0x3d2816, 0x5a3b20, 0x8a6236, 0xc8a46a, 0x141414];
+// made-up shirt sponsors (Hardy FC wears its own)
+var SPONSORS = ['NIMBUS AIR', 'VOLTA', 'KORU BANK', 'BRIGHTWAVE', 'ORBITEL', 'SUNPEAK', 'HALCYON', 'TERRAFORM', 'QUILLO', 'ZEPHYR', 'MAPLEJET', 'NOVA FUEL'];
+function sponsorTexture(text, shirtHex) {
+  var c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  var g = c.getContext('2d');
+  var r2 = (shirtHex >> 16) & 255, g2 = (shirtHex >> 8) & 255, b2 = shirtHex & 255;
+  var lum = 0.299 * r2 + 0.587 * g2 + 0.114 * b2;
+  var size = text.length > 9 ? 34 : 42;
+  g.font = 'italic 900 ' + size + 'px Arial Black, Arial, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = lum > 150 ? 'rgba(17,17,17,0.92)' : 'rgba(255,255,255,0.94)';
+  g.fillText(text, 128, 34, 240);
+  var t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  return t;
+}
+// tiny seeded random so a player keeps the same face, skin and hair every match
+function seededRng(seed) {
+  var a = (seed >>> 0) || 1;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var HAIR_TINTS = [0x1a1410, 0x1a1410, 0x2b1d14, 0x3d2816, 0x4a3020, 0x6b4a2a, 0x9c7a48, 0x141414];
+// skin: base texture (light/dark) × tone
+var SKIN_LOOKS = [
+  [0, 0xffffff], [0, 0xffffff], [0, 0xf2e2d4], [0, 0xe8cdb4], [0, 0xd9b99c],   // fair → olive → tan
+  [1, 0xffffff], [1, 0xffffff], [1, 0xf4e6dc], [1, 0xd6cbc6], [1, 0xbfb3ad]    // brown → deep
+];
+// extra hairstyles made from the buzzed cap: tight curls and an afro (built once, shared)
+var CURL_GEO = null, AFRO_GEO = null;
+function buildCurlGeos() {
+  if (CURL_GEO || !FOOT.hair.hair_buzzed) return;
+  var src = null;
+  FOOT.hair.hair_buzzed.updateMatrixWorld(true);
+  FOOT.hair.hair_buzzed.traverse(function (o) { if (o.isMesh && !src) src = o; });
+  if (!src) return;
+  var pa = src.geometry.attributes.position, n = pa.count;
+  var pts = [], v = new THREE.Vector3(), box = new THREE.Box3();
+  for (var i = 0; i < n; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(src.matrixWorld); pts.push(v.clone()); box.expandByPoint(v); }
+  var c = box.getCenter(new THREE.Vector3());
+  var lo = box.min.y, hi = box.max.y;
+  function make(scale, bump, lift) {
+    var arr = new Float32Array(n * 3), d = new THREE.Vector3();
+    for (var i = 0; i < n; i++) {
+      var p = pts[i];
+      var w = smooth01((p.y - lo) / (hi - lo) * 1.6 - 0.15);
+      d.copy(p).sub(c);
+      var len = d.length() || 1;
+      d.divideScalar(len);
+      var noise = Math.sin(p.x * 210) * Math.sin(p.y * 190 + 1.3) * Math.sin(p.z * 230 + 0.7);
+      var out = len * (scale - 1) * w + bump * (0.6 + noise * 0.4);
+      arr[i * 3] = p.x + d.x * out;
+      arr[i * 3 + 1] = p.y + d.y * out + lift * w;
+      arr[i * 3 + 2] = p.z + d.z * out;
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    if (src.geometry.index) g.setIndex(src.geometry.index.clone());
+    g.computeVertexNormals();
+    return g;
+  }
+  CURL_GEO = make(1.08, 0.006, 0.006);
+  AFRO_GEO = make(1.42, 0.012, 0.035);
+}
+function proceduralHair(geo, tint) {
+  var m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(tint).multiplyScalar(1.6), roughness: 1, side: THREE.DoubleSide, flatShading: true }));
+  m.castShadow = true;
+  var g = new THREE.Group(); g.add(m);
+  return g;
+}
 function makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isGK) {
   build = build || {};
+  var rnd = seededRng(build.seed || ((Math.random() * 4294967296) >>> 0));
+  function pk(a) { return a[(rnd() * a.length) | 0]; }
   var g = new THREE.Group();
   var root = cloneSkinned(FOOT.body);
   g.add(root);
   var kd = kitMat.userData.kit || { c1: kitMat.color.getHex(), c2: shortsMat.color.getHex(), pattern: 'solid' };
   var pats = { solid: 0, stripes: 1, hoops: 2, sash: 3 };
-  var dark = Math.random() < 0.42;
-  var bootHex = pick([0x111111, 0x111111, 0xf5f5f5, 0xff3d00, 0x00b0ff, 0xc6ff00, 0xd500f9]);
+  var skinLook = pk(SKIN_LOOKS);
+  var dark = skinLook[0] === 1;
+  var bootHex = pk([0x111111, 0x111111, 0xf5f5f5, 0xff3d00, 0x00b0ff, 0xc6ff00, 0xd500f9, 0xffd600]);
+  var shirtHex = isGK ? kitMat.color.getHex() : kd.c1;
+  var spTxt = kitMat.userData.sponsor;
+  if (spTxt && !kitMat.userData.sponTex) kitMat.userData.sponTex = sponsorTexture(spTxt, shirtHex);
   var spec = {
-    shirt: isGK ? kitMat.color.getHex() : kd.c1, shirt2: isGK ? 0x222222 : kd.c2, pat: isGK ? 0 : (pats[kd.pattern] || 0),
+    shirt: shirtHex, shirt2: isGK ? 0x222222 : kd.c2, pat: isGK ? 0 : (pats[kd.pattern] || 0),
     shorts: isGK ? 0x1c1c1c : shortsMat.color.getHex(), socks: isGK ? kitMat.color.getHex() : sockMat.color.getHex(),
-    boot: bootHex, gloves: !!isGK,
-    numTex: (shirtNum !== undefined && kitHex !== undefined) ? numberTexture(shirtNum, isGK ? kitMat.color.getHex() : kd.c1) : EMPTY_NUM
+    boot: bootHex, gloves: !!isGK, longSleeve: !!isGK,
+    numTex: (shirtNum !== undefined && kitHex !== undefined) ? numberTexture(shirtNum, shirtHex) : EMPTY_NUM,
+    sponTex: kitMat.userData.sponTex || null, skin: skinLook[1]
   };
+  var hairTint = dark ? pk([0x0e0b09, 0x1a1410, 0x141414, 0x141414]) : pk(HAIR_TINTS);
+  if (rnd() < 0.05) hairTint = pk([0xb8a070, 0xc4b080]);                 // bleached
   var bones = {};
   root.traverse(function (o) {
     if (o.isBone) bones[o.name] = o;
@@ -982,88 +1082,239 @@ function makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isG
       o.frustumCulled = false;
       if (o.material && /Superhero/.test(o.material.name)) {
         o.material = kitMaterial(dark ? FOOT.skinDark : o.material.map, spec);
+      } else if (o.material && /brow/i.test(o.name + o.material.name)) {
+        o.material = o.material.clone();
+        o.material.color = new THREE.Color(hairTint).multiplyScalar(2.2);
       }
     }
   });
-  // hair: buzzed / parted / long / bald, sometimes a beard — tinted per player
+  // hair: buzzed / parted / long / crop / curls / afro / bun / bald, sometimes a beard — tinted per player
   root.updateMatrixWorld(true);
   var head = bones.Head;
+  buildCurlGeos();
   var styles = [];
-  var r = Math.random();
-  if (r < 0.38) styles.push('hair_buzzed'); else if (r < 0.75) styles.push('hair_simpleparted'); else if (r < 0.86) styles.push('hair_long');
-  if (Math.random() < 0.25) styles.push('hair_beard');
-  var tint = dark ? pick([0x0e0b09, 0x1a1410, 0x141414]) : pick(HAIR_TINTS);
+  var r = rnd();
+  if (dark) {
+    if (r < 0.3) styles.push('hair_buzzed'); else if (r < 0.55) styles.push('curls'); else if (r < 0.72) styles.push('afro');
+    else if (r < 0.84) styles.push('hair_buzzedfemale'); else if (r < 0.9) styles.push('hair_simpleparted');
+  } else {
+    if (r < 0.28) styles.push('hair_buzzed'); else if (r < 0.58) styles.push('hair_simpleparted'); else if (r < 0.7) styles.push('hair_long');
+    else if (r < 0.8) styles.push('hair_buzzedfemale'); else if (r < 0.86) styles.push('curls'); else if (r < 0.9) styles.push('hair_buns');
+  }
+  if (rnd() < 0.28) styles.push('hair_beard');
   styles.forEach(function (name) {
-    var src = FOOT.hair[name];
-    if (!src || !head) return;
-    var hair = src.clone();
-    hair.traverse(function (o) {
-      if (o.isMesh) {
-        o.material = o.material.clone();
-        o.material.color.setHex(tint).multiplyScalar(3.2);
-        o.castShadow = true;
-      }
-    });
+    var hair;
+    if (name === 'curls' || name === 'afro') {
+      var geo = name === 'curls' ? CURL_GEO : AFRO_GEO;
+      if (!geo) return;
+      hair = proceduralHair(geo, hairTint);
+    } else {
+      var src = FOOT.hair[name];
+      if (!src) return;
+      hair = src.clone();
+      hair.traverse(function (o) {
+        if (o.isMesh) {
+          o.material = o.material.clone();
+          o.material.color.setHex(hairTint).multiplyScalar(3.2);
+          var hm = Math.max(o.material.color.r, o.material.color.g, o.material.color.b);
+          if (hm > 0.92) o.material.color.multiplyScalar(0.92 / hm);   // keep blond/brown hues instead of burning to white
+          o.castShadow = true;
+        }
+      });
+    }
+    if (!head) return;
     hair.applyMatrix4(new THREE.Matrix4().copy(head.matrixWorld).invert());
     head.add(hair);
   });
-  g.scale.set((build.w || 1) * 0.9, build.h || 1, (build.w || 1) * 0.9);   // footballers are leaner than superheroes
+  // captain's armband on the left arm
+  if (build.captain && bones.upperarm_l && bones.lowerarm_l) {
+    var armLen = bones.lowerarm_l.position.length();
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.065, 16, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xffd400, roughness: 0.6, side: THREE.DoubleSide }));
+    band.position.set(0, armLen * 0.42, 0);
+    band.name = 'armband';
+    bones.upperarm_l.add(band);
+  }
+  // body shape: height & build from the ratings, plus a little personal variety
+  var wide = (build.w || 1) * 0.9;
+  g.scale.set(wide, build.h || 1, wide);   // footballers are leaner than superheroes
+  if (bones.Head) bones.Head.scale.setScalar(0.96 + rnd() * 0.08);
   var mixer = new THREE.AnimationMixer(root);
   function act(name) {
     var c = FOOT.clips[name]; if (!c) return null;
-    var a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); a.time = Math.random() * c.duration; return a;
+    var a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); a.time = rnd() * c.duration; return a;
   }
   var h = {
     group: g, isModel: true, mixer: mixer, bones: bones, saved: [],
     act: { idle: act('Idle_Loop'), jog: act('Jog_Fwd_Loop'), sprint: act('Sprint_Loop') },
-    torsoGrp: { rotation: { x: 0, y: 0, z: 0 } },
-    armL: { rotation: { x: 0, y: 0, z: 0 } }, armR: { rotation: { x: 0, y: 0, z: 0 } },
-    elbowL: { rotation: { x: 0, y: 0, z: 0 } }, elbowR: { rotation: { x: 0, y: 0, z: 0 } },
-    legL: { rotation: { x: 0, y: 0, z: 0 } }, legR: { rotation: { x: 0, y: 0, z: 0 } },
-    kneeL: { rotation: { x: 0, y: 0, z: 0 } }, kneeR: { rotation: { x: 0, y: 0, z: 0 } }
+    loco: [1, 0, 0], clip: null, foot: rnd() < 0.24 ? 'L' : 'R'
   };
+  PROXY_KEYS.forEach(function (k) { h[k] = { rotation: { x: 0, y: 0, z: 0 } }; });
   if (h.act.idle) h.act.idle.setEffectiveWeight(1);
   MODEL_HUMANS.push(h);
   return h;
 }
+// ---- v2.2 pose layer: every proxy joint takes an x/y/z offset in the PLAYER's own frame ----
+// x = pitch (legs/arms: negative swings forward, torso: positive leans forward, knee: positive bends)
+// y = twist (positive turns to the player's left), z = roll (left limbs: positive lifts out sideways)
+var PROXY_KEYS = ['hips', 'torsoGrp', 'chest', 'head', 'armL', 'armR', 'elbowL', 'elbowR', 'legL', 'legR', 'kneeL', 'kneeR', 'footL', 'footR'];
+var PROXY_BONES = [['hips', 'pelvis'], ['torsoGrp', 'spine_01'], ['chest', 'spine_03'], ['head', 'neck_01'],
+  ['legL', 'thigh_l'], ['kneeL', 'calf_l'], ['footL', 'foot_l'], ['legR', 'thigh_r'], ['kneeR', 'calf_r'], ['footR', 'foot_r'],
+  ['armL', 'upperarm_l'], ['elbowL', 'lowerarm_l'], ['armR', 'upperarm_r'], ['elbowR', 'lowerarm_r']];
 function animateModel(h, speed, throwPose) {
   var wIdle = clamp(1 - speed / 1.4, 0, 1);
   var wSprint = clamp((speed - 5.0) / 1.8, 0, 1);
   var wJog = clamp(1 - wIdle - wSprint, 0, 1);
-  if (h.act.idle) h.act.idle.setEffectiveWeight(wIdle);
-  if (h.act.jog) { h.act.jog.setEffectiveWeight(wJog); h.act.jog.timeScale = clamp(speed / 3.3, 0.7, 1.7); }
-  if (h.act.sprint) { h.act.sprint.setEffectiveWeight(wSprint); h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.35); }
-  ['torsoGrp', 'armL', 'armR', 'elbowL', 'elbowR', 'legL', 'legR', 'kneeL', 'kneeR'].forEach(function (k) { h[k].rotation.x = 0; h[k].rotation.y = 0; });
-  if (throwPose) { h.armL.rotation.x = -2.7; h.armR.rotation.x = -2.7; h.elbowL.rotation.x = -0.5; h.elbowR.rotation.x = -0.5; }
+  h.loco[0] = wIdle; h.loco[1] = wJog; h.loco[2] = wSprint;
+  if (h.act.jog) h.act.jog.timeScale = clamp(speed / 3.3, 0.7, 1.7);
+  if (h.act.sprint) h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.35);
+  for (var i = 0; i < PROXY_KEYS.length; i++) { var r = h[PROXY_KEYS[i]].rotation; r.x = 0; r.y = 0; r.z = 0; }
+  if (throwPose) { h.armL.rotation.x = -2.7; h.armR.rotation.x = -2.7; h.elbowL.rotation.x = -1.1; h.elbowR.rotation.x = -1.1; h.torsoGrp.rotation.x = -0.25; }
 }
-var PROXY_BONES = [['torsoGrp', 'spine_01'], ['legL', 'thigh_l'], ['kneeL', 'calf_l'], ['legR', 'thigh_r'], ['kneeR', 'calf_r'],
-  ['armL', 'upperarm_l'], ['elbowL', 'lowerarm_l'], ['armR', 'upperarm_r'], ['elbowR', 'lowerarm_r']];
-var _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pax = new THREE.Vector3(), _pgq = new THREE.Quaternion();
+// play one of the free animation clips over the run cycle (slides, falls, celebrations...)
+function playClip(h, name, o) {
+  if (!h || !h.isModel || !FOOT) return false;
+  var c = FOOT.clips[name]; if (!c) return false;
+  o = o || {};
+  h.clipActs = h.clipActs || {};
+  var a = h.clipActs[name] || (h.clipActs[name] = h.mixer.clipAction(c));
+  if (h.clip && h.clip.a !== a) h.clip.a.setEffectiveWeight(0).stop();
+  a.reset();
+  a.setLoop(o.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+  a.clampWhenFinished = true;
+  a.timeScale = o.speed || 1;
+  a.setEffectiveWeight(0);
+  a.play();
+  var len = o.hold || (o.loop ? 999 : c.duration / (o.speed || 1));
+  h.clip = { a: a, name: name, t: 0, len: len, fin: o.fadeIn || 0.12, fout: o.fadeOut || 0.18, w: 0 };
+  return true;
+}
+function stopClip(h) { if (h && h.clip) h.clip.len = Math.min(h.clip.len, h.clip.t + h.clip.fout); }
+function clipName(h) { return h && h.clip ? h.clip.name : null; }
+// keyframed poses: [[u, {proxy: [x, y, z]}], ...]; mirror = left-footed version
+var _MIRROR = { armL: 'armR', armR: 'armL', elbowL: 'elbowR', elbowR: 'elbowL', legL: 'legR', legR: 'legL', kneeL: 'kneeR', kneeR: 'kneeL', footL: 'footR', footR: 'footL' };
+function smooth01(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+function poseKF(h, kfs, u, mirror, amt) {
+  if (!h || !h.torsoGrp) return;
+  amt = amt === undefined ? 1 : amt;
+  var i = 0;
+  while (i < kfs.length - 2 && u > kfs[i + 1][0]) i++;
+  var A = kfs[i], B = kfs[i + 1] || A;
+  var f = B[0] > A[0] ? smooth01((u - A[0]) / (B[0] - A[0])) : 1;
+  var keys = {}, k;
+  for (k in A[1]) keys[k] = 1;
+  for (k in B[1]) keys[k] = 1;
+  for (k in keys) {
+    var a = A[1][k] || [0, 0, 0], b = B[1][k] || [0, 0, 0];
+    var tgt = mirror ? (_MIRROR[k] || k) : k;
+    var p = h[tgt]; if (!p) continue;
+    var sg = mirror ? -1 : 1;
+    p.rotation.x += amt * ((a[0] || 0) + ((b[0] || 0) - (a[0] || 0)) * f);
+    p.rotation.y += amt * sg * ((a[1] || 0) + ((b[1] || 0) - (a[1] || 0)) * f);
+    p.rotation.z += amt * sg * ((a[2] || 0) + ((b[2] || 0) - (a[2] || 0)) * f);
+  }
+}
+function holdPose(h, pose, mirror, amt) { poseKF(h, [[0, pose], [1, pose]], 0, mirror, amt); }
+// --- the pose library (right-footed; mirrored for lefties) ---
+var POSE = {
+  shot: [
+    [0.00, { legR: [0.75, 0, 0], kneeR: [1.5, 0, 0], footR: [0.5, 0, 0], legL: [-0.25, 0, 0], kneeL: [0.4, 0, 0], torsoGrp: [0.25, -0.15, 0.06], hips: [0, -0.3, 0], armL: [-0.3, 0, 1.1], armR: [0.4, 0, -0.5], elbowL: [-0.3, 0, 0], elbowR: [-0.4, 0, 0] }],
+    [0.16, { legR: [-0.8, 0, 0], kneeR: [0.12, 0, 0], footR: [0.65, 0, 0], legL: [-0.2, 0, 0], kneeL: [0.5, 0, 0], torsoGrp: [0.32, 0.05, 0.06], hips: [0, 0.1, 0], armL: [-0.5, 0, 1.25], armR: [0.25, 0, -0.75], elbowL: [-0.3, 0, 0], elbowR: [-0.5, 0, 0] }],
+    [0.42, { legR: [-1.5, 0, 0], kneeR: [0.12, 0, 0], footR: [0.5, 0, 0], legL: [0.05, 0, 0], kneeL: [0.25, 0, 0], torsoGrp: [-0.12, 0.28, 0], hips: [0, 0.38, 0], armL: [-0.2, 0, 1.3], armR: [0.5, 0, -0.95], elbowL: [-0.2, 0, 0], elbowR: [-0.3, 0, 0], head: [0.15, 0, 0] }],
+    [0.75, { legR: [-0.65, 0, 0], kneeR: [0.7, 0, 0], torsoGrp: [0.1, 0.1, 0], hips: [0, 0.15, 0], armL: [0, 0, 0.6], armR: [0, 0, -0.45] }],
+    [1.00, {}]
+  ],
+  pass: [
+    [0.00, { legR: [0.45, -0.75, 0], kneeR: [0.9, 0, 0], legL: [-0.1, 0, 0], kneeL: [0.35, 0, 0], torsoGrp: [0.2, 0, 0], armL: [0, 0, 0.6], armR: [0, 0, -0.45] }],
+    [0.25, { legR: [-0.35, -0.85, -0.12], kneeR: [0.2, 0, 0], footR: [-0.1, 0, 0], legL: [-0.1, 0, 0], kneeL: [0.4, 0, 0], torsoGrp: [0.22, 0.12, 0], armL: [0, 0, 0.7], armR: [0, 0, -0.5] }],
+    [0.55, { legR: [-0.75, -0.6, -0.1], kneeR: [0.25, 0, 0], torsoGrp: [0.12, 0.15, 0], armL: [0, 0, 0.5], armR: [0, 0, -0.3] }],
+    [1.00, {}]
+  ],
+  loft: [
+    [0.00, { legR: [0.8, 0, 0], kneeR: [1.3, 0, 0], legL: [-0.2, 0, 0], kneeL: [0.45, 0, 0], torsoGrp: [0.05, -0.1, 0.1], hips: [0, -0.25, 0], armL: [-0.2, 0, 1.2], armR: [0.3, 0, -0.6] }],
+    [0.18, { legR: [-0.7, 0, 0], kneeR: [0.25, 0, 0], footR: [-0.3, 0, 0], legL: [-0.15, 0, 0], kneeL: [0.45, 0, 0], torsoGrp: [-0.25, 0.1, 0.1], hips: [0, 0.15, 0], armL: [-0.3, 0, 1.35], armR: [0.3, 0, -0.9] }],
+    [0.45, { legR: [-1.25, 0, 0], kneeR: [0.3, 0, 0], torsoGrp: [-0.3, 0.2, 0.05], armL: [-0.2, 0, 1.2], armR: [0.3, 0, -0.8], head: [-0.15, 0, 0] }],
+    [1.00, {}]
+  ],
+  header: [
+    [0.00, { torsoGrp: [-0.45, 0, 0], head: [-0.35, 0, 0], armL: [-0.6, 0, 0.9], armR: [-0.6, 0, -0.9], elbowL: [-0.8, 0, 0], elbowR: [-0.8, 0, 0], legL: [-0.3, 0, 0], legR: [-0.3, 0, 0], kneeL: [0.9, 0, 0], kneeR: [0.9, 0, 0] }],
+    [0.45, { torsoGrp: [0.55, 0, 0], head: [0.45, 0, 0], armL: [-0.3, 0, 1.0], armR: [-0.3, 0, -1.0], elbowL: [-0.6, 0, 0], elbowR: [-0.6, 0, 0], legL: [0.15, 0, 0], legR: [0.15, 0, 0], kneeL: [1.1, 0, 0], kneeR: [1.1, 0, 0] }],
+    [1.00, {}]
+  ],
+  throwin: [
+    [0.00, { armL: [-2.95, 0, 0.15], armR: [-2.95, 0, -0.15], elbowL: [-1.4, 0, 0], elbowR: [-1.4, 0, 0], torsoGrp: [-0.4, 0, 0], head: [-0.2, 0, 0] }],
+    [0.35, { armL: [-2.3, 0, 0.1], armR: [-2.3, 0, -0.1], elbowL: [-0.2, 0, 0], elbowR: [-0.2, 0, 0], torsoGrp: [0.3, 0, 0] }],
+    [1.00, { armL: [-0.9, 0, 0], armR: [-0.9, 0, 0], torsoGrp: [0.15, 0, 0] }]
+  ],
+  stumble: [
+    [0.00, {}],
+    [0.35, { torsoGrp: [0.55, 0, 0.15], head: [-0.2, 0, 0], armL: [-0.9, 0, 1.0], armR: [-0.2, 0, -1.3], elbowL: [-0.6, 0, 0], kneeL: [0.5, 0, 0], legR: [0.4, 0, 0] }],
+    [1.00, {}]
+  ],
+  dive: [
+    [0.00, { armL: [-1.2, 0, 1.0], armR: [-1.2, 0, -1.0], kneeL: [0.6, 0, 0], kneeR: [0.6, 0, 0], legL: [-0.3, 0, 0] }],
+    [0.30, { armL: [-0.4, 0, 2.6], armR: [-0.4, 0, 2.2], elbowL: [-0.1, 0, 0], elbowR: [-0.1, 0, 0], torsoGrp: [0, 0, 0.35], head: [0, 0, 0.3], legL: [0, 0, 0.45], legR: [0, 0, 0.1], kneeR: [0.4, 0, 0] }],
+    [0.75, { armL: [-0.6, 0, 2.3], armR: [-0.6, 0, 1.9], torsoGrp: [0, 0, 0.3], legL: [0, 0, 0.3], kneeR: [0.6, 0, 0] }],
+    [1.00, { armL: [-0.6, 0, 0.6], armR: [-0.6, 0, -0.3] }]
+  ],
+  // celebrations & reactions (held poses)
+  kneeSlide: { legL: [0.1, 0, 0.15], legR: [0.1, 0, -0.15], kneeL: [1.55, 0, 0], kneeR: [1.55, 0, 0], footL: [0.9, 0, 0], footR: [0.9, 0, 0], torsoGrp: [-0.4, 0, 0], chest: [-0.15, 0, 0], head: [-0.35, 0, 0], armL: [-0.4, 0, 2.2], armR: [-0.4, 0, -2.2], elbowL: [-0.3, 0, 0], elbowR: [-0.3, 0, 0] },
+  aeroplane: { armL: [0.1, 0, 1.45], armR: [0.1, 0, -1.45], elbowL: [-0.05, 0, 0], elbowR: [-0.05, 0, 0], head: [-0.1, 0, 0] },
+  pointSky: { armL: [-2.95, 0, 0.25], armR: [-2.95, 0, -0.25], elbowL: [-0.1, 0, 0], elbowR: [-0.1, 0, 0], head: [-0.5, 0, 0], torsoGrp: [-0.15, 0, 0] },
+  roar: { armL: [-0.4, 0, 1.0], armR: [-0.4, 0, -1.0], elbowL: [-1.9, 0, 0], elbowR: [-1.9, 0, 0], torsoGrp: [0.15, 0, 0], chest: [-0.25, 0, 0], head: [-0.25, 0, 0], kneeL: [0.45, 0, 0], kneeR: [0.45, 0, 0], legL: [-0.2, 0, 0.2], legR: [-0.2, 0, -0.2] },
+  armsUp: { armL: [-2.7, 0, 0.6], armR: [-2.7, 0, -0.6], elbowL: [-0.3, 0, 0], elbowR: [-0.3, 0, 0], head: [-0.2, 0, 0] },
+  hug: { armL: [-1.35, 0, -0.35], armR: [-1.35, 0, 0.35], elbowL: [-1.1, 0, 0], elbowR: [-1.1, 0, 0], torsoGrp: [0.2, 0, 0] },
+  handsOnHead: { armL: [-0.6, 0, 2.4], armR: [-0.6, 0, -2.4], elbowL: [0, 0, 2.0], elbowR: [0, 0, -2.0], head: [0.25, 0, 0], torsoGrp: [0.08, 0, 0] },
+  handsOnHips: { armL: [0.25, 0, 0.75], armR: [0.25, 0, -0.75], elbowL: [-0.3, 0, -1.7], elbowR: [-0.3, 0, 1.7], head: [0.35, 0, 0], torsoGrp: [0.1, 0, 0] },
+  crouchDown: { torsoGrp: [0.7, 0, 0], head: [0.4, 0, 0], legL: [-1.3, 0, 0.1], legR: [-1.3, 0, -0.1], kneeL: [2.2, 0, 0], kneeR: [2.2, 0, 0], footL: [-0.6, 0, 0], footR: [-0.6, 0, 0], armL: [-0.9, 0, 0], armR: [-0.9, 0, 0], elbowL: [-0.8, 0, 0], elbowR: [-0.8, 0, 0] },
+  handsFace: { armL: [-1.2, 0, 2.0], armR: [-1.2, 0, -2.0], elbowL: [-0.6, 0, 1.9], elbowR: [-0.6, 0, -1.9], head: [0.3, 0, 0], torsoGrp: [0.15, 0, 0] },
+  appeal: { armL: [-1.6, 0, 0.5], armR: [-0.4, 0, -0.5], elbowL: [-0.1, 0, 0], elbowR: [-1.2, 0, 0], torsoGrp: [-0.05, 0.3, 0] }
+};
+var _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pgq = new THREE.Quaternion(), _pgqi = new THREE.Quaternion(), _pe = new THREE.Euler();
 function finalizeModelHumans(dt) {
   var paused = match.paused || menuOpen;
+  var step = paused ? 0 : dt;
   for (var i = MODEL_HUMANS.length - 1; i >= 0; i--) {
     var h = MODEL_HUMANS[i];
     if (!h.group.parent) { MODEL_HUMANS.splice(i, 1); continue; }   // subbed off, sent off or replaced
     // undo last frame's pose offsets, then let the animation clips pose the body
     for (var s = 0; s < h.saved.length; s++) h.saved[s][0].quaternion.copy(h.saved[s][1]);
     h.saved.length = 0;
-    h.mixer.update(paused ? 0 : dt);
-    // layer the game's action poses (kicks, throws, dives, slides, celebrations) on top
+    // clip layer (fades over the run cycle)
+    var cw = 0;
+    if (h.clip) {
+      var C = h.clip;
+      C.t += step;
+      cw = Math.min(1, C.t / C.fin, Math.max(0, (C.len - C.t) / C.fout));
+      if (C.t >= C.len) { C.a.setEffectiveWeight(0).stop(); h.clip = null; cw = 0; }
+      else C.a.setEffectiveWeight(cw);
+    }
+    var keep = 1 - cw;
+    if (h.act.idle) h.act.idle.setEffectiveWeight(h.loco[0] * keep);
+    if (h.act.jog) h.act.jog.setEffectiveWeight(h.loco[1] * keep);
+    if (h.act.sprint) h.act.sprint.setEffectiveWeight(h.loco[2] * keep);
+    h.mixer.update(step);
+    // layer the game's action poses (kicks, throws, dives, celebrations) on top
     var any = false;
-    for (var j = 0; j < PROXY_BONES.length; j++) if (Math.abs(h[PROXY_BONES[j][0]].rotation.x) > 1e-3) { any = true; break; }
+    for (var j = 0; j < PROXY_BONES.length; j++) {
+      var r0 = h[PROXY_BONES[j][0]].rotation;
+      if (Math.abs(r0.x) + Math.abs(r0.y) + Math.abs(r0.z) > 1e-3) { any = true; break; }
+    }
     if (!any) continue;
     h.group.updateMatrixWorld(true);
     h.group.getWorldQuaternion(_pgq);
+    _pgqi.copy(_pgq).invert();
     for (j = 0; j < PROXY_BONES.length; j++) {
-      var a = h[PROXY_BONES[j][0]].rotation.x;
-      if (Math.abs(a) < 1e-3) continue;
+      var r = h[PROXY_BONES[j][0]].rotation;
+      if (Math.abs(r.x) + Math.abs(r.y) + Math.abs(r.z) < 1e-3) continue;
       var b = h.bones[PROXY_BONES[j][1]];
       if (!b) continue;
       h.saved.push([b, b.quaternion.clone()]);
-      _pax.set(1, 0, 0).applyQuaternion(_pgq);
-      b.parent.getWorldQuaternion(_pq2).invert();
-      _pax.applyQuaternion(_pq2).normalize();
-      _pq.setFromAxisAngle(_pax, a);
+      // offset in the player's frame → world → the bone's parent frame
+      _pe.set(r.x, r.y, r.z, 'YXZ');
+      _pq.setFromEuler(_pe).premultiply(_pgq).multiply(_pgqi);
+      b.parent.getWorldQuaternion(_pq2);
+      _pq.premultiply(_pq2.clone().invert()).multiply(_pq2);
       b.quaternion.premultiply(_pq);
       b.updateMatrixWorld(true);
     }
@@ -1089,12 +1340,15 @@ function upgradeHumans() {
 (function loadFootballers() {
   if (!THREE.GLTFLoader || /[?&]simple/.test(location.search)) return;
   var L = new THREE.GLTFLoader(), base = 'models/';
-  var got = { hair: {} }, need = 7, failed = false;
+  var got = { hair: {} }, need = 10, failed = false;
   function done() { if (failed || --need) return; FOOT = got; upgradeHumans(); }
   function fail(e) { failed = true; console.warn('[Hardy FC] player models failed — keeping simple players', e); }
   L.load(base + 'footballer.glb', function (gl) { got.body = gl.scene; done(); }, undefined, fail);
-  L.load(base + 'anims.glb', function (gl) { got.clips = {}; gl.animations.forEach(function (c) { got.clips[c.name] = c; }); done(); }, undefined, fail);
-  ['hair_buzzed', 'hair_simpleparted', 'hair_beard', 'hair_long'].forEach(function (n) {
+  got.clips = {};
+  ['anims.glb', 'anims2.glb'].forEach(function (f) {
+    L.load(base + f, function (gl) { gl.animations.forEach(function (c) { got.clips[c.name] = c; }); done(); }, undefined, fail);
+  });
+  ['hair_buzzed', 'hair_simpleparted', 'hair_beard', 'hair_long', 'hair_buns', 'hair_buzzedfemale'].forEach(function (n) {
     L.load(base + n + '.glb', function (gl) { got.hair[n] = gl.scene; done(); }, undefined, fail);
   });
   new THREE.TextureLoader().load(base + 'skin_dark.jpg', function (t) {
@@ -1523,7 +1777,9 @@ function Player(team, slot, data) {
   // physique from ratings: strong players are bigger, quick ones are slighter
   var buildSpec = {
     h: clamp(0.93 + (data.phys || 70) / 900 + rand(-0.02, 0.03), 0.9, 1.08),
-    w: clamp(0.92 + (data.phys || 70) / 700 - (data.pace || 70) / 1400, 0.85, 1.12)
+    w: clamp(0.92 + (data.phys || 70) / 700 - (data.pace || 70) / 1400, 0.85, 1.12),
+    seed: nameHash(String(data.id || '') + data.name),
+    captain: team.captainData === data
   };
   this.humanArgs = [kit, team.shortsMat, team.sockMat, this.num || data.num || 0, kitHex, buildSpec, this.role === 'GK'];
   this.human = makeHuman.apply(null, this.humanArgs);
@@ -1571,9 +1827,12 @@ function Team(def, attackDir, isUser) {
     new THREE.MeshLambertMaterial({ color: def.color }) :
     new THREE.MeshLambertMaterial({ map: kitTexture(def.color, c2, pattern) });
   this.kitMat.userData.kit = { c1: def.color, c2: c2, pattern: pattern };
+  var spon = /hardy/i.test(def.name) ? 'HARDY 3D' : SPONSORS[nameHash(def.name + 'sp') % SPONSORS.length];
   this.shortsMat = new THREE.MeshLambertMaterial({ color: def.shorts });
   this.sockMat = new THREE.MeshLambertMaterial({ color: def.sock });
   this.keeperMat = new THREE.MeshLambertMaterial({ color: def.keeper });
+  this.kitMat.userData.sponsor = spon;
+  this.keeperMat.userData.sponsor = spon;
   this.players = [];
   this.score = 0;
 }
@@ -1588,6 +1847,10 @@ Team.prototype.destroy = function () {
 Team.prototype.build = function (squadData, formationName) {
   var slots = FORMATIONS[formationName] || FORMATIONS['4-3-3'];
   var xi = this.isUser ? pickUserXI(squadData, slots) : pickXI(squadData, slots);
+  // captain: the best-rated outfield player wears the armband
+  var cap = null;
+  xi.forEach(function (d, k) { if (d && slots[k] && slots[k].role !== 'GK' && (!cap || (d.ovr || 0) > (cap.ovr || 0))) cap = d; });
+  this.captainData = cap;
   for (var i = 0; i < slots.length; i++) {
     this.players.push(new Player(this, slots[i], xi[i]));
   }
@@ -2100,6 +2363,7 @@ function startAudio() {
     src.connect(lp); lp.connect(crowdGain); crowdGain.connect(AC.destination);
     src.start();
   } catch (e) {}
+  voiceInit();
 }
 function whistle(n) {
   if (!AC) return;
@@ -2164,7 +2428,101 @@ var el = {
 };
 var minimapCtx = el.minimap.getContext('2d');
 
-// ---------- Play-by-play commentary (text + synthesized VOICE) ----------
+// ---------- v2.2 RECORDED COMMENTARY ----------
+// Two commentators recorded with free, commercial-use voice tools (Kokoro voices → Chatterbox acting):
+// play-by-play + a co-commentator. Lines are short clips stitched live: "Okafor!" + "What a strike!"
+// Files: audio/comm/<id>.mp3, list in audio/comm/manifest.json. Falls back to the browser voice if missing.
+var VOICE = { state: 'off', cats: {}, names: {}, buf: {}, last: {}, out: null, playing: null, busyUntil: 0, pri: 0, queue: null };
+function voiceInit() {
+  if (VOICE.state !== 'off' || !AC) return;
+  VOICE.state = 'loading';
+  // broadcast colour: a touch of presence, low rumble cut, gentle compression
+  var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;
+  var pk = AC.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 3000; pk.gain.value = 3; pk.Q.value = 0.9;
+  var comp = AC.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
+  var g = AC.createGain(); g.gain.value = 1.0;
+  hp.connect(pk); pk.connect(comp); comp.connect(g); g.connect(AC.destination);
+  VOICE.out = hp;
+  fetch('audio/comm/manifest.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (m) {
+    VOICE.cats = m.cats || {};
+    VOICE.names = m.names || {};
+    VOICE.state = 'ready';
+    // warm the most-used lines first, then everything else in the background
+    var order = [];
+    ['welcome', 'kickoff', 'goal', 'goaltail', 'shot', 'save', 'miss', 'wide', 'tackle', 'pass', 'trick', 'foul', 'conceded', 'filler'].forEach(function (c) { (VOICE.cats[c] || []).forEach(function (id) { order.push(id); }); });
+    Object.keys(VOICE.cats).forEach(function (c) { VOICE.cats[c].forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); }); });
+    Object.keys(VOICE.names).forEach(function (n) { VOICE.names[n].forEach(function (id) { order.push(id); }); });
+    var i = 0;
+    (function next() { if (i >= order.length) return; var id = order[i++]; voiceLoad(id).then(next, next); })();
+    (function next2() { if (i >= order.length) return; var id = order[i++]; voiceLoad(id).then(next2, next2); })();
+  }).catch(function () { VOICE.state = 'failed'; });
+}
+function voiceLoad(id) {
+  if (VOICE.buf[id]) return Promise.resolve(VOICE.buf[id]);
+  return fetch('audio/comm/' + id + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+    return new Promise(function (res, rej) { AC.decodeAudioData(ab, function (b) { VOICE.buf[id] = b; res(b); }, rej); });
+  });
+}
+// token → clip id: 'goal' (random take, never the same twice running), 'n:Okafor' (calm name), 'x:Okafor' (excited name)
+function voicePick(tok) {
+  if (tok.charAt(1) === ':') {
+    var list = VOICE.names[tok.slice(2)];
+    if (!list) return null;
+    return tok.charAt(0) === 'x' ? (list[1] || list[0]) : list[0];
+  }
+  var c = VOICE.cats[tok];
+  if (!c || !c.length) return null;
+  var id, tries = 0;
+  do { id = c[(Math.random() * c.length) | 0]; } while (c.length > 1 && id === VOICE.last[tok] && ++tries < 6);
+  VOICE.last[tok] = id;
+  return id;
+}
+// priority: 1 chatter (only when quiet), 2 big moment (cuts chatter), 3 goal / red card (cuts everything)
+function voiceLine(tokens, priority) {
+  if (!voiceEnabled || VOICE.state !== 'ready' || !AC) return false;
+  priority = priority || 1;
+  var now = AC.currentTime;
+  var busy = now < VOICE.busyUntil;
+  if (busy && priority <= VOICE.pri && priority < 3) {
+    if (priority >= 2) VOICE.queue = { tokens: tokens, priority: priority, until: performance.now() / 1000 + 2.5 };
+    return false;
+  }
+  var ids = tokens.map(voicePick).filter(Boolean);
+  var missing = ids.filter(function (id) { return !VOICE.buf[id]; });
+  if (missing.length) {
+    missing.forEach(function (id) { voiceLoad(id).catch(function () {}); });
+    if (priority >= 2) VOICE.queue = { tokens: tokens, priority: priority, until: performance.now() / 1000 + 3 };
+    return false;
+  }
+  if (!ids.length) return false;
+  if (busy && VOICE.playing) VOICE.playing.forEach(function (s) { try { s.stop(); } catch (e) {} });
+  var t = now + 0.05, srcs = [];
+  ids.forEach(function (id, k) {
+    var s = AC.createBufferSource();
+    s.buffer = VOICE.buf[id];
+    s.playbackRate.value = 1.0;
+    s.connect(VOICE.out);
+    s.start(t);
+    srcs.push(s);
+    t += s.buffer.duration + (k < ids.length - 1 ? (id.indexOf('a_') === 0 || (ids[k + 1] || '').indexOf('a_') === 0 ? 0.35 : 0.06) : 0);
+  });
+  VOICE.playing = srcs;
+  VOICE.busyUntil = t;
+  VOICE.pri = priority;
+  if (crowdGain) exciteCrowd(priority >= 3 ? 0.9 : 0);
+  return true;
+}
+function voiceTick() {
+  if (!VOICE.queue || !AC || VOICE.state !== 'ready' || AC.currentTime < VOICE.busyUntil) return;
+  var q = VOICE.queue;
+  if (performance.now() / 1000 > q.until) { VOICE.queue = null; return; }
+  VOICE.queue = null;
+  voiceLine(q.tokens, q.priority);      // re-queues itself if its clips are still downloading
+}
+// the co-commentator chips in sometimes
+function anaTok(kind) { return Math.random() < 0.45 ? ['a_' + kind] : []; }
+
+// ---------- Play-by-play commentary (text + voice) ----------
 // The commentator SPEAKS through the browser's built-in text-to-speech.
 var voiceEnabled = !(save && save.voiceOff);
 var commVoice = null;
@@ -2215,7 +2573,7 @@ function mkUtter(text, emo) {
   return u;
 }
 // speak a sequence of phrases, each with its own emotion (natural pauses between)
-function sayParts(parts, priority) {
+function sayParts(parts, priority, vo) {
   if (!parts || !parts.length) return;
   priority = priority || 1;
   var full = parts.map(function (p) { return p.t; }).join(' ');
@@ -2227,7 +2585,14 @@ function sayParts(parts, priority) {
   el.commentary.textContent = '\ud83c\udf99 ' + full;
   el.commentary.style.opacity = 1;
   commentTimer = Math.max(2.6, full.length * 0.07);
-  if (voiceEnabled && window.speechSynthesis) {
+  if (!voiceEnabled) return;
+  // recorded commentators first; the robotic browser voice only if the recordings could not load
+  if (VOICE.state === 'off' || VOICE.state === 'loading') {     // sound not started yet: say it as soon as it is
+    if (vo && vo.length && priority >= 2) VOICE.queue = { tokens: vo, priority: priority, until: performance.now() / 1000 + 12 };
+    return;
+  }
+  if (VOICE.state === 'ready') { if (vo && vo.length) voiceLine(vo, priority); return; }
+  if (window.speechSynthesis) {
     try {
       if (priority >= 3) speechSynthesis.cancel();
       else if (speechSynthesis.speaking || speechSynthesis.pending) {
@@ -2238,9 +2603,9 @@ function sayParts(parts, priority) {
     } catch (e) {}
   }
 }
-function say(text, priority, emotion) {
+function say(text, priority, emotion, vo) {
   if (emotion === true) emotion = 'excited';
-  sayParts([{ t: text, e: emotion || 'calm' }], priority);
+  sayParts([{ t: text, e: emotion || 'calm' }], priority, vo);
 }
 function pickT(arr) { return arr[(Math.random() * arr.length) | 0]; }
 // the co-commentator weighs in after big moments
@@ -2265,7 +2630,8 @@ var COMMENT_LINES = {
 };
 function commentate(kind) {
   var lines = COMMENT_LINES[kind];
-  if (lines) say(pickT(lines), kind === 'post' ? 2 : 1, kind === 'post' ? 'excited' : 'build');
+  var vk = kind === 'kickoff' && match.half === 2 ? 'kickoff2' : kind;
+  if (lines) say(pickT(lines), kind === 'post' || kind === 'kickoff' ? 2 : 1, kind === 'post' ? 'excited' : 'build', [vk]);
 }
 // named play-by-play helpers
 function sayPass(a, b) {
@@ -2274,17 +2640,18 @@ function sayPass(a, b) {
     a + ' slides it into ' + b + '.',
     'Nice ball from ' + a + ' to ' + b + '.',
     a + ' picks out ' + b + '.'
-  ]), 1, false);
+  ]), 1, false, Math.random() < 0.5 ? ['n:' + a, 'n:' + b] : ['pass', 'n:' + b]);
 }
 function sayShot(name, far) {
   say(far ? pickT([name + ' tries his luck from range...', 'Ambitious from ' + name + '...', name + ' lets fly from distance...'])
-          : pickT([name + ' shoots!', name + ' pulls the trigger!', 'Strike from ' + name + '!']), 2, far ? 'build' : 'excited');
+          : pickT([name + ' shoots!', name + ' pulls the trigger!', 'Strike from ' + name + '!']), 2, far ? 'build' : 'excited',
+      far ? ['n:' + name, 'longshot'] : (Math.random() < 0.6 ? ['x:' + name, 'shot'] : ['shot']));
 }
 function saySave(keeper) {
   var parts = [{ t: pickT(['Kept out! ' + keeper + ' with the save!', 'What a stop by ' + keeper + '!', keeper + ' says no!', 'Ohhh, brilliant from ' + keeper + ' in goal!']), e: 'excited' }];
   var col = colorPart('save');
   if (col) parts.push(col);
-  sayParts(parts, 2);
+  sayParts(parts, 2, ['save'].concat(Math.random() < 0.5 ? ['x:' + keeper] : [], col ? ['a_save'] : []));
 }
 function sayGoal(scorerObjName, team, scoringTeam) {
   var scorer = scorerObjName;
@@ -2308,7 +2675,9 @@ function sayGoal(scorerObjName, team, scoringTeam) {
     ];
     var col = colorPart('goalFor');
     if (col) parts.push(col);
-    sayParts(parts, 3);
+    var special = nGoals >= 3 ? 'hattrick' : (late && diff === 1) ? 'winner' : diff === 0 ? 'equaliser' : nGoals === 2 ? 'second' :
+      (/hardy/i.test(home.name) && Math.random() < 0.4 ? 'hardygoal' : 'goaltail');
+    sayParts(parts, 3, ['goal'].concat(scorer ? ['x:' + scorer] : [], [special], col ? ['a_goalfor'] : []));
   } else {
     var parts2 = [
       { t: pickT(['Ohh no...', 'Oh dear...', 'And that is a blow.']), e: 'sad' },
@@ -2317,15 +2686,17 @@ function sayGoal(scorerObjName, team, scoringTeam) {
     ];
     var col2 = colorPart('goalAgainst');
     if (col2) parts2.push(col2);
-    sayParts(parts2, 3);
+    sayParts(parts2, 3, ['conceded'].concat(scorer ? ['n:' + scorer] : [], col2 ? ['a_goalagainst'] : []));
   }
 }
 function sayTackle(name, slide) {
   say(slide ? pickT([name + ' flies in — wins it clean!', 'Sliding challenge from ' + name + ' — superb!'])
-            : pickT([name + ' wins it back.', 'Good strength from ' + name + '.', name + ' steps in and takes it.']), 1, false);
+            : pickT([name + ' wins it back.', 'Good strength from ' + name + '.', name + ' steps in and takes it.']), 1, false,
+      slide ? ['slide', 'n:' + name] : ['n:' + name, 'tackle']);
 }
 function sayTrick(name) {
-  say(pickT(['Ohh, lovely feet from ' + name + '!', name + ' dances past his man!', 'Beautiful skill by ' + name + '!']), 2, 'excited');
+  say(pickT(['Ohh, lovely feet from ' + name + '!', name + ' dances past his man!', 'Beautiful skill by ' + name + '!']), 2, 'excited',
+    Math.random() < 0.5 ? ['x:' + name, 'trick'] : ['trick']);
 }
 function sayFoul(name, card, fromBehind) {
   if (card === 'red') {
@@ -2335,16 +2706,16 @@ function sayFoul(name, card, fromBehind) {
     ];
     var rcol = colorPart('red');
     if (rcol) rparts.push(rcol);
-    sayParts(rparts, 3);
+    sayParts(rparts, 3, ['red', 'n:' + name].concat(rcol ? ['a_red'] : []));
   }
-  else if (card === 'yellow') say(name + ' goes into the book.', 2, 'drama');
-  else say(pickT([name + ' catches his man — free kick.', 'The referee blows. Foul by ' + name + '.']), 2, 'build');
+  else if (card === 'yellow') say(name + ' goes into the book.', 2, 'drama', ['n:' + name, 'yellow']);
+  else say(pickT([name + ' catches his man — free kick.', 'The referee blows. Foul by ' + name + '.']), 2, 'build', ['foul']);
 }
 function sayOffside(name) {
-  say(pickT(['The flag is up against ' + name + '!', name + ' strayed offside.', 'Caught beyond the line — ' + name + ' offside.']), 2, false);
+  say(pickT(['The flag is up against ' + name + '!', name + ' strayed offside.', 'Caught beyond the line — ' + name + ' offside.']), 2, false, ['offside']);
 }
 function saySub(inN, outN) {
-  say('Substitution: ' + inN + ' comes on for ' + outN + '.', 2, false);
+  say('Substitution: ' + inN + ' comes on for ' + outN + '.', 2, false, ['sub', 'n:' + inN]);
 }
 var fillerTimer = rand(12, 20);
 function updateFiller(dt) {
@@ -2380,10 +2751,13 @@ function updateFiller(dt) {
     'Good tempo to this match.',
     c.name + ' switches the point of attack.'
   ];
-  say(pickT(pool), 1, 'calm');
+  var vf = (lateGame && diff2 < 0) ? ['chasing'] : (lateGame && diff2 > 0) ? ['protect'] :
+    (match.clock < HALF_REAL_SECONDS * 0.15 && match.half === 1) ? ['early'] : ['n:' + c.name, 'filler'];
+  say(pickT(pool), 1, 'calm', vf);
 }
 function updateCommentary(dt) {
   updateFiller(dt);
+  voiceTick();
   if (commentTimer > 0) {
     commentTimer -= dt;
     if (commentTimer <= 0) el.commentary.style.opacity = 0;
@@ -3343,15 +3717,96 @@ function scoreGoal(scoringTeam, scorer) {
       ball.prevKicker.matchRating = clamp((ball.prevKicker.matchRating || 6) + 0.6, 4, 10);
     }
     var cz = scorer.pos.z >= 0 ? HALF_W - 4 : -HALF_W + 4;
+    var styles = ['knee', 'knee', 'aeroplane', 'roar', 'pointSky', 'dance', 'cool', 'yes'];
     match.celebrate = {
-      p: scorer, t: 2.6, tx: scoringTeam.attackDir * (HALF_L - 5), tz: cz,
-      style: Math.random() < 0.5 ? 'knee' : 'run', waitReplay: true
+      p: scorer, t: 3.4, dur: 3.4, tx: scoringTeam.attackDir * (HALF_L - 5), tz: cz,
+      style: styles[(Math.random() * styles.length) | 0], phase: 'run'
     };
+  } else {
+    startReplay();
   }
-  startReplay();
   sayGoal(scorer ? scorer.name : null, scoringTeam.name, scoringTeam);
   var scorerTxt = scorer ? scorer.name + ' scores for ' + scoringTeam.name + '!' : scoringTeam.name + ' score!';
-  beginFreeze(5.4, 'kickoff-' + (scoringTeam === home ? 'away' : 'home'), 'GOAL!', scorerTxt);
+  beginFreeze(scorer ? 7.6 : 5.4, 'kickoff-' + (scoringTeam === home ? 'away' : 'home'));
+  showMessage('GOAL!', scorerTxt, 2.4);      // short, so the celebration can be seen
+}
+
+// ---------- v2.2 goal celebrations ----------
+function updateCelebration(cel, dt, celebrated) {
+  cel.t -= dt;
+  var sc = cel.p;
+  if (!sc || !sc.team) return;
+  var since = cel.dur - cel.t;                        // seconds since the goal
+  var model = sc.human.isModel;
+  var dirC = new THREE.Vector3(cel.tx - sc.pos.x, 0, cel.tz - sc.pos.z);
+  var far = dirC.lengthSq() > 4;
+  if (cel.phase === 'run' && (since > 1.5 || !far)) {
+    cel.phase = 'pose';
+    if (cel.style === 'knee') { cel.slideV = sc.vel.clone(); if (cel.slideV.lengthSq() < 9) cel.slideV.copy(sc.facing).multiplyScalar(5); }
+    if (model && cel.style === 'dance') playClip(sc.human, 'Dance_Loop', { loop: true, fadeIn: 0.25 });
+    if (model && cel.style === 'cool') playClip(sc.human, 'Idle_FoldArms_Loop', { loop: true, fadeIn: 0.3 });
+    if (model && cel.style === 'yes') playClip(sc.human, 'Yes', { fadeIn: 0.15 });
+  }
+  if (cel.phase === 'run' || cel.style === 'aeroplane') {
+    if (far) dirC.normalize(); else dirC.set(0, 0, 0);
+    if (cel.style === 'aeroplane' && cel.phase === 'pose') {     // banking loop
+      var turn = since * 1.8;
+      dirC.set(Math.cos(turn), 0, Math.sin(turn));
+    }
+    movePlayer(sc, dirC, true, dt);
+    if (cel.style === 'aeroplane') { holdPose(sc.human, POSE.aeroplane); sc.human.torsoGrp.rotation.z += 0.25; }
+    else holdPose(sc.human, POSE.armsUp, false, 0.5 + 0.5 * Math.sin(since * 9));
+  } else if (cel.style === 'knee') {
+    // knee slide on the grass, decelerating, arms out, head back
+    cel.slideV.multiplyScalar(Math.pow(0.35, dt));
+    sc.pos.addScaledVector(cel.slideV, dt);
+    sc.vel.set(0, 0, 0);
+    animateHuman(sc.human, 0, 0, false);
+    var k = smooth01((since - 1.5) / 0.25);
+    holdPose(sc.human, POSE.kneeSlide, false, k);
+    sc.mesh.position.set(sc.pos.x, -0.52 * (sc.human.group.scale.y || 1) * k, sc.pos.z);
+    sc.mesh.rotation.y = Math.atan2(sc.facing.x, sc.facing.z);
+  } else {
+    sc.vel.multiplyScalar(Math.pow(0.02, dt));
+    movePlayer(sc, new THREE.Vector3(), false, dt);
+    // turn to the fans in the corner
+    var tf = new THREE.Vector3(Math.sign(cel.tx) * HALF_L - sc.pos.x, 0, Math.sign(cel.tz) * (HALF_W + 6) - sc.pos.z).normalize();
+    sc.facing.lerp(tf, clamp(4 * dt, 0, 1)).normalize();
+    sc.mesh.rotation.y = Math.atan2(sc.facing.x, sc.facing.z);
+    if (!model || ['roar', 'pointSky'].indexOf(cel.style) >= 0 || !sc.human.clip) {
+      var pz = cel.style === 'pointSky' ? POSE.pointSky : POSE.roar;
+      holdPose(sc.human, pz, false, smooth01((since - 1.5) / 0.3));
+    }
+  }
+  celebrated.push(sc);
+  // team-mates run in: hugs and arms in the air
+  sc.team.players.filter(function (m) { return m !== sc && m.role !== 'GK'; })
+    .sort(function (a, b) { return dist2d(a.pos.x, a.pos.z, sc.pos.x, sc.pos.z) - dist2d(b.pos.x, b.pos.z, sc.pos.x, sc.pos.z); })
+    .slice(0, 3).forEach(function (m, idx) {
+      var dm = new THREE.Vector3(sc.pos.x - m.pos.x, 0, sc.pos.z - m.pos.z);
+      var dd = dm.length();
+      if (dd > 1.3) dm.normalize(); else dm.set(0, 0, 0);
+      movePlayer(m, dm, dd > 6, dt);
+      if (dd <= 1.6) {
+        holdPose(m.human, idx === 0 ? POSE.hug : POSE.armsUp);
+        if (idx !== 0) m.mesh.position.y = Math.max(0, 0.22 * Math.sin(since * 8 + idx));
+      } else holdPose(m.human, POSE.armsUp, false, 0.6);
+      celebrated.push(m);
+    });
+  // the team that conceded: hands on heads, hands on hips, the keeper sinks to his haunches
+  var lost = otherTeam(sc.team);
+  lost.players.forEach(function (o, i) {
+    if (celebrated.indexOf(o) >= 0) return;
+    o.vel.multiplyScalar(Math.pow(0.05, dt));
+    animateHuman(o.human, o.vel.length(), o.runPhase, false);
+    if (!o.human.isModel) return;
+    var amt = smooth01(since / 0.6);
+    if (o.role === 'GK') { holdPose(o.human, POSE.crouchDown, false, amt); o.mesh.position.y = -0.38 * amt; celebrated.push(o); o.mesh.position.x = o.pos.x; o.mesh.position.z = o.pos.z; }
+    else if (i % 4 === 0) holdPose(o.human, POSE.handsOnHead, false, amt);
+    else if (i % 4 === 1) holdPose(o.human, POSE.handsOnHips, false, amt);
+    else if (i % 4 === 3) holdPose(o.human, POSE.handsFace, false, amt);
+    else if (i === 2 && clipName(o.human) !== 'Idle_No_Loop') playClip(o.human, 'Idle_No_Loop', { hold: cel.dur, fadeIn: 0.3 });
+  });
 }
 
 // ---------- Restarts ----------
@@ -3436,6 +3891,7 @@ function executeRestart(r) {
 
 function queueRestart(team, spot, label, sub, type, freezeSecs, mainNow, subNow) {
   pendingRestart = { team: team, spot: spot, label: label, sub: sub, type: type };
+  if (type === 'corner' && !trainingMode && Math.random() < 0.7) voiceLine(['corner'], 1);
   beginFreeze(freezeSecs || 0.9, 'do-restart', mainNow || label, subNow || sub);
 }
 
@@ -3461,9 +3917,9 @@ function handleBallOut() {
           var mparts = [{ t: pickT(['Ohh, just wide! So close!', 'He drags it wide... agonising.', 'Inches away! He cannot believe it.']), e: 'sad' }];
           var mcol = colorPart('miss');
           if (mcol) mparts.push(mcol);
-          sayParts(mparts, 2);
+          sayParts(mparts, 2, ['miss'].concat(mcol ? ['a_miss'] : []));
         } else {
-          say(pickT(['Wide! A let-off there.', 'Off target — they survive.', 'He should have hit the target from there.']), 2, 'build');
+          say(pickT(['Wide! A let-off there.', 'Off target — they survive.', 'He should have hit the target from there.']), 2, 'build', ['wide']);
         }
         ball.wasShot = false;
       }
@@ -3558,7 +4014,7 @@ function callFoul(offender, spot, typeLabel, severity) {
     ];
     var pcol = colorPart('penalty');
     if (pcol) pparts.push(pcol);
-    sayParts(pparts, 3);
+    sayParts(pparts, 3, ['penalty'].concat(pcol ? ['a_penalty'] : []));
   } else {
     pendingRestart = {
       team: fouledTeam,
@@ -3819,7 +4275,18 @@ function kickBall(player, dir, power, lift, errSkill) {
   var cos = Math.cos(ang), sin = Math.sin(ang);
   var dx = d.x * cos - d.z * sin, dz = d.x * sin + d.z * cos;
   ball.wasShot = false;
-  setAnim(player, wasThrow ? 'throw' : 'kick', wasThrow ? 0.3 : 0.34);
+  if (wasThrow) setAnim(player, 'throw', 0.55);
+  else {
+    var kind = power >= 21 ? 'shot' : (lift >= 2.6 ? 'loft' : 'pass');
+    setAnim(player, 'kick', kind === 'shot' ? 0.62 : kind === 'loft' ? 0.55 : 0.42);
+    player.anim.kind = kind;
+    // strong foot unless the ball is going hard across the body
+    var hm = player.human;
+    if (hm && hm.isModel) {
+      var side = player.facing.x * d.z - player.facing.z * d.x;      // >0: target is to the player's left
+      player.anim.foot = (hm.foot === 'R' && side > 0.75) ? 'L' : (hm.foot === 'L' && side < -0.75) ? 'R' : hm.foot;
+    }
+  }
   if (wasThrow) power *= 0.7;
   // weather & grass shape the kick itself
   if (lift < 2) {
@@ -4085,10 +4552,18 @@ function movePlayer(p, desired, sprinting, dt) {
   // sliding tackle pose: laid out, legs extended
   if (p.slideTimer > 0) {
     p.slideTimer = Math.max(0, p.slideTimer - dt);
-    p.human.torsoGrp.rotation.x = 1.15;
-    p.human.legL.rotation.x = 1.35;
-    p.human.legR.rotation.x = 1.1;
-    p.mesh.position.set(p.pos.x, -0.35, p.pos.z);
+    if (p.human.isModel) {
+      // real slide tackle from the free animation pack (feet first, one leg tucked)
+      if (clipName(p.human) !== 'Slide_Start' && clipName(p.human) !== 'Slide_Loop') playClip(p.human, 'Slide_Start', { speed: 1.5, fadeIn: 0.08 });
+      else if (clipName(p.human) === 'Slide_Start' && p.human.clip.t > 0.45) playClip(p.human, 'Slide_Loop', { loop: true, fadeIn: 0.05 });
+      if (p.slideTimer <= 0.12) stopClip(p.human);
+      p.mesh.position.set(p.pos.x, 0, p.pos.z);
+    } else {
+      p.human.torsoGrp.rotation.x = 1.15;
+      p.human.legL.rotation.x = 1.35;
+      p.human.legR.rotation.x = 1.1;
+      p.mesh.position.set(p.pos.x, -0.35, p.pos.z);
+    }
     p.mesh.rotation.y = Math.atan2(p.facing.x, p.facing.z);
     p.trickCd = Math.max(0, p.trickCd - dt);
     return;
@@ -4165,7 +4640,7 @@ function startTrophyScene(label) {
     { t: 'And there it is! ' + winners.name + ' have won ' + label + '!', e: 'euphoric' },
     { t: 'Lift it high, captain! What scenes here at Meridian Park!', e: 'euphoric' },
     { t: 'They will remember this night for a very long time.', e: 'analyst' }
-  ], 3);
+  ], 3, ['trophy']);
 }
 function endTrophyScene() {
   trophyScene = null;
@@ -4201,6 +4676,7 @@ function updateTrophyScene(dt) {
 // p.anim = { type: 'kick'|'throw'|'dive'|'header'|'stumble'|'fall', t, dur, dir }
 function setAnim(p, type, dur, dir) {
   if (!p) return;
+  if (type === 'fall' && p.human && p.human.isModel) dur = Math.max(dur, 1.5);
   p.anim = { type: type, t: dur, dur: dur, dir: dir || 1 };
 }
 function applyActionAnim(p, dt) {
@@ -4210,6 +4686,7 @@ function applyActionAnim(p, dt) {
   if (a.t <= 0) { p.anim = null; p.mesh.rotation.z = 0; return; }
   var u = 1 - a.t / a.dur;          // 0 → 1 through the animation
   var h = p.human;
+  if (h.isModel) return applyModelAction(p, a, u);
   if (a.type === 'kick') {
     // backswing then drive through the ball
     var ang = u < 0.35 ? -1.0 * (u / 0.35) : (-1.0 + 2.4 * ((u - 0.35) / 0.65));
@@ -4241,6 +4718,35 @@ function applyActionAnim(p, dt) {
     p.mesh.position.y = -0.55 * down;
     h.legL.rotation.x = 0.8 * down;
     h.legR.rotation.x = 0.5 * down;
+  }
+}
+// v2.2 real footballers: full-body keyframed actions + free animation clips
+function applyModelAction(p, a, u) {
+  var h = p.human;
+  var lefty = a.foot ? a.foot === 'L' : h.foot === 'L';
+  if (a.type === 'kick') {
+    poseKF(h, POSE[a.kind] || (a.dur < 0.3 ? POSE.pass : POSE.shot), u, lefty);
+    if (a.kind === 'shot' && u > 0.25 && u < 0.6) p.mesh.position.y = 0.06 * Math.sin((u - 0.25) / 0.35 * Math.PI);  // hop off the standing foot
+  } else if (a.type === 'throw') {
+    poseKF(h, POSE.throwin, u, false);
+  } else if (a.type === 'dive') {
+    var d = Math.min(1, u * 2.2);
+    var side = a.dir >= 0 ? 1 : -1;
+    p.mesh.rotation.z = side * 1.3 * d * (u > 0.75 ? (1 - (u - 0.75) / 0.25) : 1);
+    p.mesh.position.y = 0.25 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 0.35 * d * (u > 0.75 ? (1 - (u - 0.75) / 0.25) : 1);
+    poseKF(h, POSE.dive, u, side > 0);
+  } else if (a.type === 'header') {
+    p.mesh.position.y = 0.42 * Math.sin(u * Math.PI);
+    poseKF(h, POSE.header, u, false);
+  } else if (a.type === 'stumble') {
+    poseKF(h, POSE.stumble, u, a.dir < 0);
+    p.mesh.rotation.z = a.dir * 0.12 * Math.sin(u * Math.PI);
+  } else if (a.type === 'fall') {
+    if (!a.started) {
+      a.started = true;
+      playClip(h, 'Hit_Knockback', { speed: 1.25, fadeIn: 0.06 });
+    }
+    if (!a.up && u > 0.5) { a.up = true; playClip(h, 'LayToIdle', { speed: 1.9, fadeIn: 0.1 }); }
   }
 }
 
@@ -4719,6 +5225,18 @@ function updateCamera(dt) {
     camera.lookAt(camTarget);
     return;
   }
+  if (match.celebrate && match.celebrate.p && match.state === 'freeze') {
+    // v2.2 close-up on the celebration
+    var cp = match.celebrate.p;
+    var cf = cp.facing;
+    var cel0 = match.celebrate, since0 = cel0.dur - cel0.t;
+    var cd = since0 < 1.2 ? 11 : 7.5;                     // wide while he runs, then tighter
+    desired = new THREE.Vector3(cp.pos.x + cf.x * cd + cf.z * 3, since0 < 1.2 ? 5 : 2.8, cp.pos.z + cf.z * cd - cf.x * 3);
+    camera.position.lerp(desired, clamp(1.8 * dt, 0, 1));
+    camTarget.lerp(new THREE.Vector3(cp.pos.x, 0.35, cp.pos.z), clamp(5 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
   var mode = save.camera || 0;
   var fx = clamp(ball.pos.x * 0.82, -HALF_L + 12, HALF_L - 12);
   var fz = clamp(ball.pos.z * 0.45, -14, 14);
@@ -4932,7 +5450,8 @@ function finishMatch() {
   whistle(3);
   exciteCrowd(0.8);
   say('There is the final whistle! It finishes ' + home.name + ' ' + home.score + ', ' + away.name + ' ' + away.score + '.', 3,
-    home.score > away.score ? 'excited' : home.score < away.score ? 'sad' : 'build');
+    home.score > away.score ? 'excited' : home.score < away.score ? 'sad' : 'build',
+    ['fulltime', home.score > away.score ? 'ftwin' : home.score < away.score ? 'ftlose' : 'ftdraw'].concat(anaTok('fulltime')));
   if (match.recorded) return;
   match.recorded = true;
 
@@ -5225,7 +5744,7 @@ function startNextMatch() {
          (weather.rain ? ', where the rain is sweeping across the pitch' : (weather.night ? ', under the floodlights' : '')) + '.', e: 'calm' },
     { t: fixtureTitle(match.fixture) + '. ' + home.name + ' take on ' + away.name + '.', e: 'build' },
     { t: 'And we are underway!', e: 'excited' }
-  ], 2);
+  ], 2, ['welcome', 'kickoff']);
   setupMatch();
   resetToFormation(home);
   beginFreeze(1.6, 'play', match.fixture.type === 'cup' ? 'CUP TIE' : 'KICK OFF',
@@ -5242,13 +5761,13 @@ function updateMatch(dt) {
       var injMin = clamp(1 + Math.floor(match.stoppages / 3), 1, 5);
       match.injReal = injMin * (HALF_REAL_SECONDS / 45);
       showMessage('+' + injMin + ' MIN', 'added time', 2);
-      say('The board goes up: ' + injMin + ' added minute' + (injMin === 1 ? '' : 's') + '.', 2, 'tense');
+      say('The board goes up: ' + injMin + ' added minute' + (injMin === 1 ? '' : 's') + '.', 2, 'tense', ['addedtime']);
     }
     if (match.clock >= HALF_REAL_SECONDS + match.injReal) {
       if (match.half === 1) {
         match.state = 'halftime';
         whistle(2);
-        say('That is half time. ' + home.name + ' ' + home.score + ', ' + away.name + ' ' + away.score + '.', 3, 'calm');
+        say('That is half time. ' + home.name + ' ' + home.score + ', ' + away.name + ' ' + away.score + '.', 3, 'calm', ['halftime']);
         renderStatsPanel('HALF TIME');
         showMessage('HALF TIME', home.name + ' ' + home.score + ' – ' + away.score + ' ' + away.name + '   (any key to continue)', 9999);
       } else {
@@ -5371,6 +5890,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
 
@@ -5472,33 +5992,15 @@ function frame(now) {
       // trophy scene > instant replay > goal celebration
       var trophyActive = updateTrophyScene(dt);
       var replayActive = trophyActive ? false : updateReplay();
-      // goal celebration: scorer sprints away, arms aloft, teammates chase him
+      // goal celebration: scorer peels away and celebrates, team-mates pile in, the other side sinks
       var celebrated = [];
       if (!replayActive && !trophyActive && match.celebrate && match.celebrate.t > 0) {
-        var cel = match.celebrate;
-        cel.t -= dt;
-        var sc = cel.p;
-        if (sc && sc.team) {
-          var dirC = new THREE.Vector3(cel.tx - sc.pos.x, 0, cel.tz - sc.pos.z);
-          if (dirC.lengthSq() > 4) dirC.normalize(); else dirC.set(0, 0, 0);
-          if (cel.style === 'knee' && cel.t < 1.7) sc.slideTimer = Math.max(sc.slideTimer, 0.25);  // knee slide!
-          movePlayer(sc, dirC, true, dt);
-          sc.human.armL.rotation.x = -2.9;
-          sc.human.armR.rotation.x = -2.9;
-          celebrated.push(sc);
-          sc.team.players.filter(function (m) { return m !== sc; })
-            .sort(function (a, b) {
-              return dist2d(a.pos.x, a.pos.z, sc.pos.x, sc.pos.z) - dist2d(b.pos.x, b.pos.z, sc.pos.x, sc.pos.z);
-            }).slice(0, 2).forEach(function (m) {
-              var dm = new THREE.Vector3(sc.pos.x - m.pos.x, 0, sc.pos.z - m.pos.z);
-              if (dm.lengthSq() > 4) dm.normalize(); else dm.set(0, 0, 0);
-              movePlayer(m, dm, true, dt);
-              m.human.armL.rotation.x = -2.9;
-              m.human.armR.rotation.x = -2.9;
-              celebrated.push(m);
-            });
+        updateCelebration(match.celebrate, dt, celebrated);
+        if (match.celebrate.t <= 0) {
+          match.celebrate = null;
+          startReplay();
+          voiceLine(['replay'], 1);
         }
-        if (cel.t <= 0) match.celebrate = null;
       }
       if (!replayActive && !trophyActive) {
         allPlayers().forEach(function (p) {

@@ -1,0 +1,495 @@
+{
+"cats": {
+"welcome": [
+"welcome_0",
+"welcome_1",
+"welcome_2"
+],
+"kickoff": [
+"kickoff_0",
+"kickoff_1",
+"kickoff_2",
+"kickoff_3"
+],
+"kickoff2": [
+"kickoff2_0",
+"kickoff2_1",
+"kickoff2_2"
+],
+"pass": [
+"pass_0",
+"pass_1",
+"pass_2",
+"pass_3",
+"pass_4",
+"pass_5"
+],
+"shot": [
+"shot_0",
+"shot_1",
+"shot_2",
+"shot_3",
+"shot_4",
+"shot_5"
+],
+"longshot": [
+"longshot_0",
+"longshot_1",
+"longshot_2"
+],
+"save": [
+"save_0",
+"save_1",
+"save_2",
+"save_3",
+"save_4",
+"save_5"
+],
+"goal": [
+"goal_0",
+"goal_1",
+"goal_2",
+"goal_3",
+"goal_4",
+"goal_5"
+],
+"goaltail": [
+"goaltail_0",
+"goaltail_1",
+"goaltail_2",
+"goaltail_3",
+"goaltail_4"
+],
+"equaliser": [
+"equaliser_0",
+"equaliser_1"
+],
+"winner": [
+"winner_0",
+"winner_1"
+],
+"second": [
+"second_0",
+"second_1"
+],
+"hattrick": [
+"hattrick_0"
+],
+"hardygoal": [
+"hardygoal_0",
+"hardygoal_1"
+],
+"conceded": [
+"conceded_0",
+"conceded_1",
+"conceded_2",
+"conceded_3",
+"conceded_4"
+],
+"miss": [
+"miss_0",
+"miss_1",
+"miss_2"
+],
+"wide": [
+"wide_0",
+"wide_1",
+"wide_2",
+"wide_3"
+],
+"post": [
+"post_0",
+"post_1",
+"post_2"
+],
+"tackle": [
+"tackle_0",
+"tackle_1",
+"tackle_2",
+"tackle_3"
+],
+"slide": [
+"slide_0",
+"slide_1",
+"slide_2"
+],
+"trick": [
+"trick_0",
+"trick_1",
+"trick_2",
+"trick_3"
+],
+"foul": [
+"foul_0",
+"foul_1",
+"foul_2"
+],
+"yellow": [
+"yellow_0",
+"yellow_1",
+"yellow_2"
+],
+"red": [
+"red_0",
+"red_1",
+"red_2"
+],
+"penalty": [
+"penalty_0",
+"penalty_1",
+"penalty_2"
+],
+"offside": [
+"offside_0",
+"offside_1",
+"offside_2"
+],
+"sub": [
+"sub_0",
+"sub_1",
+"sub_2"
+],
+"chance": [
+"chance_0",
+"chance_1",
+"chance_2"
+],
+"addedtime": [
+"addedtime_0",
+"addedtime_1"
+],
+"halftime": [
+"halftime_0",
+"halftime_1",
+"halftime_2"
+],
+"fulltime": [
+"fulltime_0",
+"fulltime_1",
+"fulltime_2"
+],
+"ftwin": [
+"ftwin_0",
+"ftwin_1"
+],
+"ftlose": [
+"ftlose_0",
+"ftlose_1"
+],
+"ftdraw": [
+"ftdraw_0",
+"ftdraw_1"
+],
+"trophy": [
+"trophy_0",
+"trophy_1"
+],
+"early": [
+"early_0",
+"early_1",
+"early_2"
+],
+"chasing": [
+"chasing_0",
+"chasing_1"
+],
+"protect": [
+"protect_0",
+"protect_1",
+"protect_2"
+],
+"filler": [
+"filler_0",
+"filler_1",
+"filler_2",
+"filler_3",
+"filler_4",
+"filler_5"
+],
+"a_goalfor": [
+"a_goalfor_0",
+"a_goalfor_1",
+"a_goalfor_2",
+"a_goalfor_3"
+],
+"a_goalagainst": [
+"a_goalagainst_0",
+"a_goalagainst_1",
+"a_goalagainst_2"
+],
+"a_save": [
+"a_save_0",
+"a_save_1",
+"a_save_2"
+],
+"a_red": [
+"a_red_0",
+"a_red_1"
+],
+"a_miss": [
+"a_miss_0",
+"a_miss_1",
+"a_miss_2"
+],
+"a_penalty": [
+"a_penalty_0",
+"a_penalty_1"
+],
+"a_fulltime": [
+"a_fulltime_0",
+"a_fulltime_1"
+],
+"replay": [
+"replay_0",
+"replay_1",
+"replay_2"
+],
+"corner": [
+"corner_0",
+"corner_1"
+]
+},
+"names": {
+"Okafor": [
+"n_Okafor",
+"x_Okafor"
+],
+"Reyes": [
+"n_Reyes",
+"x_Reyes"
+],
+"Lindqvist": [
+"n_Lindqvist",
+"x_Lindqvist"
+],
+"Baptiste": [
+"n_Baptiste",
+"x_Baptiste"
+],
+"Kovac": [
+"n_Kovac",
+"x_Kovac"
+],
+"Moreau": [
+"n_Moreau",
+"x_Moreau"
+],
+"Tanaka": [
+"n_Tanaka",
+"x_Tanaka"
+],
+"Silva": [
+"n_Silva",
+"x_Silva"
+],
+"Vance": [
+"n_Vance",
+"x_Vance"
+],
+"Adeyemi": [
+"n_Adeyemi",
+"x_Adeyemi"
+],
+"Castellanos": [
+"n_Castellanos",
+"x_Castellanos"
+],
+"Petrov": [
+"n_Petrov",
+"x_Petrov"
+],
+"Duarte": [
+"n_Duarte",
+"x_Duarte"
+],
+"Ngata": [
+"n_Ngata",
+"x_Ngata"
+],
+"Halvorsen": [
+"n_Halvorsen",
+"x_Halvorsen"
+],
+"Iqbal": [
+"n_Iqbal",
+"x_Iqbal"
+],
+"Romano": [
+"n_Romano",
+"x_Romano"
+],
+"Sato": [
+"n_Sato",
+"x_Sato"
+],
+"Beaumont": [
+"n_Beaumont",
+"x_Beaumont"
+],
+"Kimura": [
+"n_Kimura",
+"x_Kimura"
+],
+"Zubair": [
+"n_Zubair",
+"x_Zubair"
+],
+"Fontaine": [
+"n_Fontaine",
+"x_Fontaine"
+],
+"Mbeki": [
+"n_Mbeki",
+"x_Mbeki"
+],
+"Torvald": [
+"n_Torvald",
+"x_Torvald"
+],
+"Quintero": [
+"n_Quintero",
+"x_Quintero"
+],
+"Ashworth": [
+"n_Ashworth",
+"x_Ashworth"
+],
+"Delgado": [
+"n_Delgado",
+"x_Delgado"
+],
+"Virtanen": [
+"n_Virtanen",
+"x_Virtanen"
+],
+"Osei": [
+"n_Osei",
+"x_Osei"
+],
+"Marchetti": [
+"n_Marchetti",
+"x_Marchetti"
+],
+"Novak": [
+"n_Novak",
+"x_Novak"
+],
+"Traore": [
+"n_Traore",
+"x_Traore"
+],
+"Eriksen": [
+"n_Eriksen",
+"x_Eriksen"
+],
+"Vidal": [
+"n_Vidal",
+"x_Vidal"
+],
+"Nakamura": [
+"n_Nakamura",
+"x_Nakamura"
+],
+"Weiss": [
+"n_Weiss",
+"x_Weiss"
+],
+"Camara": [
+"n_Camara",
+"x_Camara"
+],
+"Bergstrom": [
+"n_Bergstrom",
+"x_Bergstrom"
+],
+"Alvarez": [
+"n_Alvarez",
+"x_Alvarez"
+],
+"Kone": [
+"n_Kone",
+"x_Kone"
+],
+"Farrell": [
+"n_Farrell",
+"x_Farrell"
+],
+"Dubois": [
+"n_Dubois",
+"x_Dubois"
+],
+"Mensah": [
+"n_Mensah",
+"x_Mensah"
+],
+"Larsen": [
+"n_Larsen",
+"x_Larsen"
+],
+"Herrera": [
+"n_Herrera",
+"x_Herrera"
+],
+"Takeda": [
+"n_Takeda",
+"x_Takeda"
+],
+"Bakker": [
+"n_Bakker",
+"x_Bakker"
+],
+"Ivanov": [
+"n_Ivanov",
+"x_Ivanov"
+],
+"Diallo": [
+"n_Diallo",
+"x_Diallo"
+],
+"Marino": [
+"n_Marino",
+"x_Marino"
+],
+"Whitfield": [
+"n_Whitfield",
+"x_Whitfield"
+],
+"Sorensen": [
+"n_Sorensen",
+"x_Sorensen"
+],
+"Gutierrez": [
+"n_Gutierrez",
+"x_Gutierrez"
+],
+"Abara": [
+"n_Abara",
+"x_Abara"
+],
+"Lombardi": [
+"n_Lombardi",
+"x_Lombardi"
+],
+"Youssef": [
+"n_Youssef",
+"x_Youssef"
+],
+"Nyberg": [
+"n_Nyberg",
+"x_Nyberg"
+],
+"Calderon": [
+"n_Calderon",
+"x_Calderon"
+],
+"Ekwueme": [
+"n_Ekwueme",
+"x_Ekwueme"
+],
+"Rousseau": [
+"n_Rousseau",
+"x_Rousseau"
+]
+},
+"voices": "Play-by-play + co-commentator: Kokoro (Apache-2.0) British voices re-performed with Chatterbox (MIT). Generated for Hardy FC."
+}
