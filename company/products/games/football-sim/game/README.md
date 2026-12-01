@@ -1,5 +1,12 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.4
+- Keeper catches crosses, loose balls and some shots, holds the ball in his gloves (can't be tackled), then throws to a free team-mate or punts; back-pass rule.
+- Shots: one save attempt per shot; your goal chances depend on the level and a green-zone release.
+- Every computer club has its own tactic (Possession, Counter-Attack, High Press, Wing Play, Long Ball) shown at kick-off: changes line height, width, pressing, crosses, through balls and long shots. Computer teams shoot more and score more on harder levels.
+- Fouls: the fouled player goes down during the stoppage; the offender sometimes argues with the referee and can be booked for dissent (second yellow = red).
+- Game fits the visible phone screen (browser bar, notch).
+
 ### Added in v2.3 — crowd, stadium, your own club name, smarter football (no save wipe)
 - **Crowd**: every fan is a little person (shirt, trousers, skin, hair, two arms). They clap along to chants, hold scarves up, wave striped flags, throw both arms up and jump when their side scores (home fans and the away end react separately). The home end makes a striped mosaic; supporters' banners carry the club names. Phones get a lighter fan and fewer seats.
 - **Stadium**: corner stands close the bowl, aisles, roof trusses and light strips, floodlight towers behind the corners, ground outside the stadium, scrolling pitch-side LED boards that flash GOAL in the scorers' colours (also behind each goal).

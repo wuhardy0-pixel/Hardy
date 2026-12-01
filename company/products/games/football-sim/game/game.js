@@ -2012,6 +2012,25 @@ function renameClub(name, short) {
   return '';
 }
 applyClubName();
+// v2.4 every computer club has its own way of playing
+var TACTICS = {
+  'Possession':     { line: 0,  press: 0,  shoot: -2, longShot: 0.02, through: 0.25, cross: 0.08, smart: 0.2,  wide: 1.0,  info: 'short passes, keep the ball' },
+  'Counter-Attack': { line: -7, press: -1, shoot: 3,  longShot: 0.06, through: 0.6,  cross: 0.15, smart: 0,    wide: 0.95, info: 'sit deep, break at speed' },
+  'High Press':     { line: 6,  press: 2,  shoot: 0,  longShot: 0.05, through: 0.35, cross: 0.2,  smart: 0.05, wide: 1.0,  info: 'hunt the ball high up the pitch' },
+  'Wing Play':      { line: 1,  press: 0,  shoot: 0,  longShot: 0.03, through: 0.3,  cross: 0.55, smart: 0.05, wide: 1.25, info: 'stretch wide and cross' },
+  'Long Ball':      { line: -2, press: 0,  shoot: 5,  longShot: 0.1,  through: 0.45, cross: 0.3,  smart: -0.1, wide: 1.05, info: 'go long and shoot from distance' }
+};
+var TACTIC_NAMES = Object.keys(TACTICS);
+function clubTactic(name) {
+  var h = 0;
+  for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return TACTIC_NAMES[h % TACTIC_NAMES.length];
+}
+function tacticOf(team) { return team && team.tactic ? TACTICS[team.tactic] : null; }
+function kickoffSub() {
+  return fixtureTitle(match.fixture) + ' — ' + home.name + ' vs ' + away.name + ' · ' + weatherLabel() +
+    (away.tactic ? ' · ' + away.name + ' play ' + away.tactic.toUpperCase() + ' (' + TACTICS[away.tactic].info + ')' : '');
+}
 var DIFF_NAMES = ['Beginner', 'Amateur', 'Semi-Pro', 'Professional', 'World Class', 'Legendary'];
 function persist() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
@@ -2188,6 +2207,8 @@ Team.prototype.formationPoint = function (player, ballPos) {
     if (this.mentality === 'attacking') x += this.attackDir * 5;
     if (this.mentality === 'defensive') x -= this.attackDir * 5;
   }
+  var TT = tacticOf(this);
+  if (TT && player.role !== 'GK') { x += this.attackDir * TT.line; z *= TT.wide; }
   x += clamp(ballPos.x * 0.32, -14, 14);
   z += ballPos.z * 0.28;
   if (player.role === 'GK') { x = -this.attackDir * (HALF_L - 1.2); z = clamp(ballPos.z * 0.12, -3, 3); }
@@ -2319,6 +2340,7 @@ function setupMatch() {
     home.build(save.squad, save.formation);
   }
   away = new Team(oppDef, -1, false);
+  away.tactic = clubTactic(oppDef.name);
   var oppSquad = genClubSquad(oppDef.strength, usedNamesFromSquad());
   assignNumbers(oppSquad);
   away.build(oppSquad, oppDef.formation);
@@ -4238,6 +4260,7 @@ function executeRestart(r) {
   ball.restartProtect = 2.2;
 
   if (pendingSendOff) { sendOff(pendingSendOff); pendingSendOff = null; }
+  match.dissent = null;
 
   var taker;
   if (r.type === 'goalkick') {
@@ -4350,7 +4373,7 @@ function sendOff(player) {
   if (controlledPlayer === player) { controlledPlayer = null; pickControlledPlayer(); }
 }
 
-function callFoul(offender, spot, typeLabel, severity) {
+function callFoul(offender, spot, typeLabel, severity, victim) {
   if (match.state !== 'play' || trainingMode) return;
   var fouledTeam = otherTeam(offender.team);
   // advantage rule: if the fouled team still has the ball, sometimes play on
@@ -4427,9 +4450,66 @@ function callFoul(offender, spot, typeLabel, severity) {
       type: 'freekick'
     };
   }
-  beginFreeze(card ? 2.6 : 1.6, 'do-restart', main, sub);
+  var freezeFor = card ? 2.6 : 1.6;
+  if (victim) freezeFor = Math.max(freezeFor, 2.4);          // let him go down and get back up
+  // v2.4 TALKING BACK: the offender sometimes argues with the referee — and that can earn a (second) yellow
+  match.dissent = null;
+  if (card !== 'red' && offender.role !== 'GK' && Math.random() < (card === 'yellow' ? 0.4 : 0.32)) {
+    match.dissent = { p: offender, wait: 1.0, t: 0, dur: 2.0, started: false, done: false, booked: card === 'yellow' };
+    freezeFor += 2.8;
+  }
+  beginFreeze(freezeFor, 'do-restart', main, sub);
   ball.carrier = null;
   ball.vel.multiplyScalar(0.2);
+}
+
+var DISSENT_LINES = ['That was never a foul, ref!', 'I got the ball!', 'Are you serious?!', 'He dived — come on!', 'Open your eyes, ref!', 'That is a joke!'];
+function updateDissent(dt) {
+  var D = match.dissent;
+  if (!D || D.done) return;
+  var p = D.p;
+  if (p.sentOff) { match.dissent = null; return; }
+  if (D.wait > 0) { D.wait -= dt; return; }
+  if (!D.started) {
+    D.started = true;
+    showMessage('💬 ' + p.name + ' argues with the referee', '“' + pickT(DISSENT_LINES) + '”', 2.2);
+    if (p.human && p.human.isModel) playClip(p.human, 'Idle_No_Loop', { loop: true, fadeIn: 0.15 });
+    say(p.name + ' is not happy with that. He has plenty to say to the referee.', 2, 'drama', []);
+  }
+  D.t += dt;
+  // walk up to the ref, face him and wave the arms about
+  var rx = referee.pos.x - p.pos.x, rz = referee.pos.z - p.pos.z, rd = Math.sqrt(rx * rx + rz * rz) || 1;
+  if (rd > 1.3) { p.pos.x += rx / rd * Math.min(rd - 1.3, 3.2 * dt); p.pos.z += rz / rd * Math.min(rd - 1.3, 3.2 * dt); }
+  p.facing.set(rx / rd, 0, rz / rd);
+  p.mesh.position.set(p.pos.x, 0, p.pos.z);
+  p.mesh.rotation.y = Math.atan2(p.facing.x, p.facing.z);
+  referee.facing.set(-rx / rd, 0, -rz / rd);
+  var w = Math.sin(D.t * 9);
+  holdPose(p.human, { armL: [-1.3 + w * 0.5, 0, 0.5], armR: [-1.3 - w * 0.5, 0, -0.5], elbowL: [-0.9, 0, 0], elbowR: [-0.9, 0, 0], torsoGrp: [0.15, 0, 0], head: [-0.1, 0, 0] }, false, 1);
+  if (D.t < D.dur) return;
+  D.done = true;
+  if (p.human && p.human.clip && p.human.clip.name === 'Idle_No_Loop') { p.human.clip.len = p.human.clip.t + 0.2; }
+  animateHuman(p.human, 0, 0, false);       // let go of the arm-waving pose
+  var bookChance = 0.35 + (p.yellows > 0 ? 0.1 : 0);
+  if (Math.random() < bookChance) {
+    p.yellows++;
+    var red = p.yellows >= 2;
+    if (red) {
+      pendingSendOff = p;
+      cardMesh.material.color.set(0xe53935);
+      showMessage(cardChip('#fdd835') + cardChip('#e53935') + ' SECOND YELLOW — RED CARD', p.name + ' talked himself into an early bath!', 2.6);
+      sayFoul(p.name, 'red', false, p.team);
+    } else {
+      cardMesh.material.color.set(0xfdd835);
+      showMessage(cardChip('#fdd835') + ' YELLOW CARD — DISSENT', p.name + ' is booked for arguing', 2.4);
+      sayFoul(p.name, 'yellow', false, p.team);
+    }
+    referee.cardTimer = 2.2;
+    exciteCrowd(red ? 0.8 : 0.5);
+    match.freezeTimer = Math.max(match.freezeTimer, 2.4);
+  } else {
+    showMessage('The referee waves him away', 'Free kick stands', 1.4);
+  }
 }
 
 function attemptTackle(tackler, carrier, dt, instant, isSlide) {
@@ -4447,8 +4527,8 @@ function attemptTackle(tackler, carrier, dt, instant, isSlide) {
   var severity = null;
   if (isSlide && fromBehind) {
     // sliding through the back of a player: automatic foul, straight red
-    setAnim(carrier, 'fall', 1.1);
-    callFoul(tackler, carrier.pos.clone(), 'FOUL!', 'behind');
+    setAnim(carrier, 'fall', 2.6);
+    callFoul(tackler, carrier.pos.clone(), 'FOUL!', 'behind', carrier);
     return true;
   } else if (fromBehind) {
     foulP *= 1.6;
@@ -4467,8 +4547,8 @@ function attemptTackle(tackler, carrier, dt, instant, isSlide) {
     return true;
   }
   if (r < stealP + foulP) {
-    setAnim(carrier, 'fall', 1.1);
-    callFoul(tackler, carrier.pos.clone(), 'FOUL!', severity);
+    setAnim(carrier, 'fall', 2.6);
+    callFoul(tackler, carrier.pos.clone(), 'FOUL!', severity, carrier);
     return true;
   }
   if (instant) tackler.vel.multiplyScalar(0.3);
@@ -5276,6 +5356,7 @@ function assignPressers() {
     if (!t.isUser) {
       if (save.difficulty >= 4) count++;
       if (save.difficulty <= 1) count = Math.max(1, count - 1);
+      if (tacticOf(t)) count = Math.max(1, count + tacticOf(t).press);
     }
     var sorted = t.players.filter(function (p) { return p.role !== 'GK'; })
       .sort(function (a, b) {
@@ -5307,22 +5388,40 @@ function aiDecideCarrier(p, dt) {
   var nearestOpp = 1e9;
   opps.forEach(function (o) { nearestOpp = Math.min(nearestOpp, dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z)); });
 
-  var shootRange = p.style === 'Poacher' ? 26 : 22;
+  var TT = tacticOf(p.team);
+  var lvl = (save && save.difficulty !== undefined) ? save.difficulty : 3;
+  var shootRange = (p.style === 'Poacher' ? 26 : 22) + (TT ? TT.shoot : 0) + (p.team.isUser ? 0 : 2);
   var passUnder = p.style === 'Playmaker' ? 4.5 : 3.2;
   var passChance = p.style === 'Playmaker' ? 0.9 : p.style === 'Winger' ? 0.6 : 0.8;
-
-  if (distGoal < shootRange && Math.abs(p.pos.z) < 22 && Math.random() < 0.75) {
+  var aiShot = function (far) {
     var curl = distGoal > 13 && Math.random() < (hasTrait(p, 'Finesse') ? 0.6 : 0.25);
-    doShot(p, new THREE.Vector3(0, 0, rand(-0.6, 0.6)), undefined, curl ? 'finesse' : undefined);
+    // computer strikers sometimes catch it sweetly too (better on harder levels)
+    var sweet = !p.team.isUser && Math.random() < p.shootSkill * (0.25 + lvl * 0.05);
+    doShot(p, new THREE.Vector3(0, 0, rand(-0.8, 0.8)), far ? rand(0.6, 0.8) : undefined, curl ? 'finesse' : undefined, sweet);
+  };
+
+  if (distGoal < shootRange && Math.abs(p.pos.z) < 22 && Math.random() < 0.75) { aiShot(false); return; }
+  // v2.4 a pop from distance when there is space in front
+  if (!p.team.isUser && distGoal < 33 && Math.abs(p.pos.z) < 18 && nearestOpp > 3 &&
+      Math.random() < (TT ? TT.longShot : 0.03) * (0.6 + lvl * 0.15)) { aiShot(true); return; }
+  // v2.4 wide in the final third: whip in a cross (wing-play sides love this)
+  var ad0 = p.team.attackDir;
+  if (TT && Math.abs(p.pos.z) > 13 && p.pos.x * ad0 > HALF_L - 30 && Math.random() < TT.cross * 0.5) {
+    var bx = ad0 * (HALF_L - rand(6, 11)), bz = rand(-5, 5);
+    var cd = dist2d(p.pos.x, p.pos.z, bx, bz);
+    var tgt = null;
+    p.team.players.forEach(function (m) { if (m.role === 'FW' && (!tgt || dist2d(m.pos.x, m.pos.z, bx, bz) < dist2d(tgt.pos.x, tgt.pos.z, bx, bz))) tgt = m; });
+    kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * 0.5 + 8, 10, 22), 4.2, p.passSkill, true);
+    if (tgt) { ball.passTarget = tgt; ball.passT = 3; tgt.receiveAt = new THREE.Vector3(bx, 0, bz); }
     return;
   }
   // a team-mate is bursting in behind: slip him in
-  if (p.team.players.some(function (m) { return (m.runT || 0) > 0.6; }) && Math.random() < (p.style === 'Playmaker' ? 0.55 : 0.3)) {
+  if (p.team.players.some(function (m) { return (m.runT || 0) > 0.6; }) && Math.random() < (TT ? TT.through : (p.style === 'Playmaker' ? 0.55 : 0.3))) {
     doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.5, 0.5)), true);
     return;
   }
   // v2.3 look up: find the open team-mate further forward with a clear lane (better sides see more)
-  var smart = p.team.isUser ? 0.7 : clamp(0.45 + save.difficulty * 0.1, 0.45, 0.95);
+  var smart = p.team.isUser ? 0.7 : clamp(0.45 + save.difficulty * 0.1 + (TT ? TT.smart : 0), 0.35, 0.97);
   if (Math.random() < smart) {
     var ad = p.team.attackDir, bestM = null, bestS = 0;
     p.team.players.forEach(function (m) {
@@ -5632,7 +5731,7 @@ function aiKeeper(p, dt) {
       if (shooter && shooter.team !== p.team && shooter.team.isUser) {
         saveChance *= ball.shotPerfect ? (0.4 + lvl * 0.08) : (0.75 + lvl * 0.08);
       } else if (shooter && shooter.team !== p.team) {
-        saveChance *= 1.15 - lvl * 0.05;   // your keeper is a bit better on easy levels
+        saveChance *= (1.0 - lvl * 0.06) * (ball.shotPerfect ? 0.8 : 1);   // computer goals get likelier on harder levels
       }
       saveChance = clamp(saveChance, 0.08, 0.92);
       if (ball.lastKicker && ball.lastKicker.team !== p.team && match.state === 'play') {
@@ -6375,7 +6474,7 @@ function startNextMatch() {
   setupMatch();
   resetToFormation(home);
   beginFreeze(1.6, 'play', match.fixture.type === 'cup' ? 'CUP TIE' : 'KICK OFF',
-    fixtureTitle(match.fixture) + ' — ' + home.name + ' vs ' + away.name + ' · ' + weatherLabel());
+    kickoffSub());
 }
 
 function updateMatch(dt) {
@@ -6403,6 +6502,7 @@ function updateMatch(dt) {
       return;
     }
   } else if (match.state === 'freeze') {
+    if (match.dissent) updateDissent(dt);
     match.freezeTimer -= dt;
     if (match.freezeTimer <= 0) {
       if (match.afterFreeze === 'play') match.state = 'play';
@@ -6517,7 +6617,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, callFoul: callFoul, attemptTackle: attemptTackle, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
@@ -6542,7 +6642,7 @@ function updateCrowd(dt) {
 setupMatch();
 resetToFormation(home);
 beginFreeze(1.6, 'play', match.fixture.type === 'cup' ? 'CUP TIE' : 'KICK OFF',
-  fixtureTitle(match.fixture) + ' — ' + home.name + ' vs ' + away.name + ' · ' + weatherLabel());
+  kickoffSub());
 el.startTitle.innerHTML = home.name.toUpperCase() + ' <span class="vs">vs</span> ' + away.name.toUpperCase();
 el.startSub.textContent = fixtureTitle(match.fixture) + ' — Season ' + save.season + ' · Budget ' + fmtM(save.budget) +
   (storageOK ? '' : '  ·  ⚠ this browser cannot save progress — try Google Chrome');
@@ -6638,7 +6738,9 @@ function frame(now) {
       }
       if (!replayActive && !trophyActive) {
         allPlayers().forEach(function (p) {
-          if (celebrated.indexOf(p) < 0) p.mesh.position.set(p.pos.x, 0, p.pos.z);
+          if (celebrated.indexOf(p) >= 0) return;
+          if (!(match.dissent && match.dissent.p === p)) p.mesh.position.set(p.pos.x, 0, p.pos.z);
+          if (p.anim && p.anim.type === 'fall') applyActionAnim(p, dt);   // the fouled player goes down during the stoppage
         });
         ballMesh.position.copy(ball.pos);
       }
