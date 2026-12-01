@@ -62,6 +62,7 @@ body.touch #mobile{display:flex} body.touch #touchHint{display:block}
      Enemies hold formation and <b>dodge your shots</b> — lead your fire!<br>
      Red darts · purple triple-shot · orange burners (set you alight) · blue frosters (freeze your engines)<br>
      Every hit costs hull: purple shots also <b>poison</b>, orange also <b>burn</b>, blue hit hardest and <b>freeze</b>. Random mini-bosses appear alone: <b>Summoner</b> (calls in escorts) · <b>Pyro Wraith</b> (fire showers from the front and both sides) · <b>Cryo Wraith</b> (freezing frost novas).<br>
+     New twists as you go: <b>gold elites</b> (wave 2) · <b>divers</b> (4) · <b>space mines</b> (6) · <b>shield drones</b> (8). Quick kills build a <b>combo</b>; clear a wave without a scratch for a <b>PERFECT</b> bonus.<br>
      Every 5th wave a <b>random</b> boss: <b>Warden</b> (spread/laser/rapid + twin lasers) · <b>Spike Lord</b> (spike fields to dodge) · <b>Overlord</b> (escorts, frost rings, starfall).</p>
   <button onclick="startGame()">▶ Play</button><br>
   <a href="/games">← back to Hardy Wu</a>
@@ -78,7 +79,17 @@ const c=document.getElementById("c"), x=c.getContext("2d");
 let W=0,H=0;
 let keys={}, state="menu", frame=0;
 let ship,bullets,foes,foeShots,rocks,pows,parts,pops,stars,nebula,beams,spikes,score,wave,waveTimer,shake,flash,banner,bannerTxt,best=0;
-let NEB_SPR=null;   // declared before fit() runs
+let NEB_SPR=null;
+// 2026-12-01 Barbara: "the game gets impossible in level 5 when there are too many ships — instead add
+// something to make it harder but not too hard". Waves now hold at most 10 ships; each few waves
+// bring one NEW twist instead (announced on screen), plus combos and wave-clear bonuses.
+let mines=[],twistSeen={},combo=0,lastKill=-999,waveHurt=false,waveCleared=true,mineT=0;
+const TWISTS=[
+  {w:2,k:"elite",t:"NEW: GOLD ELITES",s:"tough — but always drop a prize"},
+  {w:4,k:"diver",t:"NEW: DIVERS",s:"a red line warns where they will swoop"},
+  {w:6,k:"mine", t:"NEW: SPACE MINES",s:"shoot them before they burst"},
+  {w:8,k:"drone",t:"NEW: SHIELD DRONES",s:"shields nearby ships — shoot the drone first"}];
+const has=k=>TWISTS.some(t=>t.k===k&&wave>=t.w);   // declared before fit() runs
 // a bigger window means more room to dodge — so shots fly faster, come more often
 // and patterns fan out wider to keep the pressure the same as the original screen
 let SPDK=1,RATE=1,WIDEK=1,VIS=1;
@@ -118,6 +129,7 @@ function reset(){
   bullets=[];foes=[];foeShots=[];rocks=[];pows=[];parts=[];pops=[];beams=[];spikes=[];
   stars=Array.from({length:Math.round(W*H/4200)},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()*2.2+.4}));
   nebula={y:0};
+  mines=[];twistSeen={};combo=0;lastKill=-999;waveHurt=false;waveCleared=true;mineT=0;
   score=0;wave=0;waveTimer=40;shake=0;flash=0;banner=0;lastBoss="";lastMini="";
 }
 /* ---- music: tiny built-in synth loops (no files), with an on/off button ---- */
@@ -333,16 +345,32 @@ function spawnWave(){
     foes.push({x:W/2,y:-70,w:92,h:70,hp:46+wave*8,max:46+wave*8,mini:true,mtype:mt,t:0,shoot:70,vx:1.3,flash:0,
                phase:0,summons:0,spin:0});
   }else{
-    const rows=Math.min(3,1+Math.floor(wave/3)),cols=5+Math.min(4,Math.floor(wave/2));
+    // never more than 10 ships (it used to reach 27 and became impossible)
+    const n=Math.min(10,4+Math.ceil(wave/2)),perRow=Math.min(6,n),rows=Math.ceil(n/perRow);
     // every colour appears from wave 1 — red darts still dominate early on
     const pool=wave<2?[0,0,1,2,3]:wave<3?[0,0,1,2,3,1]:[0,1,2,3];
-    for(let r=0;r<rows;r++)for(let i=0;i<cols;i++)
-      foes.push({x:(W/(cols+1))*(i+1),y:-60-r*62,w:38,h:34,hp:1+Math.floor(wave/4),max:1+Math.floor(wave/4),t:Math.random()*100,
-        shoot:100+Math.random()*160-wave*3,vx:.7+wave*.06,kind:pool[(r*cols+i)%pool.length],flash:0,
+    const hpN=1+Math.floor(Math.min(wave,16)/5);
+    for(let r=0,made=0;r<rows;r++){const cols=Math.min(perRow,n-made);
+      for(let i=0;i<cols;i++,made++)
+      foes.push({x:(W/(cols+1))*(i+1),y:-60-r*62,w:38,h:34,hp:hpN,max:hpN,t:Math.random()*100,
+        shoot:100+Math.random()*160-Math.min(wave,15)*3,vx:.7+Math.min(wave,15)*.06,kind:pool[(r*cols+i)%pool.length],flash:0,
         homeY:120+r*74+Math.min(120,wave*4),  // the line they hold — they never close in
-        dodge:0,dodgeDir:0,drift:Math.random()*7});
+        dodge:0,dodgeDir:0,drift:Math.random()*7});}
+    const pickFoes=(k,cnt)=>{const free=foes.filter(f=>!f.elite&&!f.diver&&!f.drone);
+      for(let i=0;i<cnt&&free.length;i++){const f=free.splice(Math.floor(Math.random()*free.length),1)[0];
+        if(k==="elite"){f.elite=true;f.hp=f.max=hpN*3+1;}
+        else{f.diver=true;f.diveT=160+Math.random()*200;f.diving=0;}}};
+    if(has("elite"))pickFoes("elite",wave>=10?2:1);
+    if(has("diver"))pickFoes("diver",wave>=12?3:wave>=9?2:1);
+    if(has("drone"))for(let i=0;i<(wave>=13?2:1);i++)
+      foes.push({x:W*(.3+.4*i),y:-120,w:30,h:30,hp:3,max:3,t:0,shoot:1e9,vx:1.2,kind:0,flash:0,
+        homeY:90+i*20,dodge:0,dodgeDir:0,drift:Math.random()*7,drone:true});
+    const nt=TWISTS.find(t=>wave>=t.w&&!twistSeen[t.k]);
+    if(nt){twistSeen[nt.k]=1;bannerTxt="WAVE "+wave+" · "+nt.t;banner=130;pop(W/2,H/2+44,nt.s,"#fde68a");
+      for(const p of pops)if(p.t===nt.s)p.life=140;}
   }
-  for(let i=0;i<Math.min(5,wave);i++)
+  waveHurt=false;waveCleared=false;mineT=200;
+  for(let i=0;i<Math.min(4,wave);i++)
     rocks.push({x:Math.random()*W,y:-Math.random()*320-60,r:16+Math.random()*22,vy:1.1+Math.random()*1.3,
       spin:Math.random()*.08-.04,a:0,shape:Array.from({length:9},()=>.72+Math.random()*.4)});
 }
@@ -351,7 +379,7 @@ function useBomb(){
   ship.bombs--;shake=30;flash=18;
   for(const f of foes){boom(f.x,f.y,f.boss?"#f472b6":"#fca5a5",f.boss?36:16,5);
     if(!f.boss){f.dead=true;score+=25;pop(f.x,f.y,"+25","#fbbf24");}else{f.hp-=14;f.flash=8;}}
-  foeShots.length=0;
+  foeShots.length=0;mines.length=0;
 }
 
 function update(){
@@ -397,7 +425,18 @@ function update(){
     parts.push({x:ship.x,y:ship.y-26,vx:0,vy:-1,life:7,max:7,col:"#e0f2fe",r:6});
   }
   if(keys["b"]||keys["shift"]){useBomb();keys["b"]=keys["shift"]=false;}
-  if(foes.length===0){if(--waveTimer<=0){spawnWave();waveTimer=110;}}
+  if(foes.length===0){
+    if(!waveCleared&&wave>0){waveCleared=true;const b=40*wave;score+=b;pop(W/2,H/2-30,"WAVE CLEAR +"+b,"#7dd3fc");
+      if(!waveHurt){score+=100;ship.hp=Math.min(ship.hpmax,ship.hp+10);pop(W/2,H/2,"PERFECT! +100  +10 HULL","#34d399");}}
+    if(--waveTimer<=0){spawnWave();waveTimer=110;}}
+  // space mines drift in during normal waves
+  if(has("mine")&&foes.some(f=>!f.boss&&!f.mini)&&--mineT<=0){mineT=cd(wave>=11?200:280);
+    if(mines.length<(wave>=11?3:2))mines.push({x:60+Math.random()*(W-120),y:-20,w:30,h:30,vy:.85,t:0,fuse:0});}
+  mines=mines.filter(m=>{m.t++;m.y+=m.vy;
+    if(m.fuse>0){if(--m.fuse===0){boom(m.x,m.y,"#f87171",22,4);shake=8;
+        for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;shot(m.x,m.y,Math.cos(a)*2.4,Math.sin(a)*2.4,8,8,0);}return false;}}
+    else if(m.y>H*.45)m.fuse=70;
+    return !m.dead&&m.y<H+30;});
 
   bullets=bullets.filter(b=>{
     if(b.homing){let bt=null,bd=1e9;
@@ -408,6 +447,8 @@ function update(){
     b.x+=b.vx;b.y+=b.vy;return b.y>-50&&b.x>-20&&b.x<W+20;});
   foeShots=foeShots.filter(b=>{b.x+=b.vx;b.y+=b.vy;return b.y<H+20&&b.y>-20;});
 
+  const drones=foes.filter(d=>d.drone&&!d.dead);
+  for(const f of foes){f.shielded=!f.drone&&!f.boss&&!f.mini&&drones.some(d=>Math.hypot(d.x-f.x,d.y-f.y)<190);}
   for(const f of foes){
     f.t++; if(f.flash>0)f.flash--;
     if(f.mini){
@@ -419,7 +460,7 @@ function update(){
         // calls in escorts and fires the occasional aimed shot
         if(--f.shoot<=0){ f.shoot=cd(100);
           const live=foes.filter(g=>!g.mini&&!g.boss).length;
-          if(live<10&&f.summons<18){
+          if(live<6&&f.summons<15){
             for(let i=0;i<3;i++){
               const k=Math.floor(Math.random()*4);
               foes.push({x:f.x+(i-1)*54,y:f.y+22,w:38,h:34,hp:1+Math.floor(wave/5),max:1+Math.floor(wave/5),
@@ -497,7 +538,7 @@ function update(){
           const n=wide(f.mode==="spikefury"?5:3);
           for(let i=0;i<n;i++)spikes.push({x:60+Math.random()*(W-120),y:H,warn:46,life:150,w:34});
         }
-        if(f.mode==="callin"){
+        if(f.mode==="callin"&&foes.length<6){
           for(let i=0;i<2;i++){
             const k=Math.floor(Math.random()*4);
             foes.push({x:f.x+(i-.5)*60,y:f.y+30,w:38,h:34,hp:1+Math.floor(wave/6),max:1+Math.floor(wave/6),
@@ -531,7 +572,7 @@ function update(){
       }else if(f.mode==="starfall"){   // OVERLORD ultimate: burning rain + escorts
         if(--f.shoot<=0){ f.shoot=cd(15);
           for(let r=0;r<wide(1);r++)shot(40+Math.random()*(W-80),-10,0,4.8,10,16,2);
-          if(f.t%90===0&&foes.length<9){
+          if(f.t%90===0&&foes.length<6){
             const k=Math.floor(Math.random()*4);
             foes.push({x:f.x,y:f.y+30,w:38,h:34,hp:1,max:1,t:0,shoot:120,vx:.7,kind:k,flash:0,
               homeY:280,dodge:0,dodgeDir:0,drift:0});}
@@ -554,6 +595,13 @@ function update(){
         }
       }
     }else{
+      if(f.diver){
+        if(f.diving===0&&f.y>f.homeY-20&&--f.diveT<=0){f.diving=1;f.warn=55;f.dx=Math.max(30,Math.min(W-30,ship.x));}
+        if(f.diving===1){f.x+=(f.dx-f.x)*.08;if(--f.warn<=0)f.diving=2;continue;}
+        if(f.diving===2){f.y+=8.5*SPDK;f.x+=(f.dx-f.x)*.05;
+          if(frame%2===0)parts.push({x:f.x,y:f.y-18,vx:0,vy:-1,life:12,max:12,col:"#fca5a5",r:3});
+          if(f.y>H+40){f.y=-50;f.diving=0;f.diveT=cd(260+Math.random()*200);}continue;}
+      }
       // ease down to the formation line and hold it (no creeping toward the player)
       f.y+=(f.homeY-f.y)*.02+Math.sin(f.t*.03+f.drift)*.35;
       f.x+=Math.sin((f.t+f.drift*40)/48)*f.vx;
@@ -571,6 +619,7 @@ function update(){
         }
       }
       f.x=Math.max(30,Math.min(W-30,f.x));
+      if(f.drone)continue;                      // drones carry no guns
       if(--f.shoot<=0){
         const dx=ship.x-f.x,dy=ship.y-f.y,d=Math.hypot(dx,dy)||1;
         if(f.kind===1){ // purple: three-way spread
@@ -608,13 +657,18 @@ function update(){
   for(const b of bullets){
     for(const f of foes){
       if(f.hp>0&&hit(b,f)){
+        if(f.shielded){b.dead=true;boom(b.x,b.y,"#67e8f9",4,2);
+          if(frame%20===0)pop(f.x,f.y-30,"SHIELDED","#67e8f9");break;}
         f.hp-=b.laser?2:1;f.flash=6;score+=5;boom(b.x,b.y,"#bae6fd",5,2);
         if(f.hp<=0){
-          score+=f.boss?600:25;shake=f.boss?26:6;f.dead=true;
+          let gain=f.boss?600:f.elite?100:f.drone?60:25;
+          if(!f.boss){combo=frame-lastKill<110?combo+1:1;lastKill=frame;
+            const m=Math.min(4,1+Math.floor((combo-1)/2));gain*=m;}
+          score+=gain;shake=f.boss?26:6;f.dead=true;
           boom(f.x,f.y,f.boss?"#f472b6":["#f87171","#a78bfa","#fb923c"][f.kind||0],f.boss?60:20,f.boss?6:4);
-          pop(f.x,f.y,f.boss?"+600":"+25",f.boss?"#f472b6":"#fbbf24");
+          pop(f.x,f.y,"+"+gain,f.boss?"#f472b6":"#fbbf24");
           if(f.boss)flash=14;
-          if(Math.random()<(f.boss?1:.15)){
+          if(Math.random()<(f.boss||f.elite?1:.15)){
             const k=["spread","rapid","laser","homing","shield","bomb","life"];
             pows.push({x:f.x,y:f.y,w:26,h:26,kind:f.boss?k[Math.floor(Math.random()*4)]:k[Math.floor(Math.random()*k.length)],t:0});}
         }
@@ -623,16 +677,21 @@ function update(){
       }
     }
     if(b.dead)continue;
+    for(const m of mines)if(!m.dead&&hit(b,m)){m.dead=true;b.dead=true;score+=20;boom(m.x,m.y,"#fca5a5",14);pop(m.x,m.y,"+20","#fca5a5");}
+    if(b.dead)continue;
     for(const r of rocks)if(!r.dead&&hit(b,r)){r.dead=true;b.dead=true;score+=10;shake=5;
       boom(r.x,r.y,"#94a3b8",16);pop(r.x,r.y,"+10","#cbd5e1");}
   }
   bullets=bullets.filter(b=>!b.dead);
   foes=foes.filter(f=>!f.dead&&f.y<H+140);
   rocks=rocks.filter(r=>!r.dead);
+  mines=mines.filter(m=>!m.dead);
+  for(const m of mines)if(hit(m,ship)){m.dead=true;boom(m.x,m.y,"#f87171",18);damage(14);}
 
   function damage(amt){
     amt=amt||12;
     if(ship.inv>0)return;
+    waveHurt=true;
     if(ship.shield>0){ship.shield=0;ship.inv=70;shake=14;boom(ship.x,ship.y,"#34d399",22);
       pop(ship.x,ship.y-40,"SHIELD BLOCKED","#34d399");return;}
     ship.hp=Math.max(0,ship.hp-amt);
@@ -811,8 +870,27 @@ function draw(){
       if(frame%2===0)parts.push({x:bm.x+(Math.random()-.5)*bm.w,y:Math.random()*H,vx:0,vy:-3,
         life:14,max:14,col:"#f9a8d4",r:2});
     }
+    for(const m of mines){const blink=m.fuse>0&&frame%8<4;
+      x.save();x.translate(m.x,m.y);x.rotate(m.t*.03);
+      x.fillStyle=blink?"#fff":"#7f1d1d";x.strokeStyle="#f87171";x.lineWidth=2;
+      for(let i=0;i<6;i++){const a=i/6*Math.PI*2;x.fillRect(Math.cos(a)*14-2.5,Math.sin(a)*14-2.5,5,5);}
+      x.beginPath();x.arc(0,0,11,0,7);x.fill();x.stroke();
+      x.fillStyle=m.fuse>0?"#fde047":"#f87171";x.beginPath();x.arc(0,0,3.5+Math.sin(frame*.3),0,7);x.fill();
+      x.restore();}
+    for(const f of foes)if(f.diver&&f.diving===1){
+      x.save();x.globalAlpha=.25+(frame%10<5?.3:0);x.fillStyle="#ef4444";x.fillRect(f.dx-22,f.y,44,H-f.y);
+      x.globalAlpha=1;x.fillStyle="#fecaca";x.font="900 22px Inter,sans-serif";x.textAlign="center";x.fillText("!",f.x,f.y-28);x.restore();}
+    for(const f of foes)if(f.shielded)for(const d of foes)if(d.drone&&Math.hypot(d.x-f.x,d.y-f.y)<190){
+      x.save();x.globalAlpha=.25;x.strokeStyle="#67e8f9";x.lineWidth=1.5;x.setLineDash([4,6]);
+      x.beginPath();x.moveTo(d.x,d.y);x.lineTo(f.x,f.y);x.stroke();x.restore();break;}
     for(const f of foes){
       if(f.boss){drawBoss(f);continue;}
+      if(f.drone){x.save();x.translate(f.x,f.y);x.rotate(frame*.05);
+        x.shadowColor="#67e8f9";x.shadowBlur=16;x.fillStyle=f.flash>0?"#fff":"#0e7490";x.strokeStyle="#a5f3fc";x.lineWidth=2.5;
+        x.beginPath();x.moveTo(0,-16);x.lineTo(16,0);x.lineTo(0,16);x.lineTo(-16,0);x.closePath();x.fill();x.stroke();
+        x.fillStyle="#cffafe";x.beginPath();x.arc(0,0,4,0,7);x.fill();x.restore();
+        const pct=Math.max(0,f.hp/f.max);x.fillStyle="rgba(3,16,44,.8)";x.fillRect(f.x-16,f.y-28,32,4);
+        x.fillStyle="#67e8f9";x.fillRect(f.x-16,f.y-28,32*pct,4);continue;}
       if(f.mini){
         x.save();x.translate(f.x,f.y);
         if(f.mtype==="cryo")x.rotate(f.spin*.9);
@@ -829,7 +907,13 @@ function draw(){
         x.fillText({summoner:"SUMMONER",pyro:"PYRO WRAITH",cryo:"CRYO WRAITH"}[f.mtype],f.x,f.y-58);
         continue;
       }
+      if(f.elite){x.save();x.globalAlpha=.55+Math.sin(frame*.15)*.25;x.strokeStyle="#fbbf24";x.lineWidth=3;
+        x.shadowColor="#fbbf24";x.shadowBlur=14;x.beginPath();x.arc(f.x,f.y,30,0,7);x.stroke();x.restore();}
+      if(f.diver&&f.diving!==2){x.save();x.fillStyle="#fca5a5";x.font="900 11px Inter,sans-serif";x.textAlign="center";
+        x.fillText("▼",f.x,f.y+34);x.restore();}
       drawFoe(f);
+      if(f.shielded){x.save();x.globalAlpha=.35+Math.sin(frame*.2)*.1;x.strokeStyle="#67e8f9";x.lineWidth=2.5;
+        x.beginPath();x.arc(f.x,f.y,28,0,7);x.stroke();x.globalAlpha=.12;x.fillStyle="#67e8f9";x.fill();x.restore();}
     }
     if(!SHOT_SPR)buildShots();
     x.lineCap="round";
@@ -878,6 +962,10 @@ function draw(){
              :ship.poison>0?["☣ POISONED — HULL DRAINING","#a3e635"]
              :["❄ ENGINES FROZEN","#a5f3fc"];
       x.fillStyle=st[1];x.fillText(st[0],W/2,narrow?112:60);}
+    if(combo>=3&&frame-lastKill<110){const m=Math.min(4,1+Math.floor((combo-1)/2));
+      x.globalAlpha=Math.min(1,(110-(frame-lastKill))/30);x.fillStyle="#fbbf24";
+      x.font=`900 italic ${narrow?16:20}px Inter,sans-serif`;x.textAlign="left";
+      x.fillText("COMBO "+combo+"  ×"+m,18,narrow?118:100);x.globalAlpha=1;}
     if(ship.hp<=ship.hpmax*.25){x.globalAlpha=.5+Math.sin(frame*.2)*.4;
       x.fillStyle="#ef4444";x.font="900 italic 20px Inter,sans-serif";x.textAlign="center";
       x.fillText("HULL CRITICAL",W/2,H-24);x.globalAlpha=1;}
