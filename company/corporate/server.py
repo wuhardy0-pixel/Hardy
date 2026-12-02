@@ -2893,6 +2893,28 @@ def _nocache(resp):
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 
+# 2026-12-02 (Barbara: "add control guides to every game"): every game page gets a "🎮 Controls" button and
+# guide from one shared file (games/_shared/controls.js), added here so no game's own files need changing.
+GAME_GUIDES = {"/play/fifa/": "fifa", "/play/nova": "nova", "/play/quest": "quest", "/play/zsy": "zsy",
+               "/play/latin": "latin", "/play/elementum": "elementum", "/play/blocks/": "blocks",
+               "/play/strike/": "strike", "/play/pokemon/": "pokemon", "/play/freecell/": "freecell"}
+
+@app.after_request
+def _add_controls_guide(resp):
+    g = GAME_GUIDES.get(request.path)
+    if g and resp.status_code == 200 and resp.mimetype == "text/html":
+        resp.direct_passthrough = False
+        html = resp.get_data(as_text=True)
+        if "/play/_controls.js" not in html:
+            tag = f'<script src="/play/_controls.js" data-game="{g}" defer></script>'
+            html = html.replace("</body>", tag + "</body>", 1) if "</body>" in html else html + tag
+            resp.set_data(html)
+    return resp
+
+@app.get("/play/_controls.js")
+def play_controls_js():
+    return _nocache(send_from_directory(GAMES_DIR / "_shared", "controls.js", max_age=0))
+
 @app.get("/")
 def index_page():
     if is_portfolio_host():

@@ -16,4 +16,6 @@ One folder per game. Live ones are served by corporate at play.hardywu.com today
 | funny-monsters | building | Unity project, not online |
 | dodge, math-game | building | Arduino boards |
 
+**Controls guides (2026-12-02):** every live game shows a "🎮 Controls" button (bottom-left; a small 🎮 at the top on phones) and opens the guide once on the first visit; `?` opens it any time. All ten guides live in one file, `_shared/controls.js` (the `G` list: title, goal, sections, tip, and an optional button spot). The game server adds the script to each game page (`GAME_GUIDES` in `corporate/server.py`), so the games' own files don't change. **When a game's keys change, update its entry there.** A new game needs an entry in both places.
+
 Nova Strike, Pokémon Adventure and C-Mind FreeCell moved here from itch.io on 2026-12-02 (FreeCell's code was copied from Hardy's own itch.io build — there was no other copy). These folders are now the copies that go live.
