@@ -4762,6 +4762,23 @@ function attackHeader() {
     var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
     if (d < bd) { bd = d; best = p; }
   });
+  // v2.12 the computer side defends the cross: the keeper comes and claims it, or a defender wins the header and clears
+  var defT = otherTeam(team), lvlD = (save && save.difficulty !== undefined) ? save.difficulty : 3;
+  if (!defT.isUser && Math.abs(ball.pos.x - gx) < BOX_D + 4) {
+    var gkD = defT.players.filter(function (q) { return q.role === 'GK' && !q.sentOff; })[0];
+    if (gkD && ball.pos.y < 2.6 && dist2d(gkD.pos.x, gkD.pos.z, ball.pos.x, ball.pos.z) < 2.3) return false;   // his ball
+    var dBest = null, dbd = 1e9;
+    defT.players.forEach(function (q) {
+      if (q.role === 'GK' || q.sentOff) return;
+      var r = hasTrait(q, 'Aerial') ? 1.8 : 1.5, d = dist2d(q.pos.x, q.pos.z, ball.pos.x, ball.pos.z);
+      if (d < r && d < dbd) { dbd = d; dBest = q; }
+    });
+    if (dBest) {
+      var win = !best ? 0.92 : clamp(0.42 + ((dBest.defSkill || 60) - 60) / 120 + lvlD * 0.05 + (bd - dbd) * 0.25 +
+        (hasTrait(dBest, 'Aerial') ? 0.15 : 0) - (hasTrait(best, 'Aerial') ? 0.15 : 0), 0.2, 0.85);
+      if (Math.random() < win) { clearHeader(dBest); return true; }
+    }
+  }
   if (!best) return false;
   var p = best;
   setAnim(p, 'header', 0.5);
@@ -4778,6 +4795,20 @@ function attackHeader() {
   exciteCrowd(0.45);
   if (window.__fsDebug) window.__fsDebug.headers = (window.__fsDebug.headers || 0) + 1;
   return true;
+}
+function clearHeader(q) {
+  setAnim(q, 'header', 0.5);
+  var ad = q.team.attackDir, side = Math.abs(ball.pos.z) > 1 ? Math.sign(ball.pos.z) : (Math.random() < 0.5 ? -1 : 1);
+  var pw = (hasTrait(q, 'Aerial') ? 15 : 12.5) + rand(-1.5, 2);
+  ball.pos.y = Math.max(ball.pos.y, 1.3);
+  ball.vel.set(ad * pw * rand(0.7, 0.95), rand(3.5, 6), side * pw * rand(0.3, 0.6));
+  ball.isCross = false; ball.crossSpot = null; ball.wasShot = false; ball.saveTried = false; ball.shotPerfect = false;
+  ball.passTarget = null; ball.passT = 0; ball.curveT = 0;
+  ball.prevKicker = ball.lastKicker; ball.lastKicker = q; ball.lastTouchTeam = q.team; ball.kickCooldown = 0.3; ball.offside = null;
+  kickSound(6); exciteCrowd(0.2);
+  if (teams.length && match.state === 'play' && Math.random() < 0.5)
+    say(pickT([q.name + ' rises and heads it clear!', 'Great header from ' + q.name + ' — cleared!', q.name + ' gets there first and clears.']), 1);
+  if (window.__fsDebug) window.__fsDebug.clears = (window.__fsDebug.clears || 0) + 1;
 }
 function updatePossession() {
   if (ball.passT > 0) ball.passT -= 1 / 60;
@@ -5494,6 +5525,27 @@ function crossBall(p, runner, low) {
   var ad0 = p.team.attackDir;
   var bx = ad0 * clamp(Math.abs(runner.pos.x) + (runner.vel.x * ad0) * 0.6, HALF_L - 12, HALF_L - 4.5), bz = clamp(runner.pos.z + runner.vel.z * 0.6, -6, 6);
   var cd = dist2d(p.pos.x, p.pos.z, bx, bz);
+  // v2.12 a computer defender who has shown the crosser down the line can block the cross
+  var oppT = otherTeam(p.team);
+  if (!oppT.isUser && teams.length) {
+    var cdx = (bx - p.pos.x) / (cd || 1), cdz = (bz - p.pos.z) / (cd || 1), lvlB = (save && save.difficulty !== undefined) ? save.difficulty : 3;
+    var blk = oppT.players.filter(function (o) {
+      if (o.role === 'GK' || o.sentOff) return false;
+      var ox = o.pos.x - p.pos.x, oz = o.pos.z - p.pos.z, ol = Math.sqrt(ox * ox + oz * oz) || 1;
+      return ol < 2.1 && (ox * cdx + oz * cdz) / ol > 0.35;
+    })[0];
+    if (blk && Math.random() < clamp(0.22 + ((blk.defSkill || 60) - 60) / 150 + lvlB * 0.04, 0.12, 0.5)) {
+      kickBall(p, new THREE.Vector3(cdx, 0, cdz), 10, 1, p.passSkill, true);
+      ball.vel.set(ad0 * rand(2.5, 6), rand(1, 3.5), Math.sign(p.pos.z || 1) * rand(1.5, 5));
+      ball.isCross = false; ball.crossSpot = null; ball.passTarget = null; ball.passT = 0;
+      ball.lastKicker = blk; ball.lastTouchTeam = blk.team; ball.kickCooldown = 0.3;
+      setAnim(blk, 'stumble', 0.4);
+      if (Math.random() < 0.6) say(pickT(['Blocked by ' + blk.name + '!', blk.name + ' gets in the way of the cross.']), 1);
+      if (p === controlledPlayer) flashPowerLabel('🛑 BLOCKED', '#ff8a65');
+      if (window.__fsDebug) window.__fsDebug.blocks = (window.__fsDebug.blocks || 0) + 1;
+      return;
+    }
+  }
   if (low) kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * 0.7 + 8, 10, 24), 0.6, p.passSkill, true);
   else {
     var vy = clamp(5.6 + cd * 0.04, 5.6, 7.4);
@@ -5716,6 +5768,26 @@ function aiMovement(p, dt) {
       var goalSide = (tdx * ggx + tdz * ggz) / (tdl * ggl) > 0.3;
       if (tdl < (goalSide ? 1.65 : 1.35)) attemptTackle(p, dc, dt * (goalSide ? 1.6 : 1), false);
     }
+  } else if (ball.isCross && ball.crossSpot && !ball.carrier && ball.lastKicker && ball.lastKicker.team !== p.team && !p.team.isUser &&
+             p.role !== 'GK' && dist2d(p.pos.x, p.pos.z, ball.crossSpot.x, ball.crossSpot.z) < 22) {
+    // v2.12 defend the cross: the closest man attacks the drop zone, the others stay goal-side of their runner
+    var cs2 = ball.crossSpot, ogx2 = -p.team.attackDir * HALF_L, first = null, fd = 1e9;
+    p.team.players.forEach(function (q) {
+      if (q.role === 'GK' || q.sentOff) return;
+      var dq = dist2d(q.pos.x, q.pos.z, cs2.x, cs2.z); if (dq < fd) { fd = dq; first = q; }
+    });
+    var tx2 = cs2.x + (ogx2 - cs2.x) * 0.06, tz2 = cs2.z * 0.94;
+    if (first !== p) {
+      var mk2 = null, md2 = 8;
+      otherTeam(p.team).players.forEach(function (o) {
+        if (o.role === 'GK' || o === ball.lastKicker) return;
+        var dm = dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z); if (dm < md2) { md2 = dm; mk2 = o; }
+      });
+      if (mk2) { tx2 = mk2.pos.x + mk2.vel.x * 0.3 + Math.sign(ogx2 - mk2.pos.x) * 0.8; tz2 = mk2.pos.z + mk2.vel.z * 0.3 - Math.sign(mk2.pos.z) * 0.4; }
+    }
+    desired.set(tx2 - p.pos.x, 0, tz2 - p.pos.z);
+    if (desired.length() > 0.3) desired.normalize(); else desired.set(0, 0, 0);
+    sprinting = true;
   } else if (ball.isCross && ball.crossSpot && !ball.carrier && ball.lastKicker && ball.lastKicker.team === p.team && p !== ball.lastKicker &&
              p.role !== 'GK' && p.role !== 'DF' && dist2d(p.pos.x, p.pos.z, ball.crossSpot.x, ball.crossSpot.z) < 24) {
     // v2.10 attack the cross: the target goes for the spot, others for the near/far post around it
@@ -5752,13 +5824,20 @@ function aiMovement(p, dt) {
     // v2.3 defending shape: squeeze toward the ball side and drop goal-side of the nearest attacker
     if (!teamHasBall && ball.carrier && p.role !== 'GK') {
       fp.z += (ball.pos.z - fp.z) * 0.22;
+      // v2.12 the computer side sees the cross coming: back line into the box, a midfielder drops in, tight goal-side marking
+      var wideD = !p.team.isUser && Math.abs(ball.carrier.pos.z) > 11 && ball.carrier.pos.x * -p.team.attackDir > HALF_L - 32;
+      if (wideD && p.role === 'MF') fp.x -= p.team.attackDir * 7;
       if (p.role === 'DF') {
         var adD = p.team.attackDir, mk = null, md = 1e9;
         otherTeam(p.team).players.forEach(function (o) {
           if (o === ball.carrier || o.role === 'GK') return;
           var dd = dist2d(o.pos.x, o.pos.z, fp.x, fp.z); if (dd < md) { md = dd; mk = o; }
         });
-        if (mk && md < 9) { fp.x = mk.pos.x - adD * 1.6; fp.z = mk.pos.z * 0.85 + fp.z * 0.15; }
+        if (mk && md < (wideD ? 13 : 9)) {
+          fp.x = mk.pos.x - adD * (wideD ? 0.9 : 1.6); fp.z = mk.pos.z * (wideD ? 0.92 : 0.85) + fp.z * (wideD ? 0.08 : 0.15);
+        } else if (wideD) {
+          fp.x = -adD * (HALF_L - 8); fp.z = clamp(fp.z, -7, 7);
+        }
       }
     }
     desired.set(fp.x - p.pos.x, 0, fp.z - p.pos.z);
@@ -5902,6 +5981,11 @@ function aiKeeper(p, dt) {
       tz = clamp(ball.pos.z + ball.vel.z * t, -GOAL_W / 2 - 0.5, GOAL_W / 2 + 0.5);
       tx = ownGoalX + p.team.attackDir * 0.8;
     }
+  }
+  // v2.12 the computer keeper comes off his line for crosses dropping near goal
+  if (!p.team.isUser && ball.isCross && ball.crossSpot && !ball.carrier && ball.lastKicker && ball.lastKicker.team !== p.team) {
+    var lvlK = (save && save.difficulty !== undefined) ? save.difficulty : 3;
+    if (Math.abs(ball.crossSpot.x - ownGoalX) < 6.5 + lvlK * 0.4 && Math.abs(ball.crossSpot.z) < 7) { tx = ball.crossSpot.x; tz = ball.crossSpot.z; }
   }
   var claimR = hasTrait(p, 'Sweeper Keeper') ? 22 : 14;
   if (!ball.carrier && ball.vel.length() < 5 && dist2d(ball.pos.x, ball.pos.z, ownGoalX, 0) < claimR) {
