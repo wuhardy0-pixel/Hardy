@@ -597,11 +597,11 @@ const MERCHANT={pos:new THREE.Vector3(2,.4,13.2),rig:null};
   LOOK.loadRig("/play/elementum/models/merchant.glb",false,r=>{if(!r)return;MERCHANT.rig=MERCHANT.o.rig=r;mh.add(r.root);r.root.traverse(o=>{if(o.name==="Mug")o.visible=true;});r.base("Idle",{snap:true});});
   {const m=block(2,12,3.6,1.4,1,0x8a5a32);m.material.visible=false;m.castShadow=false;}}   // the counter: you bump into it, shots stop at it
 const nearMerchant=()=>P.pos.distanceTo(MERCHANT.pos)<4.2;
-function sell(i){const it=INV[i];if(!it||it.t==="build"||!nearMerchant())return;const pr=sellPrice(it);COINS+=pr;
+function sell(i){const it=INV[i];if(!it||it.t==="build"||!nearMerchant())return;const pr=sellPrice(it);COINS+=pr;goalNote("trade");
   if(it.t==="mat"||it.t==="potion"||it.t==="food"){it.n--;if(!it.n)INV[i]=null;}else INV[i]=null;
   if(i===SEL)select(SEL);invHud();hud();coinHud();if(MERCHANT.rig)MERCHANT.rig.full("Interact",{once:true,restart:true,dur:.8,then:()=>MERCHANT.rig.clearFull()});return pr;}
 function buy(k,price){const o=OFFERS[k];if(!o||!nearMerchant())return "far";price=price===undefined?o.price:price;if(COINS<price)return "poor";const it=Object.assign({},o);delete it.price;delete it.deal;delete it.noHag;if(!addItem(it))return "full";
-  COINS-=price;if(o.t==="spell")OFFERS.splice(k,1);coinHud();hud();if(MERCHANT.rig)MERCHANT.rig.full("Cheer",{once:true,restart:true,dur:1,then:()=>MERCHANT.rig.clearFull()});return "ok";}
+  COINS-=price;goalNote("trade");if(o.t==="spell")OFFERS.splice(k,1);coinHud();hud();if(MERCHANT.rig)MERCHANT.rig.full("Cheer",{once:true,restart:true,dur:1,then:()=>MERCHANT.rig.clearFull()});return "ok";}
 // haggling: Mercator names a deal in words (a discount when you buy, a bonus when you sell a whole stack); work it out right and the deal is yours
 function haggleBuy(k){const o=OFFERS[k];if(!o||o.noHag)return;if(!o.deal)o.deal=CRAFT.deal(o.price,MATH.lv,-1);HAG={k,o,d:o.deal,P:o.price};}
 function haggleSell(i){const it=INV[i];if(!it||HAGNO.has(it))return;const P=sellPrice(it)*it.n;if(!it.deal||it.deal.P!==P)it.deal=Object.assign(CRAFT.deal(P,MATH.lv,1),{P});HAG={i,it,d:it.deal,P,sell:true};}
@@ -722,7 +722,7 @@ function startSleep(spot){if(P.sleeping||P.down)return;if(spot){const t=takenSpo
   const T7=(7-6)/12*.62,ms=night?((T7-DAY.t+1)%1)*CLOCK.len*1000:60000;
   P.sleeping={spot:spot||null,back:P.pos.clone(),t0:Date.now(),until:Date.now()+Math.max(4000,ms),hp0:P.hp,from:hourNow(),night};G.firing=false;
   $("#sleepBox").classList.remove("hidden");$("#sleepWhat").innerHTML=night?"Sleeping until <b>7 am</b>.":"Taking a nap (about a minute).";}
-function endSleep(full,why){const z=P.sleeping;if(!z)return;P.sleeping=null;if(z.spot&&!P.down){P.pos.copy(z.back);P.vel.set(0,0,0);P.fallTop=undefined;}$("#sleepBox").classList.add("hidden");if(full){P.hp=P.maxHp;P.slowT=P.dizzyT=P.sickT=P.flipT=0;NEEDS.sleep=100;}hud();needsHud();
+function endSleep(full,why){const z=P.sleeping;if(!z)return;if(full)goalNote("sleep");P.sleeping=null;if(z.spot&&!P.down){P.pos.copy(z.back);P.vel.set(0,0,0);P.fallTop=undefined;}$("#sleepBox").classList.add("hidden");if(full){P.hp=P.maxHp;P.slowT=P.dizzyT=P.sickT=P.flipT=0;NEEDS.sleep=100;}hud();needsHud();
   popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),why||(full?(z.night?"Good morning — fully rested!":"what a nap — fully rested!"):"you woke up early"),"spell");}
 function stepSleep(){const z=P.sleeping;if(!z)return;const k=Math.min(1,(Date.now()-z.t0)/(z.until-z.t0));P.hp=z.hp0+(P.maxHp-z.hp0)*k;if(z.en0===undefined)z.en0=NEEDS.sleep;NEEDS.sleep=Math.max(NEEDS.sleep,z.en0+(100-z.en0)*k);P.vel.set(0,0,0);if(z.spot){P.pos.set(z.spot.x,z.spot.y,z.spot.z);P.fallTop=undefined;P.onGround=true;}
   $("#sleepBar").style.width=(k*100).toFixed(1)+"%";$("#sleepNow").textContent=fmtH(hourNow());const left=Math.ceil((z.until-Date.now())/1000);$("#sleepLeft").textContent=left>0?`about ${left>=60?Math.round(left/60)+" min":left+" s"} to go`:"";if(k>=1)endSleep(true);}
@@ -2114,7 +2114,7 @@ function damage(d,n,at,headshot,o){o=o||{};if(d.down)return;if(P.mightT>0)n=Math
   else{const r0=d.g.rotation.z;tween(.25,t=>{d.g.rotation.z=r0+Math.sin(t*Math.PI)*kick*(at.x<d.g.position.x?1:-1);},()=>{d.g.rotation.z=r0;});}
   if(!o.chain)status(d,el,at);
   if(d.hp<=0){d.down=true;P.downed++;questKill(d);$("#sub").textContent=`Oppidum and the wilds · knocked down: ${P.downed}`;
-    if(d.enemy){enemyDown(d);return;}
+    if(d.enemy){goalNote("mob");enemyDown(d);return;}
     dropItem(d.g.position,{t:"mat",id:"lignum",n:2});dropItem(d.g.position,{t:"coin",n:ri(1,3)});if(Math.random()<.4){const id=pick(DROP_SPELLS);dropItem(d.g.position,{t:"spell",id,uses:SPELLS[id].uses});}
     if(TRAIN.dummies.includes(d))share({k:"dummy",i:TRAIN.dummies.indexOf(d)});dummyFall(d);}}
 function dummyFall(d){tween(.45,t=>{d.g.rotation.x=-t*t*Math.PI/2;},()=>{setTimeout(()=>{d.hp=d.max;tween(.4,t=>{d.g.rotation.x=-(1-t)*Math.PI/2;},()=>{d.down=false;d.g.rotation.x=0;});},3000);});}
@@ -2401,7 +2401,7 @@ function forgeNow(){const rec=recipe(forgeId),dr=drawFor(forgeId);const res=CRAF
   if(!canAdd(it)){forgeOk=false;forgeMsg="Your bag is full — make room first.";renderBag();return;}
   Object.entries(tray).forEach(([k,n])=>{if(n>0)takeMat(k,n);});addItem(it);const first=MATH.wrong===0;tray={};delete DRAWS[forgeId];forgeOk=true;
   const up=first&&MATH.lv<8&&setLevel(MATH.lv+1);if(!up){MATH.wrong=0;MATH.moved="";}
-  forgeMsg=`✨ You made ${it.t==="spell"?`${SPELLS[it.id].icon} ${SPELLS[it.id].name}`:rec.name}!`+(up?` Right on the first try — the problems are now ${CRAFT.levelName(MATH.lv)}.`:" A new set of problems is ready for the next one.");
+  goalNote("forge");forgeMsg=`✨ You made ${it.t==="spell"?`${SPELLS[it.id].icon} ${SPELLS[it.id].name}`:rec.name}!`+(up?` Right on the first try — the problems are now ${CRAFT.levelName(MATH.lv)}.`:" A new set of problems is ready for the next one.");
   FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.4,0)),"gold",5,1.4);renderBag();}
 // buying at a shop, the food stall or Mercator's stall asks first: no money is taken unless you say yes
 function buyAsk(t){let name,price;
@@ -2452,7 +2452,7 @@ $("#hotbar").addEventListener("pointerdown",e=>{const s=e.target.closest("[data-
 // ---------------- flow ----------------
 function togglePause(){if(!started)return;paused=!paused;$("#pause").classList.toggle("hidden",!paused);if(paused&&document.exitPointerLock)document.exitPointerLock();G.firing=false;}
 document.querySelectorAll("#grades button").forEach(b=>{b.classList.toggle("on",+b.dataset.lv===MATH.lv);b.onclick=()=>{setLevel(+b.dataset.lv);MATH.moved="";document.querySelectorAll("#grades button").forEach(x=>x.classList.toggle("on",x===b));};});
-$("#startBtn").onclick=()=>{$("#start").classList.add("hidden");started=true;setTimeout(()=>$("#hint").classList.add("off"),5000);};
+$("#startBtn").onclick=()=>{$("#start").classList.add("hidden");started=true;try{localStorage.setItem("elementum.seen","1");}catch(e){}setTimeout(()=>goalHud(true),1200);setTimeout(()=>$("#hint").classList.add("off"),5000);};
 $("#pauseBtn").onclick=togglePause;$("#resumeBtn").onclick=togglePause;$("#respawnBtn").onclick=respawn;
 $("#resetBtn").onclick=()=>{respawn();look.yaw=0;look.pitch=.22;paused=false;$("#pause").classList.add("hidden");};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!paused)togglePause();});
@@ -3828,5 +3828,45 @@ function stepInvent(dt){stepFeel(dt);stepNeeds(dt);stepWild(dt);stepSeason(dt);s
   lit.sort((a,b)=>a[0]-b[0]);INV_LIGHTS.forEach((l,i)=>{const q=lit[i];if(q){l.position.set(q[1].x,q[2]+.2,q[1].z);l.intensity=isNight()?2.2:.5;}else l.intensity=0;});}
 
 window.__world={P,ENEMIES,inArena,isNight,inTown,BLOCKS,season:()=>SEASON?SEASON.name:"summer",holiday:()=>SEASON&&SEASON.hol?SEASON.hol.id:""};   // what the music (music.js) listens to
-window.__el={signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
+
+
+// ---------------- smoother on slow phones and tablets (2026-12-02): if the picture keeps stuttering, draw fewer pixels, then drop the
+// shadows. Only this screen; it tells you once in the corner message.
+const PERF={n:0,t:performance.now(),low:0,step:0};
+(function perfLoop(){PERF.n++;const now=performance.now();if(now-PERF.t>=3000){const fps=PERF.n*1000/(now-PERF.t);PERF.n=0;PERF.t=now;
+    if(started&&!document.hidden&&!P.sleeping){PERF.low=fps<26?PERF.low+1:0;
+      if(PERF.low>=2&&PERF.step===0&&R.getPixelRatio()>1){R.setPixelRatio(1);PERF.step=1;PERF.low=0;}
+      else if(PERF.low>=3&&PERF.step<=1){R.shadowMap.enabled=false;sun.castShadow=false;scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true);});PERF.step=2;PERF.low=0;
+        lawSay("⚡ Shadows are off so the game runs smoother on this device.");}}}
+  requestAnimationFrame(perfLoop);})();
+// ---------------- starter goals (2026-12-02, "improve elementum"): a small "what to do next" line for new players, with a few coins for each
+// step. Only this player's screen and this player's own coins — nothing in the shared world changes, so nothing is sent to the room.
+// It names the goal, never how to solve a math or workshop problem (the no-coaching rule).
+const GOALS=[
+  {k:"wood",t:"🪵 Get some wood — punch or shoot a tree",pay:5,ok:()=>countMat("lignum")>0},
+  {k:"iron",t:"🔩 Break a grey rock for iron",pay:5,ok:()=>countMat("ferrum")>0},
+  {k:"trade",t:"🪙 Sell or buy something at Mercator's stall (walk up, press T)",pay:6},
+  {k:"job",t:"📜 Take a job from a villager with a ❗",pay:6,ok:()=>VILLAGERS.some(v=>v.q&&v.q.accepted)},
+  {k:"forge",t:"⚒️ Make something at the forge (E → Forge)",pay:10},
+  {k:"wild",t:"🚪 Go out through a gate into the wilds",pay:5,ok:()=>started&&!P.down&&!inTown(P.pos,2)},
+  {k:"mob",t:"⚔️ Knock down a monster — they wake up at night",pay:15},
+  {k:"sleep",t:"🛏️ Sleep a whole night in a bed",pay:10}];
+const GOAL={done:{},hide:false,noted:{}};
+try{Object.assign(GOAL,JSON.parse(localStorage.getItem("elementum.goals")||"{}"));}catch(e){}
+function goalSave(){try{localStorage.setItem("elementum.goals",JSON.stringify({done:GOAL.done,hide:GOAL.hide}));}catch(e){}}
+function goalNote(k){GOAL.noted[k]=true;}
+let goalAC=null;function goalTone(){try{const c=goalAC||(goalAC=new (window.AudioContext||window.webkitAudioContext)());if(c.state==="suspended")c.resume();[0,4,7,12].forEach((n,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type="triangle";o.frequency.value=523*Math.pow(2,n/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.4);});}catch(e){}}
+function goalHud(pop){const el=$("#goal");if(!el)return;const next=GOALS.find(g=>!GOAL.done[g.k]);const n=GOALS.filter(g=>GOAL.done[g.k]).length;
+  if(!started||!next){el.classList.add("hidden");return;}
+  el.classList.remove("hidden");el.classList.toggle("min",GOAL.hide);
+  el.innerHTML=GOAL.hide?`🎯 <b>${n}/${GOALS.length}</b>`:`🎯 <b>Next:</b> <span class="gt">${next.t}</span><small>${n}/${GOALS.length} · +${next.pay} 🪙</small>`;
+  if(pop){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");}}
+function stepGoals(){if(!started)return;let got=null;
+  for(const g of GOALS){if(GOAL.done[g.k])continue;if(GOAL.noted[g.k]||(g.ok&&g.ok())){GOAL.done[g.k]=Date.now();got=g;addItem({t:"coin",n:g.pay});break;}}
+  if(got){goalSave();const left=GOALS.filter(g=>!GOAL.done[g.k]).length;const b=$("#goalDone");
+    b.innerHTML=`✅ ${got.t.split(" — ")[0]}<small>+${got.pay} 🪙${left?"":" · all starter goals done — the whole world is yours!"}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on");goalTone();}
+  goalHud(!!got);}
+$("#goal").addEventListener("click",()=>{GOAL.hide=!GOAL.hide;goalSave();goalHud();});
+setInterval(stepGoals,700);
+window.__el={GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
 })();
