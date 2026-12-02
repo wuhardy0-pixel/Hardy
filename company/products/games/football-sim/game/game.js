@@ -4755,7 +4755,7 @@ function keeperPickUp(k) {
 // v2.10 attacking HEADER at goal: a cross dropping onto a runner in the box
 function attackHeader() {
   if (ball.carrier || !ball.isCross || ball.pos.y < 0.95 || ball.pos.y > 2.7 || !ball.lastKicker) return false;
-  var team = ball.lastKicker.team, gx = team.attackDir * HALF_L, best = null, bd = 1.15;
+  var team = ball.lastKicker.team, gx = team.attackDir * HALF_L, best = null, bd = 1.4;
   team.players.forEach(function (p) {
     if (p === ball.lastKicker || p.role === 'GK' || p.sentOff) return;
     if (Math.abs(p.pos.x - gx) > BOX_D || Math.abs(p.pos.z) > BOX_W / 2 + 2) return;
@@ -5528,9 +5528,16 @@ function aiDecideCarrier(p, dt) {
     var tgt = null;
     p.team.players.forEach(function (m) { if (m.role === 'FW' && (!tgt || dist2d(m.pos.x, m.pos.z, bx, bz) < dist2d(tgt.pos.x, tgt.pos.z, bx, bz))) tgt = m; });
     tgt = runner;
-    var low = Math.random() < 0.25;                     // sometimes a driven low cross
-    kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * (low ? 0.7 : 0.5) + 8, 10, 24), low ? 0.6 : clamp(3 + cd * 0.06, 3.4, 5.2), p.passSkill, true);
+    var low = Math.random() < 0.2;                      // sometimes a driven low cross
+    if (low) kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * 0.7 + 8, 10, 24), 0.6, p.passSkill, true);
+    else {
+      // a proper lofted ball that drops onto the runner's head (≈1.7 m) at the target spot
+      var vy = clamp(5.6 + cd * 0.04, 5.6, 7.4);
+      var tH = (vy + Math.sqrt(vy * vy - 2 * 9.81 * 1.7)) / 9.81;
+      kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd / tH * 1.06, 8, 28), vy, clamp(p.passSkill + 0.1, 0, 1), true);
+    }
     ball.isCross = !low;
+    ball.crossSpot = new THREE.Vector3(bx, 0, bz);
     if (window.__fsDebug) window.__fsDebug.crosses = (window.__fsDebug.crosses || 0) + 1;
     if (tgt) { ball.passTarget = tgt; ball.passT = 3; tgt.receiveAt = new THREE.Vector3(bx, 0, bz); }
     return;
@@ -5705,6 +5712,13 @@ function aiMovement(p, dt) {
       var goalSide = (tdx * ggx + tdz * ggz) / (tdl * ggl) > 0.3;
       if (tdl < (goalSide ? 1.65 : 1.35)) attemptTackle(p, dc, dt * (goalSide ? 1.6 : 1), false);
     }
+  } else if (ball.isCross && ball.crossSpot && !ball.carrier && ball.lastKicker && ball.lastKicker.team === p.team && p !== ball.lastKicker &&
+             p.role !== 'GK' && p.role !== 'DF' && dist2d(p.pos.x, p.pos.z, ball.crossSpot.x, ball.crossSpot.z) < 18) {
+    // v2.10 attack the cross: the target goes for the spot, others for the near/far post around it
+    var cs = ball.crossSpot, off = p === ball.passTarget ? 0 : (p.pos.z > cs.z ? 3 : -3);
+    desired.set(cs.x - p.pos.x, 0, cs.z + off - p.pos.z);
+    if (desired.length() > 0.3) desired.normalize(); else desired.set(0, 0, 0);
+    sprinting = true;
   } else if (ball.passTarget === p && !ball.carrier) {
     // v2.3 meet the pass: step onto the line of the ball instead of waiting for it
     var ip = ballInterceptPoint(p);
