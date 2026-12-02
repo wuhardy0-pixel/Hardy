@@ -1,5 +1,12 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.6–v2.9
+- Faster sprint burst (1.55x); slower sprint with the ball. On-screen 🏆 TABLE button (phones).
+- Keepers: yours stays solid on hard levels; the opponent's is much better on World Class / Legendary.
+- Defending: goal-side positioning, any nearby goal-side defender engages the dribbler, firmer standing tackles.
+- Celebration poses/clips reset after the celebration; players run normally in replays.
+- Computer dribbling: flair players (wingers, technical, better on harder levels) keep the ball, cut away from defenders and do skill moves (stepover, drag-back, knock-on, roulette).
+
 ### Added in v2.5
 - Tapped pass (Space) goes to the nearest team-mate in the direction you point (nearest overall if nobody is that way). Held pass and through ball (L) unchanged.
 - Opponents keep up: if your best XI outgrows the league, each club's squad is scaled toward your level (gap set by difficulty: Beginner -12 … Legendary +5; weaker clubs stay a bit weaker).

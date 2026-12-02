@@ -5034,6 +5034,7 @@ function doFinesseShot(player, aimDir, charge, perfect) {
 
 // skill move (Q): burst past a defender — high-skill players and wingers pull it off more often
 function doTrick(p, dir) {
+  var TL = window.__fsDebug && window.__fsDebug.trickLog; if (TL) TL[p.team.isUser ? 'home' : 'away']++;
   // v2.1 the move depends on the stick: back = DRAG-BACK, sideways = STEPOVER, forward = KNOCK-ON, none = ROULETTE
   if (dir && dir.lengthSq() > 0 && ball.carrier === p) {
     var dd = dir.clone().normalize();
@@ -6731,6 +6732,7 @@ window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
 window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
+window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
 
