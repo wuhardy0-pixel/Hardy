@@ -1,5 +1,10 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.5
+- Tapped pass (Space) goes to the nearest team-mate in the direction you point (nearest overall if nobody is that way). Held pass and through ball (L) unchanged.
+- Opponents keep up: if your best XI outgrows the league, each club's squad is scaled toward your level (gap set by difficulty: Beginner -12 … Legendary +5; weaker clubs stay a bit weaker).
+- Computer players are sharper at every level: better touch, passing, finishing, tackling and quicker decisions.
+
 ### Added in v2.4
 - Keeper catches crosses, loose balls and some shots, holds the ball in his gloves (can't be tackled), then throws to a free team-mate or punts; back-pass rule.
 - Shots: one save attempt per shot; your goal chances depend on the level and a green-zone release.

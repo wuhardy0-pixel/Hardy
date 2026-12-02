@@ -1874,6 +1874,17 @@ function calcOvr(p) {
   return Math.round(p.pace * w.pace + p.shoot * w.shoot + p.pass * w.pass + p.def * w.def + p.phys * w.phys);
 }
 
+// v2.5 opponents keep up: if your starting XI has outgrown the league, every club scales up toward you
+// (weaker clubs stay a little weaker than stronger ones; the level sets how close they get)
+var LEVEL_GAP = [-12, -8, -4, -1, 2, 5];
+function oppStrength(def) {
+  var xi = (save.squad || []).slice().sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, 11);
+  if (!xi.length) return def.strength;
+  var avg = xi.reduce(function (s, p) { return s + p.ovr; }, 0) / xi.length;
+  var lvl = (save.difficulty !== undefined) ? save.difficulty : 3;
+  var target = avg + LEVEL_GAP[clamp(lvl, 0, 5)] - (80 - def.strength) * 0.3;
+  return Math.round(clamp(Math.max(def.strength, target - 4), 40, 92));   // generated players come out ~4 above the base
+}
 function genClubSquad(strength, usedNames) {
   var squad = [];
   usedNames = usedNames || {};
@@ -2100,10 +2111,12 @@ function Player(team, slot, data) {
   // difficulty makes AI opponents SMARTER (decisions/technique), never faster
   if (!team.isUser) {
     var dd = ((save && save.difficulty !== undefined) ? save.difficulty : 3) - 3;
-    this.skill = clamp(this.skill + dd * 0.05, 0.2, 1.0);
-    this.passSkill = clamp(this.passSkill + dd * 0.05, 0.2, 1.0);
-    this.shootSkill = clamp(this.shootSkill + dd * 0.05, 0.2, 1.0);
-    this.thinkMul = clamp(1 - dd * 0.15, 0.55, 1.6);
+    // v2.5 sharper at every level: cleaner touches, better passes and finishing, firmer tackles, quicker decisions
+    this.skill = clamp(this.skill + 0.06 + dd * 0.05, 0.2, 1.0);
+    this.passSkill = clamp(this.passSkill + 0.06 + dd * 0.05, 0.2, 1.0);
+    this.shootSkill = clamp(this.shootSkill + 0.05 + dd * 0.05, 0.2, 1.0);
+    this.defSkill = clamp(this.defSkill + 5 + dd * 3, 30, 99);
+    this.thinkMul = clamp(0.85 - dd * 0.13, 0.45, 1.5);
   } else {
     this.thinkMul = 1;
   }
@@ -2341,7 +2354,7 @@ function setupMatch() {
   }
   away = new Team(oppDef, -1, false);
   away.tactic = clubTactic(oppDef.name);
-  var oppSquad = genClubSquad(oppDef.strength, usedNamesFromSquad());
+  var oppSquad = genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
   assignNumbers(oppSquad);
   away.build(oppSquad, oppDef.formation);
   teams = [home, away];
@@ -4860,7 +4873,21 @@ function doPass(player, desiredDir, through, charge) {
   var best = null, bestScore = -1e9;
   var opps = otherTeam(player.team).players;
   var vision = player.style === 'Playmaker' ? 55 : 45;      // playmakers see farther
-  mates.forEach(function (m) {
+  // v2.5 your tapped pass goes to the NEAREST team-mate in the direction you point (any nearest one if nobody is that way)
+  if (player === controlledPlayer && !through && wantD === null && !player.throwIn) {
+    var aimD = desiredDir.lengthSq() > 0 ? desiredDir.clone().normalize() : player.facing.clone();
+    var near = null, nearD = 1e9, any = null, anyD = 1e9;
+    mates.forEach(function (m) {
+      if (m.sentOff) return;
+      var dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z, d = Math.sqrt(dx * dx + dz * dz);
+      if (d < 2) return;
+      if (d < anyD) { anyD = d; any = m; }
+      if ((dx * aimD.x + dz * aimD.z) / d > 0.5 && d < nearD) { nearD = d; near = m; }
+    });
+    best = near || any;
+    if (best) bestScore = 1e9;
+  }
+  if (!best) mates.forEach(function (m) {
     var to = new THREE.Vector3(m.pos.x - player.pos.x, 0, m.pos.z - player.pos.z);
     var d = to.length();
     if (d < 2 || d > vision) return;
@@ -6617,7 +6644,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, callFoul: callFoul, attemptTackle: attemptTackle, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
 applyDevice();
