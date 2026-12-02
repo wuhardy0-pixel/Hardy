@@ -79,3 +79,9 @@ body {
 
 /* Prevent text selection while playing */
 canvas { user-select: none; }
+
+/* ===== Cozy look (2026-12-02): warm cream page around the game, soft clay frame ===== */
+html[data-theme=cozy], html[data-theme=cozy] body { background: #fbefdc; }
+html[data-theme=cozy] body { background: radial-gradient(ellipse at 25% 20%, #fff7e8 0%, transparent 55%), radial-gradient(ellipse at 80% 85%, #f6dcc0 0%, transparent 55%), #fbefdc; }
+html[data-theme=cozy] #gameCanvas { border-color: #f2c58f; box-shadow: 0 0 0 1px #e8b07a, 0 10px 40px rgba(190,130,80,0.35); }
+html[data-theme=cozy] #controls-hint span { color: #8a6a58; background: #fffaf2; border-color: #f1d6b8; }

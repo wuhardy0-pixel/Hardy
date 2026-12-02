@@ -2,6 +2,26 @@
 // ART.JS — painted pictures (img/). Every draw falls back to the old canvas shapes if a picture is missing.
 // =============================================
 const ART = {};
+// ---- Cozy / Space look (2026-12-02): same cookie as hardywu.com; Space = the glowing night pictures, Cozy = sunny clay pictures (*_cozy) ----
+const ART_SPACE = {}, ART_COZY = {};
+const COZY_KEYS = ['title', 'bg_meadow', 'bg_forest', 'g_grass', 'g_path', 'g_sand', 'g_water', 'g_cave',
+    'tree', 'house', 'pc', 'mart', 'gym', 'd_lamp', 'd_bench', 'd_fence', 'd_well', 'd_bush', 'd_sign', 'd_crate'];
+function gameTheme() { return document.documentElement.dataset.theme === 'space' ? 'space' : 'cozy'; }
+function _pickArt(k) {
+    const v = (gameTheme() === 'cozy' && ART_COZY[k]) || ART_SPACE[k];
+    if (v) ART[k] = v; else delete ART[k];
+}
+function applyArtTheme() {
+    COZY_KEYS.forEach(_pickArt);
+    if (typeof _groundPat === 'object') for (const k in _groundPat) delete _groundPat[k];   // ground patterns are rebuilt from the new pictures
+}
+(function loadCozy() {
+    COZY_KEYS.forEach(k => {
+        const img = new Image();
+        img.onload = () => { ART_COZY[k] = img; _pickArt(k); if (typeof _groundPat === 'object') delete _groundPat[k]; };
+        img.src = 'img/' + k + '_cozy.' + (/^(title|bg_|g_)/.test(k) ? 'jpg' : 'png');
+    });
+})();
 (function loadArt() {
     const jpg = ['title', 'bg_meadow', 'bg_forest', 'g_grass', 'g_path', 'g_sand', 'g_water', 'g_cave'];
     const png = ['hero_down', 'hero_up', 'hero_left', 'hero_right',
@@ -12,7 +32,7 @@ const ART = {};
         'd_lamp', 'd_bench', 'd_fence', 'd_well', 'd_bush', 'd_sign', 'd_crate'];
     const add = (k, ext) => {
         const img = new Image();
-        img.onload = () => { ART[k] = img; };
+        img.onload = () => { ART_SPACE[k] = img; if (COZY_KEYS.includes(k)) _pickArt(k); else ART[k] = img; };
         img.src = 'img/' + k + '.' + ext;
     };
     jpg.forEach(k => add(k, 'jpg'));

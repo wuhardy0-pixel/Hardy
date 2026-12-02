@@ -2,6 +2,10 @@
 // UI.JS — Battle renderer, menus, dialogs
 // =============================================
 
+const UI_COZY_BG = { '#1a1a2e': '#7a4e36', '#0a0a1e': '#6e4530', '#0a1428': '#7a4e36', '#101828': '#86573d', '#1a2a4e': '#b0703f',
+    'rgba(0,0,0,0.55)': 'rgba(122,78,54,0.85)', '#4060C0': '#E0884A' };
+const UI_COZY_BORDER = { '#e0c060': '#FFE2B0', '#e0d060': '#FFE2B0', '#445566': '#FFE2B0', '#334455': '#FFE2B0', '#556644': '#FFE2B0', '#664455': '#FFE2B0',
+    '#445': '#d9b38c', '#80A0FF': '#FFE2B0' };
 class UI {
     constructor(canvas, ctx) {
         this.canvas = canvas;
@@ -18,6 +22,9 @@ class UI {
     // ---- Utility ----
     _box(x, y, w, h, bg = '#1a1a2e', border = '#e0c060', radius = 6) {
         const ctx = this.ctx;
+        if (typeof gameTheme === 'function' && gameTheme() === 'cozy') {   // Cozy look: warm cocoa clay panels with a cream rim
+            bg = UI_COZY_BG[bg] || bg; border = UI_COZY_BORDER[border] || border; radius = Math.max(radius, 10);
+        }
         ctx.fillStyle = bg;
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, radius);
@@ -174,6 +181,7 @@ class UI {
     _drawTitleArt(frame) {
         const ctx = this.ctx, W = this.W, H = this.H;
         artDraw(ctx, 'title', 0, 0, W, H);
+        if (gameTheme() === 'cozy') { this._drawTitleCozy(frame); return; }
         for (let i = 0; i < 26; i++) {   // twinkling stars on top of the painting
             const a = 0.3 + 0.7 * Math.abs(Math.sin(frame * 0.03 + i * 1.7));
             ctx.fillStyle = `rgba(220,240,255,${a})`;
@@ -200,6 +208,43 @@ class UI {
         } else {
             if (Math.floor(frame / 40) % 2 === 0) this._text('PRESS ENTER TO START', W / 2, H * 0.88, '#80F8FF', 10, 'center');
             this._text('v1.1  ★  Hardy_Game', W / 2, H - 12, '#8090B8', 7, 'center');
+        }
+    }
+
+    // Cozy title: the sunny clay painting, chunky navy letters with a white rim (like the Cozy cover)
+    _drawTitleCozy(frame) {
+        const ctx = this.ctx, W = this.W, H = this.H;
+        for (let i = 0; i < 14; i++) {   // little sparkles drifting in the sky
+            const a = 0.25 + 0.6 * Math.abs(Math.sin(frame * 0.025 + i * 2.1));
+            ctx.fillStyle = `rgba(255,255,255,${a})`;
+            const sx = (i * 131.7) % W, sy = (i * 57.3) % (H * 0.4);
+            ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3);
+        }
+        const g = ctx.createLinearGradient(0, H * 0.74, 0, H);
+        g.addColorStop(0, 'rgba(255,246,230,0)'); g.addColorStop(1, 'rgba(255,246,230,0.92)');
+        ctx.fillStyle = g; ctx.fillRect(0, H * 0.74, W, H * 0.26);
+        const bob = Math.sin(frame * 0.04) * 3;
+        const chunky = (t, y, size) => {
+            ctx.font = `${size}px ${this.font}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+            ctx.fillStyle = 'rgba(230,150,90,0.9)'; ctx.fillText(t, W / 2, y + 4);
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 7; ctx.strokeText(t, W / 2, y);
+            ctx.fillStyle = '#22325E'; ctx.fillText(t, W / 2, y);
+            ctx.textAlign = 'left';
+        };
+        chunky('POKÉMON', H * 0.14 + bob, 34);
+        chunky('ADVENTURE', H * 0.14 + 44 + bob, 22);
+        const hasSave = localStorage.getItem('pokemon_save') !== null;
+        if (hasSave) {
+            const cursor = (window._game && window._game.titleCursor) || 0;
+            ['CONTINUE', 'NEW GAME'].forEach((opt, i) => {
+                const hl = cursor === i, y = H * 0.86 + i * 22;
+                if (hl) this._text('▶', W / 2 - 72, y, '#E0703A', 10, 'left');
+                this._text(opt, W / 2, y, hl ? '#E0703A' : '#5A4A6A', 10, 'center');
+            });
+            this._text('↑↓ Select  Enter Confirm  N = New Game', W / 2, H - 12, '#8A6A58', 6, 'center');
+        } else {
+            if (Math.floor(frame / 40) % 2 === 0) this._text('PRESS ENTER TO START', W / 2, H * 0.88, '#E0703A', 10, 'center');
+            this._text('v1.1  ★  Hardy_Game', W / 2, H - 12, '#8A6A58', 7, 'center');
         }
     }
 

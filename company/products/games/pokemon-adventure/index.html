@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pokémon Adventure</title>
 <link rel="icon" href="/favicon.png">
+<script>/* Cozy / Space look (2026-12-02): same cookie as hardywu.com, set before the page paints; the 🚀 / ☕ button switches it */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");
+window.toggleTheme=function(){var v=document.documentElement.dataset.theme==="cozy"?"space":"cozy";document.documentElement.dataset.theme=v;
+  var dom=location.hostname.endsWith("hardywu.com")?";domain=.hardywu.com":"";
+  try{document.cookie="hw_theme="+v+";path=/;max-age=31536000;SameSite=Lax"+dom;localStorage.setItem("hw-theme",v);}catch(e){}
+  if(window.applyArtTheme)applyArtTheme();paint();};
+function paint(){var b=document.getElementById("themeBtn");if(!b)return;var c=document.documentElement.dataset.theme==="cozy";
+  b.textContent=c?"🚀":"☕";b.title=c?"Switch to the Space look":"Switch to the Cozy look";b.setAttribute("aria-label",b.title);}
+document.addEventListener("DOMContentLoaded",function(){var b=document.createElement("button");b.id="themeBtn";b.type="button";
+  b.style.cssText="position:fixed;left:10px;top:calc(46% + 50px);z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
+  b.addEventListener("click",function(e){e.stopPropagation();toggleTheme();b.blur();});["pointerdown","mousedown","touchstart","keydown"].forEach(function(k){b.addEventListener(k,function(e){e.stopPropagation();});});
+  document.body.appendChild(b);paint();});})();</script>
 <script>/* mute button (Barbara, 2026-11-24: "a mute button for every game"): silences everything — sounds, music, voices — and remembers it */
 (()=>{let off=false;try{off=localStorage.getItem("hw.mute")==="1";}catch(e){}const gains=new Set(),media=new Set();
 const AN=window.AudioNode;if(AN){const oc=AN.prototype.connect;AN.prototype.connect=function(d,...a){const c=this.context;if(c&&d===c.destination&&!this.hwMaster){if(!c.hwGain){c.hwGain=c.createGain();c.hwGain.hwMaster=true;c.hwGain.gain.value=off?0:1;oc.call(c.hwGain,c.destination);gains.add(c.hwGain);}d=c.hwGain;}return oc.call(this,d,...a);};}

@@ -3,6 +3,19 @@
 <title>Critter Quest — Hardy Wu</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="icon" href="/favicon.png">
+<script>/* Cozy / Space look (2026-12-02): same cookie as hardywu.com, set before the page paints; the 🚀 / ☕ button switches it */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");
+window.toggleTheme=function(){var v=document.documentElement.dataset.theme==="cozy"?"space":"cozy";document.documentElement.dataset.theme=v;
+  var dom=location.hostname.endsWith("hardywu.com")?";domain=.hardywu.com":"";
+  try{document.cookie="hw_theme="+v+";path=/;max-age=31536000;SameSite=Lax"+dom;localStorage.setItem("hw-theme",v);}catch(e){}paint();};
+function paint(){var b=document.getElementById("themeBtn");if(!b)return;var c=document.documentElement.dataset.theme==="cozy";
+  b.textContent=c?"🚀":"☕";b.title=c?"Switch to the Space look":"Switch to the Cozy look";b.setAttribute("aria-label",b.title);}
+document.addEventListener("DOMContentLoaded",function(){var b=document.createElement("button");b.id="themeBtn";b.type="button";
+  b.style.cssText="position:fixed;left:10px;top:calc(46% + 50px);z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer;box-shadow:none";
+  b.addEventListener("click",function(e){e.stopPropagation();toggleTheme();b.blur();});["pointerdown","mousedown","touchstart","keydown"].forEach(function(k){b.addEventListener(k,function(e){e.stopPropagation();});});
+  document.body.appendChild(b);paint();});})();</script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -48,6 +61,23 @@ body.computer #pad{display:none!important} body.computer #acts{display:none!impo
 #pauseBtn{display:none;position:fixed;right:12px;top:64px;z-index:6;width:44px;height:44px;border-radius:50%;border:1px solid rgba(96,165,250,.5);background:rgba(7,22,52,.85);color:#fff;font-size:20px;padding:0;margin:0}
 body.playing #pauseBtn{display:block}
 .dev{font-size:15px;padding:9px 16px;margin:6px 4px 0;border-radius:12px;background:rgba(12,34,78,.8);box-shadow:none;opacity:.7} .dev.on{opacity:1;outline:2px solid #38bdf8}
+/* ===== Cozy look (2026-12-02): cream panels, navy chunky letters, clay buttons — like the Cozy cover ===== */
+html[data-theme=cozy],html[data-theme=cozy] body{background:#fbefdc;color:#33305a}
+html[data-theme=cozy] .overlay{background:radial-gradient(1000px 700px at 50% 25%,rgba(255,250,240,.75),rgba(250,232,208,.96))}
+html[data-theme=cozy] #start{background:linear-gradient(rgba(255,248,236,.55),rgba(255,248,236,.15) 45%,rgba(255,244,228,.85)),url("quest/art/title_cozy.jpg?v=1") center/cover no-repeat,#fbefdc;image-rendering:auto}
+html[data-theme=cozy] h1{font-family:Fredoka,Inter,sans-serif;font-style:normal;letter-spacing:.01em;color:#22325e;
+  text-shadow:0 3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff,0 -3px 0 #fff,2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 8px 0 #f0a46a,0 12px 24px rgba(190,120,70,.35)}
+html[data-theme=cozy] h2{font-family:Fredoka,Inter,sans-serif;font-style:normal;color:#22325e}
+html[data-theme=cozy] p{color:#5a4a5e} html[data-theme=cozy] .small{color:#7a6658}
+html[data-theme=cozy] a{color:#d8673a}
+html[data-theme=cozy] button{background:linear-gradient(180deg,#ffb37a,#f08a4b);color:#fff;box-shadow:0 5px 0 #c96a34,0 10px 22px rgba(200,120,60,.35);text-shadow:0 1px 0 #c96a34}
+html[data-theme=cozy] .pick{background:#fffaf2;border:2px solid #f1d6b8;box-shadow:0 4px 0 #e8c49c}
+html[data-theme=cozy] .pick:hover{border-color:#f08a4b}
+html[data-theme=cozy] .pick b{color:#22325e;font-family:Fredoka,Inter,sans-serif;font-style:normal}
+html[data-theme=cozy] .pick .t{color:#7a6658}
+html[data-theme=cozy] #music,html[data-theme=cozy] #pauseBtn,html[data-theme=cozy] .dev{background:rgba(122,78,54,.85);border-color:#ffe2b0;box-shadow:none;text-shadow:none}
+html[data-theme=cozy] #pad button,html[data-theme=cozy] #acts button{background:rgba(122,78,54,.78);border-color:#ffe2b0;box-shadow:none;text-shadow:none}
+html[data-theme=cozy] #pad button:active,html[data-theme=cozy] #acts button:active{background:rgba(240,138,75,.75)}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -297,7 +327,7 @@ const TOWN_HOUSES=[{c:3,r:1,k:"shop"},{c:10,r:1,k:"heal"},{c:1,r:6,k:"house1"},{
 ["shop","heal","house1","house2"].forEach(n=>setTimeout(()=>img("b_"+n),0));
 function drawHouses(){
   if(area!=="town")return;
-  for(const b of TOWN_HOUSES){const px=b.c*T,py=b.r*T,w=3*T,h=3*T,a=ART["b_"+b.k];
+  for(const b of TOWN_HOUSES){const px=b.c*T,py=b.r*T,w=3*T,h=3*T,a=AR("b_"+b.k);
     x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.ellipse(px+w/2,py+h-4,w*.5,12,0,0,7);x.fill();
     if(a&&a.ok){const bw=w+12,bh=h+14,k=Math.min(bw/a.im.width,bh/a.im.height),dw=a.im.width*k,dh=a.im.height*k;   // keep its shape, stand it on the bottom row
       x.save();x.imageSmoothingQuality="high";x.drawImage(a.im,px+w/2-dw/2,py+h+2-dh,dw,dh);x.restore();continue;}
@@ -722,7 +752,7 @@ function drawMenu(){
     x.fillText(t,px+50,161);});
   if(fmTab===0){
     FIELD_ITEMS.forEach((it,i)=>{const yy=210+i*46;
-      if(i===fmSel){x.fillStyle="rgba(56,189,248,.22)";x.fillRect(58,yy-22,W-116,38);}
+      if(i===fmSel){x.fillStyle=PAL().sel;x.fillRect(58,yy-22,W-116,38);}
       x.textAlign="left";x.fillStyle=bag[it.k]?"#fff":"rgba(255,255,255,.35)";x.font="700 16px Inter";
       x.fillText(it.n,76,yy);
       x.fillStyle="rgba(255,255,255,.55)";x.font="700 11px Inter";x.fillText(it.d,76,yy+15);
@@ -751,7 +781,7 @@ function drawMenu(){
                              :"● sells the chosen critter · higher tier and level pay more",W/2,H-300);
   }else{
     party.forEach((p,i)=>{const yy=205+i*54;
-      if(i===fmSel){x.fillStyle="rgba(56,189,248,.22)";x.fillRect(58,yy-24,W-116,46);}
+      if(i===fmSel){x.fillStyle=PAL().sel;x.fillRect(58,yy-24,W-116,46);}
       critter(88,yy+2,p.col,15,false,x,0,p.i);
       x.textAlign="left";x.fillStyle=p.hp>0?"#fff":"rgba(255,255,255,.4)";x.font="900 italic 15px Inter";
       x.fillText(p.n.toUpperCase()+" Lv"+p.lvl,112,yy-4);
@@ -855,6 +885,20 @@ function img(n,ext){const k=n;if(ART[k])return ART[k].ok?ART[k].im:null;
   im.src="quest/art/"+n+"."+(ext||"png")+ART_V;return null;}
 const ART_LIST=["critters","player","npcs","objects","tex"];
 ART_LIST.forEach(n=>img(n));["town","forest","cave","peak","lake"].forEach(a=>img("bg_"+a,"jpg"));
+/* Cozy / Space (2026-12-02): Space = the night pictures above; Cozy = sunny clay pictures (*_cozy). AR(name) picks the right one,
+   falling back to the Space picture until the Cozy one has loaded. PAL() = the panel colours for the look. */
+const COZY=()=>document.documentElement.dataset.theme!=="space";
+["tex_cozy","objects_cozy"].forEach(n=>img(n));["town","forest","cave","peak","lake"].forEach(a=>img("bg_"+a+"_cozy","jpg"));
+["shop","heal","house1","house2"].forEach(n=>img("b_"+n+"_cozy"));
+function AR(n){if(COZY()){const c=ART[n+"_cozy"];if(c&&c.ok)return c;}return ART[n];}
+const PALS={
+  space:{pA:"rgba(6,22,58,.95)",pB:"rgba(3,16,44,.95)",rim:"rgba(96,165,250,.45)",barBg:"rgba(3,16,44,.85)",dim:"3,16,44",log:"#7dd3fc",sel:"rgba(56,189,248,.28)",
+         hudA:"rgba(6,22,58,.97)",hudB:"rgba(3,16,44,.97)",line:"rgba(96,165,250,.4)",frame:"rgba(96,165,250,.5)",bg:["#062056","#03102c","#061a44"],bat:["#1e3a8a","#0b3f9e","#03102c"],
+         pad:"rgba(3,16,44,.32)",padRim:"rgba(125,211,252,.35)",tint:"rgba(3,16,44,.18)"},
+  cozy:{pA:"rgba(140,94,66,.96)",pB:"rgba(112,72,50,.96)",rim:"rgba(255,226,176,.9)",barBg:"rgba(70,42,28,.85)",dim:"150,105,70",log:"#ffe2b0",sel:"rgba(255,180,110,.38)",
+         hudA:"rgba(140,94,66,.97)",hudB:"rgba(112,72,50,.97)",line:"rgba(255,226,176,.8)",frame:"rgba(240,170,110,.8)",bg:["#fff3e0","#fbe6cc","#f6d8b8"],bat:["#cfe9ff","#fff1d8","#f4d9b4"],
+         pad:"rgba(140,95,60,.22)",padRim:"rgba(255,255,255,.6)",tint:null}};
+const PAL=()=>PALS[COZY()?"cozy":"space"];
 // sprite-sheet cells: critters 64px (8 per row, in SPECIES order), player 32px (4 dirs x 2 frames),
 // npcs 32px, objects 48px, ground textures 320px each (one map-sized texture per kind)
 const CRIT_PX=64,FACES_RIGHT=new Set([4,5,7,10,11,12,13,14,15,16,17,18,20,21,24,28,29,30,31]);
@@ -888,16 +932,18 @@ function critter(cx,cy,col,size,flip,ctx=x,bob=0,i){
   ctx.restore();
 }
 function bar(bx,by,bw,v,m,col,h=9){
-  x.fillStyle="rgba(3,16,44,.85)";x.fillRect(bx,by,bw,h);
+  x.fillStyle=PAL().barBg;x.fillRect(bx,by,bw,h);
   const g=x.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,col);g.addColorStop(1,"#fff");
   x.fillStyle=g;x.fillRect(bx,by,bw*Math.max(0,v/m),h);
   x.strokeStyle="rgba(255,255,255,.25)";x.lineWidth=1;x.strokeRect(bx+.5,by+.5,bw-1,h-1);
 }
 function panel(px,py,pw,ph){
   const g=x.createLinearGradient(0,py,0,py+ph);
-  g.addColorStop(0,"rgba(6,22,58,.95)");g.addColorStop(1,"rgba(3,16,44,.95)");
-  x.fillStyle=g;x.fillRect(px,py,pw,ph);
-  x.strokeStyle="rgba(96,165,250,.45)";x.lineWidth=1.5;x.strokeRect(px+.75,py+.75,pw-1.5,ph-1.5);
+  const P=PAL();g.addColorStop(0,P.pA);g.addColorStop(1,P.pB);
+  x.fillStyle=g;
+  if(COZY()&&x.roundRect){x.beginPath();x.roundRect(px,py,pw,ph,10);x.fill();x.strokeStyle=P.rim;x.lineWidth=2;x.beginPath();x.roundRect(px+1,py+1,pw-2,ph-2,9);x.stroke();return;}
+  x.fillRect(px,py,pw,ph);
+  x.strokeStyle=P.rim;x.lineWidth=1.5;x.strokeRect(px+.75,py+.75,pw-1.5,ph-1.5);
 }
 function tierBadge(px,py,t){
   x.fillStyle=TIERCOL[t];x.fillRect(px,py-11,t.length*10+10,15);
@@ -917,11 +963,11 @@ function objOf(t,cl,r){
   if(t===7)return area==="cave"?"pillar":"boulder";
   if(t===2)return area==="forest"&&rnd1(cl*31+r*7)<.5?"pine":(area!=="forest"&&rnd1(cl*13+r)<.18?"bush":"tree");
   return null;}
-function drawObj(o,px,py,sz,lift){const sh=ART.objects;
-  x.drawImage(sh.im,(OBJ[o]%4)*OBJPX,Math.floor(OBJ[o]/4)*OBJPX,OBJPX,OBJPX,px+T/2-sz/2,py+T-sz-lift,sz,sz);}
+function drawObj(o,px,py,sz,lift){const sh=AR("objects"),c=sh.im.width/4;   // cell size from the sheet (Space 48 px, Cozy 96 px)
+  x.drawImage(sh.im,(OBJ[o]%4)*c,Math.floor(OBJ[o]/4)*c,c,c,px+T/2-sz/2,py+T-sz-lift,sz,sz);}
 function drawTilesArt(){
-  const tx=ART.tex,ob=ART.objects;if(!tx||!tx.ok||!ob||!ob.ok)return false;
-  x.save();x.imageSmoothingEnabled=false;
+  const tx=AR("tex"),ob=AR("objects");if(!tx||!tx.ok||!ob||!ob.ok)return false;
+  x.save();x.imageSmoothingEnabled=COZY();
   const k=TEXPX/COLS;
   for(let r=0;r<ROWS;r++)for(let cl=0;cl<COLS;cl++){const g=TEX[groundOf(map[r][cl])];
     x.drawImage(tx.im,g*TEXPX+cl*k,r*k,k,k,cl*T,r*T,T+.5,T+.5);}
@@ -933,6 +979,7 @@ function drawTilesArt(){
     else if(o==="pad"){x.globalAlpha=.85+Math.sin(frameN*.08)*.15;drawObj(o,px,py,T,0);x.globalAlpha=1;}
     else if(o==="tree"||o==="pine")drawObj(o,px,py,T*1.45,-2);
     else drawObj(o,px,py,T*1.15,0);}
+  if(!COZY()){x.fillStyle="rgba(16,24,84,.2)";x.fillRect(0,0,W,MAPH);}   // Space: a touch of night over the map
   x.restore();return true;}
 // which villager picture each NPC uses (npcs.png: shopkeeper, healer, girl, grandma, explorer, miner, mountain healer, fisher)
 function npcArt(n){if(n.kind==="shop")return 0;if(n.kind==="heal")return area==="peak"?6:1;
@@ -1037,7 +1084,7 @@ function drawWorld(){
   x.fillStyle="rgba(255,255,255,.82)";
   x.fillText("◈"+bag.orb+"  ♥"+bag.potion+"  ✦"+bag.ether+"  ✚"+bag.cure+"  ⟳"+bag.revive,HW-12,MAPH+38);
   x.fillText(AREAS[area].name+"  ·  "+caught.size+"/"+SPECIES.length,HW-12,MAPH+54);
-  if(msgT>0){msgT--;x.textAlign="left";x.fillStyle="#7dd3fc";x.font="700 12px Inter";
+  if(msgT>0){msgT--;x.textAlign="left";x.fillStyle=PAL().log;x.font="700 12px Inter";
     const words=String(msg).split(" ");let line="",yy=MAPH+112;
     const per=Math.max(40,Math.floor(HW/10));
     for(const w of words){if((line+w).length>per){x.fillText(line,12,yy);line=w+" ";yy+=15;}else line+=w+" ";}
@@ -1060,7 +1107,7 @@ function drawShop(){
   x.fillStyle="#fff";x.font="900 italic 26px Inter";x.textAlign="center";x.fillText("SHOP",W/2,182);
   x.font="700 13px Inter";x.fillStyle="#fbbf24";x.fillText("You have ◎ "+coins,W/2,204);
   SHOP.forEach((it,i)=>{const yy=240+i*44;
-    if(i===shopSel){x.fillStyle="rgba(56,189,248,.22)";x.fillRect(64,yy-20,W-128,38);}
+    if(i===shopSel){x.fillStyle=PAL().sel;x.fillRect(64,yy-20,W-128,38);}
     x.textAlign="left";x.fillStyle="#fff";x.font="700 15px Inter";x.fillText(it.n,80,yy);
     x.textAlign="right";x.fillStyle="#fbbf24";x.fillText("◎"+it.p,W-80,yy);
     x.fillStyle="rgba(255,255,255,.5)";x.font="700 11px Inter";x.fillText("have "+bag[it.k],W-80,yy+15);});
@@ -1069,18 +1116,18 @@ function drawShop(){
 }
 function drawBattle(){
   x.save();x.translate(-OX/SC,0);            // battle uses the whole screen width
-  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1e3a8a");g.addColorStop(.55,"#0b3f9e");g.addColorStop(1,"#03102c");
+  const BP=PAL(),g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,BP.bat[0]);g.addColorStop(.55,BP.bat[1]);g.addColorStop(1,BP.bat[2]);
   x.fillStyle=g;x.fillRect(0,0,HW,H);
-  const bgA=ART["bg_"+area];
+  const bgA=AR("bg_"+area);
   if(bgA&&bgA.ok){const im=bgA.im,top=-OY/SC,bh=H-124-top,sc=Math.max(HW/im.width,bh/im.height);   // cover from the screen top down to the move panel (tall phones too)
-    x.save();x.imageSmoothingEnabled=false;x.drawImage(im,(HW-im.width*sc)/2,top+bh-im.height*sc,im.width*sc,im.height*sc);
-    x.fillStyle="rgba(3,16,44,.18)";x.fillRect(0,top,HW,bh);x.restore();}
+    x.save();x.imageSmoothingEnabled=COZY();x.drawImage(im,(HW-im.width*sc)/2,top+bh-im.height*sc,im.width*sc,im.height*sc);
+    if(BP.tint){x.fillStyle=BP.tint;x.fillRect(0,top,HW,bh);}x.restore();}
   x.save();
   if(battle.shake>0){x.translate((Math.random()-.5)*battle.shake*.6,(Math.random()-.5)*battle.shake*.6);battle.shake--;}
   if(bgA&&bgA.ok){            // on a picture: a soft shadow pad with a faint neon rim, like the cover
     for(const [ex,ey,rx,ry] of [[HW*.68,232,120,32],[HW*.30,432,132,36]]){
-      x.fillStyle="rgba(3,16,44,.32)";x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7);x.fill();
-      x.strokeStyle="rgba(125,211,252,.35)";x.lineWidth=2;x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7);x.stroke();}}
+      x.fillStyle=BP.pad;x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7);x.fill();
+      x.strokeStyle=BP.padRim;x.lineWidth=2;x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7);x.stroke();}}
   else{
   x.fillStyle="rgba(255,255,255,.07)";
   x.beginPath();x.ellipse(HW*.68,232,120,32,0,0,7);x.fill();
@@ -1116,13 +1163,13 @@ function drawBattle(){
   plate(18,44,foe);plate(HW-250,300,me);
   x.restore();
   panel(0,H-124,HW,124);
-  x.fillStyle="#7dd3fc";x.font="700 13px Inter";x.textAlign="left";
+  x.fillStyle=PAL().log;x.font="700 13px Inter";x.textAlign="left";
   const words=battle.log.split(" ");let line="",yy=H-96;
   for(const w of words){if((line+w).length>Math.max(52,Math.floor(HW/12))){x.fillText(line,14,yy);line=w+" ";yy+=17;}else line+=w+" ";}
   x.fillText(line,14,yy);
   const list=menuList();
   list.forEach((t,i)=>{const px=i%2?HW/2+8:14,py=i<2?H-52:H-22;
-    if(i===battle.sel){x.fillStyle="rgba(56,189,248,.28)";x.fillRect(px-8,py-19,HW/2-14,26);}
+    if(i===battle.sel){x.fillStyle=PAL().sel;x.fillRect(px-8,py-19,HW/2-14,26);}
     x.fillStyle="#fff";x.font="900 italic 16px Inter";x.fillText(t,px,py);});
   x.fillStyle="rgba(255,255,255,.5)";x.font="700 11px Inter";x.textAlign="right";
   x.fillText(battle.menu==="main"?"◀ run":"◀ back",HW-12,H-106);
@@ -1318,9 +1365,9 @@ function drawSurround(){
   const g=AREA_GROUND[area]||"#15803d";
   x.fillStyle=g;x.fillRect(0,0,VW,VH);
   const ts=T*SC;                                     // same tile rhythm as the map
-  const tA=ART.tex,oA=ART.objects,useArt=tA&&tA.ok&&oA&&oA.ok;
+  const tA=AR("tex"),oA=AR("objects"),useArt=tA&&tA.ok&&oA&&oA.ok,oc=useArt?oA.im.width/4:OBJPX;
   if(useArt){const g0=TEX[groundOf(0)],k=TEXPX/COLS,c0=Math.floor(OX/ts),r0=Math.floor(OY/ts);
-    x.save();x.imageSmoothingEnabled=false;
+    x.save();x.imageSmoothingEnabled=COZY();
     for(let r=-1;r*ts<VH+ts;r++)for(let cl=-1;cl*ts<VW+ts;cl++){
       const sx=((cl-c0)%COLS+COLS)%COLS,sy=((r-r0)%ROWS+ROWS)%ROWS;
       x.drawImage(tA.im,g0*TEXPX+sx*k,sy*k,k,k,OX+(cl-c0)*ts,OY+(r-r0)*ts,ts+1,ts+1);}
@@ -1332,8 +1379,8 @@ function drawSurround(){
     const px=rnd1(i)*VW,py=rnd1(i+99)*VH,sz=(.6+rnd1(i+7)*.7)*SC;
     if(px>L&&px<R&&py<B)continue;                    // nothing behind the play field
     if(useArt){const o=area==="cave"?"pillar":area==="peak"?(rnd1(i+3)<.5?"spike":"boulder"):area==="forest"?"pine":(rnd1(i+3)<.25?"bush":"tree"),
-        q=OBJ[o],z=58*sz;x.save();x.imageSmoothingEnabled=false;
-      x.drawImage(oA.im,(q%4)*OBJPX,Math.floor(q/4)*OBJPX,OBJPX,OBJPX,px-z/2,py-z*.7,z,z);x.restore();continue;}
+        q=OBJ[o],z=58*sz;x.save();x.imageSmoothingEnabled=COZY();
+      x.drawImage(oA.im,(q%4)*oc,Math.floor(q/4)*oc,oc,oc,px-z/2,py-z*.7,z,z);x.restore();continue;}
     if(area==="cave"){x.fillStyle="#3f3f46";x.beginPath();x.arc(px,py,13*sz,0,7);x.fill();
       x.fillStyle="#52525b";x.beginPath();x.arc(px-4*sz,py-4*sz,7*sz,0,7);x.fill();}
     else if(area==="peak"){x.fillStyle="#f8fafc";x.beginPath();x.moveTo(px,py-15*sz);
@@ -1342,9 +1389,10 @@ function drawSurround(){
       x.fillStyle="#065f46";x.beginPath();x.arc(px,py-4*sz,15*sz,0,7);x.fill();
       x.fillStyle="#10b981";x.beginPath();x.arc(px+5*sz,py-11*sz,7*sz,0,7);x.fill();}
   }
-  x.fillStyle="rgba(3,16,44,.6)";x.fillRect(0,0,VW,VH);   // dim: play field stays the focus
+  const dm=PAL().dim,cz=COZY();
+  x.fillStyle=cz?"rgba(255,244,228,.28)":`rgba(${dm},.6)`;x.fillRect(0,0,VW,VH);   // dim: play field stays the focus
   const v=x.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.22,VW/2,VH/2,Math.max(VW,VH)*.8);
-  v.addColorStop(0,"rgba(3,16,44,0)");v.addColorStop(1,"rgba(3,16,44,.9)");
+  v.addColorStop(0,`rgba(${dm},0)`);v.addColorStop(1,`rgba(${dm},${cz?.45:.9})`);
   x.fillStyle=v;x.fillRect(0,0,VW,VH);
 }
 function frame(){
@@ -1352,14 +1400,14 @@ function frame(){
   Music.mode=state==="battle"?"battle":"world";
   if(state==="world"||state==="down"||state==="pause")drawSurround();
   else{const bg=x.createLinearGradient(0,0,0,VH);
-    bg.addColorStop(0,"#062056");bg.addColorStop(.55,"#03102c");bg.addColorStop(1,"#061a44");
+    const FB=PAL().bg;bg.addColorStop(0,FB[0]);bg.addColorStop(.55,FB[1]);bg.addColorStop(1,FB[2]);
     x.fillStyle=bg;x.fillRect(0,0,VW,VH);}
   if(state==="world"||state==="down"||state==="pause"){   // HUD bar runs edge to edge behind the panel
     const hy=OY+MAPH*SC;
     const hg=x.createLinearGradient(0,hy,0,VH);
-    hg.addColorStop(0,"rgba(6,22,58,.97)");hg.addColorStop(1,"rgba(3,16,44,.97)");
+    hg.addColorStop(0,PAL().hudA);hg.addColorStop(1,PAL().hudB);
     x.fillStyle=hg;x.fillRect(0,hy,VW,VH-hy);
-    x.strokeStyle="rgba(96,165,250,.4)";x.lineWidth=1.5;
+    x.strokeStyle=PAL().line;x.lineWidth=1.5;
     x.beginPath();x.moveTo(0,hy+.75);x.lineTo(VW,hy+.75);x.stroke();}
   x.save();x.translate(OX,OY);x.scale(SC,SC);
   x.fillStyle="#03102c";x.fillRect(0,0,W,MAPH);
@@ -1368,10 +1416,10 @@ function frame(){
   else if(state==="menu")drawMenu();
   else if(state==="dialog")drawDialog();
   else if(state==="shop")drawShop();
-  if(fade>0){x.fillStyle=`rgba(3,16,44,${fade/22})`;x.fillRect(0,0,W,H);fade--;}
+  if(fade>0){x.fillStyle=`rgba(${PAL().dim},${fade/22})`;x.fillRect(0,0,W,H);fade--;}
   x.restore();
   if(state==="world"||state==="down"){
-    x.strokeStyle="rgba(96,165,250,.5)";x.lineWidth=2;
+    x.strokeStyle=PAL().frame;x.lineWidth=2;
     x.strokeRect(OX-1,OY-1,W*SC+2,MAPH*SC+2);}
   requestAnimationFrame(frame);
 }

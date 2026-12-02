@@ -679,7 +679,7 @@ const GROUND_OF = {
     [TILE.PATH]: 'g_path', [TILE.EXIT]: 'g_path', [TILE.PC]: 'g_path', [TILE.MART]: 'g_path', [TILE.GYM]: 'g_path',
     [TILE.WATER]: 'g_water', [TILE.SAND]: 'g_sand', [TILE.CAVE]: 'g_cave', [TILE.WALL]: 'g_cave',
 };
-const _groundPat = {};
+var _groundPat = {};   // var: art.js clears it when the look changes
 function _groundPattern(ctx, key) {
     if (_groundPat[key]) return _groundPat[key];
     if (!ART[key]) return null;
@@ -714,6 +714,7 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
     const h = zone.height;
     const map = zone.map;
     const night = !!ART.tree;               // painted look once the pictures are loaded
+    const cozy = typeof gameTheme === 'function' && gameTheme() === 'cozy';   // sunny clay look instead of the glowing night
     const t = performance.now() / 1000;
     const objects = [];
     const lamps = [];
@@ -740,11 +741,12 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                         const nt = map[(ty + ddy) * w + (tx + ddx)];
                         if (nt === undefined || GROUND_OF[nt] === kind || kind === 'g_grass') continue;
                         const g = ctx.createLinearGradient(sx + (ddx > 0 ? tw : 0), sy + (ddy > 0 ? tw : 0), sx + (ddx > 0 ? tw - 7 : ddx < 0 ? 7 : 0), sy + (ddy > 0 ? tw - 7 : ddy < 0 ? 7 : 0));
-                        g.addColorStop(0, 'rgba(6,14,30,0.55)'); g.addColorStop(1, 'rgba(6,14,30,0)');
+                        if (cozy) { g.addColorStop(0, 'rgba(150,110,70,0.35)'); g.addColorStop(1, 'rgba(150,110,70,0)'); }
+                        else { g.addColorStop(0, 'rgba(6,14,30,0.55)'); g.addColorStop(1, 'rgba(6,14,30,0)'); }
                         ctx.fillStyle = g;
                         ctx.fillRect(sx + (ddx > 0 ? tw - 7 : 0), sy + (ddy > 0 ? tw - 7 : 0), ddx ? 7 : tw, ddy ? 7 : tw);
                         if (GROUND_OF[nt] === 'g_grass') {          // a few grass tufts spilling over the edge
-                            ctx.fillStyle = 'rgba(70,200,190,0.55)';
+                            ctx.fillStyle = cozy ? 'rgba(120,190,100,0.7)' : 'rgba(70,200,190,0.55)';
                             for (let i = 0; i < 4; i++) { const o = ((r * 97 + i * 0.27) % 1) * (tw - 6) + 3;
                                 ctx.fillRect(sx + (ddx ? (ddx > 0 ? tw - 3 : 1) : o), sy + (ddy ? (ddy > 0 ? tw - 3 : 1) : o), 2, 2); }
                         }
@@ -763,7 +765,7 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                     ctx.fillRect(sx + ((r * 41) % 1 * 22 | 0) + 3, sy + ((r * 13) % 1 * 22 | 0) + 3, 4, 3);
                 } else if (tile === TILE.WATER) {
                     const ph = t * 2 + tx * 0.7 + ty * 0.4;
-                    ctx.strokeStyle = `rgba(90,220,255,${0.25 + 0.2 * Math.sin(ph)})`;
+                    ctx.strokeStyle = cozy ? `rgba(255,255,255,${0.3 + 0.2 * Math.sin(ph)})` : `rgba(90,220,255,${0.25 + 0.2 * Math.sin(ph)})`;
                     ctx.lineWidth = 2;
                     ctx.beginPath();
                     ctx.moveTo(sx + 3, sy + 12 + Math.sin(ph) * 2);
@@ -774,7 +776,7 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                     // glowing blades that sway
                     for (let i = 0; i < 5; i++) {
                         const bx = sx + 3 + i * 6.5, sway = Math.sin(t * 1.6 + tx + i) * 2;
-                        ctx.strokeStyle = i % 2 ? 'rgba(90,240,230,0.85)' : 'rgba(170,120,255,0.85)';
+                        ctx.strokeStyle = cozy ? (i % 2 ? 'rgba(120,190,90,0.95)' : 'rgba(170,215,110,0.95)') : (i % 2 ? 'rgba(90,240,230,0.85)' : 'rgba(170,120,255,0.85)');
                         ctx.lineWidth = 2;
                         ctx.beginPath();
                         ctx.moveTo(bx, sy + tw - 2);
@@ -783,9 +785,9 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                     }
                 } else if (tile === TILE.FLOWER) {
                     const glow = 0.6 + 0.4 * Math.sin(t * 2 + tx * 1.3 + ty);
-                    ctx.fillStyle = `rgba(255,120,220,${glow})`;
+                    ctx.fillStyle = cozy ? '#F7A1B5' : `rgba(255,120,220,${glow})`;
                     ctx.beginPath(); ctx.arc(sx + 10, sy + 12, 3.5, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = `rgba(110,240,255,${glow})`;
+                    ctx.fillStyle = cozy ? '#FFD86B' : `rgba(110,240,255,${glow})`;
                     ctx.beginPath(); ctx.arc(sx + 22, sy + 20, 3, 0, Math.PI * 2); ctx.fill();
                 } else if (tile === TILE.SIGN && ART.d_sign) {
                     objects.push(['d_sign', sx + tw / 2, sy + tw, tw * 1.1, tw * 1.2, ty]);
@@ -794,7 +796,7 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                     ctx.fillStyle = '#2a3050'; ctx.fillRect(sx + 6, sy + 6, 20, 12);
                     ctx.strokeStyle = '#60e0ff'; ctx.lineWidth = 1; ctx.strokeRect(sx + 6.5, sy + 6.5, 19, 11);
                 } else if (tile === TILE.WALL) {
-                    ctx.strokeStyle = 'rgba(140,180,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(sx + 0.5, sy + 0.5, tw - 1, tw - 1);
+                    ctx.strokeStyle = cozy ? 'rgba(120,90,60,0.25)' : 'rgba(140,180,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(sx + 0.5, sy + 0.5, tw - 1, tw - 1);
                 }
                 // remember objects that stand up off the ground (drawn after, row by row)
                 const deco = tile === TILE.TREE ? _townDecor(zone)[ty * w + tx] : null;
@@ -883,7 +885,7 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
     }
 
     // Standing objects (trees, buildings) in row order so nearer ones overlap farther ones
-    if (lamps.length) {
+    if (lamps.length && !cozy) {   // lamp light only at night
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const flick = 0.9 + 0.1 * Math.sin(t * 7);
         for (const [lx, , ly] of lamps) {
@@ -895,7 +897,7 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
     }
     objects.sort((p, q) => p[5] - q[5]);
     for (const o of objects) artStand(ctx, o[0], o[1], o[2], o[3], o[4]);
-    if (lamps.length) {
+    if (lamps.length && !cozy) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         for (const [lx, gy] of lamps) {
             const g = ctx.createRadialGradient(lx, gy, 1, lx, gy, 16);
@@ -918,10 +920,12 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
                 const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, tw * 0.9);
-                g.addColorStop(0, `rgba(80,235,255,${0.35 * pulse + 0.15})`); g.addColorStop(1, 'rgba(80,235,255,0)');
+                if (cozy) { ctx.globalCompositeOperation = 'source-over'; g.addColorStop(0, `rgba(255,236,150,${0.45 * pulse + 0.2})`); g.addColorStop(1, 'rgba(255,236,150,0)'); }
+                else { g.addColorStop(0, `rgba(80,235,255,${0.35 * pulse + 0.15})`); g.addColorStop(1, 'rgba(80,235,255,0)'); }
                 ctx.fillStyle = g; ctx.fillRect(cx - tw, cy - tw, tw * 2, tw * 2);
                 ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = '#D8FCFF'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+                ctx.strokeStyle = cozy ? '#FFFFFF' : '#D8FCFF'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+                if (cozy) { ctx.shadowColor = 'rgba(150,100,40,0.6)'; ctx.shadowBlur = 3; }
                 for (let k = 0; k < 2; k++) {
                     const ph = ((now / 700) + k * 0.5) % 1, off = (ph - 0.5) * tw * 0.6;
                     ctx.globalAlpha = Math.sin(Math.PI * ph);
@@ -938,9 +942,10 @@ function renderWorld(ctx, zone, player, camX, camY, canvasW, canvasH) {
                     const lw = ctx.measureText(label).width + 10;
                     let lx = cx + (prev ? (prev.col - exit.col) * tw / 2 : 0) - lw / 2, ly = cy + dir[1] * -tw * 0.95 - (dir[1] ? 0 : tw * 0.8) - 6;
                     lx = Math.max(2, Math.min(canvasW - lw - 2, lx)); ly = Math.max(62, Math.min(canvasH - 14, ly));   // keep clear of the name / money panels
-                    ctx.fillStyle = 'rgba(8,16,40,0.8)'; ctx.fillRect(lx, ly, lw, 12);
-                    ctx.strokeStyle = `rgba(120,245,255,${pulse})`; ctx.lineWidth = 1; ctx.strokeRect(lx + 0.5, ly + 0.5, lw - 1, 11);
-                    ctx.fillStyle = '#D8FCFF'; ctx.textAlign = 'left'; ctx.fillText(label, lx + 5, ly + 9);
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = cozy ? 'rgba(255,248,234,0.95)' : 'rgba(8,16,40,0.8)'; ctx.fillRect(lx, ly, lw, 12);
+                    ctx.strokeStyle = cozy ? `rgba(230,160,80,${0.6 + 0.4 * pulse})` : `rgba(120,245,255,${pulse})`; ctx.lineWidth = 1; ctx.strokeRect(lx + 0.5, ly + 0.5, lw - 1, 11);
+                    ctx.fillStyle = cozy ? '#5A3A28' : '#D8FCFF'; ctx.textAlign = 'left'; ctx.fillText(label, lx + 5, ly + 9);
                 }
                 ctx.restore();
                 continue;
