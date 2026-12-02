@@ -6208,7 +6208,7 @@ function updateUser(dt) {
       return;
     }
     // v2.13 FAKE SHOT: start a shot (K) and press Space before you let go
-    if (justPressed['Space'] && chargingP === p && !p.setPieceLock && !(p.trickCd > 0)) { cancelCharge(); fakeShot(p, dir); return; }
+    if ((justPressed['KeyF'] || (justPressed['Space'] && chargingP === p)) && !p.setPieceLock && !(p.trickCd > 0)) { cancelCharge(); passCharging = null; fakeShot(p, dir); return; }
     // v2.0 PASS POWER: tap Space = assisted pass; hold Space = the bar picks HOW FAR you pass
     if (justPressed['Space'] && !chargingP) { passCharging = p; passCharge = 0; }
     if (passCharging === p) {
