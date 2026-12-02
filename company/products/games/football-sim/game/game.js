@@ -5434,6 +5434,25 @@ function assignPressers() {
   });
 }
 
+// v2.9 how much a player loves to dribble: wingers and technical players most, better on harder levels
+function flair(p) {
+  var f = p.style === 'Winger' ? 0.55 : p.style === 'Poacher' ? 0.35 : p.style === 'Playmaker' ? 0.3 : p.role === 'FW' ? 0.3 : p.role === 'MF' ? 0.2 : 0.08;
+  if (hasTrait(p, 'Technical')) f += 0.2;
+  f += (p.skill - 0.7) * 0.8;
+  if (!p.team.isUser) f += ((save && save.difficulty !== undefined ? save.difficulty : 3) - 2) * 0.05;
+  return clamp(f, 0.05, 0.95);
+}
+// computer skill moves: stepover past him, drag-back when he is tight, knock-on into space for quick players
+function aiSkillMove(p, near, nd, away) {
+  var ad = p.team.attackDir, d;
+  var r = Math.random();
+  if (nd < 1.7 && r < 0.3) d = new THREE.Vector3(-ad * 0.8, 0, away * 0.6);                  // drag-back and turn away
+  else if (nd > 2.2 && p.data.pace > 70 && r < 0.6) d = new THREE.Vector3(ad, 0, away * 0.75); // knock it past him and run
+  else if (r < 0.85) d = new THREE.Vector3(ad * 0.2, 0, away);                                 // stepover / body feint
+  else d = null;                                                                              // roulette
+  doTrick(p, d);
+  p.aiThink = Math.max(p.aiThink || 0, 0.45);          // keep the ball after the move instead of passing at once
+}
 function aiDecideCarrier(p, dt) {
   p.aiThink = (p.aiThink || 0) - dt;
   if (p.aiThink > 0) return;
@@ -5476,6 +5495,8 @@ function aiDecideCarrier(p, dt) {
     doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.5, 0.5)), true);
     return;
   }
+  // v2.9 flair players with space keep running at the defence instead of passing straight away
+  if (!p.team.isUser && nearestOpp > 3.5 && Math.random() < flair(p) * 0.8) return;
   // v2.3 look up: find the open team-mate further forward with a clear lane (better sides see more)
   var smart = p.team.isUser ? 0.7 : clamp(0.45 + save.difficulty * 0.1 + (TT ? TT.smart : 0), 0.35, 0.97);
   if (Math.random() < smart) {
@@ -5569,10 +5590,25 @@ function aiMovement(p, dt) {
     var opps = otherTeam(p.team).players;
     var near = null, nd = 1e9;
     opps.forEach(function (o) { var d = dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z); if (d < nd) { nd = d; near = o; } });
-    if (near && nd < 5) dir.z += (p.pos.z - near.pos.z) > 0 ? 6 : -6;
     dir.normalize();
+    var fl = flair(p);
+    if (near && nd < 5) {
+      // v2.9 take him on: cut away from the defender (sharper for flair players)
+      var away = (p.pos.z - near.pos.z) >= 0 ? 1 : -1;
+      if (Math.abs(p.pos.z) > HALF_W - 6) away = -Math.sign(p.pos.z);      // don't run yourself out of play
+      dir.z += away * (0.15 + fl * 0.9);
+      dir.normalize();
+      // skill move when he is right in front of you
+      var ahead = ((near.pos.x - p.pos.x) * p.team.attackDir) > -0.3;
+      if (ahead && nd < 3.4 && p.trickCd <= 0 && !p.setPieceLock && Math.random() < fl * 3.2 * dt) {
+        aiSkillMove(p, near, nd, away);
+        desired.copy(dir);
+        movePlayer(p, desired, false, dt);
+        return;
+      }
+    }
     desired.copy(dir);
-    sprinting = nd > 6;
+    sprinting = nd > 6 || (fl > 0.45 && nd > 3.5);
     aiDecideCarrier(p, dt);
   } else if (p.pressJob) {
     var tx = ball.pos.x + ball.vel.x * 0.25, tz = ball.pos.z + ball.vel.z * 0.25;
