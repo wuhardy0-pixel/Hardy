@@ -4318,6 +4318,7 @@ function executeRestart(r) {
   if (pendingSendOff) { sendOff(pendingSendOff); pendingSendOff = null; }
   match.dissent = null;
   if (match.injury) { injurySub(match.injury); match.injury = null; }
+  ball.penTaker = r.type === 'penalty' ? (r.taker || null) : null;
 
   var taker;
   if (r.type === 'goalkick') {
@@ -4346,6 +4347,7 @@ function executeRestart(r) {
     gk.pos.set(sign * (HALF_L - 0.5), 0, 0);
     gk.vel.set(0, 0, 0);
     taker = r.taker || nearestPlayer(r.team, r.spot, true);
+    ball.penTaker = taker;
     taker.pos.set(r.spot.x - r.team.attackDir * 1.4, 0, r.spot.z);
     taker.vel.set(0, 0, 0);
     ball.carrier = taker;
@@ -4377,7 +4379,7 @@ function queueRestart(team, spot, label, sub, type, freezeSecs, mainNow, subNow)
 }
 
 function handleBallOut() {
-  if (match.shootout) { shootoutResult(false); return; }
+  if (match.shootout) { if (window.__fsDebug) (window.__fsDebug.soLog = window.__fsDebug.soLog || []).push(['out', ball.pos.x.toFixed(1), ball.pos.z.toFixed(1), ball.pos.y.toFixed(1)]); shootoutResult(false); return; }
   if (trainingMode) {
     ball.carrier = null;
     ball.pos.set(-8, BALL_R, rand(-8, 8));
@@ -6104,6 +6106,12 @@ function aiKeeper(p, dt) {
         saveChance *= (1.0 - lvl * 0.02) * (ball.shotPerfect ? 0.85 : 1);   // v2.6 your keeper stays solid on hard levels
       }
       saveChance = clamp(saveChance, 0.08, 0.92);
+      if (ball.penTaker && ball.lastKicker === ball.penTaker) {
+        // v2.13 penalties: the keeper saves about one in four; a green-zone strike is harder to stop
+        var penUser = ball.lastKicker.team.isUser;
+        saveChance = clamp(0.22 + ((p.defSkill || 60) - 60) / 300 + (penUser ? lvl * 0.025 : -lvl * 0.01) - (ball.shotPerfect ? 0.1 : 0), 0.08, 0.42);
+        ball.penTaker = null;
+      }
       if (ball.lastKicker && ball.lastKicker.team !== p.team && match.state === 'play') {
         statsFor(ball.lastKicker.team).onT++;
       }
@@ -6649,8 +6657,9 @@ function updateShootout(dt) {
   if (so.phase === 'flight') {
     so.ft += dt;
     var sp = ball.vel.length();
-    if ((ball.carrier && ball.carrier.role === 'GK') || (so.ft > 0.8 && sp < 1.5) || so.ft > 4 ||
-        (so.ft > 0.6 && ball.vel.x * so.team.attackDir < -1)) shootoutResult(false);
+    var why = (ball.carrier && ball.carrier.role === 'GK') ? 'caught' : (so.ft > 0.8 && sp < 1.5) ? 'stopped' : so.ft > 4 ? 'timeout' :
+        (so.ft > 0.6 && ball.vel.x * so.team.attackDir < -1) ? 'parried' : null;
+    if (why) { if (window.__fsDebug) (window.__fsDebug.soLog = window.__fsDebug.soLog || []).push([why, ball.pos.x.toFixed(1), ball.pos.z.toFixed(1), ball.pos.y.toFixed(1), so.ft.toFixed(2)]); shootoutResult(false); }
   }
 }
 function finishMatch() {
@@ -7107,7 +7116,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, startShootout: startShootout, fakeShot: fakeShot, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
