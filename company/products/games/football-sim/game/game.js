@@ -1447,7 +1447,7 @@ function animateModel(h, speed, throwPose) {
   var wJog = clamp(1 - wIdle - wSprint, 0, 1);
   h.loco[0] = wIdle; h.loco[1] = wJog; h.loco[2] = wSprint;
   if (h.act.jog) h.act.jog.timeScale = clamp(speed / 3.3, 0.7, 1.7);
-  if (h.act.sprint) h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.6);
+  if (h.act.sprint) h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.35);
   for (var i = 0; i < PROXY_KEYS.length; i++) { var r = h[PROXY_KEYS[i]].rotation; r.x = 0; r.y = 0; r.z = 0; }
   if (throwPose) { h.armL.rotation.x = -2.7; h.armR.rotation.x = -2.7; h.elbowL.rotation.x = -1.1; h.elbowR.rotation.x = -1.1; h.torsoGrp.rotation.x = -0.25; }
 }
@@ -4651,7 +4651,20 @@ function updateBall(dt) {
           var nx = (ball.pos.x - p.pos.x) / (d || 0.01), nz = (ball.pos.z - p.pos.z) / (d || 0.01);
           var dot = ball.vel.x * nx + ball.vel.z * nz;
           if (dot < 0) {
-            if (ball.pos.y > 1.45) {
+            var gxH = p.team.attackDir * HALF_L;
+            if (ball.isCross && ball.pos.y > 1.1 && ball.lastKicker && ball.lastKicker.team === p.team && p.role !== 'GK' &&
+                Math.abs(p.pos.x - gxH) < BOX_D && Math.abs(p.pos.z) < BOX_W / 2 + 2) {
+              // v2.10 attacking HEADER at goal from a cross
+              setAnim(p, 'header', 0.5);
+              var hz = clamp(rand(-1, 1) * (GOAL_W / 2 - 0.3), -GOAL_W / 2 + 0.3, GOAL_W / 2 - 0.3);
+              var hx = gxH - p.pos.x, hzz = hz - p.pos.z, hl = Math.sqrt(hx * hx + hzz * hzz) || 1;
+              var hp = (hasTrait(p, 'Aerial') ? 16 : 13.5) + rand(-1.5, 1.5);
+              ball.vel.set(hx / hl * hp, rand(-1.2, 1.4), hzz / hl * hp);
+              ball.isCross = false; ball.wasShot = true; ball.saveTried = false; ball.shotPerfect = Math.random() < p.skill * 0.3;
+              ball.passTarget = null;
+              if (teams.length && match.state === 'play') { statsFor(p.team).shots++; if (Math.random() < 0.6) sayShot(p.name, false); }
+              exciteCrowd(0.4);
+            } else if (ball.pos.y > 1.45) {
               // HEADER: nod it on toward the attacking direction
               setAnim(p, 'header', 0.5);
               var gdir = p.team.attackDir;
@@ -4821,7 +4834,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.throwIn = false;
   player.inHands = false;
   ball.carrier = null;
-  ball.saveTried = false; ball.shotPerfect = false;
+  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false;
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
   ball.lastKicker = player;
@@ -5100,14 +5113,14 @@ function movePlayer(p, desired, sprinting, dt) {
   if (sprinting && desired.lengthSq() > 0) p.stamina = Math.max(0, p.stamina - p.drain * dt);
   else p.stamina = Math.min(100, p.stamina + 3.5 * dt);
   var staminaMul = 0.82 + 0.18 * (p.stamina / 100);
-  var maxSpeed = p.maxSpeed * staminaMul * (sprinting ? 1.55 : 1.0);   // v2.6 a real burst when you sprint
-  if (ball.carrier === p) maxSpeed *= sprinting ? 0.76 : 0.88;   // v2.8 you cannot sprint flat-out with the ball at your feet
+  var maxSpeed = p.maxSpeed * staminaMul * (sprinting ? 1.32 : 1.0);
+  if (ball.carrier === p) maxSpeed *= 0.88;
   if (p.jockey) maxSpeed *= 0.66;
 
   var targetVel = desired.clone().multiplyScalar(maxSpeed);
   var dv = targetVel.sub(p.vel);
   var dvLen = dv.length();
-  var maxDelta = p.accel * (sprinting ? 1.35 : 1) * dt;
+  var maxDelta = p.accel * dt;
   if (dvLen > maxDelta) dv.multiplyScalar(maxDelta / dvLen);
   p.vel.add(dv);
 
@@ -5454,6 +5467,15 @@ function aiSkillMove(p, near, nd, away) {
   doTrick(p, d);
   p.aiThink = Math.max(p.aiThink || 0, 0.45);          // keep the ball after the move instead of passing at once
 }
+// after a pass, the passer bursts forward for the return ball (one-two)
+function giveAndGo(p) {
+  if (p.team.isUser && p === controlledPlayer) return;
+  if (p.role === 'GK' || Math.random() > (p.role === 'DF' ? 0.2 : 0.55)) return;
+  var ad = p.team.attackDir;
+  p.supX = clamp(p.pos.x + ad * rand(9, 14), -HALF_L + 4, HALF_L - 4);
+  p.supZ = clamp(p.pos.z + rand(-4, 4), -HALF_W + 2, HALF_W - 2);
+  p.supT = 2.2; p.supCd = 3; p.runT = 1.6;
+}
 function aiDecideCarrier(p, dt) {
   p.aiThink = (p.aiThink || 0) - dt;
   if (p.aiThink > 0) return;
@@ -5482,12 +5504,19 @@ function aiDecideCarrier(p, dt) {
       Math.random() < (TT ? TT.longShot : 0.03) * (0.6 + lvl * 0.15)) { aiShot(true); return; }
   // v2.4 wide in the final third: whip in a cross (wing-play sides love this)
   var ad0 = p.team.attackDir;
-  if (TT && Math.abs(p.pos.z) > 13 && p.pos.x * ad0 > HALF_L - 30 && Math.random() < TT.cross * 0.5) {
-    var bx = ad0 * (HALF_L - rand(6, 11)), bz = rand(-5, 5);
+  var inBox = p.team.players.filter(function (m) { return m !== p && m.pos.x * ad0 > HALF_L - BOX_D && Math.abs(m.pos.z) < BOX_W / 2 + 2; });
+  if (!p.team.isUser && Math.abs(p.pos.z) > 12 && p.pos.x * ad0 > HALF_L - 30 && inBox.length &&
+      Math.random() < 0.3 + (TT ? TT.cross : 0.2) * 0.6) {
+    // v2.10 FIFA-style cross: aim at a runner (near post, penalty spot or far post)
+    var runner = pick(inBox);
+    var bx = ad0 * clamp(Math.abs(runner.pos.x) + (runner.vel.x * ad0) * 0.6, HALF_L - 12, HALF_L - 4.5), bz = clamp(runner.pos.z + runner.vel.z * 0.6, -6, 6);
     var cd = dist2d(p.pos.x, p.pos.z, bx, bz);
     var tgt = null;
     p.team.players.forEach(function (m) { if (m.role === 'FW' && (!tgt || dist2d(m.pos.x, m.pos.z, bx, bz) < dist2d(tgt.pos.x, tgt.pos.z, bx, bz))) tgt = m; });
-    kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * 0.5 + 8, 10, 22), 4.2, p.passSkill, true);
+    tgt = runner;
+    var low = Math.random() < 0.25;                     // sometimes a driven low cross
+    kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * (low ? 0.7 : 0.5) + 8, 10, 24), low ? 0.6 : clamp(3 + cd * 0.06, 3.4, 5.2), p.passSkill, true);
+    ball.isCross = !low;
     if (tgt) { ball.passTarget = tgt; ball.passT = 3; tgt.receiveAt = new THREE.Vector3(bx, 0, bz); }
     return;
   }
@@ -5497,7 +5526,7 @@ function aiDecideCarrier(p, dt) {
     return;
   }
   // v2.9 flair players with space keep running at the defence instead of passing straight away
-  if (!p.team.isUser && nearestOpp > 3.5 && Math.random() < flair(p) * 0.8) return;
+  if (!p.team.isUser && nearestOpp > 5 && flair(p) > 0.35 && Math.random() < flair(p) * 0.45) return;
   // v2.3 look up: find the open team-mate further forward with a clear lane (better sides see more)
   var smart = p.team.isUser ? 0.7 : clamp(0.45 + save.difficulty * 0.1 + (TT ? TT.smart : 0), 0.35, 0.97);
   if (Math.random() < smart) {
@@ -5513,10 +5542,24 @@ function aiDecideCarrier(p, dt) {
       var sc = gain * 1.2 + Math.min(open, 10) * 1.5 - dm * 0.2 + ((m.supT || 0) > 0 ? 6 : 0) + (nearestOpp < 4 ? 10 : 0);
       if (sc > bestS) { bestS = sc; bestM = m; }
     });
-    if (bestM && bestS > (nearestOpp < 4 ? 6 : 16)) {
+    if (bestM && bestS > (nearestOpp < 4 ? 4 : 11)) {
       var toM = new THREE.Vector3(bestM.pos.x - p.pos.x, 0, bestM.pos.z - p.pos.z).normalize();
       doPass(p, toM, false);
+      giveAndGo(p);
       return;
+    }
+  }
+  // v2.10 switch the play: crowded on this side, a free man on the other wing
+  if (!p.team.isUser && Math.random() < 0.25) {
+    var crowd = opps.filter(function (o) { return dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z) < 12; }).length;
+    if (crowd >= 3) {
+      var far = null;
+      p.team.players.forEach(function (m) {
+        if (m === p || m.role === 'GK' || Math.abs(m.pos.z - p.pos.z) < 22) return;
+        var op = 1e9; opps.forEach(function (o) { op = Math.min(op, dist2d(o.pos.x, o.pos.z, m.pos.x, m.pos.z)); });
+        if (op > 7 && (!far || (m.pos.x - far.pos.x) * p.team.attackDir > 0)) far = m;
+      });
+      if (far) { doPass(p, new THREE.Vector3(far.pos.x - p.pos.x, 0, far.pos.z - p.pos.z).normalize(), false, 0.85); return; }
     }
   }
   if (nearestOpp < passUnder && Math.random() < passChance) {
@@ -5722,6 +5765,18 @@ function supportRun(p, fp, dt) {
     fp.x = p.supX; fp.z = p.supZ;
     return true;
   }
+  // v2.10 ball out wide in the final third: forwards and the far-side midfielder attack the box
+  var adR = p.team.attackDir;
+  if ((p.role === 'FW' || (p.role === 'MF' && Math.sign(p.pos.z) !== Math.sign(c.pos.z))) &&
+      Math.abs(c.pos.z) > 11 && c.pos.x * adR > HALF_L - 32 && !(p.boxRunCd > 0)) {
+    var spots = [[HALF_L - 6, Math.sign(c.pos.z) * 3], [HALF_L - 10, 0], [HALF_L - 7, -Math.sign(c.pos.z) * 4]];
+    var sp = spots[p.role === 'FW' ? (p.num % 2 ? 0 : 1) : 2];
+    p.supX = sp[0] * adR; p.supZ = sp[1] + rand(-1, 1);
+    p.supT = 2.6; p.boxRunCd = 3; p.runT = 1.2;
+    fp.x = p.supX; fp.z = p.supZ;
+    return true;
+  }
+  p.boxRunCd = (p.boxRunCd || 0) - dt;
   if (p.supCd > 0) return false;
   p.supCd = rand(3.5, 7);
   var cx = c.pos.x * ad, opps = otherTeam(p.team).players;
