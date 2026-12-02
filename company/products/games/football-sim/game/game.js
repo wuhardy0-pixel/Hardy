@@ -4651,20 +4651,7 @@ function updateBall(dt) {
           var nx = (ball.pos.x - p.pos.x) / (d || 0.01), nz = (ball.pos.z - p.pos.z) / (d || 0.01);
           var dot = ball.vel.x * nx + ball.vel.z * nz;
           if (dot < 0) {
-            var gxH = p.team.attackDir * HALF_L;
-            if (ball.isCross && ball.pos.y > 1.1 && ball.lastKicker && ball.lastKicker.team === p.team && p.role !== 'GK' &&
-                Math.abs(p.pos.x - gxH) < BOX_D && Math.abs(p.pos.z) < BOX_W / 2 + 2) {
-              // v2.10 attacking HEADER at goal from a cross
-              setAnim(p, 'header', 0.5);
-              var hz = clamp(rand(-1, 1) * (GOAL_W / 2 - 0.3), -GOAL_W / 2 + 0.3, GOAL_W / 2 - 0.3);
-              var hx = gxH - p.pos.x, hzz = hz - p.pos.z, hl = Math.sqrt(hx * hx + hzz * hzz) || 1;
-              var hp = (hasTrait(p, 'Aerial') ? 16 : 13.5) + rand(-1.5, 1.5);
-              ball.vel.set(hx / hl * hp, rand(-1.2, 1.4), hzz / hl * hp);
-              ball.isCross = false; ball.wasShot = true; ball.saveTried = false; ball.shotPerfect = Math.random() < p.skill * 0.3;
-              ball.passTarget = null;
-              if (teams.length && match.state === 'play') { statsFor(p.team).shots++; if (Math.random() < 0.6) sayShot(p.name, false); }
-              exciteCrowd(0.4);
-            } else if (ball.pos.y > 1.45) {
+            if (ball.pos.y > 1.45) {
               // HEADER: nod it on toward the attacking direction
               setAnim(p, 'header', 0.5);
               var gdir = p.team.attackDir;
@@ -4765,14 +4752,44 @@ function keeperPickUp(k) {
   ball.lastTouchTeam = k.team;
   ball.lastKicker = k;
 }
+// v2.10 attacking HEADER at goal: a cross dropping onto a runner in the box
+function attackHeader() {
+  if (ball.carrier || !ball.isCross || ball.pos.y < 0.95 || ball.pos.y > 2.7 || !ball.lastKicker) return false;
+  var team = ball.lastKicker.team, gx = team.attackDir * HALF_L, best = null, bd = 1.15;
+  team.players.forEach(function (p) {
+    if (p === ball.lastKicker || p.role === 'GK' || p.sentOff) return;
+    if (Math.abs(p.pos.x - gx) > BOX_D || Math.abs(p.pos.z) > BOX_W / 2 + 2) return;
+    var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
+    if (d < bd) { bd = d; best = p; }
+  });
+  if (!best) return false;
+  var p = best;
+  setAnim(p, 'header', 0.5);
+  var hz = rand(-1, 1) * (GOAL_W / 2 - 0.3) * (0.6 + p.skill * 0.4);
+  var hx = gx - p.pos.x, hzz = hz - p.pos.z, hl = Math.sqrt(hx * hx + hzz * hzz) || 1;
+  var hp = (hasTrait(p, 'Aerial') ? 16 : 13.5) + rand(-1.5, 1.5);
+  ball.pos.y = Math.max(ball.pos.y, 1.2);
+  ball.vel.set(hx / hl * hp, rand(-1.4, 1.2), hzz / hl * hp);
+  ball.isCross = false; ball.wasShot = true; ball.saveTried = false; ball.shotPerfect = Math.random() < p.skill * 0.3;
+  ball.passTarget = null; ball.passT = 0; ball.curveT = 0;
+  ball.prevKicker = ball.lastKicker; ball.lastKicker = p; ball.lastTouchTeam = p.team; ball.kickCooldown = 0.3; ball.offside = null;
+  kickSound(7);
+  if (teams.length && match.state === 'play') { statsFor(p.team).shots++; if (Math.random() < 0.6) sayShot(p.name, false); }
+  exciteCrowd(0.45);
+  if (window.__fsDebug) window.__fsDebug.headers = (window.__fsDebug.headers || 0) + 1;
+  return true;
+}
 function updatePossession() {
   if (ball.passT > 0) ball.passT -= 1 / 60;
   if (ball.passT <= 0) ball.passTarget = null;
   if (ball.carrier) return;
+  if (attackHeader()) return;
+  var highCross = ball.isCross && ball.pos.y > 0.95;     // a high cross is headed (or claimed by a keeper), not chested down
   var speed = ball.vel.length();
   var best = null, bd = 1e9, friendly = false;
   allPlayers().forEach(function (p) {
     if (p === ball.lastKicker && ball.kickCooldown > 0) return;
+    if (highCross && p.role !== 'GK') return;
     var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
     // v2.3 a pass that reaches a team-mate's circle is his: bigger reach, chest/thigh height, any sensible pace
     var mate = ball.lastKicker && p.team === ball.lastKicker.team && p !== ball.lastKicker && !ball.wasShot;
