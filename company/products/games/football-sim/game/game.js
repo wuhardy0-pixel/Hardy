@@ -2357,6 +2357,7 @@ function setupMatch() {
   var oppSquad = genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
   assignNumbers(oppSquad);
   away.build(oppSquad, oppDef.formation);
+  away.squadData = oppSquad;
   teams = [home, away];
   paintCrowd(home.def.color, oppDef.color, home.name, away ? away.name : oppDef.name, home.short);
   // scoreboard
@@ -3525,6 +3526,30 @@ var builderState = null;   // create-a-player in progress
 function matchIsLive() {
   return home && teams.length > 0 && match.state !== 'fulltime';
 }
+// v2.13 an injured player goes off: you (and the computer) bring on the best fit from the bench
+function injurySub(p) {
+  if (p.sentOff || p.team.players.indexOf(p) < 0) return;
+  var t = p.team, used = {}, pool;
+  t.players.forEach(function (q) { used[q.data.id] = 1; });
+  pool = t.isUser ? (match.fixture && match.fixture.type === 'wc' && save.wc ? save.wc.squad : save.squad) : (t.squadData || []);
+  var bench = (pool || []).filter(function (d) { return !used[d.id] && d.role !== 'GK'; })
+    .sort(function (a, b) { return (b.role === p.role ? 100 : 0) + b.ovr - (a.role === p.role ? 100 : 0) - a.ovr; });
+  var subsUsed = t.isUser ? (match.subsUsed || 0) : (t.subsUsed || 0);
+  if (!bench.length || subsUsed >= 5) {
+    p.maxSpeed *= 0.8;               // no subs left: he limps on
+    showMessage('🩹 INJURY', p.name + ' plays on, limping — no substitutes left', 2.5);
+    return;
+  }
+  if (t.isUser) { makeSubstitution(p.data.id, bench[0].id); showMessage('🩹 INJURY SUB', '⇄ ' + bench[0].name + ' replaces the injured ' + p.name, 2.5); return; }
+  var np = new Player(t, p.slot, bench[0]);
+  np.pos.copy(p.pos); np.facing.copy(p.facing);
+  scene.remove(p.mesh);
+  if (ball.carrier === p) ball.carrier = np;
+  if (ball.lastKicker === p) ball.lastKicker = np;
+  t.players[t.players.indexOf(p)] = np;
+  t.subsUsed = subsUsed + 1;
+  showMessage('🩹 INJURY SUB', t.short + ': ⇄ ' + bench[0].name + ' replaces the injured ' + p.name, 2.5);
+}
 // live substitution: bench player replaces an on-pitch player at their exact position
 function makeSubstitution(outId, inId) {
   if ((match.subsUsed || 0) >= 5) return false;
@@ -4022,6 +4047,7 @@ function simulateRestOfMatch() {
       el.scoreHome.textContent = home.score;
       el.scoreAway.textContent = away.score;
       simRunning = false;
+      match.skipShootout = true;
       finishMatch();
     }
   }, 40);
@@ -4139,6 +4165,7 @@ function beginFreeze(seconds, after, mainHTML, sub) {
 
 // ---------- Goals ----------
 function scoreGoal(scoringTeam, scorer) {
+  if (match.shootout) { shootoutResult(scoringTeam === match.shootout.team); return; }
   if (trainingMode) {
     showMessage('GOAL!', 'lovely finish — again!', 2);
     exciteCrowd(0.6);
@@ -4290,6 +4317,7 @@ function executeRestart(r) {
 
   if (pendingSendOff) { sendOff(pendingSendOff); pendingSendOff = null; }
   match.dissent = null;
+  if (match.injury) { injurySub(match.injury); match.injury = null; }
 
   var taker;
   if (r.type === 'goalkick') {
@@ -4309,7 +4337,7 @@ function executeRestart(r) {
     var sign = Math.sign(r.spot.x);
     allPlayers().forEach(function (p) {
       var inBox = Math.abs(p.pos.z) < BOX_W + 1 && p.pos.x * sign > HALF_L - BOX_D - 1;
-      if (inBox && p.role !== 'GK') {
+      if (inBox && p.role !== 'GK' && !p.soHold) {
         p.pos.set(sign * (HALF_L - BOX_D - rand(2, 6)), 0, rand(-14, 14));
         p.vel.set(0, 0, 0);
       }
@@ -4317,7 +4345,7 @@ function executeRestart(r) {
     var gk = otherTeam(r.team).keeper();
     gk.pos.set(sign * (HALF_L - 0.5), 0, 0);
     gk.vel.set(0, 0, 0);
-    taker = nearestPlayer(r.team, r.spot, true);
+    taker = r.taker || nearestPlayer(r.team, r.spot, true);
     taker.pos.set(r.spot.x - r.team.attackDir * 1.4, 0, r.spot.z);
     taker.vel.set(0, 0, 0);
     ball.carrier = taker;
@@ -4349,6 +4377,7 @@ function queueRestart(team, spot, label, sub, type, freezeSecs, mainNow, subNow)
 }
 
 function handleBallOut() {
+  if (match.shootout) { shootoutResult(false); return; }
   if (trainingMode) {
     ball.carrier = null;
     ball.pos.set(-8, BALL_R, rand(-8, 8));
@@ -4481,6 +4510,13 @@ function callFoul(offender, spot, typeLabel, severity, victim) {
   }
   var freezeFor = card ? 2.6 : 1.6;
   if (victim) freezeFor = Math.max(freezeFor, 2.4);          // let him go down and get back up
+  // v2.13 INJURY: a bad challenge can hurt him — the physio comes on and he is replaced at the restart
+  if (victim && !victim.injured && victim.role !== 'GK' &&
+      Math.random() < (severity === 'behind' ? 0.5 : severity === 'late' ? 0.22 : card ? 0.12 : 0.04)) {
+    victim.injured = true; match.injury = victim; freezeFor += 2.5;
+    sub += '  ·  🩹 ' + victim.name + ' is hurt';
+    setTimeout(function () { say(pickT(['He is down and in real pain — the physio is on.', victim.name + ' is hurt there. He will not be able to carry on.']), 2, 'sad'); }, 900);
+  }
   // v2.4 TALKING BACK: the offender sometimes argues with the referee — and that can earn a (second) yellow
   match.dissent = null;
   if (card !== 'red' && offender.role !== 'GK' && Math.random() < (card === 'yellow' ? 0.4 : 0.32)) {
@@ -5095,6 +5131,27 @@ function doFinesseShot(player, aimDir, charge, perfect) {
 }
 
 // skill move (Q): burst past a defender — high-skill players and wingers pull it off more often
+// v2.13 FAKE SHOT: shape to shoot, then cut the ball the other way — defenders and the keeper buy it
+function fakeShot(p, dir) {
+  var TL = window.__fsDebug && window.__fsDebug.trickLog; if (TL) TL[p.team.isUser ? 'home' : 'away']++;
+  p.trickCd = 1.2;
+  setAnim(p, 'kick', 0.28);
+  var d = (dir && dir.lengthSq() > 0) ? dir.clone().normalize() : new THREE.Vector3(p.team.attackDir * 0.3, 0, p.pos.z > 0 ? -1 : 1).normalize();
+  var ok = Math.random() < 0.6 + p.skill * 0.3 + (hasTrait(p, 'Technical') ? 0.1 : 0);
+  if (ok) {
+    p.vel.addScaledVector(d, 3.8);
+    if (ball.carrier === p) { ball.vel.x += d.x * 3.5; ball.vel.z += d.z * 3.5; }
+    otherTeam(p.team).players.forEach(function (o) {
+      var od = dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z);
+      if (o.role === 'GK') { if (od < 14) { o.vel.multiplyScalar(0.2); setAnim(o, 'stumble', 0.4, Math.random() < 0.5 ? 1 : -1); } return; }
+      if (od < 4) { o.vel.multiplyScalar(0.15); setAnim(o, 'stumble', 0.45, Math.random() < 0.5 ? 1 : -1); }
+    });
+    exciteCrowd(0.3);
+    if (Math.random() < 0.6) say(pickT([p.name + ' shapes to shoot… and cuts it back! Lovely fake.', 'What a fake shot from ' + p.name + '!', p.name + ' sells the dummy — the defender bites!']), 2, 'excited');
+  } else p.vel.multiplyScalar(0.5);
+  if (p === controlledPlayer) flashPowerLabel((ok ? '✨ ' : '✖ ') + 'FAKE SHOT', ok ? '#ffd54f' : '#ff7043');
+  if (window.__fsDebug) window.__fsDebug.fakes = (window.__fsDebug.fakes || 0) + 1;
+}
 function doTrick(p, dir) {
   var TL = window.__fsDebug && window.__fsDebug.trickLog; if (TL) TL[p.team.isUser ? 'home' : 'away']++;
   // v2.1 the move depends on the stick: back = DRAG-BACK, sideways = STEPOVER, forward = KNOCK-ON, none = ROULETTE
@@ -5508,6 +5565,9 @@ function flair(p) {
 // computer skill moves: stepover past him, drag-back when he is tight, knock-on into space for quick players
 function aiSkillMove(p, near, nd, away) {
   var ad = p.team.attackDir, d;
+  if (Math.abs(p.pos.x - ad * HALF_L) < 26 && Math.abs(p.pos.z) < 18 && Math.random() < 0.35) {
+    fakeShot(p, new THREE.Vector3(ad * 0.3, 0, away)); p.aiThink = Math.max(p.aiThink || 0, 0.45); return;
+  }
   var r = Math.random();
   if (nd < 1.7 && r < 0.3) d = new THREE.Vector3(-ad * 0.8, 0, away * 0.6);                  // drag-back and turn away
   else if (nd > 2.2 && p.data.pace > 70 && r < 0.6) d = new THREE.Vector3(ad, 0, away * 0.75); // knock it past him and run
@@ -5654,6 +5714,7 @@ function aiDecideCarrier(p, dt) {
 }
 
 function aiMovement(p, dt) {
+  if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
   if (p.throwIn) {
     p.throwTimer -= dt;
     if (p.throwTimer <= 0 && !p.team.isUser) {
@@ -6099,8 +6160,10 @@ function updateUser(dt) {
     controlledPlayer = ball.carrier;
   }
 
+  if (match.shootout && match.shootout.team === home && match.shootout.phase === 'wait') controlledPlayer = match.shootout.taker;
   var p = controlledPlayer;
   if (!p) return;
+  if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
   var dir = inputDir();
   var sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
   // v2.0 JOCKEY (hold E without the ball): side-on, patient, stays goal-side of the dribbler
@@ -6136,6 +6199,8 @@ function updateUser(dt) {
       if (justPressed['Space'] || justPressed['KeyL']) doPass(p, dir, justPressed['KeyL']);
       return;
     }
+    // v2.13 FAKE SHOT: start a shot (K) and press Space before you let go
+    if (justPressed['Space'] && chargingP === p && !p.setPieceLock && !(p.trickCd > 0)) { cancelCharge(); fakeShot(p, dir); return; }
     // v2.0 PASS POWER: tap Space = assisted pass; hold Space = the bar picks HOW FAR you pass
     if (justPressed['Space'] && !chargingP) { passCharging = p; passCharge = 0; }
     if (passCharging === p) {
@@ -6490,7 +6555,106 @@ function startCup() {
   else simulateCupToEnd();
 }
 
+// ---------- v2.13 PENALTY SHOOT-OUT (cup knockouts that end level) ----------
+function penWin() {
+  if (match.shootoutWinner) return match.shootoutWinner === home;
+  return Math.random() < 0.5 + (avgOvr(home) - avgOvr(away)) / 200;
+}
+function penText() { return match.penScore ? 'on penalties (' + match.penScore + ')!' : 'on penalties'; }
+function needsShootout() {
+  if (home.score !== away.score || match.shootoutDone || match.skipShootout || trainingMode || !match.fixture) return false;
+  var ty = match.fixture.type;
+  return (ty === 'cup' && save.cupPending && save.cupPending.stage !== 'group') || (ty === 'cwc' && !!save.cwcPending) || (ty === 'wc' && !!save.wcPending);
+}
+function shootoutOrder(t) {
+  return t.players.filter(function (p) { return p.role !== 'GK' && !p.sentOff; })
+    .sort(function (a, b) { return (b.shootSkill || 0) - (a.shootSkill || 0); });
+}
+function startShootout() {
+  whistle(3);
+  pendingRestart = null; pendingSendOff = null; match.dissent = null;
+  match.shootout = { h: [], a: [], order: { h: shootoutOrder(home), a: shootoutOrder(away) }, phase: 'wait', taker: null, ft: 0 };
+  [home, away].forEach(function (t, ti) {
+    var i = 0;
+    t.players.forEach(function (p) {
+      p.anim = null; p.setPieceLock = null; p.setPiece = null; p.pressJob = false; p.soHold = true;
+      if (p.role === 'GK') { p.pos.set(-t.attackDir * (HALF_L - 0.5), 0, 0); }
+      else { p.pos.set(ti ? 2.2 : -2.2, 0, -9 + (i++) * 1.8); }
+      p.vel.set(0, 0, 0);
+      p.mesh.position.set(p.pos.x, 0, p.pos.z);
+    });
+  });
+  say('Level at the end — it goes to penalties! Nerves of steel needed now.', 3, 'tense');
+  crowdReact('ooh', 0.6);
+  nextShootoutKick('PENALTY SHOOT-OUT');
+}
+function shootoutMarks(arr, n) {
+  var out = arr.map(function (g) { return g ? '✔' : '✘'; }).join(' ');
+  for (var i = arr.length; i < n; i++) out += (out ? ' ' : '') + '○';
+  return out;
+}
+function shootoutBoard() {
+  var so = match.shootout, n = Math.max(5, so.h.length, so.a.length);
+  return home.short + ' ' + shootoutMarks(so.h, n) + '   ·   ' + away.short + ' ' + shootoutMarks(so.a, n);
+}
+function nextShootoutKick(title) {
+  var so = match.shootout;
+  var t = so.h.length <= so.a.length ? home : away;
+  var list = t === home ? so.order.h : so.order.a, k = t === home ? so.h.length : so.a.length;
+  var taker = list[k % list.length];
+  allPlayers().forEach(function (p) { p.soHold = true; });
+  taker.soHold = false;
+  otherTeam(t).keeper().soHold = false;
+  so.taker = taker; so.phase = 'wait'; so.ft = 0; so.team = t;
+  var hg = so.h.filter(Boolean).length, ag = so.a.filter(Boolean).length;
+  pendingRestart = { team: t, spot: new THREE.Vector3(t.attackDir * (HALF_L - 11), 0, 0), type: 'penalty', taker: taker,
+    label: title || ('PENALTIES  ' + hg + ' – ' + ag), sub: taker.name + ' (' + t.short + ') steps up' + (t.isUser ? ' — aim, hold K, let go in the green' : '') };
+  beginFreeze(title ? 2.6 : 2.2, 'do-restart', pendingRestart.label, shootoutBoard());
+}
+function shootoutResult(scored) {
+  var so = match.shootout;
+  if (!so || so.phase === 'done' || so.phase === 'result') return;
+  so.phase = 'result';
+  (so.team === home ? so.h : so.a).push(scored);
+  ball.carrier = null; ball.vel.set(0, 0, 0); ball.wasShot = false;
+  var nm = so.taker.name;
+  if (scored) {
+    crowdReact(so.team === home ? 'cheer' : 'groan', 0.7); exciteCrowd(so.team === home ? 0.8 : 0.4);
+    say(pickT([nm + ' scores! Cool as you like.', 'Into the corner — ' + nm + ' makes no mistake.', nm + ' sends the keeper the wrong way!']), 3, 'excited');
+  } else {
+    crowdReact(so.team === home ? 'groan' : 'cheer', 0.7); exciteCrowd(0.6);
+    say(pickT(['Saved! ' + nm + ' is denied!', nm + ' misses! Oh, the agony.', 'Kept out! What a moment for the keeper.']), 3, 'excited');
+  }
+  var hg = so.h.filter(Boolean).length, ag = so.a.filter(Boolean).length, hk = so.h.length, ak = so.a.length;
+  var done = false;
+  if (hk <= 5 && ak <= 5) { if (hg + (5 - hk) < ag || ag + (5 - ak) < hg) done = true; }
+  if (hk >= 5 && hk === ak && hg !== ag) done = true;
+  var main = (scored ? '⚽ SCORED' : '✋ MISSED') + '  ·  ' + hg + ' – ' + ag;
+  if (!done) { nextShootoutKick(); showMessage(main, shootoutBoard(), 2.2); return; }
+  so.phase = 'done';
+  match.shootoutWinner = hg > ag ? home : away;
+  match.penScore = hg + '–' + ag;
+  match.shootoutDone = true;
+  allPlayers().forEach(function (p) { p.soHold = false; });
+  var w = match.shootoutWinner;
+  say(w.name + ' win the shoot-out ' + hg + ' – ' + ag + '!', 3, w === home ? 'excited' : 'sad');
+  if (w === home) crowdReact('cheer', 1);
+  match.shootout = null;
+  finishMatch();
+}
+function updateShootout(dt) {
+  var so = match.shootout;
+  if (!so || so.phase === 'result' || so.phase === 'done') return;
+  if (so.phase === 'wait' && ball.carrier !== so.taker && ball.lastKicker === so.taker) { so.phase = 'flight'; so.ft = 0; so.taker.soHold = true; }
+  if (so.phase === 'flight') {
+    so.ft += dt;
+    var sp = ball.vel.length();
+    if ((ball.carrier && ball.carrier.role === 'GK') || (so.ft > 0.8 && sp < 1.5) || so.ft > 4 ||
+        (so.ft > 0.6 && ball.vel.x * so.team.attackDir < -1)) shootoutResult(false);
+  }
+}
 function finishMatch() {
+  if (needsShootout()) { startShootout(); return; }
   match.state = 'fulltime';
   whistle(3);
   exciteCrowd(0.8);
@@ -6549,8 +6713,8 @@ function finishMatch() {
       var roundIdx = pend.round;
       var shootout = '';
       if (home.score === away.score) {
-        hWin = Math.random() < 0.5 + (avgOvr(home) - avgOvr(away)) / 200;
-        shootout = hWin ? '  — won on penalties!' : '  — lost on penalties';
+        hWin = penWin();
+        shootout = (hWin ? '  — won ' : '  — lost ') + penText();
       }
       var winners = [];
       (pend.pairs || []).forEach(function (pr) { winners.push(cupSimWinner(pr[0], pr[1])); });
@@ -6582,8 +6746,8 @@ function finishMatch() {
     var cwWin = home.score > away.score;
     var cwShoot = '';
     if (home.score === away.score) {
-      cwWin = Math.random() < 0.5 + (avgOvr(home) - avgOvr(away)) / 200;
-      cwShoot = cwWin ? '  — won on penalties!' : '  — lost on penalties';
+      cwWin = penWin();
+      cwShoot = (cwWin ? '  — won ' : '  — lost ') + penText();
     }
     save.cwcPending = null;
     if (cwPend.round === 0) {
@@ -6619,8 +6783,8 @@ function finishMatch() {
     var wcWin = home.score > away.score;
     var wcShoot = '';
     if (home.score === away.score) {
-      wcWin = Math.random() < 0.5 + (avgOvr(home) - avgOvr(away)) / 200;
-      wcShoot = wcWin ? '  — won on penalties!' : '  — lost on penalties';
+      wcWin = penWin();
+      wcShoot = (wcWin ? '  — won ' : '  — lost ') + penText();
     }
     var wcNames = ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'];
     var wcWinners = [];
@@ -6780,6 +6944,8 @@ function startNextMatch() {
   match.half = 1;
   match.clock = 0;
   match.recorded = false;
+  match.shootout = null; match.shootoutDone = false; match.shootoutWinner = null; match.penScore = null; match.skipShootout = false;
+  match.injury = null;
   match.subsUsed = 0;
   match.stoppages = 0;
   match.injSet = false;
@@ -6801,6 +6967,7 @@ function startNextMatch() {
 
 function updateMatch(dt) {
   if (menuOpen) return;          // the world stops completely while you manage
+  if (match.state === 'play' && match.shootout) { updateShootout(dt); return; }
   if (match.state === 'play') {
     if (!trainingMode) match.clock += dt;
     if (match.clock >= HALF_REAL_SECONDS && !match.injSet) {
