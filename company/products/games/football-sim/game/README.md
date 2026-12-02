@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.12
+- The computer team defends crosses: when you are out wide near their box, the back line drops into the box, a midfielder tracks back and defenders mark your runners goal-side.
+- While a cross is in the air, the nearest defender attacks the ball and the others stay with their runners. A defender who reaches it first usually heads it clear, and wins more aerial duels on harder levels.
+- Their keeper comes off his line to catch crosses dropping near goal.
+- A defender standing in front of the crosser can block the cross.
+
 ### Added in v2.11
 - Your team-mates run more: strikers wait on the last defender's shoulder (onside) for a through ball (L), forwards and the far-side midfielder attack the box when you are wide, and after you pass the passer often runs on for a one-two.
 - Crossing for you: a tapped pass (Space) from the wing in the final third is a cross to your runners (hold 1 for a low driven cross); they head it at goal.
