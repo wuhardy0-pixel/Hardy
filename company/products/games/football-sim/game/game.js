@@ -6170,6 +6170,7 @@ function updateUser(dt) {
 
   if (match.shootout && match.shootout.team === home && match.shootout.phase === 'wait') controlledPlayer = match.shootout.taker;
   var p = controlledPlayer;
+  if (window.__fsDebug && match.shootout) window.__fsDebug.up = [p && p.name, p && p.soHold, Object.keys(justPressed).join(','), Object.keys(keys).filter(function (k) { return keys[k]; }).join(',')];
   if (!p) return;
   if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
   var dir = inputDir();
@@ -6202,6 +6203,7 @@ function updateUser(dt) {
 
   var hasBall = ball.carrier === p;
   if (!hasBall) { passCharging = null; passCharge = 0; }
+  if (justPressed['KeyK'] && window.__fsDebug) window.__fsDebug.kp = [p.name, hasBall, passCharging === p, !!chargingP, String(p.setPieceLock)];
   if (hasBall) {
     if (p.throwIn) {
       if (justPressed['Space'] || justPressed['KeyL']) doPass(p, dir, justPressed['KeyL']);
@@ -6237,9 +6239,10 @@ function updateUser(dt) {
     else if (justPressed['KeyQ'] && p.trickCd <= 0 && !p.setPieceLock) { doTrick(p, dir); }
     else if (passCharging !== p) {
       // hold K to charge a shot, release to fire · hold E for a curled FINESSE shot
-      if (justPressed['KeyK']) { chargingP = p; shotCharge = 0.08; shotKind = 'power'; }
-      if (justPressed['KeyE']) { chargingP = p; shotCharge = 0.08; shotKind = 'finesse'; }
+      if (justPressed['KeyK']) { chargingP = p; shotCharge = 0.08; shotKind = 'power'; p.aimMem = null; }
+      if (justPressed['KeyE']) { chargingP = p; shotCharge = 0.08; shotKind = 'finesse'; p.aimMem = null; }
       if (chargingP === p) {
+        if (dir.lengthSq() > 0) p.aimMem = dir.clone();      // v2.13 the shot goes where you aimed while charging, even if you let go of the stick first
         var held = shotKind === 'finesse' ? keys['KeyE'] : keys['KeyK'];
         if (held) shotCharge = Math.min(1, shotCharge + dt / 1.05);
         else {
@@ -6247,7 +6250,7 @@ function updateUser(dt) {
           cancelCharge();
           // release inside the green band = PERFECT STRIKE (cleaner contact, tighter aim)
           var perfect = c >= PERFECT_LO && c <= PERFECT_HI;
-          if (ball.carrier === p) doShot(p, dir, c, kind, perfect);
+          if (ball.carrier === p) doShot(p, dir.lengthSq() > 0 ? dir : (p.aimMem || dir), c, kind, perfect);
         }
       }
     }
@@ -6653,7 +6656,10 @@ function shootoutResult(scored) {
 function updateShootout(dt) {
   var so = match.shootout;
   if (!so || so.phase === 'result' || so.phase === 'done') return;
-  if (so.phase === 'wait' && ball.carrier !== so.taker && ball.lastKicker === so.taker) { so.phase = 'flight'; so.ft = 0; so.taker.soHold = true; }
+  if (so.phase === 'wait' && ball.carrier !== so.taker && ball.lastKicker === so.taker) {
+    so.phase = 'flight'; so.ft = 0; so.taker.soHold = true;
+    if (window.__fsDebug) (window.__fsDebug.soLog = window.__fsDebug.soLog || []).push(['kick', so.taker.name, so.taker.team.isUser, ball.vel.length().toFixed(1), ball.carrier && ball.carrier.name, ball.pos.x.toFixed(1)]);
+  }
   if (so.phase === 'flight') {
     so.ft += dt;
     var sp = ball.vel.length();
