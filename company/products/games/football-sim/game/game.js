@@ -1447,7 +1447,7 @@ function animateModel(h, speed, throwPose) {
   var wJog = clamp(1 - wIdle - wSprint, 0, 1);
   h.loco[0] = wIdle; h.loco[1] = wJog; h.loco[2] = wSprint;
   if (h.act.jog) h.act.jog.timeScale = clamp(speed / 3.3, 0.7, 1.7);
-  if (h.act.sprint) h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.35);
+  if (h.act.sprint) h.act.sprint.timeScale = clamp(speed / 6.6, 0.85, 1.6);
   for (var i = 0; i < PROXY_KEYS.length; i++) { var r = h[PROXY_KEYS[i]].rotation; r.x = 0; r.y = 0; r.z = 0; }
   if (throwPose) { h.armL.rotation.x = -2.7; h.armR.rotation.x = -2.7; h.elbowL.rotation.x = -1.1; h.elbowR.rotation.x = -1.1; h.torsoGrp.rotation.x = -0.25; }
 }
@@ -2817,6 +2817,7 @@ var el = {
   menuTabs: document.getElementById('menu-tabs'),
   menuClose: document.getElementById('menu-close'),
   menuButton: document.getElementById('menu-button'),
+  tableButton: document.getElementById('table-button'),
   power: document.getElementById('power'),
   simButton: document.getElementById('sim-button'),
   simOverlay: document.getElementById('sim-overlay'),
@@ -3967,6 +3968,7 @@ el.menuTabs.addEventListener('click', function (e) {
 });
 el.menuClose.addEventListener('click', closeMenu);
 el.menuButton.addEventListener('click', function () { if (menuOpen) closeMenu(); else openMenu(); });
+el.tableButton.addEventListener('click', function () { if (!menuOpen) { hideStatsPanel(); toggleLeaguePanel(); } });
 
 // ---------- Match simulation ----------
 var simRunning = false;
@@ -5083,14 +5085,14 @@ function movePlayer(p, desired, sprinting, dt) {
   if (sprinting && desired.lengthSq() > 0) p.stamina = Math.max(0, p.stamina - p.drain * dt);
   else p.stamina = Math.min(100, p.stamina + 3.5 * dt);
   var staminaMul = 0.82 + 0.18 * (p.stamina / 100);
-  var maxSpeed = p.maxSpeed * staminaMul * (sprinting ? 1.32 : 1.0);
+  var maxSpeed = p.maxSpeed * staminaMul * (sprinting ? 1.55 : 1.0);   // v2.6 a real burst when you sprint
   if (ball.carrier === p) maxSpeed *= 0.88;
   if (p.jockey) maxSpeed *= 0.66;
 
   var targetVel = desired.clone().multiplyScalar(maxSpeed);
   var dv = targetVel.sub(p.vel);
   var dvLen = dv.length();
-  var maxDelta = p.accel * dt;
+  var maxDelta = p.accel * (sprinting ? 1.35 : 1) * dt;
   if (dvLen > maxDelta) dv.multiplyScalar(maxDelta / dvLen);
   p.vel.add(dv);
 
@@ -5758,7 +5760,7 @@ function aiKeeper(p, dt) {
       if (shooter && shooter.team !== p.team && shooter.team.isUser) {
         saveChance *= ball.shotPerfect ? (0.4 + lvl * 0.08) : (0.75 + lvl * 0.08);
       } else if (shooter && shooter.team !== p.team) {
-        saveChance *= (1.0 - lvl * 0.06) * (ball.shotPerfect ? 0.8 : 1);   // computer goals get likelier on harder levels
+        saveChance *= (1.0 - lvl * 0.02) * (ball.shotPerfect ? 0.85 : 1);   // v2.6 your keeper stays solid on hard levels
       }
       saveChance = clamp(saveChance, 0.08, 0.92);
       if (ball.lastKicker && ball.lastKicker.team !== p.team && match.state === 'play') {
@@ -6599,6 +6601,7 @@ function updateHUD(dt) {
         (touchMode ? 'SHOOT · CURL · HOLD PASS = LONGER' : 'K SHOOT · E FINESSE · HOLD SPACE = PASS POWER'));
   }
   el.simButton.style.display = (match.state === 'fulltime' || menuOpen) ? 'none' : 'block';
+  el.tableButton.style.display = menuOpen ? 'none' : 'block';
   el.simButton.textContent = trainingMode ? '✕ EXIT TRAINING' : '⚡ SIM MATCH';
   if (msgTimer > 0) {
     msgTimer -= dt;
