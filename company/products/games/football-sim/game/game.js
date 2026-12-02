@@ -6170,7 +6170,6 @@ function updateUser(dt) {
 
   if (match.shootout && match.shootout.team === home && match.shootout.phase === 'wait') controlledPlayer = match.shootout.taker;
   var p = controlledPlayer;
-  if (window.__fsDebug && match.shootout) window.__fsDebug.up = [p && p.name, p && p.soHold, Object.keys(justPressed).join(','), Object.keys(keys).filter(function (k) { return keys[k]; }).join(',')];
   if (!p) return;
   if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
   var dir = inputDir();
@@ -6203,7 +6202,6 @@ function updateUser(dt) {
 
   var hasBall = ball.carrier === p;
   if (!hasBall) { passCharging = null; passCharge = 0; }
-  if (justPressed['KeyK'] && window.__fsDebug) window.__fsDebug.kp = [p.name, hasBall, passCharging === p, !!chargingP, String(p.setPieceLock)];
   if (hasBall) {
     if (p.throwIn) {
       if (justPressed['Space'] || justPressed['KeyL']) doPass(p, dir, justPressed['KeyL']);
