@@ -3,7 +3,10 @@
 <title>Nova Blast — Hardy Wu</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="icon" href="/favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+<script>/* the site's Cozy / Space style (same cookie as hardywu.com), set before the page paints (2026-12-02) */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#02081c;overflow:hidden;color:#fff;touch-action:none;
@@ -35,9 +38,25 @@ body.computer #mobile{display:none!important} body.computer #touchHint{display:n
 body.playing #pauseBtn{display:block}
 .dev{font-size:15px;padding:9px 16px;margin:6px 4px 0;border-radius:12px;background:rgba(12,34,78,.8);box-shadow:none;opacity:.7} .dev.on{opacity:1;outline:2px solid #38bdf8}
 body.touch #mobile{display:flex} body.touch #touchHint{display:block}
+/* ===== Cozy look (2026-12-02): warm cream clay in sunlight, like the cozy cover ===== */
+#themeBtn{position:fixed;right:66px;top:100px;z-index:90;width:44px;height:44px;border-radius:50%;border:1px solid rgba(96,165,250,.5);
+  background:rgba(12,34,78,.7);color:#fff;font-size:20px;padding:0;margin:0;box-shadow:none;cursor:pointer}
+html[data-theme=cozy],html[data-theme=cozy] body{background:#fbefe1}
+html[data-theme=cozy] .overlay{background:radial-gradient(1000px 700px at 50% 25%,rgba(255,236,210,.92),rgba(246,214,184,.96));color:#3a3150}
+html[data-theme=cozy] h1{font-family:Fredoka,system-ui;font-style:normal;font-weight:700;letter-spacing:.01em;color:#22325e;
+  text-shadow:0 3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff,0 -3px 0 #fff,0 8px 0 #f0b27e,0 14px 24px rgba(201,139,90,.35)}
+html[data-theme=cozy] p{color:#4a3b5c} html[data-theme=cozy] .small{color:#7a6658}
+html[data-theme=cozy] a{color:#d0673a}
+html[data-theme=cozy] button{background:linear-gradient(180deg,#ffb08a,#f0855a);color:#fff;border-radius:22px;box-shadow:0 6px 0 #c9673f,0 12px 24px rgba(201,103,63,.3)}
+html[data-theme=cozy] #music,html[data-theme=cozy] #pauseBtn,html[data-theme=cozy] #themeBtn,html[data-theme=cozy] #mobile button{
+  background:#fffaf2;border:2px solid #f1d6b8;color:#3a3150;box-shadow:0 3px 0 #e8c49c}
+html[data-theme=cozy] .dev{background:#fffaf2;color:#3a3150;box-shadow:0 3px 0 #e8c49c}
+html[data-theme=cozy] #touchHint{color:#4a3b5c;text-shadow:0 1px 0 #fff}
+html[data-theme=space] h1{color:#e0fbff;text-shadow:0 0 10px #22e4ff,0 0 30px #22e4ff,0 6px 40px rgba(56,189,248,.5)}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="music" onclick="Music.toggle()">🔊</button>
+<button id="themeBtn" onclick="toggleTheme()" title="Change the look"></button>
 <div id="mobile">
   <button id="fireBtn" title="hold to fire">🔥</button>
   <button id="bombBtn" onpointerdown="useBomb()">💣</button>
@@ -221,7 +240,17 @@ let SHOT_SPR=null,PB_SPR=null;
 const SHOT_COL=["#ff3b5c","#c084fc","#ff9500","#22d3ee"];   // red · purple · orange · ice
 const SHOT_GLOW=["#ff0040","#a855f7","#ff6a00","#00d9ff"];
 function buildShots(){
-  const R=34;                                  // sprite() puts 0,0 at the centre
+  const R=34;
+  if(themeNow()==="cozy"){
+    const CZ=["#e2463f","#8b5cf6","#f07b1d","#1f9fd6"],CZD=["#8f1f1a","#4c2a91","#9a4408","#0d5c80"];
+    SHOT_SPR=CZ.map((col,i)=>sprite(R*2,R*2,g=>{
+      g.fillStyle=col+"33";g.beginPath();g.arc(0,0,R*.62,0,7);g.fill();
+      g.fillStyle=col;g.strokeStyle=CZD[i];g.lineWidth=3;g.beginPath();g.arc(0,0,R*.4,0,7);g.fill();g.stroke();
+      g.fillStyle="#fff";g.globalAlpha=.85;g.beginPath();g.arc(-R*.12,-R*.14,R*.11,0,7);g.fill();}));
+    PB_SPR=["#2563eb","#d97706","#db2777"].map(col=>sprite(28,28,g=>{
+      const gl=g.createRadialGradient(0,0,1,0,0,14);gl.addColorStop(0,col+"aa");gl.addColorStop(1,col+"00");
+      g.fillStyle=gl;g.beginPath();g.arc(0,0,14,0,7);g.fill();}));
+    return;}                                  // sprite() puts 0,0 at the centre
   SHOT_SPR=SHOT_COL.map((col,i)=>sprite(R*2,R*2,g=>{
     const gl=g.createRadialGradient(0,0,1,0,0,R);   // wide halo so shots read against the stars
     gl.addColorStop(0,"#ffffff");
@@ -332,9 +361,23 @@ const ART_USE={
   cryo:im=>fitArt(MINI_SPR.cryo,im,112,90),
   rock:()=>{}, neb:()=>{NEB_SPR=null;},
 };
-for(const n of Object.keys(ART_USE)){const im=new Image();
-  im.onload=()=>{ART[n]=im;try{ART_USE[n](im);}catch(e){delete ART[n];}};
-  im.src="nova/art/"+n+(n==="neb"?".jpg":".png")+"?v="+ART_V;}
+/* 2026-12-02: two sets — Space (art/) and Cozy clay (art/cozy/). The page follows the site's
+   Cozy / Space style; 🚀/☕ switches it live. A missing picture falls back to the other set. */
+const ARTS={space:{},cozy:{}};
+function themeNow(){return document.documentElement.dataset.theme==="space"?"space":"cozy";}
+function useArt(n){const t=themeNow(),im=ARTS[t][n]||ARTS[t==="cozy"?"space":"cozy"][n];if(!im)return;
+  ART[n]=im;try{ART_USE[n](im);}catch(e){delete ART[n];}}
+for(const t of ["space","cozy"])for(const n of Object.keys(ART_USE)){const im=new Image();
+  im.onload=()=>{ARTS[t][n]=im;if(t===themeNow()||!ARTS[themeNow()][n])useArt(n);};
+  im.src="nova/art/"+(t==="cozy"?"cozy/":"")+n+(n==="neb"?".jpg":".png")+"?v="+ART_V;}
+function paintThemeBtn(){const b=document.getElementById("themeBtn");if(!b)return;const cz=themeNow()==="cozy";
+  b.textContent=cz?"🚀":"☕";b.title=cz?"Switch to the Space look":"Switch to the Cozy look";}
+function toggleTheme(){const v=themeNow()==="cozy"?"space":"cozy";document.documentElement.dataset.theme=v;
+  const dom=location.hostname.endsWith("hardywu.com")?";domain=.hardywu.com":"";
+  try{document.cookie="hw_theme="+v+";path=/;max-age=31536000;SameSite=Lax"+dom;localStorage.setItem("hw-theme",v);}catch(e){}
+  for(const n of Object.keys(ART_USE))useArt(n);NEB_SPR=null;SHOT_SPR=null;paintThemeBtn();
+  document.getElementById("themeBtn").blur();}
+paintThemeBtn();
 function buildNebula(){
   if(ART.neb){   // painted nebula, stacked with a mirrored copy so the scroll never shows a seam
     const im=ART.neb,k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;
@@ -342,7 +385,7 @@ function buildNebula(){
       g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.drawImage(im,(W-w)/2,(H-h)/2,w,h);g.restore();
       g.save();g.beginPath();g.rect(0,H,W,H);g.clip();
       g.translate(0,H*2);g.scale(1,-1);g.drawImage(im,(W-w)/2,(H-h)/2,w,h);g.restore();
-      g.fillStyle="rgba(2,6,24,.3)";g.fillRect(0,0,W,H*2);});   // a touch darker so shots stand out
+      if(themeNow()==="space"){g.fillStyle="rgba(2,6,24,.3)";g.fillRect(0,0,W,H*2);}});   // a touch darker so shots stand out
     return;}
   NEB_SPR=sprite(W,H*2,g=>{g.translate(-W/2,-H);
     for(let i=0;i<9;i++){
@@ -836,11 +879,14 @@ function draw(){
   x.save();
   if(shake>0)x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   const bg=x.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,"#050f33");bg.addColorStop(.5,"#02081c");bg.addColorStop(1,"#061436");
+  const cozy=themeNow()==="cozy";
+  if(cozy){bg.addColorStop(0,"#dbeafe");bg.addColorStop(.55,"#fdf1e3");bg.addColorStop(1,"#fde2cc");}
+  else{bg.addColorStop(0,"#050f33");bg.addColorStop(.5,"#02081c");bg.addColorStop(1,"#061436");}
   x.fillStyle=bg;x.fillRect(-40,-40,W+80,H+80);
   if(!NEB_SPR)buildNebula();
   x.drawImage(NEB_SPR,0,nebula.y-H*2);x.drawImage(NEB_SPR,0,nebula.y);
-  for(const s of stars){x.globalAlpha=.2+s.z*.32;x.fillStyle="#cfeaff";x.fillRect(s.x,s.y,s.z,s.z*2.4);}
+  for(const s of stars){x.globalAlpha=(cozy?.12:.2)+s.z*(cozy?.2:.32);x.fillStyle=cozy?"#f39a5f":"#cfeaff";
+    if(cozy){x.beginPath();x.arc(s.x,s.y,s.z*1.1,0,7);x.fill();}else x.fillRect(s.x,s.y,s.z,s.z*2.4);}
   x.globalAlpha=1;
 
   if(state==="play"||state==="over"){
@@ -963,7 +1009,7 @@ function draw(){
     for(const b of bullets){
       const gi=b.laser?2:b.homing?1:0,gr=Math.max(b.w,b.h)*1.6;
       x.globalAlpha=.85;x.drawImage(PB_SPR[gi],b.x-gr,b.y-gr,gr*2,gr*2);x.globalAlpha=1;
-      x.fillStyle=b.laser?"#ff9ce4":b.homing?"#ffcc33":"#5ce9ff";
+      x.fillStyle=themeNow()==="cozy"?(b.laser?"#db2777":b.homing?"#d97706":"#2563eb"):(b.laser?"#ff9ce4":b.homing?"#ffcc33":"#5ce9ff");
       x.fillRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);
       x.fillStyle="#fff";
       x.fillRect(b.x-b.w/4,b.y-b.h/2,b.w/2,b.h*.7);}
@@ -977,12 +1023,13 @@ function draw(){
         x.strokeStyle="#34d399";x.lineWidth=2.5;x.shadowColor="#34d399";x.shadowBlur=18;
         x.beginPath();x.arc(ship.x,ship.y,34,0,7);x.stroke();x.restore();}}
     for(const p of pops){x.globalAlpha=Math.min(1,p.life/22);
-      x.fillStyle=p.col;x.font="900 italic 17px Inter,sans-serif";x.textAlign="center";x.fillText(p.t,p.x,p.y);}
+      x.fillStyle=p.col;x.font="900 italic 17px Inter,sans-serif";x.textAlign="center";
+      if(cozy){x.strokeStyle="#22325e";x.lineWidth=4;x.lineJoin="round";x.strokeText(p.t,p.x,p.y);}x.fillText(p.t,p.x,p.y);}
     x.globalAlpha=1;
 
     Music.mode=(state==="play"&&foes.some(f=>f.boss||f.mini))?"boss":"main";
     const narrow=W<620;                       // phones: stack the HUD instead of crowding one row
-    x.fillStyle="rgba(2,8,28,.55)";x.fillRect(0,0,W,narrow?92:74);
+    x.fillStyle=cozy?"rgba(34,50,94,.82)":"rgba(2,8,28,.55)";x.fillRect(0,0,W,narrow?92:74);
     x.fillStyle="#fff";x.font=`900 italic ${narrow?24:30}px Inter,sans-serif`;x.textAlign="left";
     x.fillText(String(score).padStart(6,"0"),18,narrow?34:40);
     x.font="700 14px Inter,sans-serif";x.fillStyle="rgba(255,255,255,.72)";
@@ -1004,6 +1051,7 @@ function draw(){
       x.fillText("COMBO "+combo+"  ×"+m,18,narrow?118:100);x.globalAlpha=1;}
     if(ship.hp<=ship.hpmax*.25){x.globalAlpha=.5+Math.sin(frame*.2)*.4;
       x.fillStyle="#ef4444";x.font="900 italic 20px Inter,sans-serif";x.textAlign="center";
+      if(cozy){x.strokeStyle="#fff";x.lineWidth=4;x.strokeText("HULL CRITICAL",W/2,H-24);}
       x.fillText("HULL CRITICAL",W/2,H-24);x.globalAlpha=1;}
     // hull integrity bar
     const bw=Math.min(190,W*.42),bx=W-bw-18,by=narrow?12:22,pct=ship.hp/ship.hpmax;
@@ -1021,6 +1069,7 @@ function draw(){
     x.fillText((narrow?"":"HULL ")+Math.ceil(ship.hp)+"/"+ship.hpmax,bx+bw-6,by+13);
     if(banner>0){x.globalAlpha=Math.min(1,banner/22);
       x.fillStyle="#fff";x.font=`900 italic ${Math.min(46,W*.09)}px Inter,sans-serif`;x.textAlign="center";
+      if(cozy){x.strokeStyle="#22325e";x.lineWidth=7;x.lineJoin="round";x.strokeText(bannerTxt||("WAVE "+wave),W/2,H/2);}
       x.fillText(bannerTxt||("WAVE "+wave),W/2,H/2);x.globalAlpha=1;}
   }
   x.restore();

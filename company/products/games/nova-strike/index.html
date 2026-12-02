@@ -15,10 +15,14 @@ let b;const paint=()=>{if(b){b.textContent=off?"🔇":"🔊";b.title=off?"Sound 
 document.addEventListener("DOMContentLoaded",()=>{b=document.createElement("button");b.id="hwMute";b.type="button";b.style.cssText="position:fixed;left:10px;top:46%;z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
 b.addEventListener("click",e=>{e.stopPropagation();set(!off);b.blur();});["pointerdown","mousedown","touchstart"].forEach(k=>b.addEventListener(k,e=>e.stopPropagation()));document.body.appendChild(b);paint();});
 window.hwMute={set,get off(){return off;}};})();</script>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=7">
+    <script>/* the site's Cozy / Space style (same cookie as hardywu.com), set before the page paints (2026-12-02) */
+    (function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+    document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;600&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+    <button id="themeBtn" type="button" onclick="toggleTheme()" title="Change the look"></button>
     <div id="game-container">
         <!-- The Game Canvas -->
         <canvas id="gameCanvas" width="1280" height="720"></canvas>
@@ -74,7 +78,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
         </div>
     </div>
 
-    <script src="game.js?v=6"></script>
+    <script src="game.js?v=7"></script>
 <script>window.FEEDBACK_GAME="Nova Strike";window.FEEDBACK_POS={right:"14px",top:"60px"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.

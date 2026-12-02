@@ -58,6 +58,27 @@ const submitMathBtn = document.getElementById('submit-math-btn');
 
 // Load Assets
 const images = {};
+const THEME_IMAGES = {cozy: {}, space: {}};
+function isCozy() { return document.documentElement.dataset.theme !== 'space'; }
+function applyThemeImages() {
+    const t = isCozy() ? 'cozy' : 'space', o = t === 'cozy' ? 'space' : 'cozy';
+    for (const n of new Set([...Object.keys(THEME_IMAGES.cozy), ...Object.keys(THEME_IMAGES.space)])) {
+        const a = THEME_IMAGES[t][n], b = THEME_IMAGES[o][n];
+        images[n] = (a && a.naturalWidth) ? a : b;
+    }
+    // ships already flying keep their picture object, so swap those too
+    const swap = obj => { if (!obj || !obj.img) return; for (const k of ['cozy', 'space']) for (const n in THEME_IMAGES[k]) if (THEME_IMAGES[k][n] === obj.img && images[n]) { obj.img = images[n]; return; } };
+    try { [player1, player2].forEach(swap); enemies.forEach(swap); meteors.forEach(swap); } catch (e) {}
+}
+function paintThemeBtn() { const b = document.getElementById('themeBtn'); if (!b) return;
+    b.textContent = isCozy() ? '🚀' : '☕'; b.title = isCozy() ? 'Switch to the Space look' : 'Switch to the Cozy look'; }
+function toggleTheme() {
+    const v = isCozy() ? 'space' : 'cozy'; document.documentElement.dataset.theme = v;
+    const dom = location.hostname.endsWith('hardywu.com') ? ';domain=.hardywu.com' : '';
+    try { document.cookie = 'hw_theme=' + v + ';path=/;max-age=31536000;SameSite=Lax' + dom; localStorage.setItem('hw-theme', v); } catch (e) {}
+    applyThemeImages(); paintThemeBtn(); const b = document.getElementById('themeBtn'); if (b) b.blur();
+}
+document.addEventListener('DOMContentLoaded', paintThemeBtn);
 const audio = {};
 const explosions = [];
 
@@ -120,9 +141,21 @@ async function preloadAssets() {
         {name: 'fireBoss', src: 'image/neon_boss3.png'}
     ];
 
+    // 2026-12-02: a Cozy clay set (image/cozy_*.png/jpg) beside the neon one; the page follows the
+    // site's Cozy / Space style and 🚀/☕ switches live. A missing cozy picture falls back to neon.
+    const cozyName = {player:'cozy_player.png', alien:'cozy_boss1.png', alien2:'cozy_boss2.png', enemy:'cozy_enemy.png',
+        enemy2:'cozy_enemy2.png', enemy3:'cozy_enemy3.png', meteor:'cozy_meteor.png', powerup:'cozy_powerup.png',
+        spaceBg:'cozy_bg1.jpg', iceBg:'cozy_bg2.jpg', iceEnemy:'cozy_ice_enemy.png', volcanoBg:'cozy_bg3.jpg',
+        fireEnemy:'cozy_fire_enemy.png', fireBoss:'cozy_boss3.png'};
+    const want = isCozy() ? 'cozy' : 'space', other = want === 'cozy' ? 'space' : 'cozy';
+    const srcOf = (item, t) => t === 'cozy' ? 'image/' + cozyName[item.name] : item.src;
     for (let item of toLoad) {
-        images[item.name] = await loadImage(item.src);
+        THEME_IMAGES[want][item.name] = await loadImage(srcOf(item, want));
     }
+    for (let item of toLoad) {      // the other set loads in the background
+        loadImage(srcOf(item, other)).then(im => { THEME_IMAGES[other][item.name] = im; applyThemeImages(); });
+    }
+    applyThemeImages();
 
     for (let i=0; i<=13; i++) {
         explosions.push(await loadImage(`explosions/${i}.png`));
@@ -327,7 +360,7 @@ class Laser {
         ctx.save();
         ctx.translate(this.x + this.w/2, this.y + this.h/2);
         ctx.rotate(Math.atan2(this.dy, this.dx));
-        drawBolt(ctx, -this.h/2, 0, this.h/2, 0, this.damage > 30 ? '#ff3df0' : '#29f3ff', this.damage > 30 ? 7 : 5);
+        drawBolt(ctx, -this.h/2, 0, this.h/2, 0, isCozy() ? (this.damage > 30 ? '#e0408a' : '#2f7de0') : (this.damage > 30 ? '#ff3df0' : '#29f3ff'), this.damage > 30 ? 7 : 5);
         ctx.restore();
     }
 }
@@ -1070,8 +1103,9 @@ function drawBackground(ctx, dt) {
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
     const bg = world === 2 ? images.iceBg : world > 2 ? images.volcanoBg : images.spaceBg;
     if (bg && bg.naturalWidth) ctx.drawImage(bg, 0, 0, GAME_WIDTH, GAME_HEIGHT);
+    if (isCozy()) { ctx.fillStyle = 'rgba(255, 244, 230, 0.38)'; ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT); }   // soften the clay sky so ships stand out
     {   // drifting stars on top of the nebula in every world
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.fillStyle = isCozy() ? 'rgba(255, 196, 140, 0.55)' : 'rgba(255, 255, 255, 0.5)';
         backgroundStars.forEach(star => {
             star.y += star.speed * dt;
             if(star.y > GAME_HEIGHT) {
@@ -1146,7 +1180,7 @@ function gameLoop(timestamp) {
         healthBar.style.width = Math.max(0, (player1.health / player1.maxHealth) * 100) + '%';
         if (player1.isDead) { healthBar.style.width = '0%'; healthBar.parentElement.style.opacity = '0.5'; }
         else if (player1.health < 30) { healthBar.style.background = 'red'; healthBar.parentElement.style.boxShadow = '0 0 20px red'; healthBar.parentElement.style.opacity = '1'; }
-        else { healthBar.style.background = 'linear-gradient(90deg, #ff3366, #ffcc00, #00ffcc)'; healthBar.parentElement.style.boxShadow = '0 0 10px rgba(0,0,0,0.5)'; healthBar.parentElement.style.opacity = '1'; }
+        else { healthBar.style.background = isCozy() ? 'linear-gradient(90deg, #f2a28e, #f6c46b, #9fd3a8)' : 'linear-gradient(90deg, #ff3366, #ffcc00, #00ffcc)'; healthBar.parentElement.style.boxShadow = '0 0 10px rgba(0,0,0,0.5)'; healthBar.parentElement.style.opacity = '1'; }
 
         healthBarP2.style.width = Math.max(0, (player2.health / player2.maxHealth) * 100) + '%';
         if (player2.isDead) { healthBarP2.style.width = '0%'; healthBarP2.parentElement.style.opacity = '0.5'; }
@@ -1178,11 +1212,14 @@ function gameLoop(timestamp) {
     });
     floaters.forEach(f => {
         ctx.save(); ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = f.col;
-        ctx.font = 'bold 22px Orbitron'; ctx.textAlign = 'center'; ctx.fillText(f.t, f.x, f.y); ctx.restore();
+        ctx.font = 'bold 22px Orbitron'; ctx.textAlign = 'center';
+        if (isCozy()) { ctx.strokeStyle = '#22325e'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(f.t, f.x, f.y); }
+        ctx.fillText(f.t, f.x, f.y); ctx.restore();
     });
     if (combo >= 3 && gameClock - lastKillAt < 2.5 && !gameOver && !gameWon) {
         ctx.save(); ctx.globalAlpha = Math.min(1, (2.5 - (gameClock - lastKillAt)) * 1.5);
         ctx.fillStyle = '#ffd700'; ctx.font = 'bold 30px Orbitron'; ctx.textAlign = 'right';
+        if (isCozy()) { ctx.strokeStyle = '#22325e'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText(`COMBO ${combo}  x${Math.min(4, 1 + Math.floor((combo - 1) / 2))}`, GAME_WIDTH - 30, 120); }
         ctx.fillText(`COMBO ${combo}  x${Math.min(4, 1 + Math.floor((combo - 1) / 2))}`, GAME_WIDTH - 30, 120);
         ctx.restore();
     }
@@ -1193,17 +1230,18 @@ function gameLoop(timestamp) {
     }
 
     if (levelTransiting && !gameOver && !gameWon) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        const cz = isCozy();
+        ctx.fillStyle = cz ? 'rgba(255, 240, 222, 0.55)' : 'rgba(0, 0, 0, 0.5)';
         ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-        ctx.fillStyle = '#00ffcc';
-        ctx.font = '60px Orbitron';
+        ctx.fillStyle = cz ? '#22325e' : '#00ffcc';
+        ctx.font = cz ? '700 64px Fredoka, sans-serif' : '60px Orbitron';
         ctx.textAlign = 'center';
         let tx = isBossLevel ? `BOSS IMMINENT` : `WORLD ${world} - LEVEL ${currentLevel}`;
         ctx.fillText(tx, GAME_WIDTH/2, GAME_HEIGHT/2);
         if (twistText) {
-            ctx.fillStyle = '#ffd700'; ctx.font = '40px Orbitron';
+            ctx.fillStyle = cz ? '#e0703a' : '#ffd700'; ctx.font = cz ? '700 42px Fredoka, sans-serif' : '40px Orbitron';
             ctx.fillText(twistText.t, GAME_WIDTH/2, GAME_HEIGHT/2 + 70);
-            ctx.fillStyle = '#ffffff'; ctx.font = '24px Inter, sans-serif';
+            ctx.fillStyle = cz ? '#4a3b5c' : '#ffffff'; ctx.font = '24px Inter, sans-serif';
             ctx.fillText(twistText.s, GAME_WIDTH/2, GAME_HEIGHT/2 + 112);
         }
         ctx.shadowBlur = 0;

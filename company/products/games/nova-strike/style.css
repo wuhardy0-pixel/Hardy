@@ -211,3 +211,27 @@ p {
     margin-top: 15px;
     font-weight: bold;
 }
+
+/* ===== Cozy look (2026-12-02): warm cream clay in sunlight, like the cozy cover ===== */
+#themeBtn{position:fixed;left:10px;top:calc(46% + 50px);z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;
+  border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+html[data-theme=cozy] body{background:radial-gradient(1200px 700px at 70% 0%,#fff6e8,#f6dcc2);color:#3a3150}
+html[data-theme=cozy] #game-container{box-shadow:0 18px 50px rgba(184,135,90,.35);border-radius:22px}
+html[data-theme=cozy] .glass-modal{background:rgba(255,248,238,.9);border:3px solid #f1d6b8;border-radius:28px;
+  box-shadow:0 10px 0 #e8c49c,0 24px 50px rgba(184,135,90,.35);color:#3a3150}
+html[data-theme=cozy] .glow-text{font-family:Fredoka,sans-serif;font-weight:700;color:#22325e;letter-spacing:1px;
+  text-shadow:0 3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff,0 -3px 0 #fff,0 7px 0 #f0b27e}
+html[data-theme=cozy] .text-danger{color:#d9483b}
+html[data-theme=cozy] p{color:#4a3b5c} html[data-theme=cozy] .sub-text{color:#8a7464}
+html[data-theme=cozy] .glow-btn{font-family:Fredoka,sans-serif;font-weight:700;color:#fff;background:linear-gradient(180deg,#ffb08a,#f0855a);
+  border:none;border-radius:22px;text-shadow:none;box-shadow:0 6px 0 #c9673f,0 12px 22px rgba(201,103,63,.3)}
+html[data-theme=cozy] .glow-btn:hover{background:linear-gradient(180deg,#ffc2a2,#f39466);color:#fff;transform:translateY(-2px)}
+html[data-theme=cozy] #score-display{font-family:Fredoka,sans-serif;font-weight:700;color:#22325e;
+  text-shadow:0 2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 -2px 0 #fff}
+html[data-theme=cozy] #health-bar-container,html[data-theme=cozy] #health-bar-container-p2{background:#fff8ee!important;border:2px solid #f1d6b8!important;box-shadow:0 3px 0 #e8c49c!important}
+html[data-theme=cozy] #health-bar{background:linear-gradient(90deg,#f2a28e,#f6c46b,#9fd3a8)}
+html[data-theme=cozy] #health-bar-p2{background:linear-gradient(90deg,#9fbfe6,#b4a7f0)!important}
+html[data-theme=cozy] .status-icon{background:#fff8ee;border:2px solid #f1d6b8;box-shadow:0 3px 0 #e8c49c;animation:none}
+html[data-theme=cozy] .equation-box{background:#fff;border:2px solid #f1d6b8;color:#22325e;font-family:Fredoka,sans-serif}
+html[data-theme=cozy] #math-input{background:#fff;color:#22325e;border:2px solid #f0855a;box-shadow:none}
+html[data-theme=cozy] #themeBtn{background:#fffaf2;border:2px solid #f1d6b8;color:#3a3150;box-shadow:0 3px 0 #e8c49c}
