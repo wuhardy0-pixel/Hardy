@@ -1,5 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Elementum — Hardy Wu</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<script>/* the site's Cozy / Space look (2026-12-02; same cookie as hardywu.com). Only this screen — never sent to the room. */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");
+window.hwToggleLook=function(){var v=document.documentElement.dataset.theme==="cozy"?"space":"cozy";document.documentElement.dataset.theme=v;
+  var dom=location.hostname.slice(-11)==="hardywu.com"?";domain=.hardywu.com":"";try{document.cookie="hw_theme="+v+";path=/;max-age=31536000;SameSite=Lax"+dom;localStorage.setItem("hw-theme",v);}catch(e){}
+  var b=document.getElementById("lookBtn");if(b){b.textContent=v==="cozy"?"🚀":"☕";b.title=v==="cozy"?"Switch to the Space look":"Switch to the Cozy look";b.blur();}};})();</script>
 <script>/* mute button (Barbara, 2026-11-24: "a mute button for every game"): silences everything — sounds, music, voices — and remembers it */
 (()=>{let off=false;try{off=localStorage.getItem("hw.mute")==="1";}catch(e){}const gains=new Set(),media=new Set();
 const AN=window.AudioNode;if(AN){const oc=AN.prototype.connect;AN.prototype.connect=function(d,...a){const c=this.context;if(c&&d===c.destination&&!this.hwMaster){if(!c.hwGain){c.hwGain=c.createGain();c.hwGain.hwMaster=true;c.hwGain.gain.value=off?0:1;oc.call(c.hwGain,c.destination);gains.add(c.hwGain);}d=c.hwGain;}return oc.call(this,d,...a);};}
@@ -173,6 +180,20 @@ body:has(#design:not(.hidden)) #travelBtn,body:has(#design:not(.hidden)) #season
 .overlay button.g{background:rgba(255,255,255,.14);color:#fff}
 .overlay a{color:var(--muted);font-size:13px;display:inline-block;margin-top:14px}
 kbd{font:600 12px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#fff}
+
+/* ===== the two looks (2026-12-02) ===== */
+html[data-theme=cozy]{--panel:rgba(120,74,44,.55);--line:rgba(255,214,170,.45);--gold:#f2b65a;--muted:#f3dcc4}
+html[data-theme=cozy] #bar .t{box-shadow:0 3px 0 rgba(150,96,58,.45);border-radius:14px}
+html[data-theme=cozy] #bar .t b{font-family:Fredoka,system-ui;letter-spacing:.06em;color:#fff6e8;text-shadow:0 2px 0 #c97a45}
+html[data-theme=cozy] #bag .bagbox,html[data-theme=cozy] #design .dbox,html[data-theme=cozy] #room .bagbox,html[data-theme=cozy] #askBox .askCard{background:rgba(78,50,36,.97);border-color:rgba(255,214,170,.5)}
+html[data-theme=cozy] .slot{background:rgba(110,70,44,.5);border-color:rgba(255,220,180,.35);border-radius:12px}
+html[data-theme=space]{--panel:rgba(8,12,38,.62);--line:rgba(74,242,255,.5);--gold:#4af2ff;--muted:#b9c6ff}
+html[data-theme=space] #bar .t,html[data-theme=space] #wep{box-shadow:0 0 12px rgba(74,242,255,.35),inset 0 0 10px rgba(74,242,255,.12)}
+html[data-theme=space] #bar .t b{font-family:Orbitron,system-ui;letter-spacing:.14em;color:#c8fbff;text-shadow:0 0 6px #22e4ff,0 0 16px #22e4ff}
+html[data-theme=space] #bag .bagbox,html[data-theme=space] #design .dbox,html[data-theme=space] #room .bagbox,html[data-theme=space] #askBox .askCard{background:rgba(8,10,32,.97);border-color:rgba(74,242,255,.55);box-shadow:0 0 24px rgba(74,242,255,.25)}
+html[data-theme=space] .slot{background:rgba(8,12,38,.6);border-color:rgba(74,242,255,.35);box-shadow:inset 0 0 8px rgba(74,242,255,.15)}
+html[data-theme=space] .slot.sel{border-color:#ff5ce1;background:rgba(255,92,225,.2);box-shadow:0 0 12px rgba(255,92,225,.6)}
+html[data-theme=space] #bar button{box-shadow:0 0 8px rgba(74,242,255,.4)}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="law" class="hidden"></div><div id="vig"></div><div id="nums"></div><div id="bars"></div><div id="xh"><i></i></div>
@@ -181,7 +202,7 @@ kbd{font:600 12px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.12);
 <div id="needs"><span id="ndFood" title="Food">🍗<i><b></b></i></span><span id="ndWater" title="Water">💧<i><b></b></i></span><span id="ndSleep" title="Sleep">😴<i><b></b></i></span></div>
 <div id="wep"><b id="wname">Magna Rifle</b><span id="ammo">30 / 30</span><div class="rl"><i id="rlbar"></i></div><div class="sm" id="crys">Carbo crystal · fire</div><div class="sm">1–9 hotbar · E bag &amp; forge · R reload</div></div>
 <div id="hud">
-  <div id="bar"><div class="t"><b>ELEMENTUM</b> · step 5<br><span id="sub">Oppidum and the wilds</span></div><div><button id="camBtn" title="Camera side">⇄</button> <button id="pauseBtn" title="Pause">☰</button></div></div>
+  <div id="bar"><div class="t"><b>ELEMENTUM</b> · step 5<br><span id="sub">Oppidum and the wilds</span></div><div><button id="lookBtn" title="Change the look" onclick="hwToggleLook()"></button> <button id="camBtn" title="Camera side">⇄</button> <button id="pauseBtn" title="Pause">☰</button></div></div>
 </div>
 <div id="hint">Drag to look · joystick to walk · FIRE to shoot</div>
 <div id="pos"></div>
@@ -241,6 +262,7 @@ kbd{font:600 12px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.12);
 <script src="/play/elementum/build.js"></script>
 <script src="/play/elementum/game.js"></script>
 <script src="/play/elementum/music.js"></script>
+<script>(function(){var b=document.getElementById("lookBtn"),v=document.documentElement.dataset.theme;if(b){b.textContent=v==="cozy"?"🚀":"☕";b.title=v==="cozy"?"Switch to the Space look":"Switch to the Cozy look";}})();</script>
 <script>window.FEEDBACK_GAME="Elementum";window.FEEDBACK_POS={right:"12px",top:"calc(env(safe-area-inset-top,0px) + 110px)"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.

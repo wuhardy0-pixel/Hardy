@@ -1714,6 +1714,20 @@ const NIGHT_SKY=[SKYPTS(1800,1.6,i=>MW_COL[i%4],mwDir,null,.85),SKYPTS(260,26,i=
   SKYPTS(120,4.5,()=>C(0xffffff),()=>{for(;;){const d=new THREE.Vector3(Math.random()*2-1,Math.random(),Math.random()*2-1).normalize();if(d.y>.08)return d;}},STAR,1)];
 const C_=h=>new THREE.Color(h),SKY_DAY=[C_(0xd8e9e0),C_(0x98cfe8),C_(0x5aa8dc)],SKY_DUSK=[C_(0xf2a878),C_(0x8a7ab0),C_(0x3a4a8a)],SKY_NIGHT=[C_(0x221c52),C_(0x11143c),C_(0x03051a)];
 const FOG_DAY=C_(0x9fc08a),FOG_NIGHT=C_(0x171a3a),_c1=new THREE.Color(),_c2=new THREE.Color();let clockSaveT=0;
+// the two looks (2026-12-02, like the covers): Cozy = warm sunny day, soft moonlit nights, fluffy clouds, no neon;
+// Space = a glowing neon world under a starry violet sky even by day. Only how THIS player's screen looks — never sent to the room,
+// never touches the clock, monsters or anything else (the real time of day still drives the game).
+const LOOKS={cozy:{day:[C_(0xffe6c4),C_(0xa6d8f2),C_(0x5fb0e4)],night:[C_(0x4a4f8e),C_(0x2e3472),C_(0x1a2052)],fogDay:C_(0xc4d9a2),fogNight:C_(0x333b6e),
+    sunDay:0xffe2a8,hemiDay:0xfff0d6,neon:0,skyNight:.45,minHemi:.42},
+  space:{day:[C_(0x7a4ab0),C_(0x2c2a7a),C_(0x0a0c34)],night:SKY_NIGHT,fogDay:C_(0x2e2b62),fogNight:FOG_NIGHT,
+    sunDay:0xc8d4ff,hemiDay:0xa8b0ff,neon:1,skyNight:1,minHemi:.3}};
+const lookName=()=>document.documentElement.dataset.theme==="space"?"space":"cozy";
+const CLOUDS=(()=>{const c=document.createElement("canvas");c.width=256;c.height=128;const x=c.getContext("2d");
+  [[70,78,46],[120,60,58],[175,74,44],[205,86,30],[40,90,28]].forEach(([cx,cy,r])=>{const g=x.createRadialGradient(cx,cy,r*.2,cx,cy,r);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.7,"rgba(255,250,244,.85)");g.addColorStop(1,"rgba(255,250,244,0)");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();});
+  const tex=new THREE.CanvasTexture(c),grp=new THREE.Group(),list=[];
+  for(let i=0;i<14;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,fog:false}));const a=i/14*Math.PI*2+Math.random()*.3,d=200,s=60+Math.random()*50;
+    m.position.set(Math.cos(a)*d,40+Math.random()*55,Math.sin(a)*d);m.scale.set(s,s/2,1);m.renderOrder=-1;grp.add(m);list.push(m);}
+  scene.add(grp);grp.userData.list=list;return grp;})();
 function stepDay(dt){const sNow=(Date.now()-CLOCK.epoch)/1000/DAY.len+CLOCK.offset/DAY.len,nd=Math.floor(sNow)+1;DAY.t=sNow-Math.floor(sNow);if(nd!==DAY.day){const first=!DAY.day;DAY.day=nd;if(!first){lawSay(`Day ${townDay()} begins.`);marketDay();}}
   const t=DAY.t,DAYLEN=.62;const sunUp=t<DAYLEN?Math.sin(Math.PI*t/DAYLEN):0;            // 0 at dawn and dusk, 1 at noon
   const dusk=t<DAYLEN?Math.max(0,1-Math.min(t,DAYLEN-t)/.08):Math.max(0,1-Math.min(t-DAYLEN,1-t)/.06); // warm colors near sunrise/sunset
@@ -1721,16 +1735,20 @@ function stepDay(dt){const sNow=(Date.now()-CLOCK.epoch)/1000/DAY.len+CLOCK.offs
   const day=Math.max(sunUp,.0);
   // sky, horizon, fog
   const sky=scene.userData.sky,band=scene.userData.band;const K=(arr,i)=>arr[i];
-  for(let i=0;i<3;i++){_c1.copy(K(SKY_NIGHT,i)).lerp(K(SKY_DAY,i),Math.min(1,day*1.6));_c1.lerp(K(SKY_DUSK,i),dusk*.75);if(sky)sky.material.uniforms[["a","b","c"][i]].value.copy(_c1);}
-  if(band){const k=Math.min(1,day*1.4+dusk*.4);band.material.color.setRGB(.13+.87*k,.14+.86*k,.30+.70*k);}   // a navy night over the painted hills (the cover's night)
-  _c2.copy(FOG_NIGHT).lerp(FOG_DAY,Math.min(1,day*1.6));if(dusk)_c2.lerp(C_(0xc89a78),dusk*.5);scene.fog.color.copy(_c2);scene.background.copy(_c2);
+  const LK=LOOKS[lookName()],SP=LK===LOOKS.space;
+  for(let i=0;i<3;i++){_c1.copy(K(LK.night,i)).lerp(K(LK.day,i),Math.min(1,day*1.6));_c1.lerp(K(SKY_DUSK,i),dusk*(SP?.4:.75));if(sky)sky.material.uniforms[["a","b","c"][i]].value.copy(_c1);}
+  if(band){const k=Math.min(1,day*1.4+dusk*.4)*(SP?.42:1);band.material.color.setRGB(.13+.87*k,.14+.86*k,.30+.70*k);if(SP)band.material.color.lerp(C_(0x5a4aa0),.25);   // a navy night over the painted hills (the cover's night)
+    else if(night)band.material.color.lerp(C_(0x8a90c8),night*.35);}
+  _c2.copy(LK.fogNight).lerp(LK.fogDay,Math.min(1,day*1.6));if(dusk)_c2.lerp(C_(0xc89a78),dusk*(SP?.25:.5));scene.fog.color.copy(_c2);scene.background.copy(_c2);
+  CLOUDS.position.copy(cam.position);CLOUDS.position.y=0;CLOUDS.userData.list.forEach(m=>{m.material.opacity=SP?0:.9*Math.min(1,day*1.8+dusk*.4);m.material.color.set(dusk>.3?0xffd8b8:0xffffff);});
   // the sun (or the moon) and the sky light
   const ang=t<DAYLEN?Math.PI*t/DAYLEN:Math.PI*(t-DAYLEN)/(1-DAYLEN);const dir=new THREE.Vector3(Math.cos(ang)*.9,Math.sin(ang)*.8+.15,.35).normalize();
   sun.position.copy(P.pos).addScaledVector(dir,60);sun.target.position.copy(P.pos);sun.target.updateMatrixWorld();
-  sun.intensity=t<DAYLEN?.25+1.35*sunUp:.28*night;sun.color.set(t<DAYLEN?(dusk>.3?0xffb070:0xfff0d8):0x9fb4ff);
-  HEMI.intensity=.28+.72*Math.min(1,day*1.5);HEMI.color.set(day>.15?0xcfe8ff:0x6070a0);
-  STARS.material.opacity=night*.9;STARS.position.copy(cam.position);NIGHT_SKY.forEach((m,i)=>{m.material.opacity=night*m.userData.op*(i===2?.75+.25*Math.sin(tAcc*2.3):1);m.position.copy(cam.position);});
-  const glowK=Math.max(night,dusk*.5);NIGHT_MATS.forEach(m=>m.emissiveIntensity=glowK*.85);NEON_MAT.opacity=glowK*.95;LAMPS.forEach(l=>l.material.color.setScalar(.85+.6*glowK));
+  sun.intensity=t<DAYLEN?(SP?.25+1.05*sunUp:.3+1.4*sunUp):.28*night*(SP?1:1.3);sun.color.set(t<DAYLEN?(dusk>.3?0xffb070:LK.sunDay):0x9fb4ff);
+  HEMI.intensity=Math.max(LK.minHemi,.28+.72*Math.min(1,day*1.5)*(SP?.8:1));HEMI.color.set(day>.15?LK.hemiDay:(SP?0x6070a0:0x8090c8));
+  const skyK=SP?Math.max(night,.55*(1-dusk*.5)):night*LK.skyNight;   // Space: the stars and the milky way stay out all day
+  STARS.material.opacity=(SP?skyK:night)*.9;STARS.position.copy(cam.position);NIGHT_SKY.forEach((m,i)=>{m.material.opacity=skyK*m.userData.op*(i===2?.75+.25*Math.sin(tAcc*2.3):1);m.position.copy(cam.position);});
+  const glowK=Math.max(night,dusk*.5);NIGHT_MATS.forEach(m=>m.emissiveIntensity=glowK*.85);NEON_MAT.opacity=SP?Math.max(.85,glowK*.95):0;LAMPS.forEach(l=>l.material.color.setScalar(.85+.6*glowK));
   const h=Math.floor(((t<DAYLEN?6+12*t/DAYLEN:18+12*(t-DAYLEN)/(1-DAYLEN))%24));$("#clock").textContent=`Day ${townDay()} · ${dateLabel()} · ${h%12||12} ${h<12?"am":"pm"}${night>.5?" · night":""}`;
 }
 scene.add(sun.target);

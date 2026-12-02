@@ -22,6 +22,7 @@ const hemi=new THREE.HemisphereLight(0xcfd8ff,0x3a2a4a,1.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe9c4,1.3);sun.position.set(4,9,4);scene.add(sun);
 const root=new THREE.Group();scene.add(root);const fxg=new THREE.Group();scene.add(fxg);
 const C=h=>new THREE.Color(h);
+const LOOKMATS=[];const lookMat=role=>{const m=mat(0x1a1430);m.userData.role=role;LOOKMATS.push(m);if(typeof applyLook==='function')applyLook();return m;};   // ground and hills follow the Cozy / Space look
 const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:.05},o||{}));
 const glowMat=(c,i)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i||1,roughness:.3});
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -161,8 +162,8 @@ function buildWorld(){const g=new THREE.Group();tiles=[];let flames=0;
     else if(k==="t"){const h1=house();h1.position.set(px-.22,top,pz+.15);g.add(h1);const h2=house();h2.position.set(px+.22,top,pz-.2);h2.rotation.y=.4;g.add(h2);}
     else if(k==="a"){for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.55,8),mat(0xe9dcc3));p.position.set(px+Math.cos(a)*.38,top+.27,pz+Math.sin(a)*.38);g.add(p);}}
     else if(k==="c"){const t=new THREE.Mesh(new THREE.ConeGeometry(.32,.5,6),mat(0xd98c3a));t.position.set(px-.1,top+.25,pz);g.add(t);const f=flame("fire",.4,{speed:1.6});f.position.set(px+.3,top+.28,pz+.1);g.add(f);const fl=new THREE.PointLight(0xffa23a,1.2,3);fl.position.set(px+.3,top+.3,pz+.1);g.add(fl);}}
-  for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const r=rnd(12,15);const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(1.5,3),rnd(2,4.5),6),mat(0x241a3a));c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.add(c);}
-  const ground=new THREE.Mesh(new THREE.CircleGeometry(30,32),mat(0x1a1430));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;g.add(ground);
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const r=rnd(12,15);const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(1.5,3),rnd(2,4.5),6),lookMat('hill'));c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.add(c);}
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(30,32),lookMat('ground'));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;g.add(ground);
   return g;}
 function myLook(){const S=window.__latin&&window.__latin.S;const look=(S&&S.look)||{};const o=window.__latin.outfit?window.__latin.outfit():{id:"windy-wizard",el:"air"};return{url:ART+"chars/"+o.id+".webp",el:o.el,hatId:look.hat};}
 function ensurePlayerW(){const k=JSON.stringify(myLook());if(playerW&&lookKey===k)return playerW;if(playerW){playerW.parent&&playerW.parent.remove(playerW);}lookKey=k;playerW=card(Object.assign(myLook(),{h:1.3}));return playerW;}
@@ -181,7 +182,7 @@ function arena(){const S=window.__latin.S;const f=S.foe;const T=tileAt(W.x,W.y)|
   const royale=S.mode==="royale",town=S.mode==="arena";
   const floorTex=tex(ART+"tiles/"+(royale?"a":town?"t":tk)+"_top.webp");const ft=floorTex.clone();ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(5,5);ft.needsUpdate=true;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(4.6,40),mat(0xffffff,{map:ft}));floor.rotation.x=-Math.PI/2;arenaG.add(floor);
-  const rim=new THREE.Mesh(new THREE.RingGeometry(4.6,6.5,40),mat(0x1a1430));rim.rotation.x=-Math.PI/2;rim.position.y=-.01;arenaG.add(rim);
+  const rim=new THREE.Mesh(new THREE.RingGeometry(4.6,6.5,40),lookMat('rim'));rim.rotation.x=-Math.PI/2;rim.position.y=-.01;arenaG.add(rim);
   let flames=0;
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.3;const x=Math.cos(a)*4.4,z=Math.sin(a)*4.4;
     if(royale||town){const p=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,2.2,10),mat(royale?0xffd36a:0xe9dcc3,royale?{metalness:.6,roughness:.35}:{}));p.position.set(x,1.1,z);arenaG.add(p);
@@ -193,7 +194,7 @@ function arena(){const S=window.__latin.S;const f=S.foe;const T=tileAt(W.x,W.y)|
       if(biome==="shadow"){const t=tree(0x2b1e44,rnd(1,1.6));t.position.set(x*1.15,0,z*1.15);t.scale.setScalar(1.7);arenaG.add(t);}
       if(biome==="light"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.6,8),glowMat(0xfff4c2,.8));p.position.set(x*.9,.8,z*.9);p.userData.keepGlow=true;arenaG.add(p);}
       if(biome==="water"){const w=new THREE.Mesh(new THREE.CircleGeometry(.6,12),mat(0x1f4f7a,{roughness:.2,metalness:.3}));w.rotation.x=-Math.PI/2;w.position.set(x*.9,.01,z*.9);arenaG.add(w);}}}
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const r=rnd(13,17);const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(2,4),rnd(3,6),6),mat(0x241a3a));c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);arenaG.add(c);}
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const r=rnd(13,17);const c=new THREE.Mesh(new THREE.ConeGeometry(rnd(2,4),rnd(3,6),6),lookMat('hill'));c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);arenaG.add(c);}
   const skyCol={fire:0xffb09a,water:0x9fd8ff,earth:0xd8c9a8,air:0xeaf4ff,lightning:0xfff0a8,ice:0xd8f6ff,light:0xfff8d8,shadow:0x8a74b8}[biome]||0xcfd8ff;hemi.color.setHex(skyCol);
   scene.fog.near=10;scene.fog.far=30;
   me=card(Object.assign(myLook(),{h:1.9}));me.position.copy(ME_POS);arenaG.add(me);cards.push(me);
@@ -273,14 +274,22 @@ function stormTo(left){if(!storm)return;const r=2.4+left*.8;const s0=storm.scale
 // ---- cover look (2026-12-02): a nebula sky, an element swirl around the caster, and the Latin word glowing in neon
 const LATIN={fire:"IGNIS",water:"AQUA",earth:"TERRA",air:"VENTUS",lightning:"FULMEN",ice:"GLACIES",light:"LUX",shadow:"UMBRA",heal:"SANO",gold:"VENI"};
 let skyDome=null;
-new THREE.TextureLoader().load(ART+"sky.webp",tx=>{if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;
-  skyDome=new THREE.Mesh(new THREE.SphereGeometry(95,40,20),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,depthWrite:false}));
-  skyDome.renderOrder=-1;scene.add(skyDome);},undefined,()=>{});
+// the two looks (2026-12-02, the site's Cozy / Space switch): Space = the nebula night above; Cozy = a sunny pastel sky with fluffy clouds.
+// Only this screen changes; the duel, the world and the save are the same in both.
+const SKYTEX={};const LOOKSET={space:{bg:0x120d1f,fog:0x120d1f,ground:0x3a2a4a,hemi:1.0,sun:1.3,sunCol:0xffe9c4},
+  cozy:{bg:0xbfe2f4,fog:0xf6dcc6,ground:0xb08a6a,hemi:1.2,sun:1.6,sunCol:0xfff0d0}};
+const LOOKCOL={space:{ground:0x1a1430,rim:0x1a1430,hill:0x241a3a},cozy:{ground:0xcfe3a8,rim:0xf0d2a8,hill:0xa9d6a0}};
+const lookNow=()=>document.documentElement.dataset.theme==="space"?"space":"cozy";
+function applyLook(){const k=lookNow(),L=LOOKSET[k];LOOKMATS.forEach(m=>m.color.setHex(LOOKCOL[k][m.userData.role]));BG.setHex(L.bg);scene.fog.color.setHex(L.fog);hemi.groundColor.setHex(L.ground);hemi.intensity=L.hemi;sun.intensity=L.sun;sun.color.setHex(L.sunCol);
+  if(SKYTEX[k]){if(!skyDome){skyDome=new THREE.Mesh(new THREE.SphereGeometry(95,40,20),new THREE.MeshBasicMaterial({map:SKYTEX[k],side:THREE.BackSide,fog:false,depthWrite:false}));skyDome.renderOrder=-1;scene.add(skyDome);}
+    else{skyDome.material.map=SKYTEX[k];skyDome.material.needsUpdate=true;}skyDome.visible=true;}else if(skyDome)skyDome.visible=false;}
+[["space","sky.webp"],["cozy","sky_cozy.webp"]].forEach(([k,f])=>new THREE.TextureLoader().load(ART+f,tx=>{if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;SKYTEX[k]=tx;applyLook();},undefined,()=>{}));
+addEventListener("hwlook",applyLook);applyLook();
 function word(side,el){const g=who(side);if(!g||!LATIN[el])return;const p=centre(g);p.y+=.9;const v=p.project(cam);
   const n=document.createElement("b");n.className="neonword";n.textContent=LATIN[el];const c="#"+C(ELC[el]).getHexString();
   const px=Math.min(innerWidth-80,Math.max(80,(v.x+1)/2*innerWidth)),py=Math.min(innerHeight*.46,Math.max(innerHeight*.36,(1-v.y)/2*innerHeight));   // keep it in the open band, below the banner
   n.style.left=px+"px";n.style.top=py+"px";n.style.color=c;
-  n.style.textShadow=`0 0 6px ${c},0 0 16px ${c},0 0 32px ${c}`;$("#nums").append(n);setTimeout(()=>n.remove(),1500);}
+  n.style.textShadow=lookNow()==="cozy"?`0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 5px 10px rgba(120,80,40,.35)`:`0 0 6px ${c},0 0 16px ${c},0 0 32px ${c}`;$("#nums").append(n);setTimeout(()=>n.remove(),1500);}
 function aura(side,el){const g=who(side);if(!g)return;const base=new THREE.Vector3();g.getWorldPosition(base);const h=g.userData.h||1;
   const col=C(ELC[el]),hot=C(ELC[el]).lerp(C(0xffffff),.55);
   if(el==="lightning"){for(let k=0;k<4;k++)setTimeout(()=>{const a=hand(g);bolt(a,a.clone().add(new THREE.Vector3(rnd(-1.1,1.1),rnd(-.9,.6),rnd(-1.1,1.1))),ELC.lightning);},k*90);return;}
