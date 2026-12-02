@@ -4522,6 +4522,12 @@ def play_latin_asset(name):
 def play_zsy():
     return _nocache(send_from_directory(GAMES_DIR / "zheng-shang-you", "index.html", max_age=0))
 
+@app.get("/play/zsy/art/<path:name>")
+def play_zsy_art(name):   # 2026-12-02: Gemini pictures in the cover's style
+    if not name.endswith((".png", ".jpg", ".webp")) or ".." in name:
+        return jsonify(error="Not found."), 404
+    return send_from_directory(GAMES_DIR / "zheng-shang-you" / "art", name, max_age=86400)
+
 @app.get("/play/quest")
 def play_quest():
     return _nocache(send_from_directory(GAMES_DIR / "critter-quest", "index.html", max_age=0))
