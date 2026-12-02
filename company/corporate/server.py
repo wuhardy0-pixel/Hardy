@@ -120,14 +120,14 @@ PORTFOLIO = {
                 "desc": "An endless world made of blocks: hills, beaches, oceans, snowy mountains, caves and ores. Dig, collect, make things and build anything — Survival or Creative (fly!). Your world is saved on your computer.",
                 "link": "/play/blocks/", "link_label": "Play"},
             "nova-strike": {"name": "Nova Strike", "emoji": "🚀", "img": "/item/novastrike.png",
-                "desc": "A fast-paced space shooter on itch.io.",
-                "link": "https://hardywu.itch.io/ns", "link_label": "Play"},
+                "desc": "A fast-paced space shooter — fly through neon, fire and ice worlds, beat the bosses, and answer math questions to unlock power-ups.",
+                "link": "/play/strike/", "link_label": "Play"},
             "cmind-freecell": {"name": "C-Mind FreeCell", "emoji": "🃏", "img": "/item/freecell.png",
                 "desc": "A calm game of FreeCell — a quiet moment, one deal at a time. On itch.io.",
                 "link": "https://hardywu.itch.io/cmind-freecell", "link_label": "Play"},
             "pokemon-adventure": {"name": "Pokémon Adventure", "emoji": "⚡", "img": "/item/pokemonadv.png",
-                "desc": "An adventure through a world of creatures to catch and battle, on itch.io.",
-                "link": "https://hardywu.itch.io/pa", "link_label": "Play"},
+                "desc": "An adventure through a world of creatures to catch and battle — glowing towns, forests and caves, trainers to beat, and a move effect for every attack.",
+                "link": "/play/pokemon/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
         "blurb": "3D prints and robots, made to order — pick your colors and see it before you buy.",
@@ -2113,7 +2113,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/news": "newstracker"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/news": "newstracker"}
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2949,6 +2949,26 @@ def play_blocks_asset(name):
     if not name.endswith((".js", ".png", ".webp", ".json")) or ".." in name:
         return jsonify(error="Not found."), 404
     return _nocache(send_from_directory(BLOCKS_DIR, name, max_age=0))
+
+# 2026-12-02: Nova Strike and Pokémon Adventure moved here from itch.io (Barbara:
+# "make it so it doesn't go to itch.io. It is like the other games"). Many files
+# each, so they live at a folder address with a trailing slash, like Blockwild.
+HOSTED_GAMES = {"strike": GAMES_DIR / "nova-strike", "pokemon": GAMES_DIR / "pokemon-adventure"}
+_GAME_FILES = (".js", ".css", ".png", ".jpg", ".webp", ".mp3", ".wav", ".json")
+
+@app.get("/play/<any(strike, pokemon):game>")
+def play_hosted_noslash(game):
+    return redirect(f"/play/{game}/")
+
+@app.get("/play/<any(strike, pokemon):game>/")
+def play_hosted(game):
+    return _nocache(send_from_directory(HOSTED_GAMES[game], "index.html", max_age=0))
+
+@app.get("/play/<any(strike, pokemon):game>/<path:name>")
+def play_hosted_asset(game, name):
+    if not name.endswith(_GAME_FILES) or ".." in name:
+        return jsonify(error="Not found."), 404
+    return send_from_directory(HOSTED_GAMES[game], name, max_age=3600)
 
 @app.get("/play/nova")
 def play_nova():

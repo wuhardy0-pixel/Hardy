@@ -10,7 +10,9 @@ One folder per game. Live ones are served by corporate at play.hardywu.com today
 | zheng-shang-you | live | play.hardywu.com/play/zsy |
 | elemental-latin | live | play.hardywu.com/play/latin |
 | blockwild | live | play.hardywu.com/play/blocks/ |
+| nova-strike | live | play.hardywu.com/play/strike/ |
+| pokemon-adventure | live | play.hardywu.com/play/pokemon/ |
 | funny-monsters | building | Unity project, not online |
 | dodge, math-game | building | Arduino boards |
 
-Three games listed on hardywu.com are hosted on itch.io and have no source here: Nova Strike, Pokémon Adventure, C-Mind FreeCell (links in `site/images/itch_games.json` and the server's games section). If their source turns up, they get folders here like the others.
+C-Mind FreeCell is still hosted on itch.io and has no source here (link in the server's games section). Nova Strike and Pokémon Adventure moved here from itch.io on 2026-12-02; their originals are in Hao/Hardy_Game, but these folders are now the copies that go live.

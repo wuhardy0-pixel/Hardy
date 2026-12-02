@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokémon Adventure</title>
+<link rel="icon" href="/favicon.png">
+<script>/* mute button (Barbara, 2026-11-24: "a mute button for every game"): silences everything — sounds, music, voices — and remembers it */
+(()=>{let off=false;try{off=localStorage.getItem("hw.mute")==="1";}catch(e){}const gains=new Set(),media=new Set();
+const AN=window.AudioNode;if(AN){const oc=AN.prototype.connect;AN.prototype.connect=function(d,...a){const c=this.context;if(c&&d===c.destination&&!this.hwMaster){if(!c.hwGain){c.hwGain=c.createGain();c.hwGain.hwMaster=true;c.hwGain.gain.value=off?0:1;oc.call(c.hwGain,c.destination);gains.add(c.hwGain);}d=c.hwGain;}return oc.call(this,d,...a);};}
+const MP=window.HTMLMediaElement&&HTMLMediaElement.prototype;if(MP){const op=MP.play;MP.play=function(){media.add(this);this.muted=off;return op.call(this);};}
+const SS=window.speechSynthesis;if(SS){const os=SS.speak.bind(SS);SS.speak=u=>{if(!off)os(u);else setTimeout(()=>u.onend&&u.onend({}),50);};}
+const set=v=>{off=v;try{localStorage.setItem("hw.mute",v?"1":"0");}catch(e){}gains.forEach(g=>g.gain.value=v?0:1);media.forEach(m=>m.muted=v);if(v&&SS)SS.cancel();paint();};
+let b;const paint=()=>{if(b){b.textContent=off?"🔇":"🔊";b.title=off?"Sound is off — click to turn it on":"Mute";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",off);}};
+document.addEventListener("DOMContentLoaded",()=>{b=document.createElement("button");b.id="hwMute";b.type="button";b.style.cssText="position:fixed;left:10px;top:46%;z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
+b.addEventListener("click",e=>{e.stopPropagation();set(!off);b.blur();});["pointerdown","mousedown","touchstart"].forEach(k=>b.addEventListener(k,e=>e.stopPropagation()));document.body.appendChild(b);paint();});
+window.hwMute={set,get off(){return off;}};})();</script>
+  <meta name="description" content="A browser-based Pokemon RPG — explore the world, battle wild Pokémon, and earn badges!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="controls-hint">
+      <span>Arrow Keys / WASD: Move</span>
+      <span>Enter / Space: Interact</span>
+      <span>Esc / M: Menu</span>
+      <span>B: Back</span>
+    </div>
+  </div>
+
+  <!-- Game scripts — order matters! -->
+  <script src="js/art.js"></script>
+  <script src="js/pokemon.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/vfx.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+<script>window.FEEDBACK_GAME="Pokémon Adventure";window.FEEDBACK_POS={right:"14px",top:"60px"};</script>
+<script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
+   hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.
+   The same question isn't asked again for 6 hours. And once, after 5 minutes of playing, when she stops for a few seconds: "How do you like it so far?" */
+(function(){var base=null;window.hwAsk=function(title,text,what,key,hours){try{var k="hw.ask."+(key||title),t=+localStorage.getItem(k)||0;if(Date.now()-t<(hours||6)*3600e3)return false;localStorage.setItem(k,String(Date.now()));}catch(e){}
+  var b=document.getElementById("hwfb"),box=document.getElementById("hwfbBox");if(!b||!box)return false;if(base===null)base=window.FEEDBACK_GAME||"";if(document.exitPointerLock)document.exitPointerLock();b.click();
+  var h=box.querySelector("h2"),p=box.querySelector("p"),H=h.textContent,PP=p.textContent;h.textContent=title;p.textContent=text;if(what)window.FEEDBACK_GAME=(base||document.title)+" — "+what;
+  var o=new MutationObserver(function(){if(box.className!=="on"){h.textContent=H;p.textContent=PP;window.FEEDBACK_GAME=base;o.disconnect();}});o.observe(box,{attributes:true});return true;};
+ var played=0,last=Date.now(),idle=0;["keydown","pointerdown","touchstart"].forEach(function(e){addEventListener(e,function(){last=Date.now();},true);});
+ setInterval(function(){if(document.hidden)return;var quiet=Date.now()-last;if(quiet<20000)played+=1;if(played>=300&&quiet>4000&&quiet<20000){played=-1e9;
+   window.hwAsk("💬 How do you like it so far?","What's fun? What's boring or hard? What should Hardy add next?","after 5 minutes of playing","sofar",72);}},1000);})();</script>
+<script src="/track.js" defer></script>
+</body>
+</html>
