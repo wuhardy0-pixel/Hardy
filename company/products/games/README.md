@@ -12,7 +12,8 @@ One folder per game. Live ones are served by corporate at play.hardywu.com today
 | blockwild | live | play.hardywu.com/play/blocks/ |
 | nova-strike | live | play.hardywu.com/play/strike/ |
 | pokemon-adventure | live | play.hardywu.com/play/pokemon/ |
+| cmind-freecell | live | play.hardywu.com/play/freecell/ |
 | funny-monsters | building | Unity project, not online |
 | dodge, math-game | building | Arduino boards |
 
-C-Mind FreeCell is still hosted on itch.io and has no source here (link in the server's games section). Nova Strike and Pokémon Adventure moved here from itch.io on 2026-12-02; their originals are in Hao/Hardy_Game, but these folders are now the copies that go live.
+Nova Strike, Pokémon Adventure and C-Mind FreeCell moved here from itch.io on 2026-12-02 (FreeCell's code was copied from Hardy's own itch.io build — there was no other copy). These folders are now the copies that go live.

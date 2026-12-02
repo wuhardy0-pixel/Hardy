@@ -123,8 +123,8 @@ PORTFOLIO = {
                 "desc": "A fast-paced space shooter — fly through neon, fire and ice worlds, beat the bosses, and answer math questions to unlock power-ups.",
                 "link": "/play/strike/", "link_label": "Play"},
             "cmind-freecell": {"name": "C-Mind FreeCell", "emoji": "🃏", "img": "/item/freecell.png",
-                "desc": "A calm game of FreeCell — a quiet moment, one deal at a time. On itch.io.",
-                "link": "https://hardywu.itch.io/cmind-freecell", "link_label": "Play"},
+                "desc": "A calm game of FreeCell — a quiet moment, one deal at a time. Cozy clay or neon space table, picture cards, hints, undo, and your best times.",
+                "link": "/play/freecell/", "link_label": "Play"},
             "pokemon-adventure": {"name": "Pokémon Adventure", "emoji": "⚡", "img": "/item/pokemonadv.png",
                 "desc": "An adventure through a world of creatures to catch and battle — glowing towns, forests and caves, trainers to beat, and a move effect for every attack.",
                 "link": "/play/pokemon/", "link_label": "Play"},
@@ -2113,7 +2113,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/news": "newstracker"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell","/news": "newstracker"}
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2953,18 +2953,19 @@ def play_blocks_asset(name):
 # 2026-12-02: Nova Strike and Pokémon Adventure moved here from itch.io (Barbara:
 # "make it so it doesn't go to itch.io. It is like the other games"). Many files
 # each, so they live at a folder address with a trailing slash, like Blockwild.
-HOSTED_GAMES = {"strike": GAMES_DIR / "nova-strike", "pokemon": GAMES_DIR / "pokemon-adventure"}
+HOSTED_GAMES = {"strike": GAMES_DIR / "nova-strike", "pokemon": GAMES_DIR / "pokemon-adventure",
+                "freecell": GAMES_DIR / "cmind-freecell"}   # FreeCell too (2026-12-02), copied from Hardy's itch.io build
 _GAME_FILES = (".js", ".css", ".png", ".jpg", ".webp", ".mp3", ".wav", ".json")
 
-@app.get("/play/<any(strike, pokemon):game>")
+@app.get("/play/<any(strike, pokemon, freecell):game>")
 def play_hosted_noslash(game):
     return redirect(f"/play/{game}/")
 
-@app.get("/play/<any(strike, pokemon):game>/")
+@app.get("/play/<any(strike, pokemon, freecell):game>/")
 def play_hosted(game):
     return _nocache(send_from_directory(HOSTED_GAMES[game], "index.html", max_age=0))
 
-@app.get("/play/<any(strike, pokemon):game>/<path:name>")
+@app.get("/play/<any(strike, pokemon, freecell):game>/<path:name>")
 def play_hosted_asset(game, name):
     if not name.endswith(_GAME_FILES) or ".." in name:
         return jsonify(error="Not found."), 404
