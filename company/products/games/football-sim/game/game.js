@@ -5515,17 +5515,14 @@ function aiDecideCarrier(p, dt) {
     doShot(p, new THREE.Vector3(0, 0, rand(-0.8, 0.8)), far ? rand(0.6, 0.8) : undefined, curl ? 'finesse' : undefined, sweet);
   };
 
-  if (distGoal < shootRange && Math.abs(p.pos.z) < 22 && Math.random() < 0.75) { aiShot(false); return; }
-  // v2.4 a pop from distance when there is space in front
-  if (!p.team.isUser && distGoal < 33 && Math.abs(p.pos.z) < 18 && nearestOpp > 3 &&
-      Math.random() < (TT ? TT.longShot : 0.03) * (0.6 + lvl * 0.15)) { aiShot(true); return; }
   // v2.4 wide in the final third: whip in a cross (wing-play sides love this)
   var ad0 = p.team.attackDir;
-  var inBox = p.team.players.filter(function (m) { return m !== p && m.pos.x * ad0 > HALF_L - BOX_D && Math.abs(m.pos.z) < BOX_W / 2 + 2; });
-  if (!p.team.isUser && Math.abs(p.pos.z) > 12 && p.pos.x * ad0 > HALF_L - 30 && inBox.length &&
-      Math.random() < 0.3 + (TT ? TT.cross : 0.2) * 0.6) {
+  var inBox = p.team.players.filter(function (m) { return m !== p && m.role !== 'GK' && m.pos.x * ad0 > HALF_L - 22 && Math.abs(m.pos.z) < 14; });
+  var deep = p.pos.x * ad0 > HALF_L - 16;
+  if (!p.team.isUser && Math.abs(p.pos.z) > 12 && p.pos.x * ad0 > HALF_L - 30 && (inBox.length || deep) &&
+      Math.random() < (0.3 + (TT ? TT.cross : 0.2) * 0.6) * (inBox.length ? 1 : 0.5) + (deep ? 0.25 : 0)) {
     // v2.10 FIFA-style cross: aim at a runner (near post, penalty spot or far post)
-    var runner = pick(inBox);
+    var runner = inBox.length ? pick(inBox) : p.team.players.filter(function (m) { return m.role === 'FW'; })[0] || p;
     var bx = ad0 * clamp(Math.abs(runner.pos.x) + (runner.vel.x * ad0) * 0.6, HALF_L - 12, HALF_L - 4.5), bz = clamp(runner.pos.z + runner.vel.z * 0.6, -6, 6);
     var cd = dist2d(p.pos.x, p.pos.z, bx, bz);
     var tgt = null;
@@ -5534,9 +5531,14 @@ function aiDecideCarrier(p, dt) {
     var low = Math.random() < 0.25;                     // sometimes a driven low cross
     kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * (low ? 0.7 : 0.5) + 8, 10, 24), low ? 0.6 : clamp(3 + cd * 0.06, 3.4, 5.2), p.passSkill, true);
     ball.isCross = !low;
+    if (window.__fsDebug) window.__fsDebug.crosses = (window.__fsDebug.crosses || 0) + 1;
     if (tgt) { ball.passTarget = tgt; ball.passT = 3; tgt.receiveAt = new THREE.Vector3(bx, 0, bz); }
     return;
   }
+  if (distGoal < shootRange && Math.abs(p.pos.z) < (p.team.isUser ? 22 : 14) && Math.random() < 0.75) { aiShot(false); return; }
+  // v2.4 a pop from distance when there is space in front
+  if (!p.team.isUser && distGoal < 33 && Math.abs(p.pos.z) < 18 && nearestOpp > 3 &&
+      Math.random() < (TT ? TT.longShot : 0.03) * (0.6 + lvl * 0.15)) { aiShot(true); return; }
   // a team-mate is bursting in behind: slip him in
   if (p.team.players.some(function (m) { return (m.runT || 0) > 0.6; }) && Math.random() < (TT ? TT.through : (p.style === 'Playmaker' ? 0.55 : 0.3))) {
     doPass(p, new THREE.Vector3(p.team.attackDir, 0, rand(-0.5, 0.5)), true);
@@ -5648,6 +5650,12 @@ function aiMovement(p, dt) {
     var goalX = p.team.attackDir * HALF_L;
     var dir = new THREE.Vector3(goalX - p.pos.x, 0, 0);
     dir.z += (0 - p.pos.z) * 0.02;
+    // v2.10 wide men attack the byline: hug the touchline in the opposition half, then cross
+    var xa = p.pos.x * p.team.attackDir;
+    if (!p.team.isUser && Math.abs(p.pos.z) > 11 && xa > 0 && xa < HALF_L - 8 && p.role !== 'DF' &&
+        (p.style === 'Winger' || Math.abs(p.pos.z) > 16 || (tacticOf(p.team) && tacticOf(p.team).cross > 0.4))) {
+      dir.set(p.team.attackDir * 10, 0, (Math.sign(p.pos.z) * (HALF_W - 5) - p.pos.z) * 0.8);
+    }
     var opps = otherTeam(p.team).players;
     var near = null, nd = 1e9;
     opps.forEach(function (o) { var d = dist2d(o.pos.x, o.pos.z, p.pos.x, p.pos.z); if (d < nd) { nd = d; near = o; } });
@@ -5720,7 +5728,8 @@ function aiMovement(p, dt) {
       fp.x = clamp(tgt * adR, -HALF_L + 2, HALF_L - 3);
     }
     if (teamHasBall && p.role === 'MF') fp.x += p.team.attackDir * 4;
-    var supporting = teamHasBall && p.role !== 'FW' && p !== controlledPlayer && supportRun(p, fp, dt);
+    var bc = ball.carrier, wideMoment = bc && Math.abs(bc.pos.z) > 11 && bc.pos.x * p.team.attackDir > HALF_L - 32;
+    var supporting = teamHasBall && (p.role !== 'FW' || wideMoment) && p !== controlledPlayer && supportRun(p, fp, dt);
     if (!teamHasBall) p.supT = 0;
     // v2.3 defending shape: squeeze toward the ball side and drop goal-side of the nearest attacker
     if (!teamHasBall && ball.carrier && p.role !== 'GK') {
