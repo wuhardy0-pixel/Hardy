@@ -2954,6 +2954,20 @@ def play_blocks_asset(name):
 def play_nova():
     return _nocache(send_from_directory(GAMES_DIR / "nova-blast", "index.html", max_age=0))
 
+# 2026-12-01: game pictures (Gemini art in each game's art/ folder). The pages
+# live at /play/nova and /play/quest (no slash), so they load "nova/art/x.png".
+@app.get("/play/nova/art/<path:name>")
+def play_nova_art(name):
+    if not name.endswith((".png", ".jpg", ".webp")) or ".." in name:
+        return jsonify(error="Not found."), 404
+    return send_from_directory(GAMES_DIR / "nova-blast" / "art", name, max_age=86400)
+
+@app.get("/play/quest/art/<path:name>")
+def play_quest_art(name):
+    if not name.endswith((".png", ".jpg", ".webp")) or ".." in name:
+        return jsonify(error="Not found."), 404
+    return send_from_directory(GAMES_DIR / "critter-quest" / "art", name, max_age=86400)
+
 # ============================ 争上游 online rooms ============================
 # Several phones at one table: the server holds the game and runs the house rules
 # (same engine as the page: singles vs singles, pairs vs pairs, three-of-a-kind bomb,

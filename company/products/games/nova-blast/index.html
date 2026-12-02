@@ -308,7 +308,42 @@ const MINI_SPR={
       g.moveTo(Math.cos(a)*38,Math.sin(a)*26);g.lineTo(-Math.cos(a)*38,-Math.sin(a)*26);g.stroke();}
     g.fillStyle="#ecfeff";g.beginPath();g.arc(0,0,9,0,7);g.fill();}),
 };
+/* ---- painted art (Gemini, 2026-12-01, in the style of the cover picture) ----
+   Files live in nova-blast/art/ and are served at /play/nova/art/. When a picture
+   loads it is painted into the sprite canvas above, so hit-flash and sizes stay the
+   same; if it fails to load, the drawn shapes above are used. */
+const ART={},ART_V=1;
+function fitArt(cv,im,bw,bh,dy=0,white=false){
+  const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+  const k=Math.min(bw/im.width,bh/im.height),w=im.width*k,h=im.height*k;
+  g.drawImage(im,(cv.width-w)/2,(cv.height-h)/2+dy,w,h);
+  if(white){g.globalCompositeOperation="source-atop";g.fillStyle="rgba(255,255,255,.82)";
+    g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation="source-over";}
+}
+const ART_USE={
+  player:im=>fitArt(SHIP_SPR,im,58,58,-3),
+  foe0:im=>{fitArt(FOE_SPR[0],im,50,50);fitArt(FOE_SPRW[0],im,50,50,0,true);},
+  foe1:im=>{fitArt(FOE_SPR[1],im,54,50);fitArt(FOE_SPRW[1],im,54,50,0,true);},
+  foe2:im=>{fitArt(FOE_SPR[2],im,56,46);fitArt(FOE_SPRW[2],im,56,46,0,true);},
+  foe3:im=>{fitArt(FOE_SPR[3],im,46,46);fitArt(FOE_SPRW[3],im,46,46,0,true);},
+  boss:im=>fitArt(BOSS_SPR,im,176,120),
+  summoner:im=>fitArt(MINI_SPR.summoner,im,112,90),
+  pyro:im=>fitArt(MINI_SPR.pyro,im,112,90),
+  cryo:im=>fitArt(MINI_SPR.cryo,im,112,90),
+  rock:()=>{}, neb:()=>{NEB_SPR=null;},
+};
+for(const n of Object.keys(ART_USE)){const im=new Image();
+  im.onload=()=>{ART[n]=im;try{ART_USE[n](im);}catch(e){delete ART[n];}};
+  im.src="nova/art/"+n+(n==="neb"?".jpg":".png")+"?v="+ART_V;}
 function buildNebula(){
+  if(ART.neb){   // painted nebula, stacked with a mirrored copy so the scroll never shows a seam
+    const im=ART.neb,k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;
+    NEB_SPR=sprite(W,H*2,g=>{g.translate(-W/2,-H);
+      g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.drawImage(im,(W-w)/2,(H-h)/2,w,h);g.restore();
+      g.save();g.beginPath();g.rect(0,H,W,H);g.clip();
+      g.translate(0,H*2);g.scale(1,-1);g.drawImage(im,(W-w)/2,(H-h)/2,w,h);g.restore();
+      g.fillStyle="rgba(2,6,24,.3)";g.fillRect(0,0,W,H*2);});   // a touch darker so shots stand out
+    return;}
   NEB_SPR=sprite(W,H*2,g=>{g.translate(-W/2,-H);
     for(let i=0;i<9;i++){
       const nx=Math.random()*W,ny=Math.random()*H*2,r=200+Math.random()*260,hue=[210,265,190,230,280][i%5];
@@ -385,7 +420,7 @@ function useBomb(){
 function update(){
   frame++;
   if(shake>0)shake--; if(flash>0)flash--; if(banner>0)banner--;
-  nebula.y=(nebula.y+.14)%H;
+  nebula.y=(nebula.y+.14)%(H*2);
   for(const s of stars){s.y+=s.z*1.1;if(s.y>H){s.y=-2;s.x=Math.random()*W;}}
   parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.vx*=.99;return --p.life>0;});
   if(parts.length>340)parts.splice(0,parts.length-340);
@@ -804,13 +839,14 @@ function draw(){
   bg.addColorStop(0,"#050f33");bg.addColorStop(.5,"#02081c");bg.addColorStop(1,"#061436");
   x.fillStyle=bg;x.fillRect(-40,-40,W+80,H+80);
   if(!NEB_SPR)buildNebula();
-  x.drawImage(NEB_SPR,0,nebula.y-H);x.drawImage(NEB_SPR,0,nebula.y);
+  x.drawImage(NEB_SPR,0,nebula.y-H*2);x.drawImage(NEB_SPR,0,nebula.y);
   for(const s of stars){x.globalAlpha=.2+s.z*.32;x.fillStyle="#cfeaff";x.fillRect(s.x,s.y,s.z,s.z*2.4);}
   x.globalAlpha=1;
 
   if(state==="play"||state==="over"){
     for(const r of rocks){
       x.save();x.translate(r.x,r.y);x.rotate(r.a);
+      if(ART.rock){const s=r.r*2.3;x.drawImage(ART.rock,-s/2,-s/2,s,s);x.restore();continue;}
       x.fillStyle="#475569";x.strokeStyle="#94a3b8";x.lineWidth=2;
       x.beginPath();for(let i=0;i<9;i++){const a=i/9*7;x.lineTo(Math.cos(a)*r.r*r.shape[i],Math.sin(a)*r.r*r.shape[i]);}
       x.closePath();x.fill();x.stroke();

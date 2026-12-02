@@ -13,6 +13,7 @@ html,body{height:100%;background:#03102c;overflow:hidden;color:#fff;touch-action
 .overlay{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;z-index:9;overflow:auto;
   background:radial-gradient(1000px 700px at 50% 25%,rgba(27,88,201,.5),rgba(3,16,44,.95))}
 .overlay.hidden{display:none}
+#start{background:linear-gradient(rgba(3,16,44,.9),rgba(3,16,44,.55) 45%,rgba(3,16,44,.88)),url("quest/art/title.jpg?v=1") center/cover no-repeat,#03102c;image-rendering:pixelated}
 h1{font-size:clamp(38px,8.5vw,86px);font-weight:900;font-style:italic;text-transform:uppercase;
   letter-spacing:-.05em;line-height:.92;text-shadow:0 6px 40px rgba(56,189,248,.45)}
 h2{font-size:26px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.03em;margin-bottom:6px}
@@ -718,7 +719,7 @@ function drawMenu(){
     x.fillText("Wandering trader  ·  you have ◎ "+coins,W/2,192);
     party.forEach((p,i)=>{const yy=222+i*50;
       if(i===fmSel){x.fillStyle="rgba(251,191,36,.2)";x.fillRect(58,yy-22,W-116,42);}
-      critter(88,yy,p.col,14,false,x,0);
+      critter(88,yy,p.col,14,false,x,0,p.i);
       x.textAlign="left";x.fillStyle="#fff";x.font="900 italic 15px Inter";
       x.fillText(p.n.toUpperCase()+" Lv"+p.lvl,112,yy-2);
       tierBadge(112+x.measureText(p.n.toUpperCase()+" Lv"+p.lvl).width+8,yy-2,p.tier);
@@ -734,7 +735,7 @@ function drawMenu(){
   }else{
     party.forEach((p,i)=>{const yy=205+i*54;
       if(i===fmSel){x.fillStyle="rgba(56,189,248,.22)";x.fillRect(58,yy-24,W-116,46);}
-      critter(88,yy+2,p.col,15,false,x,0);
+      critter(88,yy+2,p.col,15,false,x,0,p.i);
       x.textAlign="left";x.fillStyle=p.hp>0?"#fff":"rgba(255,255,255,.4)";x.font="900 italic 15px Inter";
       x.fillText(p.n.toUpperCase()+" Lv"+p.lvl,112,yy-4);
       tierBadge(112+x.measureText(p.n.toUpperCase()+" Lv"+p.lvl).width+8,yy-4,p.tier);
@@ -828,8 +829,27 @@ c.addEventListener("pointerdown",e=>{
   }
 });
 
-/* ---------- art ---------- */
-function critter(cx,cy,col,size,flip,ctx=x,bob=0){
+/* ---------- pixel art (2026-12-01, Gemini, in the cover's style) ----------
+   Pictures live in art/ (served at /play/quest/art/…). Anything that hasn't loaded
+   yet — or is missing — falls back to the old shape drawing below. */
+const ART_V="?v=1",ART={};
+function img(n,ext){const k=n;if(ART[k])return ART[k].ok?ART[k].im:null;
+  const im=new Image(),e={im,ok:false};ART[k]=e;im.onload=()=>{e.ok=true;if(e.cb)e.cb();};
+  im.src="quest/art/"+n+"."+(ext||"png")+ART_V;return null;}
+const ART_LIST=["critters","player","npcs","objects","tex"];
+ART_LIST.forEach(n=>img(n));["town","forest","cave","peak","lake"].forEach(a=>img("bg_"+a,"jpg"));
+// sprite-sheet cells: critters 64px (8 per row, in SPECIES order), player 32px (4 dirs x 2 frames),
+// npcs 32px, objects 48px, ground textures 320px each (one map-sized texture per kind)
+const CRIT_PX=64,FACES_RIGHT=new Set([4,5,7,10,11,12,13,14,15,16,17,18,20,21,24,28,29,30,31]);
+function critterArt(i,cx,cy,size,flip,ctx,bob){
+  const sh=ART.critters;if(i==null||!sh||!sh.ok)return false;
+  const s=size*2.5,r=flip!==FACES_RIGHT.has(i);   // sheet sprites face left; flip to face right
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(cx,cy+bob);if(r)ctx.scale(-1,1);
+  ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(0,s*.42,s*.34,s*.08,0,0,7);ctx.fill();
+  ctx.drawImage(sh.im,(i%8)*CRIT_PX,Math.floor(i/8)*CRIT_PX,CRIT_PX,CRIT_PX,-s/2,-s*.55,s,s);
+  ctx.restore();return true;}
+function critter(cx,cy,col,size,flip,ctx=x,bob=0,i){
+  if(critterArt(i,cx,cy,size,flip,ctx,bob))return;
   ctx.save();ctx.translate(cx,cy+bob);if(flip)ctx.scale(-1,1);
   ctx.shadowColor=col;ctx.shadowBlur=22;
   const g=ctx.createRadialGradient(-size*.3,-size*.35,size*.1,0,0,size*1.2);
@@ -867,8 +887,41 @@ function tierBadge(px,py,t){
   x.fillStyle="#03102c";x.font="900 italic 12px Inter";x.textAlign="center";
   x.fillText(t,px+(t.length*10+10)/2,py);
 }
+// ground textures in tex.png, one 320px square each (the whole 16x16 map at 20 px a tile, so no seams)
+const TEX={grass:0,forest:1,sand:2,water:3,cave:4,snow:5,shore:6,stone:7},TEXPX=160,OBJPX=48;
+const OBJ={tree:0,tall:1,boulder:2,spike:3,pad:4,pine:5,pillar:6,bush:7};
+function groundOf(t){
+  if(t===3)return"water"; if(t===8)return"cave";
+  if(t===6)return area==="peak"?"snow":"sand";
+  if(area==="lake")return t===2?"shore":"sand";       // a sandy shore; trees keep a strip of grass
+  return area==="cave"?"cave":area==="peak"?"snow":area==="forest"?"forest":area==="lake"?"shore":"grass";}
+function objOf(t,cl,r){
+  if(t===1)return"tall"; if(t===4)return"pad"; if(t===9)return"spike";
+  if(t===7)return area==="cave"?"pillar":"boulder";
+  if(t===2)return area==="forest"&&rnd1(cl*31+r*7)<.5?"pine":(area!=="forest"&&rnd1(cl*13+r)<.18?"bush":"tree");
+  return null;}
+function drawObj(o,px,py,sz,lift){const sh=ART.objects;
+  x.drawImage(sh.im,(OBJ[o]%4)*OBJPX,Math.floor(OBJ[o]/4)*OBJPX,OBJPX,OBJPX,px+T/2-sz/2,py+T-sz-lift,sz,sz);}
+function drawTilesArt(){
+  const tx=ART.tex,ob=ART.objects;if(!tx||!tx.ok||!ob||!ob.ok)return false;
+  x.save();x.imageSmoothingEnabled=false;
+  const k=TEXPX/COLS;
+  for(let r=0;r<ROWS;r++)for(let cl=0;cl<COLS;cl++){const g=TEX[groundOf(map[r][cl])];
+    x.drawImage(tx.im,g*TEXPX+cl*k,r*k,k,k,cl*T,r*T,T+.5,T+.5);}
+  for(let r=0;r<ROWS;r++)for(let cl=0;cl<COLS;cl++){const t=map[r][cl],px=cl*T,py=r*T;
+    if(t===3){x.fillStyle="rgba(255,255,255,.18)";const w=Math.sin(frameN*.06+cl*.7)*4;
+      x.fillRect(px+6+w,py+10,14,2);x.fillRect(px+16-w,py+24,12,2);}
+    const o=objOf(t,cl,r);if(!o)continue;
+    if(o==="tall"){const sw=Math.sin(frameN*.05+cl+r)*1.2;drawObj(o,px+sw,py,T+4,0);}
+    else if(o==="pad"){x.globalAlpha=.85+Math.sin(frameN*.08)*.15;drawObj(o,px,py,T,0);x.globalAlpha=1;}
+    else if(o==="tree"||o==="pine")drawObj(o,px,py,T*1.45,-2);
+    else drawObj(o,px,py,T*1.15,0);}
+  x.restore();return true;}
+// which villager picture each NPC uses (npcs.png: shopkeeper, healer, girl, grandma, explorer, miner, mountain healer, fisher)
+function npcArt(n){if(n.kind==="shop")return 0;if(n.kind==="heal")return area==="peak"?6:1;
+  return area==="forest"?4:area==="cave"?5:area==="lake"?7:(n.c===3?3:2);}
 function drawWorld(){
-  for(let r=0;r<ROWS;r++)for(let cl=0;cl<COLS;cl++){
+  if(!drawTilesArt())for(let r=0;r<ROWS;r++)for(let cl=0;cl<COLS;cl++){
     const t=map[r][cl],px=cl*T,py=r*T;
     let base=t===3?"#1d4ed8":t===1?"#166534":t===2?"#064e3b":t===4?"#06b6d4":
              t===6?"#c2a878":t===7?"#3f3f46":t===8?"#292524":t===9?"#e0f2fe":"#15803d";
@@ -903,9 +956,13 @@ function drawWorld(){
   for(const n of AREAS[area].npcs){
     const px=n.c*T+T/2,py=n.r*T+T/2,bob=Math.sin(frameN*.05+n.c)*1.5;
     x.fillStyle="rgba(0,0,0,.32)";x.beginPath();x.ellipse(px,py+16,11,4.5,0,0,7);x.fill();
+    const na=ART.npcs;
+    if(na&&na.ok){const k=npcArt(n);x.save();x.imageSmoothingEnabled=false;
+      x.drawImage(na.im,(k%4)*32,Math.floor(k/4)*32,32,32,px-24,py-30+bob,48,48);x.restore();}
+    else{
     x.fillStyle=n.col;x.fillRect(px-9,py-2+bob,18,17);
     x.fillStyle="#fde68a";x.beginPath();x.arc(px,py-10+bob,9,0,7);x.fill();
-    x.fillStyle="#03102c";x.fillRect(px-4,py-12+bob,2.5,3);x.fillRect(px+2,py-12+bob,2.5,3);
+    x.fillStyle="#03102c";x.fillRect(px-4,py-12+bob,2.5,3);x.fillRect(px+2,py-12+bob,2.5,3);}
     if(n.kind!=="talk"){x.font="900 15px Inter";x.textAlign="center";
       x.fillStyle=n.kind==="shop"?"#fbbf24":"#34d399";
       x.fillText(n.kind==="shop"?"$":"✚",px,py-24+bob);}
@@ -922,13 +979,18 @@ function drawWorld(){
   const bob=part>.01?-Math.sin(Math.PI*(1-part/T))*2:Math.sin(performance.now()/400)*.8;
   x.save();x.translate(player.px,player.py+bob);
   x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(0,16,12,5,0,0,7);x.fill();
+  const pa=ART.player;
+  if(pa&&pa.ok){const col={down:0,left:1,right:2,up:3}[player.dir]||0,
+      row=part>.01&&part<T*.5?1:0;                       // stepping pose for the second half of each step
+    x.imageSmoothingEnabled=false;x.drawImage(pa.im,col*32,row*32,32,32,-24,-31,48,48);x.restore();}
+  else{
   x.fillStyle="#1d4ed8";x.fillRect(-10,-2,20,18);
   x.fillStyle="#2563eb";x.fillRect(-10,-2,20,5);
   x.fillStyle="#f5d0a9";x.beginPath();x.arc(0,-11,10,0,7);x.fill();
   x.fillStyle="#1e293b";x.beginPath();x.arc(0,-15,10,Math.PI,0);x.fill();
   x.fillStyle="#03102c";const ox=player.dir==="left"?-3:player.dir==="right"?3:0;
   if(player.dir!=="up"){x.fillRect(ox-5,-12,3,3.5);x.fillRect(ox+2,-12,3,3.5);}
-  x.restore();
+  x.restore();}
 
   // HUD — drawn across the full screen width, not just the play field
   x.save();x.translate(-OX/SC,0);
@@ -991,16 +1053,25 @@ function drawBattle(){
   x.save();x.translate(-OX/SC,0);            // battle uses the whole screen width
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1e3a8a");g.addColorStop(.55,"#0b3f9e");g.addColorStop(1,"#03102c");
   x.fillStyle=g;x.fillRect(0,0,HW,H);
+  const bgA=ART["bg_"+area];
+  if(bgA&&bgA.ok){const im=bgA.im,top=-OY/SC,bh=H-124-top,sc=Math.max(HW/im.width,bh/im.height);   // cover from the screen top down to the move panel (tall phones too)
+    x.save();x.imageSmoothingEnabled=false;x.drawImage(im,(HW-im.width*sc)/2,top+bh-im.height*sc,im.width*sc,im.height*sc);
+    x.fillStyle="rgba(3,16,44,.18)";x.fillRect(0,top,HW,bh);x.restore();}
   x.save();
   if(battle.shake>0){x.translate((Math.random()-.5)*battle.shake*.6,(Math.random()-.5)*battle.shake*.6);battle.shake--;}
+  if(bgA&&bgA.ok){            // on a picture: a soft shadow pad with a faint neon rim, like the cover
+    for(const [ex,ey,rx,ry] of [[HW*.68,232,120,32],[HW*.30,432,132,36]]){
+      x.fillStyle="rgba(3,16,44,.32)";x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7);x.fill();
+      x.strokeStyle="rgba(125,211,252,.35)";x.lineWidth=2;x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7);x.stroke();}}
+  else{
   x.fillStyle="rgba(255,255,255,.07)";
   x.beginPath();x.ellipse(HW*.68,232,120,32,0,0,7);x.fill();
-  x.beginPath();x.ellipse(HW*.30,432,132,36,0,0,7);x.fill();
+  x.beginPath();x.ellipse(HW*.30,432,132,36,0,0,7);x.fill();}
   const foe=battle.foe,me=lead();
   const sf=battle.anim>0?(battle.anim%4<2?7:-7):0,sm=battle.anim<0?(battle.anim%4<2?7:-7):0;
   if(battle.anim>0)battle.anim--;if(battle.anim<0)battle.anim++;
-  critter(HW*.68+sf,200,foe.col,44,false,x,Math.sin(frameN*.07)*4);
-  critter(HW*.30+sm,400,me.col,56,true,x,Math.sin(frameN*.07+1)*4);
+  critter(HW*.68+sf,200,foe.col,44,false,x,Math.sin(frameN*.07)*4,foe.i);
+  critter(HW*.30+sm,400,me.col,56,true,x,Math.sin(frameN*.07+1)*4,me.i);
   // status auras
   const aura=(cx,cy,cr)=>{if(!cr.st)return;const E=EFFECTS[cr.st];
     x.save();x.globalAlpha=.35+Math.sin(frameN*.15)*.2;x.strokeStyle=E.col;x.lineWidth=3;
@@ -1047,12 +1118,22 @@ function drawSurround(){
   const g=AREA_GROUND[area]||"#15803d";
   x.fillStyle=g;x.fillRect(0,0,VW,VH);
   const ts=T*SC;                                     // same tile rhythm as the map
-  x.fillStyle="rgba(255,255,255,.05)";
-  for(let r=0;r*ts<VH;r++)for(let cl=0;cl*ts<VW;cl++)if((cl+r)%2===0)x.fillRect(cl*ts,r*ts,ts,ts);
+  const tA=ART.tex,oA=ART.objects,useArt=tA&&tA.ok&&oA&&oA.ok;
+  if(useArt){const g0=TEX[groundOf(0)],k=TEXPX/COLS,c0=Math.floor(OX/ts),r0=Math.floor(OY/ts);
+    x.save();x.imageSmoothingEnabled=false;
+    for(let r=-1;r*ts<VH+ts;r++)for(let cl=-1;cl*ts<VW+ts;cl++){
+      const sx=((cl-c0)%COLS+COLS)%COLS,sy=((r-r0)%ROWS+ROWS)%ROWS;
+      x.drawImage(tA.im,g0*TEXPX+sx*k,sy*k,k,k,OX+(cl-c0)*ts,OY+(r-r0)*ts,ts+1,ts+1);}
+    x.restore();}
+  else{x.fillStyle="rgba(255,255,255,.05)";
+  for(let r=0;r*ts<VH;r++)for(let cl=0;cl*ts<VW;cl++)if((cl+r)%2===0)x.fillRect(cl*ts,r*ts,ts,ts);}
   const L=OX-14*SC,R=OX+W*SC+14*SC,B=OY+MAPH*SC+14*SC;
   for(let i=0;i<120;i++){
     const px=rnd1(i)*VW,py=rnd1(i+99)*VH,sz=(.6+rnd1(i+7)*.7)*SC;
     if(px>L&&px<R&&py<B)continue;                    // nothing behind the play field
+    if(useArt){const o=area==="cave"?"pillar":area==="peak"?(rnd1(i+3)<.5?"spike":"boulder"):area==="forest"?"pine":(rnd1(i+3)<.25?"bush":"tree"),
+        q=OBJ[o],z=58*sz;x.save();x.imageSmoothingEnabled=false;
+      x.drawImage(oA.im,(q%4)*OBJPX,Math.floor(q/4)*OBJPX,OBJPX,OBJPX,px-z/2,py-z*.7,z,z);x.restore();continue;}
     if(area==="cave"){x.fillStyle="#3f3f46";x.beginPath();x.arc(px,py,13*sz,0,7);x.fill();
       x.fillStyle="#52525b";x.beginPath();x.arc(px-4*sz,py-4*sz,7*sz,0,7);x.fill();}
     else if(area==="peak"){x.fillStyle="#f8fafc";x.beginPath();x.moveTo(px,py-15*sz);
@@ -1102,7 +1183,8 @@ for(const i of STARTERS){
   const s=SPECIES[i];
   const d=document.createElement("div");d.className="pick";d.onclick=()=>begin(i);
   const cv=document.createElement("canvas");cv.width=110;cv.height=100;
-  const cx2=cv.getContext("2d");critter(55,58,s.col,32,false,cx2,0);
+  const cx2=cv.getContext("2d");const paintPick=()=>{cx2.clearRect(0,0,110,100);critter(55,58,s.col,32,false,cx2,0,i);};paintPick();
+  const pc=ART.critters;if(pc&&!pc.ok){const prev=pc.cb;pc.cb=()=>{if(prev)prev();paintPick();};}
   d.appendChild(cv);
   const nm=document.createElement("b");nm.textContent=s.n;d.appendChild(nm);
   const tp=document.createElement("div");tp.className="t";
