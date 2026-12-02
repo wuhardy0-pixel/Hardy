@@ -256,6 +256,18 @@ tile("smith_side",each((px,r,x,y)=>px(x,y,y<4?J(220,8,26,6,r):y===4?hsl(0,0,14):
 tile("disp_front",each((px,r,x,y)=>{const d=Math.hypot(x-7.5,y-7.5);px(x,y,(x===0||y===0||x===15||y===15)?hsl(0,0,30):d<2.5?hsl(0,0,8):d<3.5?hsl(0,0,30):J(0,0,48,10,r));}));
 tile("snow_block",each((px,r,x,y)=>px(x,y,(y%8===7||((x+(y>>3)*8)%16===15))?hsl(205,25,80):J(200,30,95,4,r))));
 tile("disp_side",each((px,r,x,y)=>px(x,y,(x===0||y===0||x===15||y===15)?hsl(0,0,30):J(0,0,48,10,r))));
+// 2026-12-02 v16 (Barbara: "add more stuff like minecraft and push"): the deep dark and the Listener, lush caves and glimmer newts, hoppers, beacons
+tile("hush_moss",each((px,r,x,y)=>px(x,y,r()<.06?hsl(180,90,60):J(195,45,14,6,r))));
+tile("hush_sensor",each((px,r,x,y)=>px(x,y,(x===0||y===0||x===15||y===15)?hsl(195,40,10):(Math.abs(x-7.5)<2.5&&Math.abs(y-7.5)<2.5)?hsl(180,85,55):J(195,45,18,6,r))));
+tile("hush_tendril",fill(180,80,58,10));
+tile("echo_shard",px=>{for(let y=2;y<15;y++)for(let x=3;x<13;x++){const w=6-Math.abs(y-8)*.55;if(Math.abs(x-8+(y-8)*.3)>w)continue;px(x,y,(x+y)%5===0?hsl(180,90,70):hsl(195,50,y<8?30:22));}});
+tile("recovery_compass",px=>{blob(8,8,6.5,6.5,(d)=>hsl(195,40,d>.75?16:24))(px);blob(8,8,4.5,4.5,()=>hsl(195,45,12))(px);for(let k=0;k<4;k++){px(8,4+k,hsl(180,90,62));}px(8,8,hsl(0,0,90));});
+tile("glow_vine",px=>{for(let y=0;y<16;y++){px(7+(y%4<2?0:1),y,hsl(110,50,30));}[[5,4],[10,7],[5,11],[10,14]].forEach(([x,y])=>{px(x,y,hsl(38,100,62));px(x+1,y,hsl(38,100,55));px(x,y+1,hsl(30,100,50));});});
+tile("glow_berries",px=>{blob(6,9,3,3,(d)=>hsl(38,100,d>.6?48:62))(px);blob(10.5,8,2.8,2.8,(d)=>hsl(35,100,d>.6?46:60))(px);px(8,4,hsl(110,50,32));px(8,5,hsl(110,50,32));});
+tile("newt_bucket",px=>{for(let y=4;y<15;y++)for(let x=3;x<13;x++){const w=5-(y-4)*.12;if(Math.abs(x-7.5)>w)continue;px(x,y,y<6?hsl(205,70,55):(x===3||x===12)?hsl(0,0,45):hsl(0,0,64));}px(6,4,hsl(330,80,72));px(7,4,hsl(330,80,72));px(8,5,hsl(330,80,72));});
+tile("hopper_top",each((px,r,x,y)=>px(x,y,(x<2||x>13||y<2||y>13)?J(0,0,34,4,r):(x<4||x>11||y<4||y>11)?hsl(0,0,22):hsl(0,0,12))));
+tile("hopper_side",each((px,r,x,y)=>px(x,y,(x===0||y===0||x===15||y===15)?hsl(0,0,24):J(0,0,36,6,r))));
+tile("beacon",each((px,r,x,y)=>{const e=x===0||y===0||x===15||y===15,d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));px(x,y,e?hsl(190,40,88):d<3?hsl(185,90,75+(d<1.5?15:0)):d<4.5?hsl(0,0,15):"rgba(180,230,240,0.35)");}));
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -370,6 +382,9 @@ BL.push({n:"Ember debris",tex:"ember_debris",hard:8},{n:"Ember scrap",tex:"ember
  ...[["pickaxe","pick"],["axe","axe"],["shovel","shovel"],["sword","sword"],["hoe","hoe"]].map(([nm,k])=>({n:`Embersteel ${nm}`,tex:`${k}_4`,item:true,tool:k,tier:5})),
  ...["helmet","chestplate","leggings","boots"].map((pc,slot)=>({n:`Embersteel ${pc}`,tex:`${pc}_3`,item:true,armor:{slot,tier:4,pts:[4,8,7,3][slot]}})),
  {n:"Dispenser",tex:["disp_front","disp_side","disp_side"],hard:2,rs:true,faced:true},{n:"Snow block",tex:"snow_block",hard:.4,drop:"Snowball",dropN:4});
+BL.push({n:"Hush moss",tex:"hush_moss",hard:.4},{n:"Hush sensor",tex:["hush_sensor","hush_moss","hush_moss"],hard:.6,see:true,shape:"sensor",glow:true},{n:"Echo shard",tex:"echo_shard",item:true},{n:"Recovery compass",tex:"recovery_compass",item:true,stack:1},
+ {n:"Glow berry vine",tex:"glow_vine",hard:0,plant:true,glow:true,light:true,drop:"Glow berries"},{n:"Glow berries",tex:"glow_berries",item:true,food:2},{n:"Newt bucket",tex:"newt_bucket",item:true,stack:1},
+ {n:"Hopper",tex:["hopper_top","hopper_side","hopper_side"],hard:2,see:true,shape:"hopper"},{n:"Beacon",tex:"beacon",hard:3,see:true,glow:true,light:true});
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -406,6 +421,8 @@ function boxesOf(id,x,y,z,col){const B=BL[id];switch(B.shape){
   case "trap":{if(!B.open)return [[0,0,0,1,.1875,1]];const e=(META[pk(x,y,z)]||{}).f||0;return [EDG(.1875)[e]];}
   case "bars":{const out=[[.4375,0,.4375,.5625,1,.5625]];FENCEDIR.forEach(([dx,dz],k)=>{const n=get(x+dx,y,z+dz);if(!(opaque(n)||BL[n].shape==="bars"||BL[n].shape==="pane"))return;
       out.push(dx?[dx>0?.5625:0,0,.4375,dx>0?1:.4375,1,.5625]:[.4375,0,dz>0?.5625:0,.5625,1,dz>0?1:.4375]);});return out;}
+  case "sensor":{if(col)return [[0,0,0,1,.5,1]];const t=TL["hush_tendril"];return [[0,0,0,1,.5,1],[.2,.5,.2,.28,.85,.28,t],[.72,.5,.2,.8,.8,.28,t],[.2,.5,.72,.28,.78,.8,t],[.72,.5,.72,.8,.9,.8,t]];}
+  case "hopper":{const H=HOP[pk(x,y,z)],f=H&&H.f!==undefined?H.f:5,out=[[0,.625,0,1,1,1],[.25,.25,.25,.75,.625,.75]];if(f===5)out.push([.375,0,.375,.625,.25,.625]);else{const d=DIR6[f],lo=[.375,.3,.375],hi=[.625,.55,.625];for(let a=0;a<3;a+=2){if(d[a]>0){lo[a]=.75;hi[a]=1;}if(d[a]<0){lo[a]=0;hi[a]=.25;}}out.push([...lo,...hi]);}return out;}
   case "anvil":return [[.12,0,.12,.88,.25,.88],[.3,.25,.25,.7,.62,.75],[0,.62,.18,1,1,.82]];
   case "pot":return [[.125,0,.125,.875,.8,.875],[.3125,.8,.3125,.6875,1,.6875]];
   case "rep":{if(col)return [[0,0,0,1,.125,1]];const M=META[pk(x,y,z)]||{},[fx,fz]=FENCEDIR[M.f||0],t=TL[B.on?"wire_on":"wire_off"],tb=o=>{const cx=.5+fx*o,cz=.5+fz*o;return [cx-.07,.125,cz-.07,cx+.07,.45,cz+.07,t];};
@@ -623,9 +640,10 @@ function genChunk(cx,cz){const d=new Uint16Array(CS*CS*CH),X0=cx*CS,Z0=cz*CS,top
       d[I(x,y,z)]=b;}
     // cave dressing: dripstone caves, mossy caves, copper ... (new land only)
     if(nw&&rav&&ravAt(wx,h-2,wz))for(let y=h-2;y<=h+1;y++)if(ravAt(wx,y,wz))d[I(x,y,z)]=0;   // ravines open to the sky
-    if(nw){const zone=vn(wx/48+70,wz/48-30);for(let y=3;y<h-5;y++){const k=I(x,y,z);if(d[k]!==0)continue;const dn=d[I(x,y-1,z)],up=d[I(x,y+1,z)],r=h3(wx,y,wz+7);
-        if(zone>.64){if(dn===ID.STONE){d[I(x,y-1,z)]=ID.DRIPSTONE;if(r<.16)d[k]=ID.POINTEDDRIPSTONE;}else if(up===ID.STONE){d[I(x,y+1,z)]=ID.DRIPSTONE;if(r<.1&&d[I(x,y-1,z)]===0)d[k]=ID.POINTEDDRIPSTONE;}}
-        else if(zone<.33){if(dn===ID.STONE){d[I(x,y-1,z)]=ID.MOSS;if(r<.25)d[k]=ID.TALLGRASS;else if(r<.27)d[k]=ID.REDMUSHROOM;}else if(up===ID.STONE&&r<.5)d[I(x,y+1,z)]=ID.MOSS;}}}
+    if(nw){const zone=vn(wx/48+70,wz/48-30),deep=vn(wx/64-200,wz/64+90)>.66;for(let y=3;y<h-5;y++){const k=I(x,y,z);if(d[k]!==0)continue;const dn=d[I(x,y-1,z)],up=d[I(x,y+1,z)],r=h3(wx,y,wz+7);
+        if(deep&&y<20){if(dn===ID.STONE||dn===ID.HUSHMOSS){d[I(x,y-1,z)]=ID.HUSHMOSS;if(r<.03){d[k]=ID.HUSHSENSOR;HUSH[pk(wx,y,wz)]={x:wx,y,z:wz};}}if(up===ID.STONE&&r<.7)d[I(x,y+1,z)]=ID.HUSHMOSS;}
+        else if(zone>.64){if(dn===ID.STONE){d[I(x,y-1,z)]=ID.DRIPSTONE;if(r<.16)d[k]=ID.POINTEDDRIPSTONE;}else if(up===ID.STONE){d[I(x,y+1,z)]=ID.DRIPSTONE;if(r<.1&&d[I(x,y-1,z)]===0)d[k]=ID.POINTEDDRIPSTONE;}}
+        else if(zone<.33){if(dn===ID.STONE){d[I(x,y-1,z)]=ID.MOSS;if(r<.25)d[k]=ID.TALLGRASS;else if(r<.27)d[k]=ID.REDMUSHROOM;}else if(up===ID.STONE||up===ID.MOSS){if(r<.5)d[I(x,y+1,z)]=ID.MOSS;if(r>.93)for(let q=0;q<1+Math.floor((r-.93)*45)&&y-q>2&&d[I(x,y-q,z)]===0;q++)d[I(x,y-q,z)]=ID.GLOWBERRYVINE;}}}}
     // grass, flowers, mushrooms, dead bushes
     if(h>SEA&&h<CH-2&&d[I(x,h+1,z)]===0){const r=h2(wx*3-11,wz*5+7),top0=d[I(x,h,z)];let p=0;
       if(nw&&bio==="jungle"&&top0===ID.GRASS&&r>.82&&r<.9){const bh=3+Math.floor(h2(wx,wz+4)*7);for(let k=1;k<=bh&&h+k<CH-1;k++)d[I(x,h+k,z)]=ID.BAMBOO;continue;}
@@ -854,7 +872,7 @@ function spawn(){let x=.5,z=.5;
   if(best){x=best.cx+.5;z=best.cz-5.5;}else for(let k=0;k<200;k++){const h=heightAt(Math.floor(x),Math.floor(z));if(h>SEA+1)break;x+=17;z+=11;}
   P.x=x;P.z=z;P.y=heightAt(Math.floor(x),Math.floor(z))+1.01;while(boxHit(P.x,P.y,P.z))P.y++;P.vx=P.vy=P.vz=0;P.yaw=best?Math.PI:0;}
 function step(dt){if(P.ride){rideStep(dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
-  const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(P.inWater&&!P.fly?.55:1);
+  const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(P.inWater&&!P.fly?.55:1)*(keys.KeyC&&!P.fly?.35:1);
   const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=(-sx*fw+cz*st),mz=(-cz*fw-sx*st);const l=Math.hypot(mx,mz)||1;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);
   const k=P.ground||P.fly?1:.35;P.vx+=(mx-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz-P.vz)*Math.min(1,dt*10*k);
   const head=get(Math.floor(P.x),Math.floor(P.y+EYE),Math.floor(P.z)),feet=get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z));P.inWater=BL[feet].water||BL[head].water;
@@ -884,7 +902,7 @@ function hurtMe(n,fx,fz,why){if(!survival()||ME.dead||ME.iframe>0)return;if(fx!=
   const f=$("#hurt");f.classList.remove("hidden");f.style.opacity=.55;setTimeout(()=>f.style.opacity=0,120);
   if(fx!==undefined){const l=Math.hypot(fx,fz)||1;P.vx+=fx/l*6;P.vz+=fz/l*6;P.vy=Math.max(P.vy,4.5);}
   if(ME.hp<=0)die();bars();}
-function die(){ME.dead=true;mouseL=false;if(document.exitPointerLock)document.exitPointerLock();$("#deadWhy").textContent=ME.why||"";$("#dead").classList.remove("hidden");tone(300,80,.8,"sawtooth",.1);}
+function die(){ME.dead=true;ME.death={x:Math.floor(P.x),y:Math.floor(P.y),z:Math.floor(P.z),dim:DIM};mouseL=false;if(document.exitPointerLock)document.exitPointerLock();$("#deadWhy").textContent=ME.why||"";$("#dead").classList.remove("hidden");tone(300,80,.8,"sawtooth",.1);}
 function respawn(){if(DIM){const st=dimStuff();STASH[DIM]=st;clearLoaded();DIM=0;loadDimStuff(STASH[0]);STASH[0]=null;}ME.dead=false;ME.hp=20;ME.food=20;ME.air=10;ME.exh=0;$("#dead").classList.add("hidden");const s=ME.spawn;if(s){P.x=s.x+.5;P.z=s.z+.5;P.y=s.y+1;while(boxHit(P.x,P.y,P.z))P.y++;}else spawn();P.vx=P.vy=P.vz=0;ME.peak=null;bars();lock();}
 function eat(id){if(ME.food>=20&&id!==ID.MILKBUCKET){toast("You're full!");return false;}ME.food=Math.min(20,ME.food+BL[id].food);ME.exh=0;takeHeld(1);if(id===ID.MILKBUCKET){give(ID.BUCKET,1);if(ME.fx&&Object.keys(ME.fx).length){ME.fx={};fxHud();toast("The milk cured you.",1200);}}bars();tone(500,300,.12,"triangle",.1);setTimeout(()=>tone(450,280,.12,"triangle",.1),160);burst(Math.floor(P.x),Math.floor(P.y+1),Math.floor(P.z),id,true);return true;}
 function bars(){const on=survival();$("#bars").classList.toggle("hidden",!on);if(!on)return;
@@ -945,6 +963,8 @@ const KINDS={
  bandit:{name:"Bandit",hp:24,hw:.3,h:1.95,speed:2.3,ranged:true,bandit:true,drop:[["ARROW",0,3],["EMERALD",0,1,.5],["CROSSBOW",1,1,.08]],say:()=>tone(180,140,.3,"sawtooth",.05)},
  camel:{name:"Camel",hp:32,hw:.6,h:2.3,speed:.9,animal:true,horse:true,camel:true,drop:[["LEATHER",0,2]],say:()=>tone(260,180,.5,"sawtooth",.05)},
  strider:{name:"Lava strider",hp:20,hw:.45,h:1.8,speed:1,animal:true,horse:true,strider:true,fireproof:true,drop:[["STRING",1,3]],say:()=>tone(200,260,.3,"triangle",.05)},
+ listener:{name:"The Listener",hp:150,hw:.5,h:2.9,speed:1.4,atk:8,listener:true,drop:[["ECHOSHARD",2,3]],say:()=>tone(70,50,.9,"sawtooth",.08)},
+ newt:{name:"Glimmer newt",hp:14,hw:.25,h:.35,speed:1.8,animal:true,swim:true,drop:[],say:()=>tone(1400,1700,.08,"sine",.03)},
  fish:{name:"Fish",hp:3,hw:.22,h:.35,speed:1.6,animal:true,swim:true,drop:[["RAWFISH",1,1]],say:()=>pop(3000,.05,.05)},
  // 2026-12-01: the Fizzler — our own creature. It creeps up quietly, fizzes, flashes and goes BOOM. Hit it or run to stop the fizzing.
  fizzler:{name:"Fizzler",hp:18,hw:.32,h:1.75,speed:2.1,fuse:true,drop:[["GUNPOWDER",1,2]],say:()=>tone(240,180,.25,"triangle",.04)}};
@@ -992,6 +1012,12 @@ function mobMesh(kind){const g=new THREE.Group();const mats=[];const M=c=>{const
   else if(kind==="strider"){const c=0x9a3028;for(const x of [-.2,.2])legs.push(limb(.16,1,.16,0x5a1e1a,x,1,0));box(g,.9,.8,.9,c,0,1.4,0);
     for(let k=0;k<6;k++){const hh=box(g,.06,.4+((k*7)%3)*.15,.06,0xd8c8b0,-.35+k*.14,1.95,k%2?.2:-.2);hh.rotation.z=k%2?.3:-.3;}box(g,.5,.08,.02,0x2a0a08,0,1.5,-.46);box(g,.12,.08,.02,M(0xffd040),-.2,1.62,-.46);box(g,.12,.08,.02,M(0xffd040),.2,1.62,-.46);
     const sad=new THREE.Group();g.add(sad);box(sad,.7,.1,.6,0x5a3218,0,1.86,0);sad.visible=false;g.userData.saddle=sad;}
+  else if(kind==="listener"){const c=0x0f2a30,c2=0x174048,glow=M(0x50e0e0);legs.push(limb(.36,1.1,.36,c,-.25,1.1,0),limb(.36,1.1,.36,c,.25,1.1,0));box(g,1.0,1.0,.55,c2,0,1.6,0);box(g,.7,.4,.45,c,0,1.0,0);
+    for(let k=0;k<3;k++)box(g,.6,.06,.02,glow,0,1.4+k*.18,-.28);box(g,.8,.62,.6,c,0,2.42,0);for(const sd of [-1,1]){const hh=box(g,.1,.5,.3,glow,sd*.48,2.65,0);hh.rotation.z=sd*-.5;}
+    for(const sd of [-1,1])arms.push(limb(.3,1.2,.3,c2,sd*.66,2.05,0));}
+  else if(kind==="newt"){const c=[0xf0a0c0,0x80b0f0,0xf0d060,0xf4f0f0][Math.floor(Math.random()*4)];box(g,.26,.18,.5,c,0,.14,0);box(g,.3,.2,.24,c,0,.16,-.34);box(g,.12,.1,.36,c,0,.14,.42);
+    for(const sd of [-1,1])for(let k=0;k<3;k++)box(g,.04,.12,.04,0xe05080,sd*.18,.17+k*.05,-.34+k*.06);box(g,.04,.04,.02,0x111111,-.09,.2,-.47);box(g,.04,.04,.02,0x111111,.09,.2,-.47);
+    for(const [x,z] of [[-.15,-.18],[.15,-.18],[-.15,.15],[.15,.15]])legs.push(limb(.06,.08,.06,c,x,.08,z));}
   else if(kind==="soggy"){const skin=0x5a9a8a,cl=0x3a6a7a;legs.push(limb(.24,.78,.24,0x2a4a5a,-.13,.78,0),limb(.24,.78,.24,0x2a4a5a,.13,.78,0));box(g,.52,.74,.28,cl,0,1.15,0);box(g,.5,.5,.5,skin,0,1.77,0);
     box(g,.1,.08,.02,M(0x60ffe0),-.12,1.8,-.26);box(g,.1,.08,.02,M(0x60ffe0),.12,1.8,-.26);box(g,.2,.12,.02,0x3a6a4a,.1,1.55,-.15);for(const sd of [-1,1]){const a=limb(.24,.72,.24,skin,sd*.34,1.48,0);a.rotation.x=-1.45;arms.push(a);}}
   else if(kind==="wyrm"){const C=M(0x2a1a3a),C2=M(0x3a2450),E=M(0xff60ff);box(g,1.3,.9,1.7,C,0,.5,0);box(g,1,.3,.9,C2,0,.1,-.6);box(g,.22,.16,.04,E,-.36,.72,-.86);box(g,.22,.16,.04,E,.36,.72,-.86);
@@ -1067,6 +1093,7 @@ function spawnTick(){if(DIM===1){underSpawn();return;}if(DIM===2){skySpawn();ret
     else if(t&&!solid(get(x,t.y+1,z))&&!solid(get(x,t.y+2,z))){const bio=biome(x,z),L=LANDANIMALS[bio]||LANDANIMALS.plains,kind=L[Math.floor(Math.random()*L.length)],n=1+Math.floor(Math.random()*3);
       const ground=t.b===ID.GRASS||GRAZE().includes(t.b)||(kind==="rabbit"&&(t.b===ID.SAND||t.b===ID.REDSAND))||(kind==="goat"&&(t.b===ID.STONE||t.b===ID.REDSAND))||(kind==="camel"&&t.b===ID.SAND);if(!ground){}else
       for(let i=0;i<n;i++){const xx=x+(i%2),zz=z+(i>>1);if(!mobHit(xx+.5,t.y+1,zz+.5,KINDS[kind].hw,KINDS[kind].h))addMob(kind,xx+.5,t.y+1,zz+.5);}}}
+  if(under&&Math.random()<.15&&MOBS.filter(m=>m.kind==="newt"&&!m.tamed).length<4){const x=Math.floor(P.x+(Math.random()-.5)*28),z=Math.floor(P.z+(Math.random()-.5)*28);for(let y=Math.floor(P.y)+6;y>Math.floor(P.y)-10;y--)if(get(x,y,z)===ID.WATER&&y<heightAt(x,z)-6&&y<SEA-2){addMob("newt",x+.5,y+.1,z+.5);break;}}
   if(under&&Math.random()<.25&&MOBS.filter(m=>m.kind==="bat").length<3){const x=Math.floor(P.x+(Math.random()-.5)*20),z=Math.floor(P.z+(Math.random()-.5)*20),y=Math.floor(P.y)+2;if(!get(x,y,z)&&!get(x,y+1,z)&&y<heightAt(x,z)-4)addMob("bat",x+.5,y,z+.5);}
   banditSpawn();if(!MONSTERS||!survival())return;if(mons>=(under?4:6)||!(night||under)||Math.random()>.35)return;
   for(let k=0;k<6;k++){const a=Math.random()*6.283,r=(under?12:18)+Math.random()*(under?12:22);let x=Math.floor(P.x+Math.cos(a)*r),z=Math.floor(P.z+Math.sin(a)*r),y;
@@ -1119,6 +1146,14 @@ function neutralBrain(m,dt,dx,dz,dist){const K=m.K,p=m.g.position;
 // lava striders wade about the lava seas and turn back at the shore
 function striderBrain(m,dt){if(m.tamed)return [0,0];const p=m.g.position;if(m.t<=0||m.fx===undefined){m.t=2+Math.random()*4;const a=Math.random()*6.283,go=Math.random()<.7;m.fx=go?Math.cos(a)*1.2:0;m.fz=go?Math.sin(a)*1.2:0;}
   const ax=Math.floor(p.x+m.fx*.8),az=Math.floor(p.z+m.fz*.8),here=BL[get(Math.floor(p.x),Math.floor(p.y+.4),Math.floor(p.z))].lava;if(here&&!BL[get(ax,Math.floor(p.y+.4),az)].lava){m.fx=-m.fx;m.fz=-m.fz;}return [m.fx,m.fz];}
+// the Listener (deep dark): it cannot see. It goes where it last heard you — walking, running, digging. Creep (hold C) and it loses you; after 45 quiet seconds it sinks away.
+function listenerBrain(m,dt,dx,dz,dist){const p=m.g.position;m.calm=(m.calm||0)+dt;m.beat=(m.beat||0)-dt;if(m.beat<=0&&dist<28){m.beat=m.calm<3?.6:1.2;tone(55,45,.18,"sine",.2);}
+  const loud=(Math.hypot(P.vx,P.vz)>2&&!keys.KeyC&&!P.fly)||mouseL;
+  if(!ME.dead&&survival()&&(dist<2.5||(dist<20&&loud))){m.tx=P.x;m.tz=P.z;m.calm=0;}
+  if(m.calm>45){burstColor(p.x,p.y+1.5,p.z,0x103038,30);removeMob(m);toast("The Listener sinks back into the ground…",2000);return [0,0];}
+  m.swing=Math.max(0,(m.swing||0)-dt*2.5);
+  if(dist<1.8&&Math.abs(P.y-p.y)<2.5&&m.cool<=0&&!ME.dead&&survival()){m.cool=1.6;m.swing=1;hurtMe(m.K.atk,dx,dz,"The Listener heard you. (In the deep dark, hold C to creep quietly!)");}
+  if(m.tx===undefined)return [0,0];const ex=m.tx-p.x,ez=m.tz-p.z,l=Math.hypot(ex,ez);if(l<.8){m.tx=undefined;return [0,0];}const s=m.calm<2?2.7:1.4;return [ex/l*s,ez/l*s];}
 function batBrain(m,dt){const p=m.g.position;if(m.t<=0){m.t=.4+Math.random()*.7;const a=Math.random()*6.283;m.fx=Math.cos(a)*2.5;m.fz=Math.sin(a)*2.5;m.wy=(Math.random()-.5)*3;}
   if(solid(get(Math.floor(p.x),Math.floor(p.y+1),Math.floor(p.z))))m.wy=-1.5;if(solid(get(Math.floor(p.x),Math.floor(p.y-.5),Math.floor(p.z))))m.wy=1.5;
   const f=Math.sin(performance.now()/45)*.9;m.g.userData.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*f);return [m.fx,m.fz];}
@@ -1156,7 +1191,7 @@ function stepMobs(dt,active){spawnT-=dt;if(spawnT<=0&&active){spawnT=1;spawnTick
     let wx=0,wz=0;m.cool-=dt;m.t-=dt;m.sayT-=dt;if(m.sayT<=0){m.sayT=8+Math.random()*20;if(dist<16)K.say();}
     const hunt=!K.boss&&!K.animal&&!K.neutral&&!ME.dead&&!(ME.fx&&ME.fx.invis>0&&dist>2.5)&&survival()&&dist<(m.kind==="spider"?16:22)&&Math.abs(P.y-p.y)<8&&(dist<6||!day||m.kind!=="spider");
     if(m.baby>0){m.baby-=dt;if(m.baby<=0){m.g.scale.setScalar(1);m.hp=K.hp;}}
-    const sp=loveStep(m,dt)||(K.strider?striderBrain(m,dt):K.imp?impBrain(m,dt,dx,dz,dist):(K.wolf||K.pet)?wolfBrain(m,dt,dx,dz,dist):K.witch?witchBrain(m,dt,dx,dz,dist):K.neutral?neutralBrain(m,dt,dx,dz,dist):K.bat?batBrain(m,dt):m.kind==="dolphin"?dolphinBrain(m,dt,dx,dz,dist):K.swim?fishBrain(m,dt):null);
+    const sp=loveStep(m,dt)||(K.listener?listenerBrain(m,dt,dx,dz,dist):K.strider?striderBrain(m,dt):K.imp?impBrain(m,dt,dx,dz,dist):(K.wolf||K.pet)?wolfBrain(m,dt,dx,dz,dist):K.witch?witchBrain(m,dt,dx,dz,dist):K.neutral?neutralBrain(m,dt,dx,dz,dist):K.bat?batBrain(m,dt):m.kind==="dolphin"?dolphinBrain(m,dt,dx,dz,dist):K.swim?fishBrain(m,dt):null);
     if(!MOBS.includes(m))continue;
     if(m.kind==="soggy"&&m.trident&&!ME.dead&&survival()&&dist>4&&dist<14&&m.cool<=0){const from=new THREE.Vector3(p.x,p.y+1.6,p.z),me=new THREE.Vector3(P.x,P.y+1.2,P.z);if(canSee(from,me)){m.cool=3.5;throwIt("strid",from,me,null,m);}}
     if(K.fly&&!K.imp&&!K.bat&&!(m.angry>0)){const flap=Math.sin(performance.now()/(m.tamed&&m.sit?400:60))*.8;m.g.userData.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*flap);
@@ -1179,7 +1214,7 @@ function stepMobs(dt,active){spawnT-=dt;if(spawnT<=0&&active){spawnT=1;spawnTick
     if(m.fireT>0){m.fireT-=dt;if(Math.random()<dt*10)burstColor(p.x,p.y+K.h*.6,p.z,0xff7010,1);m.burnT2=(m.burnT2||0)+dt;if(m.burnT2>.8){m.burnT2=0;hitMob(m,1,0,0,true);if(!MOBS.includes(m))continue;}}
     mobMove(m,dt,wx,wz);
     const legs=m.g.userData.legs,s=Math.sin(m.walk)*.6;legs.forEach((lg,j)=>{if(lg.userData.s)lg.rotation.x=Math.sin(m.walk+j)*.4;else lg.rotation.x=j%2?s:-s;});
-    if(K.golem){m.swing=Math.max(0,(m.swing||0)-dt*2.5);m.g.userData.arms.forEach((a,j)=>a.rotation.x=-Math.sin((m.swing||0)*Math.PI)*1.7+Math.sin(m.walk)*.3*(j?1:-1));}
+    if(K.golem||K.listener){m.swing=Math.max(0,(m.swing||0)-dt*2.5);m.g.userData.arms.forEach((a,j)=>a.rotation.x=-Math.sin((m.swing||0)*Math.PI)*1.7+Math.sin(m.walk)*.3*(j?1:-1));}
     if(m.kind==="panda")m.g.rotation.x=(!m.angry&&!m.wx&&!m.wz)?-.25:0;
     if(m.g.userData.arms.length&&m.kind==="shambler"){m.swing=Math.max(0,(m.swing||0)-dt*3);m.g.userData.arms.forEach(a=>a.rotation.x=-1.45+Math.sin((m.swing||0)*Math.PI)*.6);}
     // you can't walk through them
@@ -1199,7 +1234,7 @@ function hitMob(m,dmg,dx,dz,quiet){m.hp-=dmg;m.hurtT=.3;if(!quiet){const l=Math.
   if(m.hp<=0&&m.K.boss)bossDead(m);
   if(m.hp<=0){const p=m.g.position;burstColor(p.x,p.y+m.K.h/2,p.z,0xdddddd,10);burstColor(p.x,p.y+m.K.h/2,p.z,m.g.userData.mats[1]?m.g.userData.mats[1].userData.c:0x888888,8);removeMob(m);
     if(survival())for(const [k,lo,hi,ch] of m.K.drop){if(ch&&Math.random()>ch)continue;const n=lo+Math.floor(Math.random()*(hi-lo+1+LOOTING));if(n>0)give(ID[k],n);}
-    if(m.trident&&survival()&&Math.random()<.3)give(ID.TRIDENT,1);if(survival()&&!m.tamed)addXp(m.K.animal?1+Math.floor(Math.random()*3):m.K.gloop?m.K.gloop:5,p.x,p.y,p.z);}}
+    if(m.trident&&survival()&&Math.random()<.3)give(ID.TRIDENT,1);if(m.K.listener&&survival()){addXp(45,p.x,p.y,p.z);toast("🏆 You beat the Listener! It dropped echo shards.",3000);}if(survival()&&!m.tamed)addXp(m.K.animal?1+Math.floor(Math.random()*3):m.K.gloop?m.K.gloop:5,p.x,p.y,p.z);}}
 let LOOTING=0;
 function mobAim(){const o=new THREE.Vector3(P.x,P.y+EYE,P.z),d=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));let best=null;
   for(const m of [...MOBS,...VILLAGERS.map(v=>({g:v.g,K:{hw:.3,h:1.9},villager:v})),...BOATS.map(b=>({g:b.g,K:{hw:.7,h:.65},boat:b})),...CARTS.map(c=>({g:c.g,K:{hw:.55,h:.7},cart:c}))]){if(P.ride&&(P.ride.m===m||P.ride.b===m.boat&&m.boat||P.ride.c===m.cart&&m.cart))continue;const p=m.g.position;if(p.distanceTo(o)>6)continue;const hw=m.K.hw+.1;
@@ -1217,7 +1252,7 @@ function useBlock(t){const k=pk(t.x,t.y,t.z);
   if(t.b===ID.OBSIDIAN&&heldId()===ID.FLINTANDSTEEL){swing=1;wearHeld();if(lightPortal(t.x+t.n[0],t.y+t.n[1],t.z+t.n[2]))return true;toast("Build a frame of obsidian (at least 4 wide and 5 tall, hollow inside) and light the inside.",3000);return true;}
   if(t.b===ID.JUKEBOX){useJukebox(t,k);return true;}
   if(t.b===ID.CAMPFIRE&&BL[heldId()]&&BL[heldId()].food){campUse(t,k);return true;}
-  if(t.b===ID.ENCHANTINGTABLE){openWin("enchant",k);return true;}if(t.b===ID.ANVIL){openWin("anvil",k);return true;}if(t.b===ID.DISPENSER){openWin("disp",k);return true;}if(t.b===ID.SMITHINGTABLE){openWin("smith",k);return true;}
+  if(t.b===ID.ENCHANTINGTABLE){openWin("enchant",k);return true;}if(t.b===ID.ANVIL){openWin("anvil",k);return true;}if(t.b===ID.DISPENSER){openWin("disp",k);return true;}if(t.b===ID.HOPPER){openWin("hopper",k);return true;}if(t.b===ID.SMITHINGTABLE){openWin("smith",k);return true;}
   if(BL[t.b].shape==="rep"){const m=META[k]||(META[k]={f:0,d:1});m.d=(m.d||1)%4+1;const c=CHUNKS.get(ck(Math.floor(t.x/CS),Math.floor(t.z/CS)));if(c)c.dirty=true;pop(900,.05,.25);toast(`Repeater delay: ${m.d} tick${m.d>1?"s":""}`,1000);swing=1;saveSoon();return true;}
   if(BL[t.b].shape==="gate"||BL[t.b].shape==="trap"){const o=!BL[t.b].open,ids=BL[t.b].shape==="gate"?[ID.FENCEGATE,ID.FENCEGATEOPEN]:[ID.TRAPDOOR,ID.TRAPDOOROPEN];set(t.x,t.y,t.z,ids[o?1:0]);pop(o?450:320,.1,.3);swing=1;return true;}
   if(t.b===ID.LEVER||t.b===ID.LEVERON){set(t.x,t.y,t.z,t.b===ID.LEVER?ID.LEVERON:ID.LEVER);pop(900,.05,.3);tone(t.b===ID.LEVER?500:350,300,.06,"square",.05);swing=1;return true;}
@@ -1262,7 +1297,7 @@ function breakIt(t){const B=BL[t.b];if(B.hard===Infinity)return;
   set(t.x,t.y,t.z,0);if(t.b===ID.WHEAT&&MODE==="survival")give(ID.SEEDS,1+Math.floor(Math.random()*2));if(t.b===ID.SNOW&&MODE==="survival")give(ID.SNOWBALL,2);burst(t.x,t.y,t.z,t.b);pop(soundOf(t.b),.14,.35);swing=1;
   // water flows into the hole from beside or above
   for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]])if(get(t.x+a,t.y+b,t.z+c)===ID.WATER&&t.y<=SEA){set(t.x,t.y,t.z,ID.WATER);break;}
-  {const k=pk(t.x,t.y,t.z);const C=t.b===ID.CHEST?CHESTS[k]:t.b===ID.FURNACE&&FURN[k]?FURN[k].s:t.b===ID.DISPENSER?dispOf(k).s:null;if(C&&survival()&&Array.isArray(C))C.forEach(st=>{if(st)addTo(SL,ALLI,st);});delete CHESTS[k];if(t.b===ID.FURNACE)delete FURN[k];if(t.b===ID.DISPENSER)delete DISP[k];}
+  {const k=pk(t.x,t.y,t.z);const C=t.b===ID.CHEST?CHESTS[k]:t.b===ID.FURNACE&&FURN[k]?FURN[k].s:t.b===ID.DISPENSER?dispOf(k).s:t.b===ID.HOPPER&&HOP[k]?HOP[k].s:null;if(C&&survival()&&Array.isArray(C))C.forEach(st=>{if(st)addTo(SL,ALLI,st);});delete CHESTS[k];if(t.b===ID.FURNACE)delete FURN[k];if(t.b===ID.DISPENSER)delete DISP[k];if(t.b===ID.HOPPER)delete HOP[k];if(t.b===ID.BEACON){delete BEACONS[k];if(BEAMS[k]){scene.remove(BEAMS[k]);delete BEAMS[k];}}}
   if(BL[heldId()].tool)wearHeld();
   if(t.b===ID.OBSIDIAN||t.b===ID.PORTAL)for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(get(t.x+a,t.y+b,t.z+c)===ID.PORTAL)portalOut(t.x+a,t.y+b,t.z+c);
   if(t.b===ID.STARCRYSTAL){burstColor(t.x+.5,t.y+.5,t.z+.5,0xe070ff,24);pop(300,.6,.5);toast("💥 A Star crystal shattered!",1400);}
@@ -1275,8 +1310,8 @@ let zoom=false;
 function useHeld(){if(heldId()===ID.SHIELD)return;
   if(heldId()===ID.FIREWORKROCKET&&count(ID.FIREWORKROCKET)>0){if(P.glide){boost=1.6;takeHeld(1);pop(3000,.5,.25);return;}if(target&&!BL[target.b].water){launchFirework(target.x+.5+target.n[0]*.6,target.y+(target.n[1]>0?1.1:.5),target.z+.5+target.n[2]*.6);takeHeld(1);swing=1;}return;}if(heldId()===ID.GLASSBOTTLE){const f=aim(true);if(f&&f.b===ID.WATER&&DIM!==1){takeHeld(1);give(ID.WATERBOTTLE,1);if(MODE==="creative")addTo(SL,ALLI,{id:ID.WATERBOTTLE,n:1});pop(800,.2,.2);}return;}
   if(BL[heldId()].potion){drink(heldId());swing=1;return;}
-  if(heldId()===ID.SPYGLASS){zoom=!zoom;return;}if((heldId()===ID.SNOWBALL||heldId()===ID.SHADOWPEARL)&&count(heldId())>0){throwHeld(heldId()===ID.SNOWBALL?"snow":"pearl");return;}if(heldId()===ID.FISHINGROD){fishUse();return;}{const mh=mobAim();if(mh&&(!target||mh.t<target.t)&&creatureUse(mh.m))return;}const id0=heldId();if(BL[id0].bow){shootBow(.7);return;}if(id0===ID.BUCKET||id0===ID.WATERBUCKET||id0===ID.LAVABUCKET){if(!(target&&BL[target.b].shape==="door"&&useBlock(target)))useBucket(id0);return;}
-  if(target&&useBlock(target))return;const id=heldId();if(id===ID.BOAT&&count(id)>0){placeBoat();return;}if(id===ID.MINECART&&count(id)>0){if(!placeCart())toast("Put a minecart on a rail.",1400);return;}
+  if(heldId()===ID.SPYGLASS){zoom=!zoom;return;}if((heldId()===ID.SNOWBALL||heldId()===ID.SHADOWPEARL)&&count(heldId())>0){throwHeld(heldId()===ID.SNOWBALL?"snow":"pearl");return;}if(heldId()===ID.FISHINGROD){fishUse();return;}{const mh=mobAim();if(mh&&(!target||mh.t<target.t)&&creatureUse(mh.m))return;}const id0=heldId();if(id0===ID.NEWTBUCKET){const f=aim(true);if(!f)return;const wt=BL[f.b].water||BL[f.b].plant,x=f.x+(wt?0:f.n[0]),y=f.y+(wt?0:f.n[1]),z=f.z+(wt?0:f.n[2]);useBucket(ID.WATERBUCKET);const nm=addMob("newt",x+.5,y+.1,z+.5);nm.tamed=true;toast("Splash! Your glimmer newt has a new home. 🦎",1800);saveSoon();return;}if(BL[id0].bow){shootBow(.7);return;}if(id0===ID.BUCKET||id0===ID.WATERBUCKET||id0===ID.LAVABUCKET){if(!(target&&BL[target.b].shape==="door"&&useBlock(target)))useBucket(id0);return;}
+  if(target&&!((keys.ShiftLeft||keys.ShiftRight)&&heldId()&&!BL[heldId()].item)&&useBlock(target))return;const id=heldId();if(id===ID.BOAT&&count(id)>0){placeBoat();return;}if(id===ID.MINECART&&count(id)>0){if(!placeCart())toast("Put a minecart on a rail.",1400);return;}
   if(target&&farmUse(id))return;if(target&&BL[id].tool==="shovel"&&(target.b===ID.GRASS||target.b===ID.DIRT)&&!solid(get(target.x,target.y+1,target.z))){set(target.x,target.y,target.z,ID.PATH);pop(700,.12,.3);swing=1;wearHeld();return;}if(id&&BL[id].food&&survival()&&count(id)>0){eat(id);swing=1;return;}place();}
 function place(){if(!target)return;let id=heldId();if(id===ID.REDSTONEDUST&&count(id)>0){const x=target.x+target.n[0],y=target.y+target.n[1],z=target.z+target.n[2];if(soft(get(x,y,z))&&solid(get(x,y-1,z))&&!isWire(get(x,y-1,z))){set(x,y,z,ID.REDSTONEWIRE);takeHeld(1);pop(1500,.05,.2);swing=1;}return;}if(id===ID.OAKDOOR&&count(id)>0){placeDoor();return;}if(!id||count(id)<1||BL[id].item)return;
   // a slab on top of the same slab makes a whole block
@@ -1288,7 +1323,7 @@ function place(){if(!target)return;let id=heldId();if(id===ID.REDSTONEDUST&&coun
   if(solid(id)&&x+1>P.x-HW&&x<P.x+HW&&z+1>P.z-HW&&z<P.z+HW&&y+1>P.y&&y<P.y+PH)return;
   if(solid(id)&&MOBS.some(m=>Math.abs(m.g.position.x-(x+.5))<m.K.hw+.5&&Math.abs(m.g.position.z-(z+.5))<m.K.hw+.5&&m.g.position.y<y+1&&m.g.position.y+m.K.h>y))return;
   if(solid(id)&&VILLAGERS.some(o=>Math.abs(o.g.position.x-(x+.5))<.8&&Math.abs(o.g.position.z-(z+.5))<.8&&o.g.position.y<y+1&&o.g.position.y+1.9>y))return;
-  set(x,y,z,id);if(id===ID.PUMPKIN)buildGolem(x,y,z);if(BL[id].shape==="gate")META[pk(x,y,z)]={f:dirOfYaw()%2===0?0:1};if(BL[id].shape==="trap")META[pk(x,y,z)]={f:dirOfYaw()};if(BL[id].faced){const pi=P.pitch;META[pk(x,y,z)]={f:pi<-.75?4:pi>.75?5:(dirOfYaw()+2)%4};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(BL[id].shape==="rep"){META[pk(x,y,z)]={f:dirOfYaw(),d:1};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(BL[id].piston){const pi=P.pitch;META[pk(x,y,z)]={f:pi<-.75?4:pi>.75?5:(dirOfYaw()+2)%4,ext:false};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(id===ID.SIGN){const k=pk(x,y,z);SIGNS[k]={k,f:dirOfYaw(),text:""};set(x,y,z,id);editSign(k);}if(id===ID.SAPLING)GROW.push({dim:DIM,x,y,z,at:Date.now()+60000+Math.random()*60000});pop(soundOf(id)*.8,.08,.3);burst(x,y,z,hid,true);swing=1;takeHeld(1);}
+  set(x,y,z,id);if(id===ID.PUMPKIN)buildGolem(x,y,z);if(BL[id].shape==="gate")META[pk(x,y,z)]={f:dirOfYaw()%2===0?0:1};if(BL[id].shape==="trap")META[pk(x,y,z)]={f:dirOfYaw()};if(id===ID.HOPPER){const f=target.n[1]!==0?5:DIR6.findIndex(d=>d[0]===-target.n[0]&&d[2]===-target.n[2]&&d[1]===0);HOP[pk(x,y,z)]={s:[null,null,null,null,null],f,p:[x,y,z]};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(id===ID.BEACON){BEACONS[pk(x,y,z)]=[x,y,z];beaconT=0;toast("Build the beacon on a pyramid of iron, gold, diamond or emerald blocks, under open sky.",3000);}if(id===ID.HUSHSENSOR)HUSH[pk(x,y,z)]={x,y,z};if(BL[id].faced){const pi=P.pitch;META[pk(x,y,z)]={f:pi<-.75?4:pi>.75?5:(dirOfYaw()+2)%4};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(BL[id].shape==="rep"){META[pk(x,y,z)]={f:dirOfYaw(),d:1};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(BL[id].piston){const pi=P.pitch;META[pk(x,y,z)]={f:pi<-.75?4:pi>.75?5:(dirOfYaw()+2)%4,ext:false};const c=CHUNKS.get(ck(Math.floor(x/CS),Math.floor(z/CS)));if(c)c.dirty=true;}if(id===ID.SIGN){const k=pk(x,y,z);SIGNS[k]={k,f:dirOfYaw(),text:""};set(x,y,z,id);editSign(k);}if(id===ID.SAPLING)GROW.push({dim:DIM,x,y,z,at:Date.now()+60000+Math.random()*60000});pop(soundOf(id)*.8,.08,.3);burst(x,y,z,hid,true);swing=1;takeHeld(1);}
 // ---------------- 2026-12-01 v10: experience, enchanting, potions, shields, signs, thunderstorms ----------------
 // Experience: green sparks fly to you when you beat monsters, dig ores, cook, trade and fish. The bar fills; every time it is full you go up a level.
 const xpNeed=l=>2*l+7;
@@ -1655,7 +1690,7 @@ function doTrade(i){const v=WIN&&WIN.vil;if(!v)return;const [a,an,b,bn]=JOBS[v.s
   if(MODE==="creative")addTo(SL,ALLI,{id:ID[b],n:bn});else{give(ID[b],bn);addXp(2,P.x,P.y+1,P.z);}tone(700,1100,.15,"triangle",.07);setTimeout(()=>tone(1000,1400,.12,"triangle",.06),120);}
 function tradeHtml(){const J=JOBS[WIN.vil.seed%6];return `<div class="lbl">${J.n} — click a trade</div><div class="trade">${J.t.map(([a,an,b,bn],i)=>{const ok=MODE==="creative"||count(ID[a])>=an;
     return `<div class="trow ${ok?"":"no"}" data-tr="${i}"><span><img src="${iconOf(ID[a])}"><b>${an}</b></span><span class="tarr">➜</span><span><img src="${iconOf(ID[b])}"><b>${bn>1?bn:""}</b></span><em>${BL[ID[b]].n}</em></div>`;}).join("")}</div>`;}
-function creatureUse(m){const id=heldId();if(m.K&&m.K.animal&&!m.villager&&tryBreed(m,id))return true;
+function creatureUse(m){const id=heldId();if(m.kind==="newt"&&id===ID.WATERBUCKET){removeMob(m);swapHeld(ID.NEWTBUCKET);pop(900,.2,.3);toast("You scooped up a glimmer newt! 🦎 Right-click to pour it out anywhere.",2400);return true;}if(m.K&&m.K.animal&&!m.villager&&tryBreed(m,id))return true;
   if(m.boat){mount({b:m.boat});return true;}if(m.cart){mount({c:m.cart});return true;}
   if(m.K&&m.K.horse){if(!m.tamed){if(id===ID.APPLE||id===ID.SUGAR||id===ID.WHEAT||id===ID.BREAD||(m.K.camel&&(id===ID.CACTUS||id===ID.SUGARCANE))||(m.K.strider&&id===ID.CRIMSONWART)){if(survival())takeHeld(1);swing=1;const p=m.g.position;
         if(Math.random()<.34){m.tamed=true;burstColor(p.x,p.y+1.6,p.z,0xff4060,14);m.K.say();toast(m.K.strider?"You tamed a Lava strider! 🔥 Saddle it and ride it across the lava.":m.K.camel?"You tamed a camel! 🐪 Right-click it with a saddle, then right-click to ride — it is tall enough that most monsters can't reach you.":"You tamed a horse! 🐴 Right-click it with a saddle, then right-click to ride.",3500);saveSoon();}
@@ -1750,6 +1785,44 @@ function smithResult(){const S=WIN&&SMI[WIN.key];if(!S)return null;const [a,b]=S
 function smithTake(shift){const r=smithResult();if(!r||(CUR&&!shift))return;const S=SMI[WIN.key];S.s[0]=null;S.s[1].n--;if(!S.s[1].n)S.s[1]=null;if(shift){if(addTo(SL,ALLI,r))CUR=r;}else CUR=r;pop(1500,.3,.35);tone(700,1400,.4,"triangle",.06);}
 function smithHtml(){const S=SMI[WIN.key],r=smithResult();return `<div class="lbl">Smithing table</div><div class="crow">${slotHtml("sm",0,S.s[0],"","💎")}<div class="arrow">+</div>${slotHtml("sm",1,S.s[1],"","🔥")}<div class="arrow">➜</div>${slotHtml("smr",0,r,"big")}</div>
   <div class="lbl">${r?"Upgrade to Embersteel!":"Put in a diamond tool or armour and an Embersteel ingot."}</div>`;}
+// 2026-12-02 v16: hoppers — each 0.4 s a hopper takes one thing from the chest / furnace / dispenser / hopper above it and passes one thing on
+// into whatever its spout points at (down, or the side you clicked: into a furnace from above = to cook, from the side = fuel)
+const HOP={};
+function contOf(x,y,z,make){const b=get(x,y,z),k=pk(x,y,z);
+  if(b===ID.CHEST){if(!Array.isArray(CHESTS[k])){if(GENCH[k]||TREASURES[k]||!make)return null;CHESTS[k]=new Array(27).fill(null);}return {a:CHESTS[k],all:[...Array(27).keys()],k,type:"chest"};}
+  if(b===ID.FURNACE){if(!FURN[k])FURN[k]={s:[null,null,null],burn:0,burnMax:0,cook:0};return {a:FURN[k].s,all:[2],k,type:"furnace"};}
+  if(b===ID.DISPENSER)return {a:dispOf(k).s,all:[...Array(9).keys()],k,type:"disp"};
+  if(b===ID.HOPPER&&HOP[k])return {a:HOP[k].s,all:[0,1,2,3,4],k,type:"hop"};return null;}
+let hopT=0;
+function hopperTick(dt){hopT-=dt;if(hopT>0)return;hopT=.4;const pre=WPRE[DIM];let moved=false;
+  for(const k in HOP){if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const H=HOP[k],[x,y,z]=H.p;if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;if(get(x,y,z)!==ID.HOPPER){delete HOP[k];continue;}
+    const f=H.f===undefined?5:H.f,d=DIR6[f],T2=contOf(x+d[0],y+d[1],z+d[2],true);
+    if(T2)for(let i=0;i<5;i++){const st=H.s[i];if(!st)continue;let idx=T2.all;if(T2.type==="furnace"){if(f===5){if(!SMELT[st.id])continue;idx=[0];}else{if(!FUEL[st.id])continue;idx=[1];}}
+      if(addTo(T2.a,idx,{...st,n:1})===0){st.n--;if(!st.n)H.s[i]=null;moved=true;break;}}
+    const S=contOf(x,y+1,z,false);if(S)for(const i of S.all){const st=S.a[i];if(!st)continue;if(addTo(H.s,[0,1,2,3,4],{...st,n:1})===0){st.n--;if(!st.n)S.a[i]=null;moved=true;}break;}}
+  if(moved){if(WIN&&["chest","furnace","disp","hopper"].includes(WIN.type))renderWin();saveSoon();}}
+function hopHtml(){return `<div class="lbl">Hopper — takes things from above and passes them on</div><div class="g9">${rowOf("h",[0,1,2,3,4],HOP[WIN.key].s)}</div>`;}
+// beacons: on a pyramid of iron, gold, diamond or emerald blocks (3×3 under it, then 5×5, 7×7, 9×9) with open sky above, a beam shines
+// and everyone near gets Swiftness (1 layer), + Leaping (2), + Regeneration (3), + Fire Resistance (4)
+const BEACONS={},BEAMS={};
+function beaconLevel(x,y,z){const ok=[ID.IRONBLOCK,ID.GOLDBLOCK,ID.DIAMONDBLOCK,ID.EMERALDBLOCK];let L=0;for(let l=1;l<=4;l++){for(let dx=-l;dx<=l;dx++)for(let dz=-l;dz<=l;dz++)if(!ok.includes(get(x+dx,y-l,z+dz)))return L;L=l;}return L;}
+function skyClear(x,y,z){for(let yy=y+1;yy<CH;yy++)if(opaque(get(x,yy,z)))return false;return true;}
+let beaconT=0;
+function beaconTick(dt){beaconT-=dt;if(beaconT>0)return;beaconT=1;const pre=WPRE[DIM];
+  for(const k in BEACONS){const [x,y,z]=BEACONS[k],here=(/^[ns]/.test(k)?k[0]:"")===pre&&CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS)));
+    if(here&&get(x,y,z)!==ID.BEACON){delete BEACONS[k];if(BEAMS[k]){scene.remove(BEAMS[k]);delete BEAMS[k];}continue;}
+    const L=here?beaconLevel(x,y,z):0,on=L>0&&skyClear(x,y,z);
+    if(on&&!BEAMS[k]){const h=CH+60-y,b=new THREE.Mesh(new THREE.BoxGeometry(.3,h,.3),new THREE.MeshBasicMaterial({color:0x90f0ff,transparent:true,opacity:.55,depthWrite:false}));b.position.set(x+.5,y+.5+h/2,z+.5);scene.add(b);BEAMS[k]=b;tone(500,1000,.6,"sine",.06);}
+    if(!on&&BEAMS[k]){scene.remove(BEAMS[k]);delete BEAMS[k];}
+    if(on&&survival()&&!ME.dead&&Math.hypot(P.x-x-.5,P.z-z-.5)<10+10*L){ME.fx=ME.fx||{};for(const e of ["swift","leap","regen","fireres"].slice(0,L))ME.fx[e]=Math.max(ME.fx[e]||0,12);fxHud();}}}
+// the deep dark: hush moss and hush sensors far underground. Walking, running or digging near a sensor makes it quiver; the third time, the Listener comes.
+const HUSH={};
+function hushTick(dt){if(DIM||!dt||!survival()||ME.dead)return;ME.hushT=(ME.hushT||0)+dt;if(ME.hushT>60){ME.hushT=0;ME.hush=Math.max(0,(ME.hush||0)-1);}
+  const loud=(Math.hypot(P.vx,P.vz)>2&&!keys.KeyC&&!P.fly)||mouseL;if(!loud)return;const now=performance.now();
+  for(const k in HUSH){const s=HUSH[k];if(Math.abs(s.x+.5-P.x)>8||Math.abs(s.z+.5-P.z)>8||Math.abs(s.y-P.y)>6||(s.c||0)>now)continue;if(get(s.x,s.y,s.z)!==ID.HUSHSENSOR){delete HUSH[k];continue;}
+    s.c=now+4000;ME.hush=(ME.hush||0)+1;ME.hushT=0;burstColor(s.x+.5,s.y+.8,s.z+.5,0x40e0e0,10);tone(180,90,.6,"sine",.08);
+    if(ME.hush>=3&&!MOBS.some(m=>m.K.listener)){ME.hush=0;const m=addMob("listener",P.x,P.y,P.z);if(!tpNear(m,P.x,P.y,P.z,5,10))removeMob(m);else{m.tx=P.x;m.tz=P.z;tone(70,40,2,"sawtooth",.18);toast("Something rises from the deep dark… the Listener! It can't see you — creep (hold C) and it can't hear you either.",4500);}}
+    else if(ME.hush<3)toast(`A hush sensor quivers… (${ME.hush}/3) — hold C to creep quietly.`,2200);break;}}
 // TNT: light it with flint and steel, run! Explosions break blocks around them (not bedrock, obsidian, chests or furnaces) and set off other TNT.
 const LIT=[];let tntMats=null;
 function tntMaterials(){if(tntMats)return tntMats;const m=n=>{const c=document.createElement("canvas");c.width=c.height=16;const t=TL[n];c.getContext("2d").drawImage(AT,(t%AC_)*T,Math.floor(t/AC_)*T,T,T,0,0,16,16);
@@ -1844,7 +1917,8 @@ const RECIPES=[
 RECIPES.push(RP(["SIS","TFT"," S "],{S:ID.STICK,I:ID.IRONINGOT,T:ID.STRING,F:ID.FLINT},"CROSSBOW"),RP(["BBB"," I ","III"],{B:ID.IRONBLOCK,I:ID.IRONINGOT},"ANVIL"),
   RP(["F","C","S"],{F:ID.FEATHER,C:ID.COPPERINGOT,S:ID.STICK},"BRUSH"),RP([" S ","S S"," S "],{S:[ID.POTTERYSHERD,ID.BRICK]},"DECORATEDPOT"),RP(["TRT","SSS"],{T:ID.REDSTONETORCH,R:ID.REDSTONEDUST,S:ID.STONE},"REPEATER"),
   RSL([ID.EMBERSCRAP,ID.EMBERSCRAP,ID.EMBERSCRAP,ID.EMBERSCRAP,ID.GOLDINGOT,ID.GOLDINGOT,ID.GOLDINGOT,ID.GOLDINGOT],"EMBERSTEELINGOT"),RP(["II","PP","PP"],{I:ID.IRONINGOT,P:PL()},"SMITHINGTABLE"),
-  RP(["CCC","CBC","CRC"],{C:[ID.COBBLESTONE,ID.MOSSYCOBBLESTONE],B:ID.BOW,R:ID.REDSTONEDUST},"DISPENSER"),RP(["SS","SS"],{S:ID.SNOW},"SNOWBLOCK",4));
+  RP(["CCC","CBC","CRC"],{C:[ID.COBBLESTONE,ID.MOSSYCOBBLESTONE],B:ID.BOW,R:ID.REDSTONEDUST},"DISPENSER"),RP(["SS","SS"],{S:ID.SNOW},"SNOWBLOCK",4),
+  RP([" E ","ECE"," E "],{E:ID.ECHOSHARD,C:ID.COMPASS},"RECOVERYCOMPASS"),RP(["GGG","GEG","OOO"],{G:ID.GLASS,E:ID.ECHOSHARD,O:ID.OBSIDIAN},"BEACON"),RP(["I I","ICI"," I "],{I:ID.IRONINGOT,C:ID.CHEST},"HOPPER"));
 const fits=(k,id)=>Array.isArray(k)?k.includes(id):k===id;
 function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const s=CRAFT[y*w+x];g.push(s?s.id:0);}
   let x0=9,x1=-1,y0=9,y1=-1;for(let y=0;y<w;y++)for(let x=0;x<w;x++)if(g[y*w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}if(x1<0)return null;
@@ -1884,14 +1958,14 @@ function openWin(type,key){if(ME.dead)return;WIN={type,key,search:"",vil:type===
       L.forEach(([n,lo,hi],i)=>{const k=lo+Math.floor(Math.random()*(hi-lo+1));if(k>0)a[(i*7+3)%27]={id:ID[n],n:Math.min(k,maxOf(ID[n]))};});CHESTS[key]=a;}}
   if(type==="chest"){const c=CHESTS[key];if(!Array.isArray(c))CHESTS[key]=new Array(27).fill(null);}
   if(type==="enchant"){const [x,y,z]=key.replace(/^[ns]/,"").split(",").map(Number);ENT[key]=ENT[key]||{s:[null,null],roll:Math.floor(Math.random()*1000),x,y,z};ENT[key].shelves=shelves(x,y,z);}
-  if(type==="anvil"&&!ANV[key])ANV[key]={s:[null,null]};if(type==="smith"&&!SMI[key])SMI[key]={s:[null,null]};if(type==="disp")dispOf(key);
+  if(type==="anvil"&&!ANV[key])ANV[key]={s:[null,null]};if(type==="smith"&&!SMI[key])SMI[key]={s:[null,null]};if(type==="disp")dispOf(key);if(type==="hopper"&&!HOP[key]){const q=key.replace(/^[ns]/,"").split(",").map(Number);HOP[key]={s:[null,null,null,null,null],f:5,p:q};}
   if(type==="brew"&&!BREW[key])BREW[key]={s:[null,null,null,null],t:0};
   if(type==="furnace"&&!FURN[key])FURN[key]={s:[null,null,null],burn:0,burnMax:0,cook:0};
   $("#bag").classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();renderWin();}
 function closeWin(){if(!WIN)return;if(WIN.type==="anvil"||WIN.type==="smith"){const A=(WIN.type==="anvil"?ANV:SMI)[WIN.key];A.s.forEach((st,i)=>{if(st)addTo(SL,ALLI,st);A.s[i]=null;});}if(WIN.type==="enchant"){const T=ENT[WIN.key];T.s.forEach((st,i)=>{if(st)addTo(SL,ALLI,st);T.s[i]=null;});}for(let i=0;i<9;i++)if(CRAFT[i]){const st=CRAFT[i];CRAFT[i]=null;if(MODE!=="creative")addTo(SL,ALLI,st);}
   if(CUR){if(MODE!=="creative"||WIN.type!=="creative")addTo(SL,ALLI,CUR);CUR=null;}WIN=null;bookOn=false;$("#bag").classList.add("hidden");$("#tip").classList.add("hidden");$("#cur").innerHTML="";hud();saveSoon();lock();}
 const bagOpen=()=>!!WIN;
-function arrOf(c){return c==="sm"?SMI[WIN.key].s:c==="d"?dispOf(WIN.key).s:c==="an"?ANV[WIN.key].s:c==="en"?ENT[WIN.key].s:c==="b"?BREW[WIN.key].s:c==="inv"?SL:c==="arm"?ARM:c==="craft"?CRAFT:c==="chest"?CHESTS[WIN.key]:c==="f"?FURN[WIN.key].s:null;}
+function arrOf(c){return c==="h"?HOP[WIN.key].s:c==="sm"?SMI[WIN.key].s:c==="d"?dispOf(WIN.key).s:c==="an"?ANV[WIN.key].s:c==="en"?ENT[WIN.key].s:c==="b"?BREW[WIN.key].s:c==="inv"?SL:c==="arm"?ARM:c==="craft"?CRAFT:c==="chest"?CHESTS[WIN.key]:c==="f"?FURN[WIN.key].s:null;}
 function slotHtml(c,i,st,cls,ph){const B=st&&BL[st.id];let h=`<div class="sl ${cls||""}" data-c="${c}" data-i="${i}">`;
   if(st){h+=`<img src="${iconOf(st.id)}">`;if(st.n>1)h+=`<b>${st.n}</b>`;if(B.tool&&st.d){const f=1-st.d/(B.dur||DUR[B.tier]);h+=`<u style="--w:${Math.round(f*100)}%;--c:hsl(${Math.round(f*120)},90%,45%)"></u>`;}}
   if(st&&st.e)h+="<s></s>";else if(!st&&ph)h+=`<em>${ph}</em>`;return h+"</div>";}
@@ -1910,6 +1984,7 @@ function renderWin(){if(!WIN)return;const T=WIN.type;let h=`<div class="mcwin ${
   else if(T==="anvil"){h+=anvilHtml()+invPart();}
   else if(T==="smith"){h+=smithHtml()+invPart();}
   else if(T==="disp"){h+=dispHtml()+invPart();}
+  else if(T==="hopper"){h+=hopHtml()+invPart();}
   else if(T==="creative"){const q=WIN.search.toLowerCase();const list=BL.map((b,i)=>i).filter(i=>i&&!BL[i].water&&!BL[i].hide&&BL[i].n.toLowerCase().includes(q));
     h+=`<div class="lbl">Search items <input id="crSearch" value="${WIN.search.replace(/"/g,"")}" placeholder="type to search…" autocomplete="off"></div><div class="g9 crlist">${list.map(i=>slotHtml("cr",i,{id:i,n:1})).join("")}</div>`+invPart()+`<div class="trash">${slotHtml("del",0,null,"","🗑")}</div>`;}
   h+=`</div>`;if(T==="inv"||T==="table")h+=`<button id="bookBtn" class="book">📖 Recipes</button>`;if(bookOn&&(T==="inv"||T==="table"))h+=bookHtml();
@@ -1934,6 +2009,7 @@ function quick(c,i){const arr=arrOf(c),st=arr[i];if(!st)return;arr[i]=null;let l
   else if(WIN.type==="enchant"){const E=ENT[WIN.key].s;left=st.id===ID.LAPIS?addTo(E,[1],st):enchFor(st.id).length&&!E[0]?(E[0]=st,0):st.n;}
   else if(WIN.type==="anvil"){const A=ANV[WIN.key].s;left=!A[0]?(A[0]=st,0):addTo(A,[1],st);}
   else if(WIN.type==="smith"){const A=SMI[WIN.key].s;left=st.id===ID.EMBERSTEELINGOT?addTo(A,[1],st):!A[0]?(A[0]=st,0):st.n;}
+  else if(WIN.type==="hopper")left=addTo(HOP[WIN.key].s,[0,1,2,3,4],st);
   else if(WIN.type==="disp")left=addTo(dispOf(WIN.key).s,[0,1,2,3,4,5,6,7,8],st);
   else if(WIN.type==="brew"){const Bs=BREW[WIN.key].s;left=(BL[st.id].potion||st.id===ID.GLASSBOTTLE)?addTo(Bs,[0,1,2],st):addTo(Bs,[3],st);}
   else if(WIN.type==="furnace"){const F=FURN[WIN.key].s;left=SMELT[st.id]?addTo(F,[0],st):FUEL[st.id]?addTo(F,[1],st):st.n;}
@@ -2017,13 +2093,13 @@ $("#resume").onclick=()=>lock();
 
 // ---------------- saving (on this device) ----------------
 let saveT=0;const saveSoon=()=>{saveT=saveT||setTimeout(save,2500);};
-function save(){saveT=0;if(!playing)return;try{localStorage.setItem("blockwild.world",JSON.stringify({seed:SEED,mode:MODE,edits:EDITS,slots:SL,arm:ARM,furn:FURN,clock,v:4,me:{hp:ME.hp,food:ME.food,spawn:ME.spawn},chests:CHESTS,grow:GROW,rain:{on:RAIN.on,t:Math.round(RAIN.t)},gen:2,keep:KEEP?[...KEEP]:null,dim:DIM,wyrm:{dead:WYRM.dead},rs:RS,meta:META,treasures:TREASURES,xp:{x:ME.xp||0,l:ME.lvl||0},fx:ME.fx||{},signs:Object.fromEntries(Object.entries(SIGNS).map(([k,v])=>[k,{f:v.f,text:v.text}])),brew:BREW,disp:DISP,rods:RODS,portals:PORTALS,stash:STASH,carts:CARTS.map(cartData),pets:MOBS.filter(m=>m.tamed).map(petData),start:START,boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2)})),
+function save(){saveT=0;if(!playing)return;try{localStorage.setItem("blockwild.world",JSON.stringify({seed:SEED,mode:MODE,edits:EDITS,slots:SL,arm:ARM,furn:FURN,clock,v:4,me:{hp:ME.hp,food:ME.food,spawn:ME.spawn,death:ME.death||null},chests:CHESTS,grow:GROW,rain:{on:RAIN.on,t:Math.round(RAIN.t)},gen:2,keep:KEEP?[...KEEP]:null,dim:DIM,wyrm:{dead:WYRM.dead},rs:RS,meta:META,treasures:TREASURES,xp:{x:ME.xp||0,l:ME.lvl||0},fx:ME.fx||{},signs:Object.fromEntries(Object.entries(SIGNS).map(([k,v])=>[k,{f:v.f,text:v.text}])),brew:BREW,disp:DISP,hop:HOP,beacons:BEACONS,rods:RODS,portals:PORTALS,stash:STASH,carts:CARTS.map(cartData),pets:MOBS.filter(m=>m.tamed).map(petData),start:START,boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2)})),
     horses:[],wolves:[].map(m=>({x:+m.g.position.x.toFixed(2),y:+m.g.position.y.toFixed(2),z:+m.g.position.z.toFixed(2),hp:m.hp,sit:!!m.sit})),p:{x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3),fly:P.fly}}));}catch(e){$("#held").textContent="Your world is too big to save on this device!";}}
 addEventListener("beforeunload",save);setInterval(save,15000);
 function loadSaved(){try{return JSON.parse(localStorage.getItem("blockwild.world")||"null");}catch(e){return null;}}
 function clearWorld(){CHUNKS.forEach(c=>{for(const k of ["mesh","water"])if(c[k]){scene.remove(c[k]);c[k].geometry.dispose();}});CHUNKS.clear();VCACHE.clear();VILLAGERS.forEach(o=>scene.remove(o.g));VILLAGERS.length=0;MOBS.slice().forEach(removeMob);LIT.forEach(L=>scene.remove(L.mesh));LIT.length=0;BOATS.slice().forEach(removeBoat);CARTS.slice().forEach(removeCart);FIRE.forEach(f=>scene.remove(f.m));FIRE.length=0;stopMusic();P.ride=null;BOB=null;bobM.visible=lineL.visible=false;ARROWS.forEach(a=>scene.remove(a.m));ARROWS.length=0;for(const k in CHESTS)delete CHESTS[k];for(const k in FURN)delete FURN[k];SL.fill(null);ARM.fill(null);CRAFT.fill(null);CUR=null;GROW.length=0;Object.assign(ME,{hp:20,food:20,exh:0,air:10,dead:false,spawn:null,peak:null});$("#dead").classList.add("hidden");
   for(const k in EDITS)delete EDITS[k];}
-function start(saved,mode){clearWorld();KEEP=null;DIM=0;for(const k in RS)delete RS[k];for(const k in META)delete META[k];for(const k in TREASURES)delete TREASURES[k];for(const k in CAGES)delete CAGES[k];for(const k in DISP)delete DISP[k];for(const k in GENDISP)delete GENDISP[k];for(const k in WPOW)delete WPOW[k];POWERED=new Set();ME.xp=0;ME.lvl=0;ME.fx={};for(const k in SIGNS){if(SIGNS[k].mesh)scene.remove(SIGNS[k].mesh);delete SIGNS[k];}for(const k in BREW)delete BREW[k];for(const k in ENT)delete ENT[k];RODS.length=0;ORBS.forEach(o=>o.m&&scene.remove(o.m));ORBS.length=0;PORTALS[0]=[];PORTALS[1]=[];PORTALS[2]=[];STASH={0:null,1:null,2:null};WYRM.dead=false;if(saved){SEED=saved.seed|0||1;MODE=saved.mode==="creative"?"creative":"survival";Object.assign(EDITS,saved.edits||{});
+function start(saved,mode){clearWorld();KEEP=null;DIM=0;for(const k in RS)delete RS[k];for(const k in META)delete META[k];for(const k in TREASURES)delete TREASURES[k];for(const k in CAGES)delete CAGES[k];for(const k in DISP)delete DISP[k];for(const k in GENDISP)delete GENDISP[k];for(const k in WPOW)delete WPOW[k];POWERED=new Set();ME.xp=0;ME.lvl=0;ME.fx={};ME.death=null;ME.hush=0;for(const k in HOP)delete HOP[k];for(const k in HUSH)delete HUSH[k];for(const k in BEACONS)delete BEACONS[k];for(const k in BEAMS){scene.remove(BEAMS[k]);delete BEAMS[k];}for(const k in SIGNS){if(SIGNS[k].mesh)scene.remove(SIGNS[k].mesh);delete SIGNS[k];}for(const k in BREW)delete BREW[k];for(const k in ENT)delete ENT[k];RODS.length=0;ORBS.forEach(o=>o.m&&scene.remove(o.m));ORBS.length=0;PORTALS[0]=[];PORTALS[1]=[];PORTALS[2]=[];STASH={0:null,1:null,2:null};WYRM.dead=false;if(saved){SEED=saved.seed|0||1;MODE=saved.mode==="creative"?"creative":"survival";Object.assign(EDITS,saved.edits||{});
     // a world from before the new lands: keep the old land around everything built so far (and where you stand)
     if(saved.gen>=2)KEEP=Array.isArray(saved.keep)?new Set(saved.keep):null;
     else{KEEP=new Set();const near=(cx,cz,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)KEEP.add((cx+a)+","+(cz+b));};for(const k in EDITS){const [a,b]=k.split(",").map(Number);near(a,b,3);}
@@ -2034,7 +2110,7 @@ function start(saved,mode){clearWorld();KEEP=null;DIM=0;for(const k in RS)delete
     else{const inv=Object.assign({},saved.inv||{}),hot=Array.isArray(saved.hot)?saved.hot:[];hot.slice(0,9).forEach((id,i)=>{if(BL[id]&&inv[id]>0){SL[i]={id,n:Math.min(64,inv[id])};inv[id]-=SL[i].n;}else if(BL[id]&&MODE==="creative")SL[i]={id,n:1};});for(const id in inv)if(inv[id]>0&&BL[id])addTo(SL,ALLI,{id:+id,n:inv[id]});}
     if(Array.isArray(saved.arm))saved.arm.slice(0,4).forEach((st,i)=>ARM[i]=okSt(st));
     for(const k in saved.chests||{}){const c=saved.chests[k];if(Array.isArray(c))CHESTS[k]=c.slice(0,27).map(okSt);else{const a=new Array(27).fill(null);for(const id in c)if(c[id]>0&&BL[id])addTo(a,Array.from({length:27},(_,i)=>i),{id:+id,n:c[id]});CHESTS[k]=a;}}
-    for(const k in saved.furn||{}){const f=saved.furn[k];if(f&&Array.isArray(f.s))FURN[k]={s:f.s.slice(0,3).map(okSt),burn:+f.burn||0,burnMax:+f.burnMax||1,cook:+f.cook||0};}if(Array.isArray(saved.grow))GROW.push(...saved.grow);if(saved.me){ME.hp=Math.max(1,+saved.me.hp||20);ME.food=+saved.me.food>=0?+saved.me.food:20;ME.spawn=saved.me.spawn||null;}
+    for(const k in saved.furn||{}){const f=saved.furn[k];if(f&&Array.isArray(f.s))FURN[k]={s:f.s.slice(0,3).map(okSt),burn:+f.burn||0,burnMax:+f.burnMax||1,cook:+f.cook||0};}if(Array.isArray(saved.grow))GROW.push(...saved.grow);if(saved.me){ME.hp=Math.max(1,+saved.me.hp||20);ME.food=+saved.me.food>=0?+saved.me.food:20;if(saved.me.death&&Number.isFinite(saved.me.death.x))ME.death=saved.me.death;ME.spawn=saved.me.spawn||null;}
     clock=+saved.clock||.3;if(saved.start&&Number.isFinite(saved.start.x))START=saved.start;if(saved.rain){RAIN.on=!!saved.rain.on;RAIN.t=+saved.rain.t||300;RAIN.k=RAIN.on?1:0;}const p=saved.p||{};spawn();if(!saved.start)START={x:Math.floor(P.x),z:Math.floor(P.z)};if(Number.isFinite(p.x)){Object.assign(P,{x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,pitch:p.pitch||0,fly:!!p.fly&&MODE==="creative"});for(let k=0;k<40&&boxHit(P.x,P.y,P.z);k++)P.y++;}
     if(Array.isArray(saved.boats))saved.boats.forEach(b=>{if(Number.isFinite(b.x))addBoat(b.x,b.y,b.z,b.yaw);});
     if(saved.portals&&saved.portals[0])Object.assign(PORTALS,{0:saved.portals[0]||[],1:saved.portals[1]||[]});if(saved.stash)STASH={0:saved.stash[0]||null,1:saved.stash[1]||null,2:saved.stash[2]||null};if(saved.wyrm)WYRM.dead=!!saved.wyrm.dead;
@@ -2042,6 +2118,8 @@ function start(saved,mode){clearWorld();KEEP=null;DIM=0;for(const k in RS)delete
     if(saved.xp){ME.xp=+saved.xp.x||0;ME.lvl=+saved.xp.l||0;}if(saved.fx&&typeof saved.fx==="object")ME.fx=saved.fx;if(Array.isArray(saved.rods))RODS.push(...saved.rods);
     for(const k in saved.signs||{}){const v=saved.signs[k];SIGNS[k]={k,f:+v.f||0,text:String(v.text||"")};}
     for(const k in saved.brew||{}){const b=saved.brew[k];if(b&&Array.isArray(b.s))BREW[k]={s:b.s.slice(0,4).map(okSt),t:0};}
+    for(const k in saved.hop||{}){const b=saved.hop[k];if(b&&Array.isArray(b.s)&&Array.isArray(b.p))HOP[k]={s:b.s.slice(0,5).map(okSt),f:Number.isInteger(b.f)?b.f:5,p:b.p.map(Number)};}
+    for(const k in saved.beacons||{}){const b=saved.beacons[k];if(Array.isArray(b)&&b.length===3)BEACONS[k]=b.map(Number);}
     for(const k in saved.disp||{}){const b=saved.disp[k];if(b&&Array.isArray(b.s))DISP[k]={s:b.s.slice(0,9).map(okSt)};}
     if(saved.dim===1||saved.dim===2){CHUNKS.clear();DIM=saved.dim;}
     if(Array.isArray(saved.pets))saved.pets.forEach(addPet);if(Array.isArray(saved.carts))saved.carts.forEach(loadCart);
@@ -2065,7 +2143,7 @@ function loadChunks(){const pcx=Math.floor(P.x/CS),pcz=Math.floor(P.z/CS);let to
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   const active=playing&&!ME.dead&&!bagOpen()&&(locked||window.__bwFree);
   if(playing){const y0=P.y;if(!bagOpen()&&!ME.dead){const px=P.x,pz=P.z;step(dt);fallCheck();needs(active?dt:0,Math.hypot(P.x-px,P.z-pz)>.001,keys.ShiftLeft||keys.ShiftRight);}
-    loadChunks();stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);furnTick(dt);stepLit(active?dt:0);stepRain(dt);stepBoats(active?dt:0);stepFishing(dt);stepCarts(active?dt:0);stepFire(active?dt:0);stepThrown(active?dt:0);stepOrbs(dt);brewTick(dt);stepRockets(dt);if(playing)rsTick(dt);stepTrids(active?dt:0);stepMap();stepCamps(active?dt:0);cageTick(active?dt:0);brushStep(active?dt:0);if(active)stepFx(dt);stepSigns(dt);stepStorm(dt);stepMusic();
+    loadChunks();stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);furnTick(dt);stepLit(active?dt:0);stepRain(dt);stepBoats(active?dt:0);stepFishing(dt);stepCarts(active?dt:0);stepFire(active?dt:0);stepThrown(active?dt:0);stepOrbs(dt);brewTick(dt);stepRockets(dt);if(playing)rsTick(dt);stepTrids(active?dt:0);stepMap();stepCamps(active?dt:0);cageTick(active?dt:0);hushTick(active?dt:0);hopperTick(dt);beaconTick(dt);brushStep(active?dt:0);if(active)stepFx(dt);stepSigns(dt);stepStorm(dt);stepMusic();
     if(!ME.dead&&inPortal()){if(!P.portalLock){P.portalT=(P.portalT||0)+dt;if(P.portalT>(MODE==="creative"?.6:2.2)){P.portalT=0;if(portalHere()===ID.SKYPORTAL)skyTravel();else if(DIM!==2)travel();}}}else{P.portalT=0;P.portalLock=false;}growT-=dt;if(growT<=0){growT=1;growTick();}
     target=(locked||window.__bwFree)?aim():null;outline.visible=!!target;if(target)outline.position.set(target.x+.5,target.y+.5,target.z+.5);
     if(mouseL&&target&&MODE==="survival"){const k=target.x+","+target.y+","+target.z;if(dig.at!==k){dig.at=k;dig.t=0;}dig.t+=dt;const need=Math.max(.05,digTime(target.b));
@@ -2083,6 +2161,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   const hb=get(Math.floor(P.x),Math.floor(P.y+EYE),Math.floor(P.z)),under=BL[hb].water,pt=(P.portalT||0)>0;$("#under").classList.toggle("hidden",!under&&!pt);$("#under").classList.toggle("lava",hb===ID.LAVA);$("#under").classList.toggle("portal",pt&&!under);
   if(pt)$("#under").style.opacity=Math.min(1,.25+P.portalT/2);else $("#under").style.opacity="";
   {const fov=zoom&&heldId()===ID.SPYGLASS&&!bagOpen()?14:72;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*12);cam.updateProjectionMatrix();}}
+  {const hid=playing&&heldId();if(hid===ID.RECOVERYCOMPASS){const g=ME.death;let t;if(!g)t="🧭 It points nowhere — you haven't fallen over yet.";else if((g.dim||0)!==DIM)t="🧭 It points to another world.";else{const dx=g.x+.5-P.x,dz=g.z+.5-P.z,d=Math.hypot(dx,dz);let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const kk=((Math.round(-rel/(Math.PI/4))%8)+8)%8;
+      t=d<3?"🧭 This is where you fell over.":`🧭 ${"↑↗→↘↓↙←↖"[kk]} ${Math.round(d)} blocks to where you last fell over`;}if($("#held").textContent!==t)$("#held").textContent=t;}}
   {const hid=playing&&heldId();if(hid===ID.COMPASS||hid===ID.CLOCK){let t;if(DIM){t=hid===ID.COMPASS?"🧭 The needle spins and spins…":"🕐 The clock hands whirl — no sun down here!";}else if(hid===ID.COMPASS){const g=ME.spawn||START;const dx=g.x+.5-P.x,dz=g.z+.5-P.z,d=Math.hypot(dx,dz);
       let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const k=((Math.round(-rel/(Math.PI/4))%8)+8)%8;t=d<3?`🧭 You're here — ${ME.spawn?"your bed":"where you started"}`:`🧭 ${"↑↗→↘↓↙←↖"[k]} ${Math.round(d)} blocks to ${ME.spawn?"your bed":"where you started"}`;}
     else{const c=clock;t=`🕐 ${c<.05||c>.95?"Sunrise soon":c<.2?"Morning":c<.3?"Midday":c<.45?"Afternoon":c<.55?"Sunset":"Night — monsters are out"}`;}if($("#held").textContent!==t)$("#held").textContent=t;}}
@@ -2092,6 +2172,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();

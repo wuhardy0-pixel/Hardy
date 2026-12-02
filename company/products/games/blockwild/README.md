@@ -18,6 +18,7 @@ Hardy's own block-building game. It is in the same family as other block-buildin
 - Desert pyramids, mineshafts, shipwrecks and buried treasure; maps; Hex witches, Soggy shamblers and tridents; carpets, fence gates, trapdoors, iron bars, polished stones.
 - Dungeons with monster cages, bandit towers with Bandits and crossbows, desert wells; the anvil and enchanted books; camels; brushing suspicious sand for pottery sherds and decorated pots; redstone repeaters.
 - Embersteel (Ember debris in the Underworld, smithing table upgrades), Lava striders to ride on lava, dispensers, jungle temples with an arrow trap, igloos with a secret basement, snow blocks.
+- The deep dark (hush moss, hush sensors) and the Listener, echo shards and the recovery compass; lush caves with glow berries and glimmer newts; hoppers; beacons; C to creep.
 - Day and night, clouds, and swimming.
 - The world is saved on the player's own computer (localStorage `blockwild.world`).
 
