@@ -92,12 +92,29 @@ a.back{color:var(--muted);font-size:13px;display:inline-block;margin-top:12px}
 .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(232,184,74,.18);color:var(--gold);margin-left:6px}
 #book{display:flex;gap:6px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
 #book button{flex:0 0 auto;font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(29,22,49,.85);color:var(--ink)}
+
+/* 2026-12-02 cover look: neon Latin words over casts, painted key art + neon title on the start screen */
+#nums b.neonword{position:fixed;transform:translate(-50%,-50%);font:700 26px Cinzel,Georgia,serif;letter-spacing:.12em;pointer-events:none;z-index:3;animation:neonword 1.5s ease-out forwards;-webkit-text-stroke:.5px rgba(255,255,255,.6)}
+@keyframes neonword{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+#start{background:radial-gradient(900px 600px at 50% 0%,#2a1650 0%,#120a26 45%,#07040f 100%)}
+#start .keyart{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin:0 auto 12px;box-shadow:0 0 0 1px rgba(125,211,252,.35),0 0 30px rgba(168,85,247,.35);-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+#start h1{color:#c8f7ff;text-shadow:0 0 6px #22d3ee,0 0 18px #22d3ee,0 0 36px #0891b2;letter-spacing:.06em}
+#start .floatwords{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+#start .floatwords span{position:absolute;font:700 18px Cinzel,serif;opacity:.0;animation:floatw 9s ease-in-out infinite}
+#start>div:not(.floatwords){position:relative;z-index:1}
+@keyframes floatw{0%{opacity:0;transform:translateY(20px)}20%{opacity:.4}80%{opacity:.4}100%{opacity:0;transform:translateY(-40px)}}
+#banner{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;text-align:center;opacity:0;width:92vw;max-width:520px}
+#banner.on{animation:bannerIn 2.1s ease-out forwards}
+#banner b{display:block;font:700 clamp(24px,8vw,40px) Cinzel,Georgia,serif;letter-spacing:.08em}
+#banner small{display:block;margin-top:6px;font:600 15px "Source Sans 3",sans-serif;color:#fff;text-shadow:0 1px 6px #000}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 </style></head><body>
 <canvas id="gl"></canvas><div id="vig"></div><div id="nums"></div>
 <div id="app">
   <div id="bar"><div><b>Elemental Latin</b> · <span id="lvl">Level 1</span></div><div><button id="campBtn" title="Camp">⛺</button><button id="codexBtn" title="Grammar codex">📖</button><button id="pauseBtn" title="Menu">☰</button></div></div>
   <div id="hud" class="hidden"><div class="strip" id="foeCard"><div class="row"><div style="display:flex;gap:8px;align-items:center"><img id="foePort" class="port hidden" alt=""><div><div class="nm" id="foeName">—</div><div class="sm" id="foeInfo"></div></div></div></div><div class="hp"><i id="foeHp" style="width:100%"></i></div><div class="sh" id="foeSh"></div></div></div>
   <div id="view"></div>
+  <div id="banner" aria-live="polite"></div>
   <div id="world">
     <div id="mapBar"><span id="biome">—</span><span id="coins">🪙 0</span></div>
     <div id="where"></div>
@@ -120,7 +137,8 @@ a.back{color:var(--muted);font-size:13px;display:inline-block;margin-top:12px}
   </div>
 </div>
 
-<div class="overlay" id="start"><div>
+<div class="overlay" id="start"><div class="floatwords" aria-hidden="true"><span style="left:8%;top:22%;color:#ff8a3a;text-shadow:0 0 8px #ff8a3a,0 0 20px #ff8a3a;animation-delay:0s">IGNIS</span><span style="left:82%;top:18%;color:#5fd0ff;text-shadow:0 0 8px #5fd0ff,0 0 20px #5fd0ff;animation-delay:1.5s">AQUA</span><span style="left:78%;top:62%;color:#ffe26a;text-shadow:0 0 8px #ffe26a,0 0 20px #ffe26a;animation-delay:3s">FULMEN</span><span style="left:10%;top:70%;color:#c084fc;text-shadow:0 0 8px #c084fc,0 0 20px #c084fc;animation-delay:4.5s">VIS</span><span style="left:45%;top:88%;color:#a78bfa;text-shadow:0 0 8px #a78bfa,0 0 20px #a78bfa;animation-delay:6s">VERBUM</span><span style="left:60%;top:40%;color:#a9f1ff;text-shadow:0 0 8px #a9f1ff,0 0 20px #a9f1ff;animation-delay:7.5s">GLACIES</span></div><div>
+  <img class="keyart" src="/play/latin/art/keyart.webp" alt="" onerror="this.remove()">
   <h1>Elemental Latin<small>Elemental powers with Latin names. The spell only works if the Latin is right.</small></h1>
   <p>Fire is <span class="lat">ignis</span>, water is <span class="lat">aqua</span>, lightning is <span class="lat">fulmen</span>. To throw fire you need the object form: <span class="lat">ignem iacio</span> — "I throw fire". Get an ending wrong and the spell fizzles, but the game tells you why.</p>
   <p>Thirty heroes to play as — the Windy Wizard first, then the Fire Lord, the Ice Queen, the Obsidian Elf King and more as you earn XP. A 3D world you walk through: ember fields, frost tundra, thunder peaks, shadow woods. Every spell you get right sprays real fire, water or lightning across the arena. Weaken wild creatures and <b>tame</b> them by calling their name in the vocative — <span class="lat">Gryphe, veni!</span>. Duel the mage of each town. Enter the <b>Ludus Royale</b>, where six mages fight until one stands. Earn XP, climb the reward track, unlock outfits and the crown, and keep your own skills in a spellbook.</p>
@@ -255,9 +273,13 @@ function judge(){
   return{ok:true,why:`${CASES[c].split(" — ")[0]} ✓ ${PERSONS[p].split(" — ")[0]} ✓`};
 }
 // ---------------- combat ----------------
+function weakTo(el){return Object.keys(BEATS).filter(k=>BEATS[k]===el);}
+const comboMult=st=>1+Math.min(.6,Math.floor(st/2)*.15);   // 2 right in a row ×1.15, 4 ×1.3, 6 ×1.45, 8+ ×1.6
+function banner(big,small,col){const b=$("#banner");if(!b)return;b.innerHTML=`<b style="color:${col||"#c8f7ff"};text-shadow:0 0 8px ${col||"#22d3ee"},0 0 24px ${col||"#22d3ee"}">${big}</b>${small?`<small>${small}</small>`:""}`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on");}
 function dmgMult(att,def){return BEATS[att]===def?1.6:BEATS[def]===att?0.6:1;}
 function gainXp(n){S.xp+=n;while(S.level<6&&S.xp>=XP_LEVELS[S.level]){S.level++;levelUp();}}
 function levelUp(){const unlocked=[...NOUNS.filter(n=>n.lvl===S.level),...VERBS.filter(v=>v.lvl===S.level),...CREATURES.filter(c=>c.lvl===S.level)].map(w=>`<b class="lat">${w.la}</b> (${w.en})`);
+  banner(`LEVEL ${S.level}!`,unlocked.length?"New: "+unlocked.map(u=>u.replace(/<[^>]+>/g,"")).join(", "):"","#ffd36a");if(window.g3){g3.charge("me");setTimeout(()=>g3.uncharge("me"),1400);}
   S.pendingLevel=`<b>Level ${S.level}!</b> New: ${unlocked.join(", ")||"—"}.`+(S.level===3?" You can now cast as <b>we</b> (-mus) together with your familiar.":S.level===5?" New case: the <b>ablative</b> — <i>igne pugno</i>, “I fight with fire”.":"");}
 function cast(){
   if(!S||S.turn!=="me"||paused||!S.mode)return;
@@ -270,8 +292,10 @@ function cast(){
     g3.call(false);say(`<span class="ok">✓ <span class="lat">${txt}</span></span> — a proper call, but ${S.foe.la} hesitates (${Math.round(chance*100)}% chance). Weaken it a little more and call again.`);S.streak++;S.turn="foe";render();setTimeout(foeTurn,1500);return;}
   const el=n.el||"light";const who=p==="imp"?"fam":p==="p1"?"both":"me";
   let msg=`<span class="ok">✓ <span class="lat">${txt}</span></span> — `;
-  const power=10+S.level*2;
-  const attack=(attEl,base,label,src)=>{let d=Math.round(base*dmgMult(attEl,S.foe.el)*(S.me.charge?2:1));if(S.me.charge)g3.uncharge("me");S.me.charge=false;let broke=false;
+  const power=10+S.level*2,cm=comboMult(S.streak);
+  if(cm>1){msg+=`<span class="badge">combo ×${cm.toFixed(2).replace(/0$/,"")}</span> `;if(S.streak===2||S.streak===4||S.streak===6||S.streak===8)banner(`COMBO ×${cm.toFixed(2).replace(/0$/,"")}`,`${S.streak} right in a row`,"#c084fc");}
+  const attack=(attEl,base,label,src)=>{let d=Math.round(base*cm*dmgMult(attEl,S.foe.el)*(S.me.charge?2:1));
+    if(S.foe.charging&&(dmgMult(attEl,S.foe.el)>1||v.kind==="break")){S.foe.charging=false;g3.uncharge("foe");msg+=`<b>You break ${S.foe.la}'s focus!</b> `;banner("FOCUS BROKEN","its big spell is gone","#7dd3fc");}if(S.me.charge)g3.uncharge("me");S.me.charge=false;let broke=false;
     if(S.foe.shield){const blocked=Math.min(d,S.foe.shield.v);d-=blocked;S.foe.shield=null;broke=true;msg+=`${label} breaks the shield (${blocked} blocked). `;}
     S.foe.hp=Math.max(0,S.foe.hp-d);msg+=`${label} ${EMO[attEl]} ${d} damage${dmgMult(attEl,S.foe.el)>1?" — super effective!":dmgMult(attEl,S.foe.el)<1?" — not very effective.":"."} `;
     const dd=d;g3.spell(attEl,src||"me",()=>{if(broke)g3.shieldOff("foe",true);g3.flinch("foe");g3.pop("foe","−"+dd);});};
@@ -287,11 +311,20 @@ function cast(){
   S.turn="foe";render();setTimeout(foeTurn,1500);
 }
 function foeTurn(){if(!S||paused||!S.foe)return;const f=S.foe;
+  const tough=f.kind==="human"&&(S.wins>=2||S.mode==="royale"),tougher=f.kind==="human"&&(S.wins>=4||S.mode==="royale");
+  if(tougher&&!f.switched&&f.hp<f.max*.5){f.switched=true;const others=Object.keys(EMO).filter(e=>e!==f.el);f.el=others[Math.floor(Math.random()*others.length)];
+    banner(`${f.la.toUpperCase()} SWITCHES`,`${EMO[f.el]} now ${f.el} — weak to ${weakTo(f.el).map(e=>EMO[e]).join(" ")}`,"#ffd36a");}
+  if(f.kind==="creature"&&!f.enraged&&f.hp>0&&f.hp<f.max*.35){f.enraged=true;f.atk=Math.round(f.atk*1.3);banner(`${f.la.toUpperCase()} IS ENRAGED`,"it hits harder — but it's easy to tame now","#ff8a8a");}
+  if(f.cool>0)f.cool--;
+  if(tough&&!f.charging&&!(f.cool>0)&&Math.random()<.22){f.charging=true;g3.charge("foe");
+    say(`⚠ <b>${f.la}</b> gathers ${EMO[f.el]} ${f.el} power for a <b>double-strength</b> spell! Raise a shield (<span class="lat">${(NOUNS.find(n=>n.lvl<=S.level)||NOUNS[0]).forms.acc} voco</span>), or break its focus with a super-effective element (${weakTo(f.el).map(e=>EMO[e]).join(" ")}) or <span class="lat">frango</span>.`);
+    S.turn="me";render();return;}
   if(f.kind==="human"&&Math.random()<.25&&!f.shield){f.shield={el:f.el,v:12+S.wins*3};g3.shieldOn("foe",f.el);const nn=NOUNS.find(x=>x.el===f.el)||NOUNS[0];say(`${f.la}: <span class="lat">“${nn.forms.acc} voco!”</span> <span class="sm">(I summon ${nn.en})</span> — a ${EMO[f.el]} shield goes up.`);}
-  else{let d=Math.round(f.atk*(1+S.wins*.1)*(S.me.shield?dmgMult(f.el,S.me.shield.el):1));const nn=NOUNS.find(x=>x.el===f.el);
+  else{const big=f.charging;if(big){f.charging=false;f.cool=2;g3.uncharge("foe");}
+    let d=Math.round(f.atk*(1+S.wins*.1)*(big?2:1)*(S.me.shield?dmgMult(f.el,S.me.shield.el):1));const nn=NOUNS.find(x=>x.el===f.el);
     let m=f.kind==="human"?`${f.la}: <span class="lat">“${nn?nn.forms.acc+" iacio!":"…"}”</span> <span class="sm">(I throw ${nn?nn.en:f.el})</span>`:`${f.la} lashes out with ${EMO[f.el]} ${f.el}`;
     let brokeMine=false;if(S.me.shield){const b=Math.min(d,S.me.shield.v);d-=b;m+=` — your ${S.me.shield.el} wall blocks ${b}${BEATS[S.me.shield.el]===f.el?" (strong against it!)":""}`;S.me.shield=null;brokeMine=true;}
-    S.me.hp=Math.max(0,S.me.hp-d);m+=` — ${d} damage.`;say(m);
+    S.me.hp=Math.max(0,S.me.hp-d);m+=` — ${d} damage${big?" — its gathered power!":""}.`;say(m);if(big)g3.shake(.3);
     const dd=d;g3.spell(f.el,"foe",()=>{if(brokeMine)g3.shieldOff("me",true);if(dd>0){g3.flinch("me");g3.pop("me","−"+dd,"me");vig();}});}
   if(S.me.hp<=0){S.turn="done";render();setTimeout(()=>g3.defeat("me"),800);return setTimeout(lose,1700);}
   S.turn="me";render();
@@ -318,7 +351,7 @@ function useSkill(b){sel.noun=NOUNS.find(n=>n.la===b.noun)||(b.noun==="me"?ME:nu
 function render(){if(!S)return;const a=avail();
   $("#lvl").textContent=`Level ${S.level} · ${S.xp} XP`;
   const f=S.foe;
-  if(f){$("#foeName").innerHTML=`<span class="lat">${f.la}</span> <span class="sm">${f.en}${f.kind==="creature"?" · wild":" · rival"}</span>`;$("#foeInfo").textContent=`${EMO[f.el]} ${f.el} · ${f.hp}/${f.max} HP`;$("#foeHp").style.width=(100*f.hp/f.max)+"%";$("#foeSh").textContent=f.shield?`🛡 ${f.shield.el} shield ${f.shield.v}`:(f.kind==="creature"?`tame chance now ≈ ${Math.round(Math.min(95,25+70*(1-f.hp/f.max)))}%`:"");}
+  if(f){$("#foeName").innerHTML=`<span class="lat">${f.la}</span> <span class="sm">${f.en}${f.kind==="creature"?" · wild":" · rival"}</span>`;$("#foeInfo").textContent=`${EMO[f.el]} ${f.el} · ${f.hp}/${f.max} HP · weak to ${weakTo(f.el).map(e=>EMO[e]+" "+e).join(", ")}${f.charging?" · ⚠ gathering power!":""}${f.enraged?" · 😡 enraged":""}`;$("#foeHp").style.width=(100*f.hp/f.max)+"%";$("#foeSh").textContent=f.shield?`🛡 ${f.shield.el} shield ${f.shield.v}`:(f.kind==="creature"?`tame chance now ≈ ${Math.round(Math.min(95,25+70*(1-f.hp/f.max)))}%`:"");}
   else{$("#foeName").textContent="Camp";$("#foeInfo").textContent="choose where to go";$("#foeHp").style.width="0%";$("#foeSh").textContent="";}
   const o=outfit();$("#meTitle").textContent=o.name;$("#mePort").src=heroImg(o.id);const fp=$("#foePort");if(f&&f.hero){fp.src=heroImg(f.hero);fp.classList.remove("hidden");}else fp.classList.add("hidden");
   const ff=fam();$("#meInfo").textContent=`${S.me.hp}/${S.me.max} HP${ff?` · with ${ff.art} ${ff.la}`:""}${S.me.charge?" · ⚡ charged":""}`;$("#meHp").style.width=(100*S.me.hp/S.me.max)+"%";$("#meSh").textContent=S.me.shield?`🛡 ${S.me.shield.el} wall ${S.me.shield.v}`:"";

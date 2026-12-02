@@ -224,6 +224,7 @@ function rocks(a,b,T){const n=4;for(let i=0;i<n;i++){const r=new THREE.Mesh(new 
 function burning(g,el,dur){const p=centre(g);const f=flame(el,g.userData.card?1.1:.9,{speed:1.5});f.position.copy(p);f.position.y-=.1;fxg.add(f);const m=f.material;
   tween(dur||1.2,t=>{m.uniforms.uAmount.value=t<.15?t/.15:1-Math.max(0,(t-.6)/.4);f.position.copy(centre(g)).add(new THREE.Vector3(0,-.1,0));},()=>{fxg.remove(f);SHADERS.delete(m);});}
 function spell(el,side,onHit){const from=who(side),to=side==="foe"?me:foe;if(!from||!to)return onHit&&setTimeout(onHit,300);
+  aura(side,el);word(side,el);
   armCast(from);const a=hand(from),b=centre(to);const col=C(ELC[el]),col2=C(ELC[el]).lerp(C(0xffffff),.5);const dir=b.clone().sub(a);const dist=dir.length();dir.normalize();
   flare(a,dir,el);
   let T=.6;
@@ -239,14 +240,14 @@ function spell(el,side,onHit){const from=who(side),to=side==="foe"?me:foe;if(!fr
   setTimeout(()=>{hitFx(b,el);flash(b,ELC[el],el==="earth"||el==="fire"?5:3,.4);shake(el==="earth"?.26:el==="lightning"?.18:.12);if(el==="fire"||el==="shadow")burning(to,el,1.1);onHit&&onHit();},T*1000);}
 function fizzle(side){const g=who(side);if(!g)return;armCast(g);const p=hand(g);for(let i=0;i<14;i++)PUFF.emit(p,new THREE.Vector3(rnd(-.3,.3),rnd(.3,1),rnd(-.3,.3)),C(0x9a9a9a).multiplyScalar(.35),.9,{drag:1.5});for(let i=0;i<8;i++)SPARK.emit(p,new THREE.Vector3(rnd(-.6,.6),rnd(-1,.2),rnd(-.6,.6)),C(0xcccccc),.5,{grav:4});
   const P=g.userData;if(P.glow)tween(.6,t=>{P.glow.intensity=Math.random()<.5?0:1.2;},()=>{P.glow.intensity=.8;});}
-function shieldOn(side,el){shieldOff(side,false);const g=who(side);if(!g)return;const c=centre(g);const r=g.userData.card?1.25:1.3;
+function shieldOn(side,el){shieldOff(side,false);const g=who(side);if(!g)return;word(side,el);const c=centre(g);const r=g.userData.card?1.25:1.3;
   const s=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),new THREE.MeshBasicMaterial({color:ELC[el],transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
   const w=new THREE.Mesh(new THREE.IcosahedronGeometry(r*1.02,1),new THREE.MeshBasicMaterial({color:ELC[el],wireframe:true,transparent:true,opacity:.5,depthWrite:false}));s.add(w);s.position.copy(c);s.userData.el=el;fxg.add(s);shields[side]=s;
   s.scale.setScalar(.1);tween(.35,t=>s.scale.setScalar(ease(t)));burst(c,el,18);impact(c,el,1.5);flash(c,ELC[el],2,.4);}
 function shieldOff(side,broke){const s=shields[side];if(!s)return;shields[side]=null;const el=s.userData.el;
   if(broke){const p=s.position.clone();for(let i=0;i<50;i++)SPARK.emit(p.clone().add(rnd3(.9)),rnd3(1).normalize().multiplyScalar(rnd(2,5)),C(ELC[el]),.6,{grav:5});stars(p,el,3);flash(p,ELC[el],4,.3);shake(.15);fxg.remove(s);}
   else tween(.3,t=>{s.material.opacity=.26*(1-t);s.scale.setScalar(1+t*.4);},()=>fxg.remove(s));}
-function heal(side){const g=who(side);if(!g)return;armCast(g);const base=new THREE.Vector3();g.getWorldPosition(base);
+function heal(side){const g=who(side);if(!g)return;word(side,"heal");armCast(g);const base=new THREE.Vector3();g.getWorldPosition(base);
   tween(.9,t=>{for(let i=0;i<3;i++){const a=Math.random()*Math.PI*2;SPARK.emit(base.clone().add(new THREE.Vector3(Math.cos(a)*.6,.1,Math.sin(a)*.6)),new THREE.Vector3(0,rnd(1.2,2.4),0),C(ELC.heal),.8,{drag:.5});}});
   stars(centre(g),"heal",3);flash(centre(g),ELC.heal,3,.9);setEmissive(g,0x2fa65a,.5);setTimeout(()=>setEmissive(g,null),700);}
 function charge(side){const g=who(side);if(!g)return;armCast(g);const P=g.userData;const base=centre(g);
@@ -268,6 +269,31 @@ function flinch(side){const g=who(side);if(!g)return;setEmissive(g,0xff3a3a,g.us
 function shake(k){camShake=Math.max(camShake,k);}
 function pop(side,text,cls){const g=who(side);if(!g)return;const p=centre(g);p.y+=.3;const v=p.project(cam);const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;const el=document.createElement("span");el.className=cls||"";el.textContent=text;el.style.left=x+"px";el.style.top=y+"px";$("#nums").appendChild(el);setTimeout(()=>el.remove(),1000);}
 function stormTo(left){if(!storm)return;const r=2.4+left*.8;const s0=storm.scale.x;tween(.8,t=>{const r1=s0+(r-s0)*ease(t);storm.scale.set(r1,1,r1);storm.userData.ring.scale.set(r1,r1,1);});shake(.1);}
+
+// ---- cover look (2026-12-02): a nebula sky, an element swirl around the caster, and the Latin word glowing in neon
+const LATIN={fire:"IGNIS",water:"AQUA",earth:"TERRA",air:"VENTUS",lightning:"FULMEN",ice:"GLACIES",light:"LUX",shadow:"UMBRA",heal:"SANO",gold:"VENI"};
+let skyDome=null;
+new THREE.TextureLoader().load(ART+"sky.webp",tx=>{if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;
+  skyDome=new THREE.Mesh(new THREE.SphereGeometry(95,40,20),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,depthWrite:false}));
+  skyDome.renderOrder=-1;scene.add(skyDome);},undefined,()=>{});
+function word(side,el){const g=who(side);if(!g||!LATIN[el])return;const p=centre(g);p.y+=.9;const v=p.project(cam);
+  const n=document.createElement("b");n.className="neonword";n.textContent=LATIN[el];const c="#"+C(ELC[el]).getHexString();
+  const px=Math.min(innerWidth-80,Math.max(80,(v.x+1)/2*innerWidth)),py=Math.min(innerHeight*.46,Math.max(innerHeight*.36,(1-v.y)/2*innerHeight));   // keep it in the open band, below the banner
+  n.style.left=px+"px";n.style.top=py+"px";n.style.color=c;
+  n.style.textShadow=`0 0 6px ${c},0 0 16px ${c},0 0 32px ${c}`;$("#nums").append(n);setTimeout(()=>n.remove(),1500);}
+function aura(side,el){const g=who(side);if(!g)return;const base=new THREE.Vector3();g.getWorldPosition(base);const h=g.userData.h||1;
+  const col=C(ELC[el]),hot=C(ELC[el]).lerp(C(0xffffff),.55);
+  if(el==="lightning"){for(let k=0;k<4;k++)setTimeout(()=>{const a=hand(g);bolt(a,a.clone().add(new THREE.Vector3(rnd(-1.1,1.1),rnd(-.9,.6),rnd(-1.1,1.1))),ELC.lightning);},k*90);return;}
+  tween(.75,t=>{for(let i=0;i<4;i++){const ph=t*Math.PI*(el==="air"?10:7)+i*Math.PI/2;let r,y,v=new THREE.Vector3(),sys=SPARK,c=Math.random()<.5?col:hot,life=.45,o={};
+    if(el==="fire"){r=.25+t*.75;y=t*h*1.9;v.set(0,1.6,0);c=Math.random()<.4?C(0xffd36a):col;o={grav:-1};}          // a rising fire vortex
+    else if(el==="water"){r=.85;y=h*.9+Math.sin(ph*1.5)*.6;v.set(0,.2,0);}                                      // water ribbons circling
+    else if(el==="ice"){r=.95;y=h*1.9-t*1.2;v.set(0,-.4,0);}                                                     // frost falling in a ring
+    else if(el==="air"){r=.4+t*1.2;y=.2+t*h*1.2;v.set(0,.8,0);}                                                   // a widening whirlwind
+    else if(el==="earth"){r=1.0;y=.12;v.set(0,rnd(.4,1.2),0);sys=PUFF;c=C(0x8a6a44);life=.7;}                      // dust ring kicked up
+    else if(el==="light"){r=.5;y=t*h*2.2;v.set(0,2.2,0);}                                                         // a column of light
+    else{r=.9-t*.5;y=h*(.4+t);v.set(0,.4,0);sys=PUFF;c=C(0x5a3a8a);life=.8;}                                     // shadow smoke swirl
+    sys.emit(base.clone().add(new THREE.Vector3(Math.cos(ph)*r,y,Math.sin(ph)*r)),v,c,life,o);}});
+  flash(centre(g),ELC[el],2.2,.6);}
 
 // ---- camera
 function bandCentre(){const bar=$("#bar"),bot=mode==="world"?$("#world"):$("#stage");const top=bar?bar.getBoundingClientRect().bottom:0;const b=bot&&bot.offsetParent!==null?bot.getBoundingClientRect().top:innerHeight;return (top+b)/2;}
@@ -299,7 +325,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDel
     ["me","foe"].forEach(s=>{const sh=shields[s];if(sh){sh.rotation.y+=dt*.6;sh.rotation.x+=dt*.2;const g=who(s);if(g)sh.position.copy(centre(g));}});
     if(storm){storm.rotation.y+=dt*.15;storm.material.opacity=.2+Math.sin(tAcc*2)*.05;}}
   else if(mode==="world"&&playerW){if(!walking)playerW.position.y=tileTop(W.x,W.y)+Math.sin(tAcc*2)*.015;faceCam(playerW,-.5);if(playerW.userData.ring)playerW.userData.ring.rotation.z+=dt*.5;}
-  aimCam(dt);R.render(scene,cam);}
+  aimCam(dt);if(skyDome)skyDome.position.copy(cam.position);R.render(scene,cam);}
 frame();
 
 window.g3={world,walk,arena,spell,fizzle,shieldOn,shieldOff,heal,charge,uncharge,call,tamed,defeat,flinch,pop,shake,stormTo,
