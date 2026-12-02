@@ -12,6 +12,10 @@ b.addEventListener("click",e=>{e.stopPropagation();set(!off);b.blur();});["point
 window.hwMute={set,get off(){return off;}};})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<script>/* the site's Cozy / Space style (same cookie as hardywu.com), set before the page paints (2026-12-02) */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
 <style>
 :root{--felt:#0f5132;--felt2:#0b3d26;--gold:#fbbf24;--ink:#0b1220;--card:#fffdf7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -161,11 +165,69 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(120% 8
 .fxText.small{font-size:16px;animation-duration:1s}
 @keyframes fxText{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-110%) scale(1);opacity:0}}
 </style>
+<style>
+/* ---------- Cozy look (2026-12-02): warm cream room in sunlight, clay cards and family — the cozy cover. Space look = the rules above ---------- */
+#themeBtn{position:fixed;right:114px;top:8px;z-index:90;width:40px;height:40px;padding:0;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;
+  border:1px solid rgba(34,211,238,.55);background:rgba(8,10,34,.6);color:#fff;box-shadow:0 0 10px rgba(34,211,238,.35)}
+#zsyTea{display:none}
+html[data-theme=cozy] #themeBtn{border:2px solid #f1d6b8;background:#fffaf2;box-shadow:0 3px 0 #e8c49c}
+html[data-theme=cozy],html[data-theme=cozy] body{background:#f6e7d3 url(zsy/art/bg_cozy.jpg?v=2) center/cover no-repeat fixed;color:#3a3150}
+html[data-theme=cozy] body::before{background:radial-gradient(120% 80% at 50% 40%,rgba(255,244,226,0) 40%,rgba(214,170,120,.25) 100%)}
+html[data-theme=cozy] #bar{color:#7a6658}
+html[data-theme=cozy] #bar b{color:#22325e;text-shadow:0 2px 0 #fff;font-family:Fredoka,system-ui}
+html[data-theme=cozy] #bar button{border:2px solid #f1d6b8;background:#fffaf2;color:#4a3b5c;box-shadow:0 3px 0 #e8c49c}
+html[data-theme=cozy] .opp{background:linear-gradient(180deg,#fffaf0,#f8ead6);border:none;border-radius:16px;color:#3a3150;
+  box-shadow:inset 0 2px 0 #fff,0 4px 0 #e9c9a5,0 6px 12px rgba(184,135,90,.3);backdrop-filter:none}
+html[data-theme=cozy] .opp.turn{box-shadow:0 0 0 3px #ef8a5a,0 4px 0 #e9c9a5,0 8px 18px rgba(239,138,90,.45)}
+html[data-theme=cozy] .opp .ct{color:#7a6658} html[data-theme=cozy] .opp .ct b{color:#22325e}
+html[data-theme=cozy] .opp .av img{border:3px solid #fff;box-shadow:0 3px 0 #f0c9a0,0 4px 10px rgba(184,135,90,.4)}
+html[data-theme=cozy] .opp.turn .av img{border-color:#ffd9b8;box-shadow:0 0 0 3px #ef8a5a,0 4px 12px rgba(239,138,90,.6)}
+html[data-theme=cozy] .opp .backs img{box-shadow:0 1px 2px rgba(120,80,40,.4)}
+html[data-theme=cozy] .opp .say{background:#fff;color:#22325e;box-shadow:0 3px 0 #f0c9a0,0 4px 10px rgba(184,135,90,.35)}
+html[data-theme=cozy] .opp .rank{background:#ffcf5a;color:#22325e;box-shadow:0 2px 0 #e0a83a}
+html[data-theme=cozy] #table::before{background:radial-gradient(closest-side,rgba(255,250,240,.55),rgba(255,236,210,.35) 70%,rgba(230,190,140,.15));
+  border:3px solid rgba(255,255,255,.75);box-shadow:0 6px 0 rgba(214,170,120,.35),0 10px 24px rgba(184,135,90,.25),inset 0 0 24px rgba(255,214,170,.5)}
+@keyframes tableLitC{0%{box-shadow:0 0 0 6px rgba(255,190,120,.9),0 0 50px rgba(255,170,90,.9)}}
+html[data-theme=cozy] #table.lit::before{animation:tableLitC .7s ease-out}
+html[data-theme=cozy] #pileWho{color:#7a6658;text-shadow:0 1px 0 #fff}
+html[data-theme=cozy] #msg{color:#22325e;text-shadow:0 2px 0 #fff}
+html[data-theme=cozy] .card{background:linear-gradient(180deg,#fffaf0,#f9eedb);border:none;border-radius:12px;color:#2c3557;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(0,0,0,.06),0 3px 0 var(--edge,#e9c9a5),0 5px 9px rgba(184,135,90,.35)}
+html[data-theme=cozy] .card.red{color:#e0574a}
+html[data-theme=cozy] .card.su0{--edge:#9fbfe6} html[data-theme=cozy] .card.su1{--edge:#f2a28e}
+html[data-theme=cozy] .card.su2{--edge:#f6b46b} html[data-theme=cozy] .card.su3{--edge:#9fd3a8} html[data-theme=cozy] .card.joker{--edge:#c9a6e8}
+html[data-theme=cozy] #pile .card{box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--edge,#e9c9a5),0 8px 16px rgba(184,135,90,.45)}
+html[data-theme=cozy] #hand .card.sel{box-shadow:0 0 0 3px #ef8a5a,0 3px 0 var(--edge,#e9c9a5),0 10px 16px rgba(184,135,90,.5)}
+html[data-theme=cozy] #hand .card.hint{outline:2px dashed rgba(239,138,90,.8)}
+html[data-theme=cozy] #handWrap{background:linear-gradient(180deg,rgba(255,248,236,.55),rgba(250,232,210,.92));border-top:2px solid #fff;box-shadow:0 -6px 18px rgba(184,135,90,.2)}
+html[data-theme=cozy] #me{color:#7a6658} html[data-theme=cozy] #me b{color:#22325e} html[data-theme=cozy] #me.turn b{color:#ef8a5a;text-shadow:none}
+html[data-theme=cozy] #actions button{background:#fffaf2;color:#4a3b5c;border:2px solid #f1d6b8;box-shadow:0 4px 0 #e8c49c}
+html[data-theme=cozy] #actions button:active{transform:translateY(2px);box-shadow:0 2px 0 #e8c49c}
+html[data-theme=cozy] #actions button.go{background:linear-gradient(180deg,#ffb07a,#ef8a5a);color:#fff;border:0;box-shadow:0 4px 0 #c96a3e;text-shadow:0 1px 0 rgba(0,0,0,.15)}
+html[data-theme=cozy] .overlay{background:rgba(251,238,220,.95);color:#3a3150}
+html[data-theme=cozy] #start{background:linear-gradient(rgba(251,238,220,.68),rgba(251,238,220,.97) 40%),url(zsy/art/title_cozy.jpg?v=2) top center/100% auto no-repeat,#fbeedc}
+html[data-theme=cozy] .overlay h1{color:#22325e;font-family:Fredoka,system-ui;text-shadow:0 3px 0 #fff,0 6px 0 #f0b27e}
+html[data-theme=cozy] .overlay h1 small{color:#ef8a5a;text-shadow:none}
+html[data-theme=cozy] .overlay p,html[data-theme=cozy] .overlay [style*="color:rgba(255,255,255"]{color:#7a6658!important}
+html[data-theme=cozy] .overlay button{background:linear-gradient(180deg,#ffb07a,#ef8a5a);color:#fff;box-shadow:0 4px 0 #c96a3e}
+html[data-theme=cozy] .overlay button.g,html[data-theme=cozy] .pick button,html[data-theme=cozy] .mode button,html[data-theme=cozy] .seat button{background:#fffaf2;color:#4a3b5c;border:2px solid #f1d6b8;box-shadow:0 3px 0 #e8c49c}
+html[data-theme=cozy] .pick button.on,html[data-theme=cozy] .mode button.on,html[data-theme=cozy] .seat button.h{background:linear-gradient(180deg,#ffb07a,#ef8a5a);color:#fff;border-color:transparent;box-shadow:0 3px 0 #c96a3e}
+html[data-theme=cozy] .rules,html[data-theme=cozy] .box{background:#fffaf0;border:none;color:#4a3b5c;box-shadow:0 3px 0 #e9c9a5}
+html[data-theme=cozy] .txt,html[data-theme=cozy] .seat input{background:#fff;color:#3a3150;border:2px solid #f1d6b8}
+html[data-theme=cozy] .standings .me{color:#ef8a5a;text-shadow:none}
+html[data-theme=cozy] a.back{color:#9a7c66}
+html[data-theme=cozy] #curtain{background:#f6e7d3 url(zsy/art/bg_cozy.jpg?v=2) center/cover;color:#22325e}
+html[data-theme=cozy] #curtain p{color:#7a6658}
+html[data-theme=cozy] #curtain button{background:linear-gradient(180deg,#ffb07a,#ef8a5a);color:#fff;box-shadow:0 4px 0 #c96a3e}
+html[data-theme=cozy] #zsyTea{display:block;position:absolute;right:4px;bottom:0;width:64px;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(120,80,40,.3));animation:teaBob 3.2s ease-in-out infinite}
+@keyframes teaBob{50%{transform:translateY(-4px)}}
+html[data-theme=cozy] .fxText{text-shadow:0 2px 0 #fff,0 0 10px rgba(255,255,255,.9)}
+</style>
 </head><body>
 <div id="app">
   <div id="bar"><div>🀄 <b>争上游</b> · Zheng Shang You</div><div><button id="pauseBtn" title="Menu">☰</button></div></div>
   <div id="opps"></div>
-  <div id="table"><div id="pileWho"></div><div id="pile"></div><div id="msg"></div></div>
+  <div id="table"><div id="pileWho"></div><div id="pile"></div><div id="msg"></div><img id="zsyTea" data-a="tea" src="zsy/art/tea_cozy.png?v=2" alt=""></div>
   <div id="handWrap">
     <div id="me"><span><b id="meName">You</b> · <span id="myCount">0</span> cards</span><span id="turnHint"></span></div>
     <div id="hand"></div>
@@ -173,6 +235,7 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(120% 8
   </div>
 </div>
 
+<button id="themeBtn" type="button" onclick="toggleTheme()"></button>
 <div class="overlay" id="start"><div>
   <h1>争上游<small>Zheng Shang You · "jun shong yo"</small></h1>
   <p>Get rid of all your cards first. House rules, the family way.<br><span style="color:rgba(255,255,255,.55)">18 cards each, dealt truly at random; extra cards sit out.</span></p>
@@ -236,22 +299,31 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(120% 8
 // ---------- cover look + effects (2026-12-02) ----------
 // pictures in art/ (served at /play/zsy/art/…); each falls back to the old emoji if it doesn't load
 const ART="zsy/art/",AV_ART={"🧓":"grandma","👨":"grandpa","🧒":"cousin","👩":"auntie","🧑":"you","💤":"you"};
+// two looks (2026-12-02): Space = the original pictures (av_x.png, back.png, joker.png), Cozy = the *_cozy.png clay ones
+function theme(){return document.documentElement.dataset.theme==="space"?"space":"cozy";}
+function A(n){return ART+n+(theme()==="cozy"||n==="tea"?"_cozy":"")+".png?v=2";}
+function paintTheme(){const b=document.getElementById("themeBtn");if(b){b.textContent=theme()==="cozy"?"🚀":"☕";b.title=theme()==="cozy"?"Switch to the Space look":"Switch to the Cozy look";b.setAttribute("aria-label",b.title);}}
+function toggleTheme(){const v=theme()==="cozy"?"space":"cozy";document.documentElement.dataset.theme=v;
+  const dom=location.hostname.endsWith("hardywu.com")?";domain=.hardywu.com":"";
+  try{document.cookie="hw_theme="+v+";path=/;max-age=31536000;SameSite=Lax"+dom;localStorage.setItem("hw-theme",v);}catch(e){}
+  document.querySelectorAll("img[data-a]").forEach(i=>{i.src=A(i.dataset.a);});paintTheme();document.getElementById("themeBtn").blur();}
+document.addEventListener("DOMContentLoaded",paintTheme);
 function avHTML(icon){const k=AV_ART[icon];if(!k)return icon;
-  return `<img src="${ART}av_${k}.png?v=1" alt="" class="${icon==="💤"?"away":""}" onerror="this.replaceWith(document.createTextNode('${icon}'))">`;}
-function backsHTML(n){if(n<=0)return"";let s="";for(let k=0;k<Math.min(n,7);k++)s+=`<img src="${ART}back.png?v=1" alt="" onerror="this.parentNode&&this.parentNode.remove()">`;return`<div class="backs">${s}</div>`;}
+  return `<img data-a="av_${k}" src="${A("av_"+k)}" alt="" class="${icon==="💤"?"away":""}" onerror="this.replaceWith(document.createTextNode('${icon}'))">`;}
+function backsHTML(n){if(n<=0)return"";let s="";for(let k=0;k<Math.min(n,7);k++)s+=`<img data-a="back" src="${A("back")}" alt="" onerror="this.parentNode&&this.parentNode.remove()">`;return`<div class="backs">${s}</div>`;}
 // effects canvas: sparks, explosions, fireworks, confetti, smoke
 const FX={cv:null,g:null,ps:[],flash:0,flashCol:"#fff",run:false};
 function fxInit(){if(FX.cv)return;FX.cv=document.createElement("canvas");FX.cv.id="fx";document.body.appendChild(FX.cv);FX.g=FX.cv.getContext("2d");
   const fit=()=>{const d=Math.min(2,devicePixelRatio||1);FX.cv.width=innerWidth*d;FX.cv.height=innerHeight*d;FX.g.setTransform(d,0,0,d,0,0);};fit();addEventListener("resize",fit);}
 function fxLoop(){const g=FX.g;g.clearRect(0,0,innerWidth,innerHeight);
   if(FX.flash>0){g.globalAlpha=FX.flash;g.fillStyle=FX.flashCol;g.fillRect(0,0,innerWidth,innerHeight);FX.flash=Math.max(0,FX.flash-.05);}
-  g.globalCompositeOperation="lighter";
+  const ADD=theme()==="space"?"lighter":"source-over";g.globalCompositeOperation=ADD;
   FX.ps=FX.ps.filter(p=>{if(p.delay>0){p.delay--;return true;}
     p.x+=p.vx;p.y+=p.vy;p.vx*=p.drag;p.vy=p.vy*p.drag+p.grav;p.life--;
     if(p.rocket&&p.life<=0){fxBurst(p.x,p.y,p.cols,46,4.2,.05,60);return false;}
     const a=Math.max(0,p.life/p.max);g.globalAlpha=a;
     if(p.kind==="conf"){g.save();g.translate(p.x,p.y);g.rotate(p.rot+=p.vr);g.fillStyle=p.col;g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore();}
-    else if(p.kind==="smoke"){g.globalCompositeOperation="source-over";g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(2-a),0,7);g.fill();g.globalCompositeOperation="lighter";}
+    else if(p.kind==="smoke"){g.globalCompositeOperation="source-over";g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(2-a),0,7);g.fill();g.globalCompositeOperation=ADD;}
     else if(p.kind==="ring"){g.strokeStyle=p.col;g.lineWidth=4*a+1;g.beginPath();g.arc(p.x,p.y,p.r+=p.grow,0,7);g.stroke();}
     else{g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(.4+a*.6),0,7);g.fill();
       if(p.trail){g.strokeStyle=p.col;g.lineWidth=p.r*.8;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*3,p.y-p.vy*3);g.stroke();}}
@@ -457,8 +529,8 @@ function hint(){
 // ---------- render ----------
 function cardEl(c,small){
   const red=c.s==="♥"||c.s==="♦"||c.s==="bj";const el=document.createElement("div");
-  el.className="card"+(red?" red":"")+(c.r>=16?" joker"+(c.r===16?" jsmall":""):"")+(small?" sm":"");el.dataset.id=c.id;
-  if(c.r>=16)el.innerHTML=`<div class="r">${c.r===17?"BIG":"small"}</div><div class="c"><img class="jk" src="${ART}joker.png?v=1" alt="🃏" onerror="this.replaceWith(document.createTextNode('🃏'))"></div>`;
+  el.className="card"+(red?" red":"")+" su"+["♠","♥","♦","♣"].indexOf(c.s)+(c.r>=16?" joker"+(c.r===16?" jsmall":""):"")+(small?" sm":"");el.dataset.id=c.id;
+  if(c.r>=16)el.innerHTML=`<div class="r">${c.r===17?"BIG":"small"}</div><div class="c"><img class="jk" data-a="joker" src="${A("joker")}" alt="🃏" onerror="this.replaceWith(document.createTextNode('🃏'))"></div>`;
   else el.innerHTML=`<div class="r">${RANKS[c.r]}</div><div class="s">${c.s}</div><div class="c">${c.s}</div><div class="r2">${RANKS[c.r]}</div>`;
   return el;
 }
