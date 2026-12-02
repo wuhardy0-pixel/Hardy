@@ -5717,7 +5717,7 @@ function aiMovement(p, dt) {
       if (tdl < (goalSide ? 1.65 : 1.35)) attemptTackle(p, dc, dt * (goalSide ? 1.6 : 1), false);
     }
   } else if (ball.isCross && ball.crossSpot && !ball.carrier && ball.lastKicker && ball.lastKicker.team === p.team && p !== ball.lastKicker &&
-             p.role !== 'GK' && p.role !== 'DF' && dist2d(p.pos.x, p.pos.z, ball.crossSpot.x, ball.crossSpot.z) < 18) {
+             p.role !== 'GK' && p.role !== 'DF' && dist2d(p.pos.x, p.pos.z, ball.crossSpot.x, ball.crossSpot.z) < 24) {
     // v2.10 attack the cross: the target goes for the spot, others for the near/far post around it
     var cs = ball.crossSpot, off = p === ball.passTarget ? 0 : (p.pos.z > cs.z ? 3 : -3);
     desired.set(cs.x - p.pos.x, 0, cs.z + off - p.pos.z);
@@ -6061,6 +6061,11 @@ function updateUser(dt) {
         passCharging = null; passCharge = 0;
         // v2.11 out wide in the final third, a tapped pass is a CROSS to your runners (hold 1 = low driven cross)
         var adU = p.team.attackDir, rU = boxRunners(p);
+        if (!rU.length) {        // nobody there yet: aim for the attacker closest to the box, he will attack the ball
+          var fwU = p.team.players.filter(function (m) { return m !== p && m.role !== 'GK' && m.role !== 'DF' && !m.sentOff; })
+            .sort(function (a, b2) { return dist2d(b2.pos.x, b2.pos.z, adU * (HALF_L - 9), 0) < dist2d(a.pos.x, a.pos.z, adU * (HALF_L - 9), 0) ? 1 : -1; });
+          if (fwU.length && dist2d(fwU[0].pos.x, fwU[0].pos.z, adU * (HALF_L - 9), 0) < 24) rU = [fwU[0]];
+        }
         if (pc < 0.3 && Math.abs(p.pos.z) > 12 && p.pos.x * adU > HALF_L - 30 && rU.length && !p.setPieceLock) {
           var aimU = dir.lengthSq() > 0 ? dir : new THREE.Vector3(0, 0, -Math.sign(p.pos.z));
           rU.sort(function (a, b) { return (b.pos.z - p.pos.z) * aimU.z * 0.1 - (a.pos.z - p.pos.z) * aimU.z * 0.1 + dist2d(a.pos.x, a.pos.z, p.pos.x, p.pos.z) * 0.02 - dist2d(b.pos.x, b.pos.z, p.pos.x, p.pos.z) * 0.02; });
