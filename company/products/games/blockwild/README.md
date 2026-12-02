@@ -7,6 +7,17 @@ Hardy's own block-building game. It is in the same family as other block-buildin
 - An endless world, made as you walk: hills, beaches, oceans, snowy mountains, winding caves, trees, and coal, iron and gold ores.
 - **Survival:** dig blocks (hold the mouse), collect them and build with what you have. Press E to open your bag and to make planks, glass, bricks, lamps, wool, bookshelves and metal blocks.
 - **Creative:** every block is yours. Tap Space twice to fly.
+- Farming (hoe, seeds, bone meal), doors, stairs, slabs, fences, ladders, glass panes, lava and buckets, bow and arrows, TNT, the Fizzler (a monster that explodes), and rain.
+- Villager trading (emeralds), tame wolves, rabbits, foxes, goats, fish; jungle, savanna, swamp, badlands and cherry lands; big caverns, ravines, dripstone and mossy caves, amethyst geodes, copper; spyglass, compass, clock, cake, lanterns, coloured glass.
+- Horses to tame and ride (with a saddle), boats to row, and fishing with a rod.
+- The Underworld through obsidian portals; minecarts and rails; cats, parrots and a jukebox.
+- Squid, dolphins, turtles, polar bears, pandas, frogs, bees and beehives, bats, iron and snow golems, Gloops and Shadow walkers; slime blocks, Shadow pearls, snowballs, honey.
+- Experience and enchanting, brewing potions, shields, signs, thunderstorms and lightning rods.
+- The Starfall sky world and the Void Wyrm boss, gliders, fireworks, campfires and animal babies.
+- Redstone: levers, buttons, pressure plates, torches, wire, lamps, note blocks, pistons and sticky pistons.
+- Desert pyramids, mineshafts, shipwrecks and buried treasure; maps; Hex witches, Soggy shamblers and tridents; carpets, fence gates, trapdoors, iron bars, polished stones.
+- Dungeons with monster cages, bandit towers with Bandits and crossbows, desert wells; the anvil and enchanted books; camels; brushing suspicious sand for pottery sherds and decorated pots; redstone repeaters.
+- Embersteel (Ember debris in the Underworld, smithing table upgrades), Lava striders to ride on lava, dispensers, jungle temples with an arrow trap, igloos with a secret basement, snow blocks.
 - Day and night, clouds, and swimming.
 - The world is saved on the player's own computer (localStorage `blockwild.world`).
 
