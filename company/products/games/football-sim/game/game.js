@@ -3170,10 +3170,18 @@ function updateCommentary(dt) {
 // ---------- Instant replay (last ~2s before a goal, slow motion) ----------
 var replayBuf = [];
 var REPLAY_KEEP = 150;
+// v2.8 back to a normal standing body: stop celebration clips (dance/arms folded loop forever), clear held poses
+function resetPose(p) {
+  var h = p.human;
+  if (h && h.clip) { try { h.clip.a.setEffectiveWeight(0).stop(); } catch (e) {} h.clip = null; }
+  p.anim = null;
+  if (h) animateHuman(h, 0, 0, false);
+  if (p.mesh) { p.mesh.rotation.z = 0; p.mesh.position.y = 0; }
+}
 function recordReplayFrame() {
   var f = { b: [ball.pos.x, ball.pos.y, ball.pos.z], p: [] };
   allPlayers().forEach(function (pl) {
-    f.p.push([pl.pos.x, pl.pos.z, pl.mesh.rotation.y]);
+    f.p.push([pl.pos.x, pl.pos.z, pl.mesh.rotation.y, pl.vel.length()]);
   });
   replayBuf.push(f);
   if (replayBuf.length > REPLAY_KEEP) replayBuf.shift();
@@ -3181,6 +3189,7 @@ function recordReplayFrame() {
 function startReplay() {
   if (replayBuf.length < 30) return;
   match.replay = { frames: replayBuf.slice(-120), i: 0, angle: (Math.random() * 3) | 0 };
+  allPlayers().forEach(resetPose);
   el.commentary.textContent = '▶ REPLAY';
   el.commentary.style.opacity = 1;
   commentTimer = 3.5;
@@ -3194,6 +3203,10 @@ function updateReplay() {
   for (var i = 0; i < ps.length && i < f.p.length; i++) {
     ps[i].mesh.position.set(f.p[i][0], 0, f.p[i][1]);
     ps[i].mesh.rotation.y = f.p[i][2];
+    // run/jog/stand again in the replay instead of frozen in a celebration pose
+    var spd = f.p[i][3] || 0;
+    ps[i].replayPhase = (ps[i].replayPhase || 0) + 0.55 / 60 * (2 + spd * 3.6);
+    animateHuman(ps[i].human, spd, ps[i].replayPhase, false);
   }
   ballMesh.position.set(f.b[0], f.b[1], f.b[2]);
   r.i += 0.55;                                   // slow motion
@@ -4091,6 +4104,7 @@ function displayClock() {
 function resetToFormation(kickoffTeam) {
   teams.forEach(function (t) {
     t.players.forEach(function (p) {
+      resetPose(p);
       var fp = t.formationPoint(p, new THREE.Vector3(0, 0, 0));
       if (fp.x * t.attackDir > -1) fp.x = -t.attackDir * Math.max(2.5, Math.abs(fp.x) * 0.4);
       if (p.role === 'GK') fp.x = -t.attackDir * (HALF_L - 1.2);
@@ -4530,7 +4544,7 @@ function updateDissent(dt) {
 function attemptTackle(tackler, carrier, dt, instant, isSlide) {
   if (carrier.inHands) return;
   var q = Math.pow(tackler.defSkill / 70, 1.4);   // defending rating strongly drives clean steals
-  var stealP = (instant ? (isSlide ? 0.72 : 0.6) : 2.0 * dt) * q;
+  var stealP = (instant ? (isSlide ? 0.72 : 0.6) : 2.8 * dt) * q;   // v2.8 standing challenges win it more often
   var foulP = (instant ? (isSlide ? 0.32 : 0.18) : 0.55 * dt) * (2 - q);
   if (!isSlide && hasTrait(tackler, 'Anchor')) stealP *= 1.25;
   if (tackler.jockey && !isSlide) { stealP *= 1.25; foulP *= 0.65; }   // patience pays
@@ -5086,7 +5100,7 @@ function movePlayer(p, desired, sprinting, dt) {
   else p.stamina = Math.min(100, p.stamina + 3.5 * dt);
   var staminaMul = 0.82 + 0.18 * (p.stamina / 100);
   var maxSpeed = p.maxSpeed * staminaMul * (sprinting ? 1.55 : 1.0);   // v2.6 a real burst when you sprint
-  if (ball.carrier === p) maxSpeed *= 0.88;
+  if (ball.carrier === p) maxSpeed *= sprinting ? 0.76 : 0.88;   // v2.8 you cannot sprint flat-out with the ball at your feet
   if (p.jockey) maxSpeed *= 0.66;
 
   var targetVel = desired.clone().multiplyScalar(maxSpeed);
@@ -5399,6 +5413,19 @@ function assignPressers() {
         sorted[i].pressJob = true;
       }
     }
+    // v2.8 any defender the dribbler runs at steps in: goal-side and within a few metres = engage him
+    var dc = ball.carrier;
+    if (dc && dc.team !== t && !dc.throwIn && !dc.inHands) {
+      var ogx = -t.attackDir * HALF_L;
+      sorted.forEach(function (m) {
+        if (m === controlledPlayer || m.pressJob) return;
+        var dx = m.pos.x - dc.pos.x, dz = m.pos.z - dc.pos.z, dl = Math.sqrt(dx * dx + dz * dz);
+        var gx = ogx - dc.pos.x, gz = -dc.pos.z, gl = Math.sqrt(gx * gx + gz * gz) || 1;
+        var goalSide = (dx * gx + dz * gz) / ((dl || 1) * gl) > 0.2;
+        var danger = Math.abs(dc.pos.x - ogx) < 35;
+        if (dl < (danger ? 6 : 4) && goalSide) m.pressJob = true;
+      });
+    }
     // v2.0 TEAMMATE PRESS (hold X): your nearest team-mate hunts the ball with you
     if (t.isUser && keys['KeyX']) {
       var helper = sorted.filter(function (m) { return m !== controlledPlayer; })[0];
@@ -5549,12 +5576,29 @@ function aiMovement(p, dt) {
     aiDecideCarrier(p, dt);
   } else if (p.pressJob) {
     var tx = ball.pos.x + ball.vel.x * 0.25, tz = ball.pos.z + ball.vel.z * 0.25;
+    var dc = ball.carrier && ball.carrier.team !== p.team && !ball.carrier.throwIn && !ball.carrier.inHands ? ball.carrier : null;
+    var ogx = -p.team.attackDir * HALF_L;
+    if (dc) {
+      // v2.8 defend like a pro: get goal-side of the dribbler, read where he is going, close him down, then go for the ball
+      var gx = ogx - dc.pos.x, gz = -dc.pos.z, gl = Math.sqrt(gx * gx + gz * gz) || 1;
+      var dd = dist2d(p.pos.x, p.pos.z, dc.pos.x, dc.pos.z);
+      if (dd > 3) {
+        var lead = clamp(dd / 8, 0.15, 0.6);
+        tx = dc.pos.x + dc.vel.x * lead + gx / gl * 1.6;
+        tz = dc.pos.z + dc.vel.z * lead + gz / gl * 1.6;
+      } else {
+        tx = ball.pos.x + dc.vel.x * 0.18;
+        tz = ball.pos.z + dc.vel.z * 0.18;
+      }
+    }
     desired.set(tx - p.pos.x, 0, tz - p.pos.z);
     if (desired.lengthSq() > 0) desired.normalize();
-    sprinting = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z) > 6;
-    if (ball.carrier && ball.carrier.team !== p.team && !ball.carrier.throwIn &&
-        dist2d(p.pos.x, p.pos.z, ball.carrier.pos.x, ball.carrier.pos.z) < 1.25) {
-      attemptTackle(p, ball.carrier, dt, false);
+    sprinting = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z) > (dc ? 2 : 6);
+    if (dc) {
+      var tdx = p.pos.x - dc.pos.x, tdz = p.pos.z - dc.pos.z, tdl = Math.sqrt(tdx * tdx + tdz * tdz) || 1;
+      var ggx = ogx - dc.pos.x, ggz = -dc.pos.z, ggl = Math.sqrt(ggx * ggx + ggz * ggz) || 1;
+      var goalSide = (tdx * ggx + tdz * ggz) / (tdl * ggl) > 0.3;
+      if (tdl < (goalSide ? 1.65 : 1.35)) attemptTackle(p, dc, dt * (goalSide ? 1.6 : 1), false);
     }
   } else if (ball.passTarget === p && !ball.carrier) {
     // v2.3 meet the pass: step onto the line of the ball instead of waiting for it
@@ -6764,6 +6808,7 @@ function frame(now) {
         updateCelebration(match.celebrate, dt, celebrated);
         if (match.celebrate.t <= 0) {
           match.celebrate = null;
+          allPlayers().forEach(resetPose);
           startReplay();
           voiceLine(['replay'], 1);
         }
