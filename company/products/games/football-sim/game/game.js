@@ -4986,6 +4986,7 @@ function doPass(player, desiredDir, through, charge) {
   }
   kickBall(player, to, power, lift, passSk, true);
   ball.passTarget = best; ball.passT = 3.0;
+  if (player.team.isUser && !player.throwIn && match.state === 'play') giveAndGo(player);   // v2.11 your passer runs on for the return
 }
 
 // hold 1 while kicking = keep it LOW and driven · hold 2 = LOFT it
@@ -5484,9 +5485,29 @@ function aiSkillMove(p, near, nd, away) {
   doTrick(p, d);
   p.aiThink = Math.max(p.aiThink || 0, 0.45);          // keep the ball after the move instead of passing at once
 }
+// v2.10/v2.11 a FIFA-style cross to a runner (lofted to drop at head height, or driven low) — computer and you
+function boxRunners(p) {
+  var ad = p.team.attackDir;
+  return p.team.players.filter(function (m) { return m !== p && m.role !== 'GK' && !m.sentOff && m.pos.x * ad > HALF_L - 22 && Math.abs(m.pos.z) < 14; });
+}
+function crossBall(p, runner, low) {
+  var ad0 = p.team.attackDir;
+  var bx = ad0 * clamp(Math.abs(runner.pos.x) + (runner.vel.x * ad0) * 0.6, HALF_L - 12, HALF_L - 4.5), bz = clamp(runner.pos.z + runner.vel.z * 0.6, -6, 6);
+  var cd = dist2d(p.pos.x, p.pos.z, bx, bz);
+  if (low) kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * 0.7 + 8, 10, 24), 0.6, p.passSkill, true);
+  else {
+    var vy = clamp(5.6 + cd * 0.04, 5.6, 7.4);
+    var tH = (vy + Math.sqrt(vy * vy - 2 * 9.81 * 1.7)) / 9.81;
+    kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd / tH * 1.06, 8, 28), vy, clamp(p.passSkill + 0.1, 0, 1), true);
+  }
+  ball.isCross = !low;
+  ball.crossSpot = new THREE.Vector3(bx, 0, bz);
+  if (window.__fsDebug) window.__fsDebug.crosses = (window.__fsDebug.crosses || 0) + 1;
+  if (runner !== p) { ball.passTarget = runner; ball.passT = 3; runner.receiveAt = new THREE.Vector3(bx, 0, bz); }
+  if (p === controlledPlayer) flashPowerLabel(low ? '⚡ LOW CROSS' : '🎯 CROSS', '#ffd54f');
+}
 // after a pass, the passer bursts forward for the return ball (one-two)
 function giveAndGo(p) {
-  if (p.team.isUser && p === controlledPlayer) return;
   if (p.role === 'GK' || Math.random() > (p.role === 'DF' ? 0.2 : 0.55)) return;
   var ad = p.team.attackDir;
   p.supX = clamp(p.pos.x + ad * rand(9, 14), -HALF_L + 4, HALF_L - 4);
@@ -5522,24 +5543,7 @@ function aiDecideCarrier(p, dt) {
   if (!p.team.isUser && Math.abs(p.pos.z) > 12 && p.pos.x * ad0 > HALF_L - 30 && (inBox.length || deep) &&
       Math.random() < (0.3 + (TT ? TT.cross : 0.2) * 0.6) * (inBox.length ? 1 : 0.5) + (deep ? 0.25 : 0)) {
     // v2.10 FIFA-style cross: aim at a runner (near post, penalty spot or far post)
-    var runner = inBox.length ? pick(inBox) : p.team.players.filter(function (m) { return m.role === 'FW'; })[0] || p;
-    var bx = ad0 * clamp(Math.abs(runner.pos.x) + (runner.vel.x * ad0) * 0.6, HALF_L - 12, HALF_L - 4.5), bz = clamp(runner.pos.z + runner.vel.z * 0.6, -6, 6);
-    var cd = dist2d(p.pos.x, p.pos.z, bx, bz);
-    var tgt = null;
-    p.team.players.forEach(function (m) { if (m.role === 'FW' && (!tgt || dist2d(m.pos.x, m.pos.z, bx, bz) < dist2d(tgt.pos.x, tgt.pos.z, bx, bz))) tgt = m; });
-    tgt = runner;
-    var low = Math.random() < 0.2;                      // sometimes a driven low cross
-    if (low) kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd * 0.7 + 8, 10, 24), 0.6, p.passSkill, true);
-    else {
-      // a proper lofted ball that drops onto the runner's head (≈1.7 m) at the target spot
-      var vy = clamp(5.6 + cd * 0.04, 5.6, 7.4);
-      var tH = (vy + Math.sqrt(vy * vy - 2 * 9.81 * 1.7)) / 9.81;
-      kickBall(p, new THREE.Vector3(bx - p.pos.x, 0, bz - p.pos.z), clamp(cd / tH * 1.06, 8, 28), vy, clamp(p.passSkill + 0.1, 0, 1), true);
-    }
-    ball.isCross = !low;
-    ball.crossSpot = new THREE.Vector3(bx, 0, bz);
-    if (window.__fsDebug) window.__fsDebug.crosses = (window.__fsDebug.crosses || 0) + 1;
-    if (tgt) { ball.passTarget = tgt; ball.passT = 3; tgt.receiveAt = new THREE.Vector3(bx, 0, bz); }
+    crossBall(p, inBox.length ? pick(inBox) : p.team.players.filter(function (m) { return m.role === 'FW'; })[0] || p, Math.random() < 0.2);
     return;
   }
   if (distGoal < shootRange && Math.abs(p.pos.z) < (p.team.isUser ? 22 : 14) && Math.random() < 0.75) { aiShot(false); return; }
@@ -5743,7 +5747,7 @@ function aiMovement(p, dt) {
     }
     if (teamHasBall && p.role === 'MF') fp.x += p.team.attackDir * 4;
     var bc = ball.carrier, wideMoment = bc && Math.abs(bc.pos.z) > 11 && bc.pos.x * p.team.attackDir > HALF_L - 32;
-    var supporting = teamHasBall && (p.role !== 'FW' || wideMoment) && p !== controlledPlayer && supportRun(p, fp, dt);
+    var supporting = teamHasBall && p !== controlledPlayer && supportRun(p, fp, dt);
     if (!teamHasBall) p.supT = 0;
     // v2.3 defending shape: squeeze toward the ball side and drop goal-side of the nearest attacker
     if (!teamHasBall && ball.carrier && p.role !== 'GK') {
@@ -5818,7 +5822,21 @@ function supportRun(p, fp, dt) {
   }
   p.boxRunCd = (p.boxRunCd || 0) - dt;
   if (p.supCd > 0) return false;
-  p.supCd = rand(3.5, 7);
+  p.supCd = p.team.isUser ? rand(2, 4) : rand(3.5, 7);      // your team-mates offer runs more often
+  if (p.role === 'FW') {
+    // v2.11 striker on the last defender's shoulder: stays onside, ready to spin in behind for a through ball (L)
+    var lines = otherTeam(p.team).players.filter(function (o) { return o.role !== 'GK'; })
+      .map(function (o) { return o.pos.x * ad; }).sort(function (a, b) { return b - a; });
+    var lastLine = lines.length ? lines[0] : HALF_L - 20;
+    if (c.pos.x * ad < lastLine - 8 && Math.random() < 0.75) {
+      p.supX = clamp(lastLine - 0.6, -HALF_L + 10, HALF_L - 8) * ad;
+      p.supZ = clamp(p.pos.z + rand(-6, 6), -HALF_W + 6, HALF_W - 6);
+      p.supT = rand(2, 3); p.runT = 2.6;
+      fp.x = p.supX; fp.z = p.supZ;
+      return true;
+    }
+    return false;
+  }
   var cx = c.pos.x * ad, opps = otherTeam(p.team).players;
   var px = p.pos.x * ad;
   var dC = dist2d(p.pos.x, p.pos.z, c.pos.x, c.pos.z);
@@ -6041,6 +6059,14 @@ function updateUser(dt) {
       else {
         var pc = passCharge;
         passCharging = null; passCharge = 0;
+        // v2.11 out wide in the final third, a tapped pass is a CROSS to your runners (hold 1 = low driven cross)
+        var adU = p.team.attackDir, rU = boxRunners(p);
+        if (pc < 0.3 && Math.abs(p.pos.z) > 12 && p.pos.x * adU > HALF_L - 30 && rU.length && !p.setPieceLock) {
+          var aimU = dir.lengthSq() > 0 ? dir : new THREE.Vector3(0, 0, -Math.sign(p.pos.z));
+          rU.sort(function (a, b) { return (b.pos.z - p.pos.z) * aimU.z * 0.1 - (a.pos.z - p.pos.z) * aimU.z * 0.1 + dist2d(a.pos.x, a.pos.z, p.pos.x, p.pos.z) * 0.02 - dist2d(b.pos.x, b.pos.z, p.pos.x, p.pos.z) * 0.02; });
+          crossBall(p, rU[0], !!(keys['Digit1'] || keys['Numpad1']));
+          return;
+        }
         doPass(p, dir, false, pc < 0.14 ? undefined : pc);
         return;
       }
