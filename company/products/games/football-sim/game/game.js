@@ -5735,7 +5735,8 @@ function aiKeeper(p, dt) {
       var tArr = Math.abs((ownGoalX - ball.pos.x) / (ball.vel.x || 0.001));
       var lat = (ball.pos.z + ball.vel.z * tArr) - p.pos.z;
       if (tArr < 0.55 && Math.abs(lat) > 0.9 && Math.abs(ball.pos.z + ball.vel.z * tArr) < GOAL_W / 2 + 0.6) {
-        var maxDive = 1.9 + p.defSkill / 55 + (hasTrait(p, 'Cat Reflexes') ? 0.4 : 0);
+        var maxDive = 1.9 + p.defSkill / 55 + (hasTrait(p, 'Cat Reflexes') ? 0.4 : 0) +
+          (!p.team.isUser && save.difficulty >= 4 ? (save.difficulty - 3) * 0.25 : 0);   // top-level keepers reach further
         var go = clamp(lat, -maxDive, maxDive);
         p.diveT = 0.75;
         p.diveVel = new THREE.Vector3(0, 0, go / Math.max(0.28, tArr) * 1.15);
@@ -5758,7 +5759,8 @@ function aiKeeper(p, dt) {
       var lvl = (save && save.difficulty !== undefined) ? save.difficulty : 3;
       var shooter = ball.lastKicker;
       if (shooter && shooter.team !== p.team && shooter.team.isUser) {
-        saveChance *= ball.shotPerfect ? (0.4 + lvl * 0.08) : (0.75 + lvl * 0.08);
+        var topBoost = lvl >= 5 ? 0.25 : lvl >= 4 ? 0.1 : 0;      // v2.7 World Class / Legendary keepers are a wall
+        saveChance *= ball.shotPerfect ? (0.4 + lvl * 0.08 + topBoost) : (0.75 + lvl * 0.08 + topBoost);
       } else if (shooter && shooter.team !== p.team) {
         saveChance *= (1.0 - lvl * 0.02) * (ball.shotPerfect ? 0.85 : 1);   // v2.6 your keeper stays solid on hard levels
       }
