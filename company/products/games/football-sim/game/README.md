@@ -1,5 +1,10 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.10
+- Sprint back to the original speed (1.32x; the 1.55x burst is removed).
+- Computer build-up like FIFA: more passing, give-and-go runs after a pass, switching play to a free man on the far wing.
+- Wingers attack the byline and cross (lofted to drop at head height, or driven low); forwards and the far-side midfielder attack the near post / penalty spot / far post; attacking headers at goal. Keepers can still claim crosses.
+
 ### Added in v2.6–v2.9
 - Faster sprint burst (1.55x); slower sprint with the ball. On-screen 🏆 TABLE button (phones).
 - Keepers: yours stays solid on hard levels; the opponent's is much better on World Class / Legendary.
