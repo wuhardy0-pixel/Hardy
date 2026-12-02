@@ -56,7 +56,8 @@ const inTown=(p,m)=>{m=m||0;return (p.x>TOWN.x0-m&&p.x<CITY.x1+m&&p.z>TOWN.z0-m&
     const out=side?new THREE.Vector3(Math.sign(x),0,0):new THREE.Vector3(0,0,Math.sign(z));
     (x===TOWN.x1?[[1,"Nova Urbs — the new city",0x9dd8ff],[-1,"Oppidum — the old town",0x9dffb0]]:[[1,"The wilds — monsters ahead",0xffb08a],[-1,"Oppidum — safe inside these walls",0x9dffb0]]).forEach(([k,t,hex])=>{const s=label(t,hex);s.scale.set(5.2,.95,1);s.position.set(x,TH+.9,z).addScaledVector(out,k*1.8);scene.add(s);});});
   // banners on the towers
-  [[TOWN.gate+TW/2,TOWN.z1],[-(TOWN.gate+TW/2),TOWN.z1],[TOWN.gate+TW/2,TOWN.z0],[-(TOWN.gate+TW/2),TOWN.z0]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.4),new THREE.MeshLambertMaterial({color:0xb5392b,side:THREE.DoubleSide}));f.position.set(x,TH-2,z+Math.sign(z)*1.55);scene.add(f);});}
+  // (2026-12-02: the banners are hung by coverLook(), with a crest, on every tower)
+}
 
 // ---------------- particles, flashes, tracers ----------------
 function dotTex(){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.35,"rgba(255,255,255,.7)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
@@ -157,12 +158,49 @@ function fire(){const w=WEAPONS[G.id];if(!held()||held().t!=="weapon"||G.cool>0|
   share({k:"shot",w:G.id,el,a:V3r(m),b:ends});hud();}
 // the staff fires a slow glowing bolt that explodes where it lands
 const BOLTS=[];
-function bolt(from,dir,el,o){o=o||{};const g=FX.comet(el||"lightning",o.size||1.5);g.position.copy(from);g.userData.aim(dir);scene.add(g);
+function bolt(from,dir,el,o){o=o||{};const g=FX.comet(el||"lightning",o.size||1.5);g.position.copy(from);g.userData.aim(dir);scene.add(g);dressBolt(g,el||"lightning",o.size||1.5);
   BOLTS.push({g,v:dir.clone().multiplyScalar(o.speed||26),life:o.life||3,el:el||"lightning",r:o.r,dmg:o.dmg,power:o.power,c:o.c||null,grav:o.grav||0,slow:o.slow,orb:o.orb||null,zap:0});}
 function explode(p,el,o){o=o||{};const R=o.r||3.2,DM=o.dmg||WEAPONS.staff.dmg;const hex=FX.HEX[el];ring(p,hex,6*R/3.2);FX.impact(p,el,R);FX.stars(p,el,4,2.2);flash(p,hex,8,.35);shake(.12);
-  for(let i=0;i<60;i++)SPARK.emit(p,rnd3(1).normalize().multiplyScalar(rnd(3,9)),Math.random()<.5?C(hex):C(0xffffff),rnd(.3,.7),{grav:6,drag:1.2});for(let i=0;i<10;i++)PUFF.emit(p,rnd3(1.5),C(hex).multiplyScalar(.5),.5,{drag:2});
+  for(let i=0;i<60;i++)SPARK.emit(p,rnd3(1).normalize().multiplyScalar(rnd(3,9)),Math.random()<.5?C(hex):C(0xffffff),rnd(.3,.7),{grav:6,drag:1.2});for(let i=0;i<10;i++)PUFF.emit(p,rnd3(1.5),C(hex).multiplyScalar(.5),.5,{drag:2});extraBlast(p,el,R);
   if(o.c&&o.c.ghost)return;scorch(p,R*.7,el);hitArea(o.c||PLAYER_C(),p,R,DM,el,{falloff:true,slow:o.slow});
   if(!o.c||!o.c.enemy)BUILDINGS.forEach(bd=>{if(bd.down)return;for(const b of bd.blks){const q=new THREE.Vector3(clamp(p.x,b.x-b.w/2,b.x+b.w/2),clamp(p.y,b.y+.3,b.y+b.h-.3),clamp(p.z,b.z-b.d/2,b.z+b.d/2));if(q.distanceTo(p)<R){wallHit(b,q,faceNormal(b,q),3);break;}}});}
+// ---------------- spell looks (2026-12-02, after the cover): a glow and a swirl round every bolt, an element trail, and a bigger finish ----------------
+// Looks only, drawn by each player's own browser from what already happens — nothing new is shared.
+const GLOW_MATS={};   // shared per colour, so the many bolts don't pile up materials
+function glowSprite(hex,size,op){const k=hex+"/"+(op||.9);const m=GLOW_MATS[k]||(GLOW_MATS[k]=new THREE.SpriteMaterial({map:TEX,color:hex,transparent:true,opacity:op||.9,depthWrite:false,blending:THREE.AdditiveBlending}));const s=new THREE.Sprite(m);s.scale.setScalar(size);return s;}
+function dressBolt(g,el,size){const hex=FX.HEX[el]||0xffffff,k=Math.max(.6,size/1.5);g.add(glowSprite(hex,1.7*k,.8));g.add(glowSprite(0xffffff,.55*k,.95));
+  if(["fire","lightning","ice","shadow","water"].includes(el)){const sw=new THREE.Group();for(let i=0;i<3;i++){const sp=glowSprite(i?hex:0xffffff,.38*k,.9);sp.userData.a=i*2.094;sw.add(sp);}g.add(sw);g.userData.swirl=sw;g.userData.swR=.6*k;}}
+function boltTrail(b,dt){const p=b.g.position,sw=b.g.userData.swirl;
+  if(sw){b.sw=(b.sw||0)+dt*15;const R=b.g.userData.swR;sw.children.forEach(s=>{const a=s.userData.a+b.sw;s.position.set(Math.cos(a)*R,.15,Math.sin(a)*R);});}
+  if(b.el==="fire"){PUFF.emit(p,rnd3(.4),C(0xff7b3a).multiplyScalar(.75),.4,{drag:3});SPARK.emit(p,rnd3(1.6),C(Math.random()<.5?0xffd27a:0xff9040),.55,{grav:-1});}
+  else if(b.el==="ice"){SPARK.emit(p,rnd3(.5),C(0xffffff),.7,{grav:1});SPARK.emit(p,rnd3(.3),C(0xa9f1ff),.55);}
+  else if(b.el==="water")SPARK.emit(p,rnd3(.8),C(0xbfe8ff),.5,{grav:4});
+  else if(b.el==="lightning"){b.ck=(b.ck||0)-dt;if(b.ck<=0){b.ck=.12;crackle(p,1.1);}}
+  else if(b.el==="shadow")PUFF.emit(p,rnd3(.3),C(0x5a3a8a).multiplyScalar(.6),.5,{drag:2});
+  else if(b.el==="earth")PUFF.emit(p,rnd3(.3),C(0xb8a07a).multiplyScalar(.4),.5,{drag:2});
+  else if(b.el==="air")SPARK.emit(p,rnd3(.6),C(0xdff1ff),.4);}
+// a short flickering spark line, without borrowing a light (so lightning bolts can crackle all the way)
+const CRK_MAT=[new THREE.LineBasicMaterial({color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),new THREE.LineBasicMaterial({color:0xffe26a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})];
+function crackle(p,len){const pts=[p.clone()];let q=p.clone();const d=rnd3(1).normalize();for(let i=0;i<4;i++){q=q.clone().addScaledVector(d,len/4).add(rnd3(.18));pts.push(q);}
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),CRK_MAT[Math.random()<.5?0:1]);scene.add(l);setTimeout(()=>{scene.remove(l);l.geometry.dispose();},90);}
+const SHARD_GEO=new THREE.ConeGeometry(.22,1.5,5),SHARD_MAT=new THREE.MeshLambertMaterial({color:0xd4f7ff,emissive:0x3a9ad8,emissiveIntensity:.7,transparent:true,opacity:.85});
+function iceShards(p,R){const g=new THREE.Group();g.position.set(p.x,Math.max(0,p.y-.3),p.z);
+  for(let i=0;i<9;i++){const m=new THREE.Mesh(SHARD_GEO,SHARD_MAT),a=i/9*6.283+rnd(0,.4),d=rnd(.3,.9)*R*.55;m.position.set(Math.cos(a)*d,.55,Math.sin(a)*d);m.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6);m.scale.setScalar(rnd(.7,1.3));g.add(m);}
+  g.scale.setScalar(.01);scene.add(g);FX.tween(.16,t=>g.scale.setScalar(.01+t*.99),()=>setTimeout(()=>FX.tween(.5,t=>g.scale.set(1,Math.max(.01,1-t),1),()=>scene.remove(g)),900));}
+function extraBlast(p,el,R){const hex=FX.HEX[el]||0xffffff;
+  if(el==="fire"){for(let i=0;i<4;i++)FX.burning({position:p.clone().add(new THREE.Vector3(rnd(-.35,.35)*R,0,rnd(-.35,.35)*R))},"fire",.9,R*.45*rnd(.8,1.2),new THREE.Vector3(0,.4+i*.15,0));
+    for(let i=0;i<45;i++)SPARK.emit(p,new THREE.Vector3(rnd(-1,1),rnd(.6,2),rnd(-1,1)).multiplyScalar(rnd(2,6)),C(i%3?0xffb050:0xfff0a0),rnd(.6,1.2),{grav:5,drag:.8});
+    for(let i=0;i<14;i++)PUFF.emit(p.clone().add(new THREE.Vector3(0,.5,0)),new THREE.Vector3(rnd(-1,1),rnd(1,2.5),rnd(-1,1)),C(0x3a2a20).multiplyScalar(.5),1.2,{drag:1.5});
+    groundRing(p,R*1.35,0xff7b3a,.6,.85);}
+  else if(el==="ice"){iceShards(p,R);for(let i=0;i<30;i++)SPARK.emit(p,rnd3(1).normalize().multiplyScalar(rnd(2,5)),C(i%2?0xffffff:0xa9f1ff),rnd(.6,1),{grav:2,drag:1});groundRing(p,R*1.25,0xbff3ff,.7,.9);}
+  else if(el==="lightning"){for(let i=0;i<7;i++)crackle(p,R*rnd(.7,1.2));groundRing(p,R*1.2,0xffe26a,.4,.9);}
+  else if(el==="water"){for(let i=0;i<40;i++)SPARK.emit(p,new THREE.Vector3(rnd(-1,1),rnd(1,2.5),rnd(-1,1)).multiplyScalar(rnd(1.5,4)),C(i%2?0xffffff:0x4cc3ff),rnd(.6,1),{grav:9});groundRing(p,R*1.2,0x4cc3ff,.6,.8);}
+  else if(el==="shadow"){groundRing(p,R*1.3,0x8a5ae0,.7,.8);for(let i=0;i<18;i++)PUFF.emit(p,rnd3(2),C(0x3a1a6a),.9,{drag:1.5});}
+  else if(el==="earth"&&p.y<1.5){for(let i=0;i<4;i++)spike(p.clone().add(new THREE.Vector3(rnd(-1,1)*R*.45,0,rnd(-1,1)*R*.45)),0,i);}}
+// a lightning strike: forks off the main bolt and a crackle along the ground
+function strikeExtra(top,p,R){for(let k=0;k<2;k++){const a=top.clone().lerp(p,rnd(.35,.65)).add(rnd3(.6));boltLine(a,a.clone().add(new THREE.Vector3(rnd(-4,4),-rnd(3,7),rnd(-4,4))),FX.HEX.lightning);}
+  for(let i=0;i<6;i++){const a=i/6*6.283;const q=p.clone().add(new THREE.Vector3(0,.1,0));crackle(q,R*1.3);}
+  for(let i=0;i<5;i++)setTimeout(()=>crackle(p.clone().add(new THREE.Vector3(rnd(-1,1)*R*.6,.2,rnd(-1,1)*R*.6)),.8),120+i*90);}
 // ---------------- marks: blasts and fire leave black scorched grass; shots leave dents and soot on trees, rocks, stalls and people. They fade after a while ----------------
 const MARKS=[],markGeo=new THREE.CircleGeometry(1,20),SCORCHED=[];
 const markTex=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");   // a ragged burn: solid in the middle, broken into specks toward the edge
@@ -180,7 +218,7 @@ function dent(p,n,parent){if(n)mark(p,n,rnd(.07,.13),0x1a1410,.78,parent);}
 function stepMarks(dt){for(let i=MARKS.length-1;i>=0;i--){const k=MARKS[i];k.t-=dt;if(k.t<6)k.m.material.opacity=k.op*Math.max(0,k.t/6);if(k.t<=0){k.m.removeFromParent();k.m.material.dispose();MARKS.splice(i,1);}}}
 // shortest distance from point q to the segment a-b
 function segDist(a,b,q){const ab=b.clone().sub(a);const t=clamp(q.clone().sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);return a.clone().addScaledVector(ab,t).distanceTo(q);}
-function stepBolts(dt){for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];if(b.grav){b.v.y-=b.grav*dt;b.g.userData.aim(b.v);}const p0=b.g.position.clone();b.g.position.addScaledVector(b.v,dt);b.life-=dt;const p=b.g.position;const near=q=>segDist(p0,p,q);SPARK.emit(p,rnd3(.6),C(FX.HEX[b.el]),.3);
+function stepBolts(dt){for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];if(b.grav){b.v.y-=b.grav*dt;b.g.userData.aim(b.v);}const p0=b.g.position.clone();b.g.position.addScaledVector(b.v,dt);b.life-=dt;const p=b.g.position;const near=q=>segDist(p0,p,q);SPARK.emit(p,rnd3(.6),C(FX.HEX[b.el]),.3);boltTrail(b,dt);
     const enemy=b.c&&b.c.enemy;if(b.orb){b.zap-=dt;if(b.zap<=0){b.zap=.4;zapNear(b.c,p,b.orb.r,b.orb.dmg);}}
     let hit=p.y<=0.05||b.life<=0;
     if(!hit&&!b.orb){if(enemy){if(!enemy.ghost&&!b.c.ghost&&!P.down&&!inTown(P.pos)&&near(P.pos.clone().add(new THREE.Vector3(0,1,0)))<.9)hit=true;}
@@ -302,7 +340,7 @@ const fade=(g,k)=>g.children.forEach((m,i)=>{if(m.material){m.material.opacity=(
 function strikeAt(c,p,s,delay){const hex=FX.HEX[s.el];const warn=disc(p,s.r,hex,.12);
   let fall=null;if(s.style!=="bolt"){fall=FX.comet(s.el==="gold"?"gold":"fire",s.style==="meteor"?3.2:1.6);const top=p.clone().add(new THREE.Vector3(rnd(-6,6),24,rnd(-6,6)));fall.position.copy(top);fall.userData.aim(p.clone().sub(top).normalize());scene.add(fall);fall.userData.top=top;}
   tween(delay,t=>{warn.scale.setScalar(1.15-t*.15);fade(warn,.4+.6*t);if(fall)fall.position.lerpVectors(fall.userData.top,p,t*t);},()=>{scene.remove(warn);if(fall)fall.userData.dispose();
-    if(s.style==="bolt"){const top=p.clone().add(new THREE.Vector3(rnd(-1,1),24,rnd(-1,1)));boltLine(top,p,hex);FX.beam(top,p,"lightning",.35,.35);}
+    if(s.style==="bolt"){const top=p.clone().add(new THREE.Vector3(rnd(-1,1),24,rnd(-1,1)));boltLine(top,p,hex);FX.beam(top,p,"lightning",.35,.35);strikeExtra(top,p,s.r);}
     flash(p,hex,s.style==="meteor"?14:10,.4);FX.impact(p,s.el,s.r*.9);FX.stars(p,s.el,s.style==="meteor"?6:3,s.r*.6);groundRing(p,s.r*1.1,hex,.5);shake(s.style==="meteor"?.3:.12);
     for(let i=0;i<(s.style==="meteor"?70:30);i++)SPARK.emit(p,rnd3(1).normalize().multiplyScalar(rnd(3,8)),C(i%2?hex:0xffffff),rnd(.3,.7),{grav:8,drag:1.5});
     const bl=c.ghost?null:blockAt(p.clone().add(new THREE.Vector3(0,-.05,0)));if(bl)wallHit(bl,p,faceNormal(bl,p),3);
@@ -887,6 +925,38 @@ function stepLaw(dt){const b=$("#law");
   [[CITY.x1,CITY.z0],[CITY.x1,CITY.z1]].forEach(([x,z])=>block(x,z,TW,TH,TW,0x8f877c));
   const arch=LOOK.blockMesh(TW,1.2,g*2+TW*2,0x8f877c);arch.position.set(CITY.x1,TH-.6,gz);arch.castShadow=true;scene.add(arch);
   [[1,"The wilds — monsters ahead",0xffb08a],[-1,"Nova Urbs — safe inside these walls",0x9dd8ff]].forEach(([k,t,hex])=>{const s=label(t,hex);s.scale.set(5.2,.95,1);s.position.set(CITY.x1+k*1.8,TH+.9,gz);scene.add(s);});}
+// ---------------- the cover look (2026-12-02): battlements, cyan neon trim that lights up at night, red banners with a crest ----------------
+// Looks only: nothing here is solid or shared — every player builds the same thing from the wall blocks.
+const NEON_MAT=new THREE.MeshBasicMaterial({color:0x4af2ff,transparent:true,opacity:0,depthWrite:false,fog:false});
+const BANNER_TEX=(()=>{const c=document.createElement("canvas");c.width=128;c.height=256;const x=c.getContext("2d");
+  x.beginPath();x.moveTo(0,0);x.lineTo(128,0);x.lineTo(128,256);x.lineTo(64,212);x.lineTo(0,256);x.closePath();
+  const g=x.createLinearGradient(0,0,128,0);g.addColorStop(0,"#7e1d16");g.addColorStop(.5,"#c23b2c");g.addColorStop(1,"#7e1d16");x.fillStyle=g;x.fill();
+  x.lineWidth=8;x.strokeStyle="#e2b04a";x.stroke();x.fillStyle="#e2b04a";x.fillRect(0,0,128,14);
+  x.save();x.translate(64,100);x.fillStyle="#f4cf6a";for(let i=0;i<8;i++){x.rotate(Math.PI/4);x.beginPath();x.moveTo(-6,-22);x.lineTo(0,-42);x.lineTo(6,-22);x.closePath();x.fill();}
+  x.beginPath();x.arc(0,0,20,0,7);x.fill();x.fillStyle="#9a2a20";x.beginPath();x.moveTo(0,-13);x.quadraticCurveTo(11,0,0,13);x.quadraticCurveTo(-11,0,0,-13);x.fill();x.restore();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+(function coverLook(){
+  const onWall=b=>(b.h===6||b.h===8)&&(Math.abs(b.z-TOWN.z0)<.01||Math.abs(b.z-TOWN.z1)<.01||Math.abs(b.x-TOWN.x0)<.01||Math.abs(b.x-CITY.x1)<.01);
+  const walls=BLOCKS.filter(onWall),edges=[],merl=[];
+  const bar=(x,y,z,w,h,d)=>edges.push([x,y,z,w,h,d]);
+  walls.forEach(b=>{const tower=b.h===8,top=b.h,alongX=b.w>=b.d,L=alongX?b.w:b.d,Tk=alongX?b.d:b.w;
+    // the top edge on both faces
+    for(const sgn of [-1,1]){if(alongX)bar(b.x,top+.02,b.z+sgn*Tk/2,L,.11,.11);else bar(b.x+sgn*Tk/2,top+.02,b.z,.11,.11,L);}
+    if(tower){for(const sgn of [-1,1]){if(alongX)bar(b.x+sgn*L/2,top+.02,b.z,.07,.07,Tk);else bar(b.x,top+.02,b.z+sgn*L/2,Tk,.07,.07);}
+      for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])bar(b.x+sx*b.w/2,top/2,b.z+sz*b.d/2,.06,top,.06);}  // glowing corners
+    // merlons (crenellations) along the top
+    const n=Math.max(2,Math.floor(L/1.6));for(let i=0;i<n;i++){const u=-L/2+(i+.5)*L/n;if(alongX)merl.push([b.x+u,top+.35,b.z,.8,.7,Tk]);else merl.push([b.x,top+.35,b.z+u,Tk,.7,.8]);}});
+  const box=new THREE.BoxGeometry(1,1,1),dm=new THREE.Object3D();
+  const NE=new THREE.InstancedMesh(box,NEON_MAT,edges.length);edges.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.scale.set(e[3],e[4],e[5]);dm.updateMatrix();NE.setMatrixAt(i,dm.matrix);});NE.renderOrder=3;scene.add(NE);
+  const ME=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:0x958d80}),merl.length);merl.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.scale.set(e[3],e[4],e[5]);dm.updateMatrix();ME.setMatrixAt(i,dm.matrix);});ME.castShadow=true;scene.add(ME);
+  // merlon tops get a neon line too, so the battlements stand out at night like on the cover
+  const tops=merl.map(e=>[e[0],e[1]+e[4]/2+.02,e[2],e[3]+.04,.09,e[5]+.04]);const NT=new THREE.InstancedMesh(box,NEON_MAT,tops.length);
+  tops.forEach((e,i)=>{dm.position.set(e[0],e[1],e[2]);dm.scale.set(e[3],e[4],e[5]);dm.updateMatrix();NT.setMatrixAt(i,dm.matrix);});scene.add(NT);
+  // banners: each tower, on the side facing the town and the side facing out
+  const bgeo=new THREE.PlaneGeometry(1.5,2.9),bmat=new THREE.MeshLambertMaterial({map:BANNER_TEX,side:THREE.DoubleSide,alphaTest:.5});
+  walls.filter(b=>b.h===8).forEach(b=>{const onZ=Math.abs(b.z-TOWN.z0)<.01||Math.abs(b.z-TOWN.z1)<.01;
+    for(const sgn of [-1,1]){const f=new THREE.Mesh(bgeo,bmat);if(onZ){f.position.set(b.x,b.h-2.1,b.z+sgn*(b.d/2+.06));}else{f.position.set(b.x+sgn*(b.w/2+.06),b.h-2.1,b.z);f.rotation.y=Math.PI/2;}scene.add(f);}});
+})();
 // the old cypresses and bushes that stood where the city is now
 scene.children.filter(o=>!o.userData.block&&o.position.x>CITY.x0+1&&o.position.x<CITY.x1+3&&o.position.z>CITY.z0-3&&o.position.z<CITY.z1+3&&(o.isGroup||o.geometry&&o.geometry.type==="SphereGeometry")).forEach(o=>scene.remove(o));
 // streets: stone paving down the middle, lighter pavements along the houses
@@ -1633,8 +1703,17 @@ function stepArena(dt){const st=stormAt(Date.now());STORM.position.x=st.cx;STORM
 const DAY={len:CLOCK.len,t:0,day:0,night:0};   // the time of day comes from the real clock, so every player sees the same sky
 const STARS=(()=>{const n=700,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const u=RNG(),v=RNG()*.9+.08,th=u*Math.PI*2,ph=Math.acos(v);pos[i*3]=Math.sin(ph)*Math.cos(th)*250;pos[i*3+1]=Math.cos(ph)*250;pos[i*3+2]=Math.sin(ph)*Math.sin(th)*250;}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}));m.renderOrder=-1;scene.add(m);return m;})();
-const C_=h=>new THREE.Color(h),SKY_DAY=[C_(0xd8e9e0),C_(0x98cfe8),C_(0x5aa8dc)],SKY_DUSK=[C_(0xf2a878),C_(0x8a7ab0),C_(0x3a4a8a)],SKY_NIGHT=[C_(0x1a2440),C_(0x0e1530),C_(0x050914)];
-const FOG_DAY=C_(0x9fc08a),FOG_NIGHT=C_(0x141c2c),_c1=new THREE.Color(),_c2=new THREE.Color();let clockSaveT=0;
+// the cover's night (2026-12-02): a purple-and-cyan milky way and a few big twinkling stars, on top of the 700 small ones
+const SKYPTS=(n,size,col,place,map,op)=>{const pos=new Float32Array(n*3),cl=new Float32Array(n*3);for(let i=0;i<n;i++){const d=place(i);pos.set([d.x*240,d.y*240,d.z*240],i*3);const c=col(i);cl.set([c.r,c.g,c.b],i*3);}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(cl,3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({size,map:map||null,vertexColors:true,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));m.renderOrder=-1;m.userData.op=op||1;scene.add(m);return m;};
+const MW_N=new THREE.Vector3(.35,.55,.76).normalize(),MW_U=new THREE.Vector3(0,1,0).cross(MW_N).normalize(),MW_V=MW_N.clone().cross(MW_U);
+const mwDir=()=>{for(;;){const a=Math.random()*Math.PI*2,gq=(Math.random()+Math.random()+Math.random()-1.5)*.16;const d=MW_U.clone().multiplyScalar(Math.cos(a)).addScaledVector(MW_V,Math.sin(a)).addScaledVector(MW_N,gq).normalize();if(d.y>.04)return d;}};
+const MW_COL=[C(0xb48cff),C(0x7fe8ff),C(0xffffff),C(0xe0b0ff)];
+const NIGHT_SKY=[SKYPTS(1800,1.6,i=>MW_COL[i%4],mwDir,null,.85),SKYPTS(260,26,i=>MW_COL[i%2].clone().multiplyScalar(.5),mwDir,TEX,.16),
+  SKYPTS(120,4.5,()=>C(0xffffff),()=>{for(;;){const d=new THREE.Vector3(Math.random()*2-1,Math.random(),Math.random()*2-1).normalize();if(d.y>.08)return d;}},STAR,1)];
+const C_=h=>new THREE.Color(h),SKY_DAY=[C_(0xd8e9e0),C_(0x98cfe8),C_(0x5aa8dc)],SKY_DUSK=[C_(0xf2a878),C_(0x8a7ab0),C_(0x3a4a8a)],SKY_NIGHT=[C_(0x221c52),C_(0x11143c),C_(0x03051a)];
+const FOG_DAY=C_(0x9fc08a),FOG_NIGHT=C_(0x171a3a),_c1=new THREE.Color(),_c2=new THREE.Color();let clockSaveT=0;
 function stepDay(dt){const sNow=(Date.now()-CLOCK.epoch)/1000/DAY.len+CLOCK.offset/DAY.len,nd=Math.floor(sNow)+1;DAY.t=sNow-Math.floor(sNow);if(nd!==DAY.day){const first=!DAY.day;DAY.day=nd;if(!first){lawSay(`Day ${townDay()} begins.`);marketDay();}}
   const t=DAY.t,DAYLEN=.62;const sunUp=t<DAYLEN?Math.sin(Math.PI*t/DAYLEN):0;            // 0 at dawn and dusk, 1 at noon
   const dusk=t<DAYLEN?Math.max(0,1-Math.min(t,DAYLEN-t)/.08):Math.max(0,1-Math.min(t-DAYLEN,1-t)/.06); // warm colors near sunrise/sunset
@@ -1643,15 +1722,15 @@ function stepDay(dt){const sNow=(Date.now()-CLOCK.epoch)/1000/DAY.len+CLOCK.offs
   // sky, horizon, fog
   const sky=scene.userData.sky,band=scene.userData.band;const K=(arr,i)=>arr[i];
   for(let i=0;i<3;i++){_c1.copy(K(SKY_NIGHT,i)).lerp(K(SKY_DAY,i),Math.min(1,day*1.6));_c1.lerp(K(SKY_DUSK,i),dusk*.75);if(sky)sky.material.uniforms[["a","b","c"][i]].value.copy(_c1);}
-  if(band)band.material.color.setScalar(.22+.78*Math.min(1,day*1.4+dusk*.4));
+  if(band){const k=Math.min(1,day*1.4+dusk*.4);band.material.color.setRGB(.13+.87*k,.14+.86*k,.30+.70*k);}   // a navy night over the painted hills (the cover's night)
   _c2.copy(FOG_NIGHT).lerp(FOG_DAY,Math.min(1,day*1.6));if(dusk)_c2.lerp(C_(0xc89a78),dusk*.5);scene.fog.color.copy(_c2);scene.background.copy(_c2);
   // the sun (or the moon) and the sky light
   const ang=t<DAYLEN?Math.PI*t/DAYLEN:Math.PI*(t-DAYLEN)/(1-DAYLEN);const dir=new THREE.Vector3(Math.cos(ang)*.9,Math.sin(ang)*.8+.15,.35).normalize();
   sun.position.copy(P.pos).addScaledVector(dir,60);sun.target.position.copy(P.pos);sun.target.updateMatrixWorld();
   sun.intensity=t<DAYLEN?.25+1.35*sunUp:.28*night;sun.color.set(t<DAYLEN?(dusk>.3?0xffb070:0xfff0d8):0x9fb4ff);
   HEMI.intensity=.28+.72*Math.min(1,day*1.5);HEMI.color.set(day>.15?0xcfe8ff:0x6070a0);
-  STARS.material.opacity=night*.9;STARS.position.copy(cam.position);
-  const glowK=Math.max(night,dusk*.5);NIGHT_MATS.forEach(m=>m.emissiveIntensity=glowK*.85);LAMPS.forEach(l=>l.material.color.setScalar(.85+.6*glowK));
+  STARS.material.opacity=night*.9;STARS.position.copy(cam.position);NIGHT_SKY.forEach((m,i)=>{m.material.opacity=night*m.userData.op*(i===2?.75+.25*Math.sin(tAcc*2.3):1);m.position.copy(cam.position);});
+  const glowK=Math.max(night,dusk*.5);NIGHT_MATS.forEach(m=>m.emissiveIntensity=glowK*.85);NEON_MAT.opacity=glowK*.95;LAMPS.forEach(l=>l.material.color.setScalar(.85+.6*glowK));
   const h=Math.floor(((t<DAYLEN?6+12*t/DAYLEN:18+12*(t-DAYLEN)/(1-DAYLEN))%24));$("#clock").textContent=`Day ${townDay()} · ${dateLabel()} · ${h%12||12} ${h<12?"am":"pm"}${night>.5?" · night":""}`;
 }
 scene.add(sun.target);
