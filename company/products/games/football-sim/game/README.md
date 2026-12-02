@@ -1,5 +1,9 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.11
+- Your team-mates run more: strikers wait on the last defender's shoulder (onside) for a through ball (L), forwards and the far-side midfielder attack the box when you are wide, and after you pass the passer often runs on for a one-two.
+- Crossing for you: a tapped pass (Space) from the wing in the final third is a cross to your runners (hold 1 for a low driven cross); they head it at goal.
+
 ### Added in v2.10
 - Sprint back to the original speed (1.32x; the 1.55x burst is removed).
 - Computer build-up like FIFA: more passing, give-and-go runs after a pass, switching play to a free man on the far wing.
