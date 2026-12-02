@@ -3,7 +3,7 @@
 ### Added in v2.13
 - Penalty shoot-out you play: cup, Club World Cup and World Cup knockout games that end level go to penalties. Five each, then sudden death. You take your team's kicks (aim, hold K, let go in the green), and your keeper faces theirs. The scoreboard shows ✔ / ✘ for every kick. Simulated matches still decide penalties automatically.
 - Penalties (in a match too) are saved about one time in four; a green-zone strike is harder to stop.
-- Fake shot: start a shot with K and press Space before you let go. Defenders and the keeper buy it and you cut the other way. The computer does it near your box too.
+- Fake shot: press F (phones: the yellow FAKE button), or start a shot with K and press Space before you let go. Defenders and the keeper buy it and you cut the other way. The computer does it near your box too.
 - Injuries: a late or reckless challenge can injure a player. The physio comes on and he is replaced from the bench at the restart (for you and the computer). With no substitutes left he limps on.
 - Shots go where you were aiming while charging, even if you let go of the stick a moment before K.
 
