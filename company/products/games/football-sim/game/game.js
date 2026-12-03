@@ -1516,6 +1516,20 @@ var POSE = {
     [0.45, { legR: [-1.25, 0, 0], kneeR: [0.3, 0, 0], torsoGrp: [-0.3, 0.2, 0.05], armL: [-0.2, 0, 1.2], armR: [0.3, 0, -0.8], head: [-0.15, 0, 0] }],
     [1.00, {}]
   ],
+  volley: [
+    [0.00, { legR: [0.5, 0, -0.3], kneeR: [1.4, 0, 0], legL: [-0.1, 0, 0], kneeL: [0.4, 0, 0], torsoGrp: [0, 0, 0.25], armL: [-0.3, 0, 1.3], armR: [0, 0, -0.8] }],
+    [0.3, { legR: [-1.2, 0.4, -1.1], kneeR: [0.2, 0, 0], footR: [0.5, 0, 0], legL: [-0.1, 0, 0], kneeL: [0.3, 0, 0], torsoGrp: [-0.15, 0.3, 0.35], armL: [-0.5, 0, 1.5], armR: [0.2, 0, -1.0], head: [0.2, 0, 0] }],
+    [0.6, { legR: [-0.9, 0.6, -0.9], kneeR: [0.6, 0, 0], torsoGrp: [-0.05, 0.4, 0.2], armL: [-0.3, 0, 1.2], armR: [0.2, 0, -0.9] }],
+    [1.00, {}]
+  ],
+  bike: [
+    [0.00, { legL: [-0.4, 0, 0], kneeL: [1.2, 0, 0], legR: [0.2, 0, 0], kneeR: [0.9, 0, 0], torsoGrp: [0.15, 0, 0], armL: [-0.4, 0, 1.0], armR: [-0.4, 0, -1.0] }],
+    [0.2, { legL: [-1.9, 0, 0.1], kneeL: [0.6, 0, 0], legR: [-0.3, 0, 0], kneeR: [1.2, 0, 0], torsoGrp: [-0.2, 0, 0], head: [0.4, 0, 0], armL: [-0.6, 0, 1.4], armR: [-0.6, 0, -1.4] }],
+    [0.38, { legL: [-0.5, 0, 0.1], kneeL: [1.3, 0, 0], legR: [-2.6, 0, -0.1], kneeR: [0.05, 0, 0], footR: [0.6, 0, 0], torsoGrp: [-0.3, 0, 0], head: [0.55, 0, 0], armL: [-0.3, 0, 1.6], armR: [-0.3, 0, -1.6] }],
+    [0.6, { legL: [-1.0, 0, 0.2], kneeL: [0.6, 0, 0], legR: [-1.2, 0, -0.2], kneeR: [0.4, 0, 0], torsoGrp: [-0.1, 0, 0], head: [0.3, 0, 0], armL: [0, 0, 1.3], armR: [0, 0, -1.3] }],
+    [0.8, { legL: [-0.6, 0, 0], kneeL: [1.2, 0, 0], legR: [-0.6, 0, 0], kneeR: [1.2, 0, 0], torsoGrp: [0.4, 0, 0], armL: [0.3, 0, 0.4], armR: [0.3, 0, -0.4] }],
+    [1.00, {}]
+  ],
   header: [
     [0.00, { torsoGrp: [-0.45, 0, 0], head: [-0.35, 0, 0], armL: [-0.6, 0, 0.9], armR: [-0.6, 0, -0.9], elbowL: [-0.8, 0, 0], elbowR: [-0.8, 0, 0], legL: [-0.3, 0, 0], legR: [-0.3, 0, 0], kneeL: [0.9, 0, 0], kneeR: [0.9, 0, 0] }],
     [0.45, { torsoGrp: [0.55, 0, 0], head: [0.45, 0, 0], armL: [-0.3, 0, 1.0], armR: [-0.3, 0, -1.0], elbowL: [-0.6, 0, 0], elbowR: [-0.6, 0, 0], legL: [0.15, 0, 0], legR: [0.15, 0, 0], kneeL: [1.1, 0, 0], kneeR: [1.1, 0, 0] }],
@@ -4176,9 +4190,66 @@ function beginFreeze(seconds, after, mainHTML, sub) {
   if (mainHTML) showMessage(mainHTML, sub, seconds);
 }
 
+// ---------- v2.17 VAR ----------
+// whoever touches the ball next decides what VAR remembers about the last pass
+function varTouch(p) {
+  if (match.varPending && p.team !== match.varPending.team) match.varPending = null;   // defenders have it back: the move is over
+  var vs = ball.varSnap;
+  if (!vs) return;
+  ball.varSnap = null;
+  if (match.state !== 'play' || p.team !== vs.team) return;
+  var e = vs.list.filter(function (q) { return q.p === p; })[0];
+  if (e) match.varPending = { team: vs.team, p: p, off: e.off, x: e.x, lineX: vs.lineX, spot: p.pos.clone() };
+}
+var varLines = null;
+function showVarLines(vp) {
+  if (!varLines) {
+    varLines = new THREE.Group();
+    var mk = function (col) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(0.14, HALF_W * 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.renderOrder = 5; varLines.add(m); return m;
+    };
+    varLines.def = mk(0x2f7bff); varLines.atk = mk(0xff3030);
+    scene.add(varLines);
+  }
+  varLines.def.position.x = vp.lineX;
+  varLines.atk.position.x = vp.x;
+  varLines.visible = true;
+}
+function startVarCheck(team, scorer, vp) {
+  match.var = { team: team, scorer: scorer, vp: vp };
+  ball.vel.set(0, 0, 0);
+  showVarLines(vp);
+  whistle(1);
+  say(pickT(['Hold on… VAR is having a look at this.', 'Wait — they are checking it for offside.', 'The goal is under review. Was he offside?']), 2, false);
+  beginFreeze(3.8, 'var', '📺 VAR CHECK', 'Possible offside — ' + vp.p.name);
+  if (window.__fsDebug) (window.__fsDebug.varLog = window.__fsDebug.varLog || []).push(vp.off ? 'offside' : 'onside');
+}
+function finishVarCheck() {
+  var v = match.var; match.var = null;
+  if (varLines) varLines.visible = false;
+  if (!v) { match.state = 'play'; return; }
+  if (v.vp.off) {
+    var defT = otherTeam(v.team);
+    exciteCrowd(defT.isUser ? 0.8 : 0.3, defT === home ? 'home' : 'away');
+    say(pickT(['No goal! ' + v.vp.p.name + ' was offside — VAR rules it out.', 'Disallowed! Just offside, by a whisker.', 'VAR says no — the goal is chalked off.']), 3, 'excited');
+    var sp = v.vp.spot;
+    queueRestart(defT, new THREE.Vector3(clamp(sp.x, -HALF_L + 2, HALF_L - 2), 0, clamp(sp.z, -HALF_W + 2, HALF_W - 2)),
+      '❌ NO GOAL — OFFSIDE', 'VAR: ' + v.vp.p.name + ' was offside · free kick to ' + defT.name, 'freekick', 2.6);
+  } else {
+    match.varDone = true;
+    scoreGoal(v.team, v.scorer);
+    match.varDone = false;
+    say(pickT(['The goal stands! He was level — onside.', 'VAR checks it… GOAL! It stands!']), 3, 'excited');
+  }
+}
+
 // ---------- Goals ----------
 function scoreGoal(scoringTeam, scorer) {
   if (match.shootout) { shootoutResult(scoringTeam === match.shootout.team); return; }
+  var vpG = match.varPending;
+  if (vpG && vpG.team === scoringTeam && !match.varDone && !trainingMode) { match.varPending = null; startVarCheck(scoringTeam, scorer, vpG); return; }
+  match.varPending = null;
   if (trainingMode) {
     showMessage('GOAL!', 'lovely finish — again!', 2);
     exciteCrowd(0.6);
@@ -4475,6 +4546,7 @@ function pushOpponentsAway(possTeam, spot, minDist) {
 }
 
 function executeRestart(r) {
+  match.varPending = null; ball.varSnap = null;
   ball.pos.set(r.spot.x, BALL_R, r.spot.z);
   ball.vel.set(0, 0, 0);
   ball.carrier = null;
@@ -4996,6 +5068,15 @@ function attackHeader() {
   }
   if (!best) return false;
   var p = best;
+  varTouch(p);
+  var hzA = rand(-1, 1) * (GOAL_W / 2 - 0.5);
+  if (p === controlledPlayer && p.team.isUser && (keys['KeyK'] || p.acroWant > 0)) {
+    p.acroWant = 0; acroShot(p, hzA, ball.pos.y >= 1.45 ? 'bike' : 'volley'); return true;
+  }
+  if (p !== controlledPlayer) {
+    var acroP = ball.pos.y < 1.35 ? 0.4 : (ball.pos.y > 1.6 ? 0.1 + (hasTrait(p, 'Acrobat') ? 0.2 : 0) : 0);
+    if (Math.random() < acroP) { acroShot(p, hzA, ball.pos.y < 1.35 ? 'volley' : 'bike'); return true; }
+  }
   setAnim(p, 'header', 0.5);
   var hz = rand(-1, 1) * (GOAL_W / 2 - 0.3) * (0.6 + p.skill * 0.4);
   var hx = gx - p.pos.x, hzz = hz - p.pos.z, hl = Math.sqrt(hx * hx + hzz * hzz) || 1;
@@ -5012,6 +5093,7 @@ function attackHeader() {
   return true;
 }
 function clearHeader(q) {
+  varTouch(q);
   setAnim(q, 'header', 0.5);
   var ad = q.team.attackDir, side = Math.abs(ball.pos.z) > 1 ? Math.sign(ball.pos.z) : (Math.random() < 0.5 ? -1 : 1);
   var pw = (hasTrait(q, 'Aerial') ? 15 : 12.5) + rand(-1.5, 2);
@@ -5028,6 +5110,7 @@ function clearHeader(q) {
 function updatePossession() {
   if (ball.passT > 0) ball.passT -= 1 / 60;
   if (ball.passT <= 0) ball.passTarget = null;
+  if (ball.carrier && match.varPending && ball.carrier.team !== match.varPending.team) match.varPending = null;
   if (ball.carrier) return;
   if (attackHeader()) return;
   var highCross = ball.isCross && ball.pos.y > 0.95;     // a high cross is headed (or claimed by a keeper), not chested down
@@ -5066,6 +5149,7 @@ function updatePossession() {
       return;
     }
     if (ball.offside && best.team !== ball.offside.team) ball.offside = null;
+    varTouch(best);
     if (ball.passTarget || ball.lastKicker) {
       var PL = window.__fsDebug && window.__fsDebug.passLog;
       if (PL && ball.passTarget) { if (best.team === ball.passTarget.team) PL.ok++; else PL.lost++; }
@@ -5139,15 +5223,20 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
     var lines = oppT.players.map(function (o) { return o.pos.x * kt.attackDir; }).sort(function (a, b) { return b - a; });
     var secondLast = lines.length > 1 ? lines[1] : 0;
     var ballLine = ball.pos.x * kt.attackDir;
-    var flagged = [];
+    var flagged = [], vs = [];
     kt.players.forEach(function (m) {
       if (m === player || m.role === 'GK') return;
-      var mx = m.pos.x * kt.attackDir;
-      if (mx > 0.5 && mx > secondLast + 0.15 && mx > ballLine) flagged.push(m);
+      var mx = m.pos.x * kt.attackDir, margin = mx - secondLast;
+      if (mx > 0.5 && mx > ballLine) {
+        // v2.17 a tight one (under a metre) is sometimes missed by the linesman — VAR looks at it if he scores
+        if (margin > 0.15) { if (margin < 0.9 && Math.random() < 0.55) vs.push({ p: m, off: true, x: m.pos.x }); else flagged.push(m); }
+        else if (margin > -0.45) vs.push({ p: m, off: false, x: m.pos.x });
+      }
     });
     ball.offside = flagged.length ? { team: kt, players: flagged } : null;
+    ball.varSnap = vs.length ? { team: kt, list: vs, lineX: secondLast * kt.attackDir } : null;
   } else {
-    ball.offside = null;
+    ball.offside = null; ball.varSnap = null;
   }
   ball.vel.set(dx * power, lift, dz * power);
   kickSound(power);
@@ -5276,6 +5365,38 @@ function doShot(player, aimDir, charge, kind, perfect) {
   ball.wasShot = true;
   ball.shotPerfect = !!perfect;
   exciteCrowd(0.35);
+}
+
+// v2.17 acrobatic finishes: a volley (ball at knee/waist height) or a bicycle kick (ball above the head)
+function acroShot(p, aimZ, kind) {
+  var goalX = p.team.attackDir * HALF_L;
+  var bike = kind === 'bike';
+  var sk = p.shootSkill || p.skill || 0.6;
+  aimZ = clamp(aimZ + rand(-1.6, 1.6) * (1.2 - sk) * (bike ? 1.3 : 1), -GOAL_W / 2 + 0.3, GOAL_W / 2 - 0.3);
+  var to = new THREE.Vector3(goalX - p.pos.x, 0, aimZ - p.pos.z);
+  var d = to.length();
+  var power = clamp((bike ? 21 : 22) + p.data.shoot * 0.07 + rand(-2, 2), 19, 31);
+  var lift = bike ? rand(-0.5, 1.2) : rand(0.4, 2.6);
+  if (hasTrait(p, 'Acrobat')) sk = clamp(sk + 0.15, 0, 1);
+  if (teams.length && match.state === 'play') {
+    var st = statsFor(p.team);
+    st.shots++;
+    st.xg = Math.round(((st.xg || 0) + clamp((bike ? 0.16 : 0.22) - d * 0.008, 0.03, 0.3)) * 100) / 100;
+  }
+  kickBall(p, to, power, lift, sk * (bike ? 0.72 : 0.86));
+  ball.wasShot = true; ball.shotPerfect = Math.random() < sk * (bike ? 0.35 : 0.25);
+  ball.isCross = false; ball.crossSpot = null; ball.offside = null;
+  p.facing.set(bike ? -to.x / d : to.x / d, 0, bike ? -to.z / d : to.z / d);   // a bicycle kick is struck with his back to goal
+  setAnim(p, bike ? 'bike' : 'volley', bike ? 1.35 : 0.6);
+  p.acroT = bike ? 1.35 : 0.45;
+  p.vel.set(0, 0, 0);
+  kickSound(8);
+  exciteCrowd(bike ? 0.75 : 0.5);
+  if (teams.length && match.state === 'play' && !trainingMode) {
+    say(pickT(bike ? ['An overhead kick from ' + p.name + '!', 'BICYCLE KICK! ' + p.name + ' goes for the spectacular!', p.name + ' — upside down — what an attempt!']
+      : ['Volley! ' + p.name + ' hits it first time!', p.name + ' meets it on the volley!', 'Sweet volley from ' + p.name + '!']), 2, 'excited');
+  }
+  if (window.__fsDebug) { var A = window.__fsDebug.acro = window.__fsDebug.acro || []; A.push(kind); }
 }
 
 // v2.0 FINESSE SHOT (hold E): side-foot curler that starts wide and bends back in toward the far corner
@@ -5455,6 +5576,8 @@ function movePlayer(p, desired, sprinting, dt) {
   }
 
   p.trickCd = Math.max(0, p.trickCd - dt);
+  if (p.acroWant > 0) p.acroWant -= dt;
+  if (p.acroT > 0) p.acroT -= dt;
   p.mesh.position.set(p.pos.x, 0, p.pos.z);
   var rotY = Math.atan2(p.facing.x, p.facing.z);
   if (p.trickAnim > 0) {
@@ -5561,6 +5684,7 @@ function updateTrophyScene(dt) {
 // p.anim = { type: 'kick'|'throw'|'dive'|'header'|'stumble'|'fall', t, dur, dir }
 function setAnim(p, type, dur, dir) {
   if (!p) return;
+  if (p.anim && p.anim.type === 'bike' && p.mesh) { p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; }
   if (type === 'fall' && p.human && p.human.isModel) dur = Math.max(dur, 1.5);
   p.anim = { type: type, t: dur, dur: dur, dir: dir || 1 };
 }
@@ -5568,9 +5692,10 @@ function applyActionAnim(p, dt) {
   var a = p.anim;
   if (!a) { p.mesh.rotation.z = 0; return; }
   a.t -= dt;
-  if (a.t <= 0) { p.anim = null; p.mesh.rotation.z = 0; return; }
+  if (a.t <= 0) { if (a.type === 'bike') { p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; } p.anim = null; p.mesh.rotation.z = 0; return; }
   var u = 1 - a.t / a.dur;          // 0 → 1 through the animation
   var h = p.human;
+  if (a.type === 'bike' || a.type === 'volley') return acroAnim(p, a, u);
   if (h.isModel) return applyModelAction(p, a, u);
   if (a.type === 'kick') {
     // backswing then drive through the ball
@@ -5604,6 +5729,31 @@ function applyActionAnim(p, dt) {
     h.legL.rotation.x = 0.8 * down;
     h.legR.rotation.x = 0.5 * down;
   }
+}
+// v2.17 bicycle kick: up off the ground, falls back with the legs scissoring over his head, lands on his back, gets up
+function acroAnim(p, a, u) {
+  var h = p.human, sy = p.mesh.scale.y || 1;
+  if (a.type === 'volley') {
+    // side-on volley: leans away, kicking leg swings high across the body
+    var lefty = h.foot === 'L';
+    if (h.isModel) poseKF(h, POSE.volley, u, lefty);
+    else { h.legR.rotation.x = -1.3 * Math.sin(u * Math.PI); h.torsoGrp.rotation.x = -0.2; }
+    p.mesh.rotation.z = (lefty ? -1 : 1) * 0.38 * Math.sin(Math.min(1, u * 1.4) * Math.PI);
+    p.mesh.position.y = 0.12 * Math.sin(Math.min(1, u * 1.6) * Math.PI);
+    return;
+  }
+  p.mesh.rotation.order = 'YXZ';
+  var c = 0.9 * sy;
+  var back = u < 0.4 ? smooth01(u / 0.4) : u < 0.72 ? 1 : 1 - smooth01((u - 0.72) / 0.28);
+  var th = -1.4 * back;                                       // tipped backwards, head down toward the grass
+  var air = Math.sin(Math.PI * Math.min(1, u / 0.5)) * (u < 0.5 ? 0.75 : 0);
+  var land = u < 0.42 ? 0 : u < 0.72 ? smooth01((u - 0.42) / 0.15) : 1 - smooth01((u - 0.72) / 0.28);
+  p.mesh.rotation.x = th;
+  p.mesh.position.y = air + c - c * Math.cos(th) - (c - 0.22 * sy) * land * Math.abs(Math.sin(th));
+  p.mesh.position.x -= p.facing.x * c * Math.sin(th);
+  p.mesh.position.z -= p.facing.z * c * Math.sin(th);
+  if (h.isModel) poseKF(h, POSE.bike, u, h.foot === 'L');
+  else { h.legR.rotation.x = -2.2 * Math.sin(Math.min(1, u * 2) * Math.PI / 2); h.legL.rotation.x = -0.8; }
 }
 // v2.2 real footballers: full-body keyframed actions + free animation clips
 function applyModelAction(p, a, u) {
@@ -5893,7 +6043,7 @@ function aiDecideCarrier(p, dt) {
 }
 
 function aiMovement(p, dt) {
-  if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
+  if (p.soHold || p.acroT > 0) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
   if (wallHold(p, dt)) return;
   if (p.throwIn) {
     p.throwTimer -= dt;
@@ -6363,7 +6513,7 @@ function updateUser(dt) {
   if (match.shootout && match.shootout.team === home && match.shootout.phase === 'wait') controlledPlayer = match.shootout.taker;
   var p = controlledPlayer;
   if (!p) return;
-  if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
+  if (p.soHold || p.acroT > 0) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
   if (wallHold(p, dt)) return;
   var dir = inputDir();
   var sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
@@ -6447,20 +6597,13 @@ function updateUser(dt) {
     }
   } else {
     cancelCharge();
-    // VOLLEY: strike a loose airborne ball first-time
-    if (justPressed['KeyK'] && !ball.carrier && ball.pos.y > 0.45 && ball.pos.y < 2.1 &&
-        dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z) < 1.45) {
-      var goalXv = p.team.attackDir * HALF_L;
-      var aimZv = clamp(dir.z * 3.2 + rand(-1.4, 1.4) * (1.2 - p.shootSkill), -GOAL_W / 2 + 0.4, GOAL_W / 2 - 0.4);
-      var toV = new THREE.Vector3(goalXv - p.pos.x, 0, aimZv - p.pos.z);
-      if (teams.length && match.state === 'play') {
-        var stV = statsFor(p.team);
-        stV.shots++;
-        stV.xg = Math.round(((stV.xg || 0) + 0.12) * 100) / 100;
-      }
-      kickBall(p, toV, clamp(19 + p.data.shoot * 0.06, 19, 29), rand(2, 4), p.shootSkill * 0.85);
-      commentate('chance');
-      exciteCrowd(0.4);
+    // VOLLEY / BICYCLE KICK: strike a loose airborne ball first-time (press or hold K as it arrives)
+    if (justPressed['KeyK']) p.acroWant = 0.6;
+    if ((p.acroWant > 0 || keys['KeyK']) && !ball.carrier && !(p.acroT > 0) && ball.pos.y > 0.45 && ball.pos.y < 2.6 &&
+        !(ball.lastKicker === p && ball.kickCooldown > 0) &&
+        dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z) < 1.6 && Math.abs(p.pos.x - p.team.attackDir * HALF_L) < 34) {
+      p.acroWant = 0;
+      acroShot(p, dir.z * 3.2, ball.pos.y >= 1.45 ? 'bike' : 'volley');
       return;
     }
     if ((justPressed['Space'] || justPressed['KeyK']) && ball.carrier &&
@@ -7153,7 +7296,7 @@ function startNextMatch() {
   match.shootout = null; match.shootoutDone = false; match.shootoutWinner = null; match.penScore = null; match.skipShootout = false;
   match.injury = null;
   match.subsUsed = 0;
-  match.stoppages = 0;
+  match.stoppages = 0; match.varPending = null; match.var = null;
   match.injSet = false;
   match.injReal = 0;
   match.celebrate = null;
@@ -7207,6 +7350,7 @@ function updateMatch(dt) {
         pendingRestart = null;
         executeRestart(r);
       }
+      else if (match.afterFreeze === 'var') finishVarCheck();
       else if (match.afterFreeze === 'kickoff-home') { resetToFormation(home); beginFreeze(1.2, 'play', '', ''); }
       else if (match.afterFreeze === 'kickoff-away') { resetToFormation(away); beginFreeze(1.2, 'play', '', ''); }
     }
@@ -7314,7 +7458,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
