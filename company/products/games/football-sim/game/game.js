@@ -1552,12 +1552,12 @@ var POSE = {
   appeal: { armL: [-1.6, 0, 0.5], armR: [-0.4, 0, -0.5], elbowL: [-0.1, 0, 0], elbowR: [-1.2, 0, 0], torsoGrp: [-0.05, 0.3, 0] },
   // v2.15 famous celebrations
   crouchPrep: { legL: [-0.6, 0, 0.1], legR: [-0.6, 0, -0.1], kneeL: [1.1, 0, 0], kneeR: [1.1, 0, 0], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0], torsoGrp: [0.35, 0, 0], armL: [0.5, 0, 0.2], armR: [0.5, 0, -0.2] },
-  siuLand: { legL: [-0.15, 0, 0.42], legR: [-0.15, 0, -0.42], kneeL: [0.35, 0, 0], kneeR: [0.35, 0, 0], armL: [0.15, 0, 0.75], armR: [0.15, 0, -0.75], elbowL: [-0.1, 0, 0], elbowR: [-0.1, 0, 0], chest: [-0.3, 0, 0], head: [-0.45, 0, 0], torsoGrp: [-0.1, 0, 0] },
+  siuLand: { legL: [-0.1, 0, 0.6], legR: [-0.1, 0, -0.6], kneeL: [0.5, 0, 0], kneeR: [0.5, 0, 0], footL: [-0.3, 0, -0.4], footR: [-0.3, 0, 0.4], armL: [0.35, 0, 1.15], armR: [0.35, 0, -1.15], elbowL: [0, 0, 0], elbowR: [0, 0, 0], chest: [-0.4, 0, 0], head: [-0.55, 0, 0], torsoGrp: [-0.15, 0, 0] },
   tuck: { legL: [-1.6, 0, 0.1], legR: [-1.6, 0, -0.1], kneeL: [2.1, 0, 0], kneeR: [2.1, 0, 0], torsoGrp: [0.5, 0, 0], head: [0.4, 0, 0], armL: [-1.3, 0, 0.2], armR: [-1.3, 0, -0.2], elbowL: [-1.2, 0, 0], elbowR: [-1.2, 0, 0] },
-  shirt: { armL: [-1.0, 0, 0.35], armR: [-1.0, 0, -0.35], elbowL: [-0.95, 0, 0], elbowR: [-0.95, 0, 0], torsoGrp: [-0.12, 0, 0], chest: [-0.15, 0, 0], head: [-0.2, 0, 0] },
+  shirt: { armL: [-0.75, 0, 0.12], armR: [-0.75, 0, -0.12], elbowL: [-0.55, 0, 0], elbowR: [-0.55, 0, 0], torsoGrp: [-0.15, 0, 0], chest: [-0.2, 0, 0], head: [-0.25, 0, 0] },
   zen: { legL: [-1.45, 0, 0.8], legR: [-1.45, 0, -0.8], kneeL: [2.35, 0, 0], kneeR: [2.35, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0], armL: [-0.55, 0, 0.45], armR: [-0.55, 0, -0.45], elbowL: [-0.5, 0, 0], elbowR: [-0.5, 0, 0], head: [0.12, 0, 0] },
-  heart: { armL: [-1.45, 0, -0.3], armR: [-1.45, 0, 0.3], elbowL: [-1.35, 0, 0.35], elbowR: [-1.35, 0, -0.35], head: [-0.1, 0, 0], chest: [-0.1, 0, 0] },
-  think: { armR: [-0.55, 0, -1.35], elbowR: [-2.4, 0, 0], armL: [0.1, 0, 0.15], head: [-0.05, 0.2, 0], torsoGrp: [-0.05, 0, 0] },
+  heart: { armL: [-1.15, 0, -0.2], armR: [-1.15, 0, 0.2], elbowL: [-1.45, 0, 0.3], elbowR: [-1.45, 0, -0.3], head: [0.05, 0, 0], chest: [-0.1, 0, 0] },
+  think: { armR: [-0.9, 0, -1.9], elbowR: [0, 0, -2.25], armL: [0.1, 0, 0.15], head: [-0.05, 0, -0.18], torsoGrp: [-0.05, 0, 0] },
   armsWide: { armL: [0.0, 0, 1.55], armR: [0.0, 0, -1.55], elbowL: [0, 0, 0], elbowR: [0, 0, 0], chest: [-0.3, 0, 0], head: [-0.4, 0, 0], torsoGrp: [-0.12, 0, 0] }
 };
 var _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pgq = new THREE.Quaternion(), _pgqi = new THREE.Quaternion(), _pe = new THREE.Euler();
