@@ -89,6 +89,12 @@ window.hwMute={set,get off(){return off;}};})();</script>
     color: #ffd54f; font-weight: 700; font-size: 13px; letter-spacing: 1px;
     padding: 9px 16px; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.5);
   }
+  #celeb-picker { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); display: none; flex-wrap: wrap; justify-content: center; gap: 6px;
+    width: min(760px, 94vw); pointer-events: auto; z-index: 30; }
+  #celeb-picker .cbtn { background: rgba(10,14,24,.88); color: #ffd54f; border: 1px solid rgba(255,213,79,.5); border-radius: 16px; padding: 6px 11px;
+    font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  #celeb-picker .cbtn b { color: #fff; margin-right: 3px; }
+  #celeb-picker .cbtn:hover { background: rgba(255,213,79,.25); }
   #table-button:hover { background: rgba(40,55,85,.95); color: #fff; }
   body:not(.computer) #table-button { top: 66px; right: 176px; }   /* phones: next to SIM MATCH, clear of the SKILL button */
 
@@ -322,6 +328,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
   <div id="commentary"></div>
   <div id="stats-panel"></div>
 
+  <div id="celeb-picker"></div>
   <div id="touch-ui">
     <div id="joy-zone"><div id="joy-base"><div id="joy-stick"></div></div></div>
     <div id="touch-attack">

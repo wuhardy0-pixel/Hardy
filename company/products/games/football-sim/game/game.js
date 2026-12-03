@@ -1549,7 +1549,16 @@ var POSE = {
   gkHold: { armL: [-1.05, 0, 0.3], armR: [-1.05, 0, -0.3], elbowL: [-1.25, 0, 0], elbowR: [-1.25, 0, 0], torsoGrp: [0.08, 0, 0] },
   crouchDown: { torsoGrp: [0.7, 0, 0], head: [0.4, 0, 0], legL: [-1.3, 0, 0.1], legR: [-1.3, 0, -0.1], kneeL: [2.2, 0, 0], kneeR: [2.2, 0, 0], footL: [-0.6, 0, 0], footR: [-0.6, 0, 0], armL: [-0.9, 0, 0], armR: [-0.9, 0, 0], elbowL: [-0.8, 0, 0], elbowR: [-0.8, 0, 0] },
   handsFace: { armL: [-1.2, 0, 2.0], armR: [-1.2, 0, -2.0], elbowL: [-0.6, 0, 1.9], elbowR: [-0.6, 0, -1.9], head: [0.3, 0, 0], torsoGrp: [0.15, 0, 0] },
-  appeal: { armL: [-1.6, 0, 0.5], armR: [-0.4, 0, -0.5], elbowL: [-0.1, 0, 0], elbowR: [-1.2, 0, 0], torsoGrp: [-0.05, 0.3, 0] }
+  appeal: { armL: [-1.6, 0, 0.5], armR: [-0.4, 0, -0.5], elbowL: [-0.1, 0, 0], elbowR: [-1.2, 0, 0], torsoGrp: [-0.05, 0.3, 0] },
+  // v2.15 famous celebrations
+  crouchPrep: { legL: [-0.6, 0, 0.1], legR: [-0.6, 0, -0.1], kneeL: [1.1, 0, 0], kneeR: [1.1, 0, 0], footL: [-0.4, 0, 0], footR: [-0.4, 0, 0], torsoGrp: [0.35, 0, 0], armL: [0.5, 0, 0.2], armR: [0.5, 0, -0.2] },
+  siuLand: { legL: [-0.15, 0, 0.42], legR: [-0.15, 0, -0.42], kneeL: [0.35, 0, 0], kneeR: [0.35, 0, 0], armL: [0.15, 0, 0.75], armR: [0.15, 0, -0.75], elbowL: [-0.1, 0, 0], elbowR: [-0.1, 0, 0], chest: [-0.3, 0, 0], head: [-0.45, 0, 0], torsoGrp: [-0.1, 0, 0] },
+  tuck: { legL: [-1.6, 0, 0.1], legR: [-1.6, 0, -0.1], kneeL: [2.1, 0, 0], kneeR: [2.1, 0, 0], torsoGrp: [0.5, 0, 0], head: [0.4, 0, 0], armL: [-1.3, 0, 0.2], armR: [-1.3, 0, -0.2], elbowL: [-1.2, 0, 0], elbowR: [-1.2, 0, 0] },
+  shirt: { armL: [-1.0, 0, 0.35], armR: [-1.0, 0, -0.35], elbowL: [-0.95, 0, 0], elbowR: [-0.95, 0, 0], torsoGrp: [-0.12, 0, 0], chest: [-0.15, 0, 0], head: [-0.2, 0, 0] },
+  zen: { legL: [-1.45, 0, 0.8], legR: [-1.45, 0, -0.8], kneeL: [2.35, 0, 0], kneeR: [2.35, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0], armL: [-0.55, 0, 0.45], armR: [-0.55, 0, -0.45], elbowL: [-0.5, 0, 0], elbowR: [-0.5, 0, 0], head: [0.12, 0, 0] },
+  heart: { armL: [-1.45, 0, -0.3], armR: [-1.45, 0, 0.3], elbowL: [-1.35, 0, 0.35], elbowR: [-1.35, 0, -0.35], head: [-0.1, 0, 0], chest: [-0.1, 0, 0] },
+  think: { armR: [-0.55, 0, -1.35], elbowR: [-2.4, 0, 0], armL: [0.1, 0, 0.15], head: [-0.05, 0.2, 0], torsoGrp: [-0.05, 0, 0] },
+  armsWide: { armL: [0.0, 0, 1.55], armR: [0.0, 0, -1.55], elbowL: [0, 0, 0], elbowR: [0, 0, 0], chest: [-0.3, 0, 0], head: [-0.4, 0, 0], torsoGrp: [-0.12, 0, 0] }
 };
 var _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pgq = new THREE.Quaternion(), _pgqi = new THREE.Quaternion(), _pe = new THREE.Euler();
 function finalizeModelHumans(dt) {
@@ -3177,7 +3186,7 @@ function resetPose(p) {
   if (h && h.clip) { try { h.clip.a.setEffectiveWeight(0).stop(); } catch (e) {} h.clip = null; }
   p.anim = null;
   if (h) animateHuman(h, 0, 0, false);
-  if (p.mesh) { p.mesh.rotation.z = 0; p.mesh.position.y = 0; }
+  if (p.mesh) { p.mesh.rotation.z = 0; p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; p.mesh.position.y = 0; }
 }
 function recordReplayFrame() {
   var f = { b: [ball.pos.x, ball.pos.y, ball.pos.z], p: [] };
@@ -4190,7 +4199,7 @@ function scoreGoal(scoringTeam, scorer) {
       ball.prevKicker.matchRating = clamp((ball.prevKicker.matchRating || 6) + 0.6, 4, 10);
     }
     var cz = scorer.pos.z >= 0 ? HALF_W - 4 : -HALF_W + 4;
-    var styles = ['knee', 'knee', 'aeroplane', 'roar', 'pointSky', 'dance', 'cool', 'yes'];
+    var styles = ['knee', 'knee', 'aeroplane', 'roar', 'pointSky', 'dance', 'cool', 'yes', 'siu', 'shirt', 'zen', 'heart', 'think', 'flip', 'armsWide'];
     match.celebrate = {
       p: scorer, t: 3.4, dur: 3.4, tx: scoringTeam.attackDir * (HALF_L - 5), tz: cz,
       style: styles[(Math.random() * styles.length) | 0], phase: 'run'
@@ -4202,22 +4211,99 @@ function scoreGoal(scoringTeam, scorer) {
   var scorerTxt = scorer ? scorer.name + ' scores for ' + scoringTeam.name + '!' : scoringTeam.name + ' score!';
   beginFreeze(scorer ? 7.6 : 5.4, 'kickoff-' + (scoringTeam === home ? 'away' : 'home'));
   showMessage('GOAL!', scorerTxt + (scorer && scoringTeam.isUser ? (touchMode ?
-    '  ·  celebrate: SHOOT knee slide · PASS dance · THRU aeroplane · SKILL arms folded · CURL point up' :
-    '  ·  celebrate: K knee slide · Space dance · L aeroplane · Q arms folded · E point up') : ''), 2.6);      // short, so the celebration can be seen
+    '  ·  tap a celebration below!' : '  ·  pick a celebration: press 0–9, - or =') : ''), 2.6);      // short, so the celebration can be seen
 }
 
 // ---------- v2.2 goal celebrations ----------
-var CELEB_KEYS = { KeyK: 'knee', Space: 'dance', KeyL: 'aeroplane', KeyQ: 'cool', KeyE: 'pointSky' };
+// v2.15 famous celebrations, built from poses (works for every body type)
+function customCeleb(sc, cel, since, dt) {
+  if (cel.poseT0 === undefined) cel.poseT0 = since;
+  var u = since - cel.poseT0, st = cel.style, h = sc.human, sy = (h.group && h.group.scale.y) || 1;
+  sc.vel.multiplyScalar(Math.pow(0.02, dt));
+  movePlayer(sc, new THREE.Vector3(), false, dt);
+  var tf = new THREE.Vector3(Math.sign(cel.tx) * HALF_L - sc.pos.x, 0, Math.sign(cel.tz) * (HALF_W + 6) - sc.pos.z).normalize();
+  sc.facing.lerp(tf, clamp(4 * dt, 0, 1)).normalize();
+  var yaw = Math.atan2(sc.facing.x, sc.facing.z);
+  sc.mesh.rotation.order = 'YXZ'; sc.mesh.rotation.x = 0; sc.mesh.rotation.y = yaw;
+  sc.mesh.position.set(sc.pos.x, 0, sc.pos.z);
+  if (st === 'siu') {
+    // run in facing away, jump, spin half a turn in the air, land feet apart, arms down and out: SIU!
+    if (u < 0.3) { sc.mesh.rotation.y = yaw + Math.PI; holdPose(h, POSE.crouchPrep, false, smooth01(u / 0.3)); }
+    else if (u < 0.95) {
+      var s1 = (u - 0.3) / 0.65;
+      sc.mesh.position.y = 4 * 0.8 * s1 * (1 - s1);
+      sc.mesh.rotation.y = yaw + Math.PI * (1 - smooth01(s1));
+      holdPose(h, POSE.armsUp, false, 1);
+    } else {
+      holdPose(h, POSE.siuLand, false, smooth01((u - 0.95) / 0.12));
+      if (!cel.said) { cel.said = true; say(pickT(CELEB_LINES.siu), 3, 'excited'); exciteCrowd(1); crowdReact('cheer', 0.9); }
+    }
+  } else if (st === 'flip') {
+    if (u < 0.25) holdPose(h, POSE.crouchPrep, false, smooth01(u / 0.25));
+    else if (u < 1.05) {
+      var s2 = (u - 0.25) / 0.8, th = Math.PI * 2 * smooth01(s2), c = 0.9 * sy;
+      sc.mesh.rotation.x = th;                       // forward somersault around his middle
+      sc.mesh.position.y = 4 * 1.1 * s2 * (1 - s2) + c - c * Math.cos(th);
+      sc.mesh.position.x -= sc.facing.x * c * Math.sin(th);
+      sc.mesh.position.z -= sc.facing.z * c * Math.sin(th);
+      holdPose(h, POSE.tuck, false, Math.sin(Math.PI * s2));
+    } else holdPose(h, POSE.armsUp, false, smooth01((u - 1.05) / 0.2));
+  } else if (st === 'zen') {
+    var kz = smooth01(u / 0.5);
+    holdPose(h, POSE.zen, false, kz);
+    sc.mesh.position.y = -0.6 * sy * kz;
+  } else {
+    holdPose(h, POSE[st], false, smooth01(u / 0.3));
+  }
+}
+var CELEB_KEYS = { KeyK: 'knee', Space: 'dance', KeyL: 'aeroplane', KeyQ: 'cool', KeyE: 'pointSky',
+  Digit1: 'knee', Digit2: 'siu', Digit3: 'pointSky', Digit4: 'shirt', Digit5: 'cool', Digit6: 'zen', Digit7: 'heart', Digit8: 'think', Digit9: 'flip', Digit0: 'armsWide', Minus: 'dance', Equal: 'aeroplane' };
+// v2.15 the celebration menu (tap or number keys) — famous ones by the player who made them famous
+var CELEB_MENU = [['1', 'knee', 'Knee slide'], ['2', 'siu', 'SIU jump (Ronaldo)'], ['3', 'pointSky', 'Point to the sky (Messi)'], ['4', 'shirt', 'Show the shirt (Messi)'],
+  ['5', 'cool', 'Arms folded (Mbappé)'], ['6', 'zen', 'Meditate (Haaland)'], ['7', 'heart', 'Heart hands (Bale)'], ['8', 'think', 'Thinking (Rashford)'],
+  ['9', 'flip', 'Front flip (Klose)'], ['0', 'armsWide', 'Arms wide (Bellingham)'], ['-', 'dance', 'Dance'], ['=', 'aeroplane', 'Aeroplane']];
+var CUSTOM_CELEB = { siu: 1, shirt: 1, zen: 1, heart: 1, think: 1, flip: 1, armsWide: 1 };
+var celebPick = null;
+function showCelebMenu(on) {
+  var m = document.getElementById('celeb-picker');
+  if (!m) return;
+  if (on && !m.childElementCount) {
+    CELEB_MENU.forEach(function (c) {
+      var bt = document.createElement('div');
+      bt.className = 'cbtn';
+      bt.innerHTML = (touchMode ? '' : '<b>' + c[0] + '</b> ') + c[2];
+      var pick = function (e) { e.preventDefault(); e.stopPropagation(); celebPick = c[1]; };
+      bt.addEventListener('touchstart', pick, { passive: false });
+      bt.addEventListener('mousedown', pick);
+      m.appendChild(bt);
+    });
+  }
+  m.style.display = on ? 'flex' : 'none';
+}
+var CELEB_LINES = {
+  siu: ['SIUUUU! The famous jump — and the crowd roar it with him!', 'He spins in the air… SIUUU!'],
+  pointSky: ['Both fingers to the sky — a dedication.', 'He points to the heavens.'],
+  shirt: ['He holds the shirt up to the fans — remember the name!', 'Showing the crowd the shirt. What a moment.'],
+  cool: ['Arms folded. Ice cold.', 'Arms crossed, not even smiling. Cool as you like.'],
+  zen: ['He sits down and meditates. Total calm.', 'Cross-legged on the grass — zen mode.'],
+  heart: ['Heart hands for the fans!', 'A heart for the supporters.'],
+  think: ['Finger to the temple — he saw that one coming.', 'Brains as well as feet!'],
+  flip: ['A FRONT FLIP! Somebody check his landing!', 'Acrobatics! What a celebration!'],
+  armsWide: ['Arms wide, soaking it all in!', 'He stands there, arms out — this is his stage.']
+};
 function updateCelebration(cel, dt, celebrated) {
   cel.t -= dt;
   var sc = cel.p;
   if (!sc || !sc.team) return;
   var since = cel.dur - cel.t;                        // seconds since the goal
   // v2.14 PICK YOUR CELEBRATION: your scorer does the one you press in the first moments
-  if (sc.team.isUser && !cel.picked && since < 2.6) {
+  var canPick = sc.team.isUser && !cel.picked && since < 3.2;
+  showCelebMenu(canPick && cel.t > 0.3);
+  if (canPick) {
+    if (celebPick) { justPressed['__pick'] = true; CELEB_KEYS.__pick = celebPick; celebPick = null; }
     for (var ck in CELEB_KEYS) {
       if (justPressed[ck]) {
-        cel.picked = true; cel.style = CELEB_KEYS[ck];
+        cel.picked = true; cel.style = CELEB_KEYS[ck]; delete cel.poseT0; cel.said = false; showCelebMenu(false);
         resetPose(sc);
         cel.phase = 'run';
         if (since > 1.2) { cel.t = Math.max(cel.t, 2.2); cel.dur = since + cel.t; }
@@ -4235,6 +4321,7 @@ function updateCelebration(cel, dt, celebrated) {
     if (model && cel.style === 'dance') playClip(sc.human, 'Dance_Loop', { loop: true, fadeIn: 0.25 });
     if (model && cel.style === 'cool') playClip(sc.human, 'Idle_FoldArms_Loop', { loop: true, fadeIn: 0.3 });
     if (model && cel.style === 'yes') playClip(sc.human, 'Yes', { fadeIn: 0.15 });
+    if (CELEB_LINES[cel.style] && cel.style !== 'siu' && !cel.said) { cel.said = true; say(pickT(CELEB_LINES[cel.style]), 2, 'excited'); }
   }
   if (cel.phase === 'run' || cel.style === 'aeroplane') {
     if (far) dirC.normalize(); else dirC.set(0, 0, 0);
@@ -4245,6 +4332,8 @@ function updateCelebration(cel, dt, celebrated) {
     movePlayer(sc, dirC, true, dt);
     if (cel.style === 'aeroplane') { holdPose(sc.human, POSE.aeroplane); sc.human.torsoGrp.rotation.z += 0.25; }
     else holdPose(sc.human, POSE.armsUp, false, 0.5 + 0.5 * Math.sin(since * 9));
+  } else if (CUSTOM_CELEB[cel.style]) {
+    customCeleb(sc, cel, since, dt);
   } else if (cel.style === 'knee') {
     // knee slide on the grass, decelerating, arms out, head back
     cel.slideV.multiplyScalar(Math.pow(0.35, dt));
@@ -7037,6 +7126,7 @@ function startNextMatch() {
   match.injSet = false;
   match.injReal = 0;
   match.celebrate = null;
+  showCelebMenu(false);
   match.stats = freshStats();
   match.scorerCounts = {};
   sayParts([
@@ -7309,6 +7399,7 @@ function frame(now) {
         updateCelebration(match.celebrate, dt, celebrated);
         if (match.celebrate.t <= 0) {
           match.celebrate = null;
+          showCelebMenu(false);
           allPlayers().forEach(resetPose);
           startReplay();
           voiceLine(['replay'], 1);
