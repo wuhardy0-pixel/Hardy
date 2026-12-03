@@ -21,6 +21,35 @@ let enemiesActive = 0;
 let levelTransiting = false;
 let levelTextTimer = 0;
 
+// 2026-12-02 Barbara: the two Nova games must be different. Nova Strike is the CAMPAIGN: 4 worlds,
+// a story card before each, a world map that remembers how far you got, and 1 or 2 players.
+let twoPlayers = false, storyOpen = false, startWorld = 1;
+const WORLDS = [
+    { n: 'Deep Space', e: '🌌', s: 'The Star Lantern',
+      t: ['You are <b>Captain Nova</b>. The Zorg fleet has stolen the <b>Star Lantern</b> — the light that keeps every planet warm!',
+          'Chase them through deep space and blast your way to their <b>Mothership</b> at level 10.'] },
+    { n: 'Frost Rings', e: '❄️', s: 'The Frozen Lantern',
+      t: ['The Zorgs fled to the icy Frost Rings and froze the Lantern in a block of ice.',
+          'Careful: <b>blue ships freeze your engines</b>. Thaw your way to the boss at level 20.'] },
+    { n: 'Lava Moon', e: '🌋', s: 'The Lava Moon',
+      t: ['Hot on their trail! The Lantern is hidden inside the Lava Moon.',
+          '<b>Orange ships set you on fire</b> — grab the 💗 repairs. The Magma Beast guards level 30.'] },
+    { n: 'Zorg Fortress', e: '👑', s: 'The Zorg King',
+      t: ['This is it! The <b>Zorg King</b> holds the Lantern in his volcano fortress.',
+          'Beat him at level 40 and the whole galaxy lights up again!'] },
+];
+const PROG_KEY = 'ns_progress';
+function loadProg() { try { return Object.assign({ unlocked: 1, best: {} }, JSON.parse(localStorage.getItem(PROG_KEY) || '{}')); } catch (e) { return { unlocked: 1, best: {} }; } }
+function saveProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {} }
+function noteProgress() {          // remember the furthest level reached in each world
+    const p = loadProg(), w = Math.min(4, Math.ceil(currentLevel / 10)), inW = (currentLevel - 1) % 10 + 1;
+    p.best[w] = Math.max(p.best[w] || 0, inW - 1);
+    if (currentLevel > 1 && (currentLevel - 1) % 10 === 0) { p.best[w - 1] = 10; p.unlocked = Math.max(p.unlocked, Math.min(4, w)); }
+    if (currentLevel > 40) { p.best[4] = 10; p.won = true; }
+    saveProg(p);
+}
+const touchCtl = { on: false, x: 0, y: 0, id: null };
+
 // 2026-12-01 Barbara: "the game gets impossible in level 5 when there are too many ships — instead add
 // something to make it harder but not too hard". Only a few ships fly at once now; each level in a
 // world brings one NEW twist instead (shown under the level title), plus combos and repair drops.
@@ -181,8 +210,10 @@ window.addEventListener('keydown', e => {
     if(keys.hasOwnProperty(k)) keys[k] = true;
     else if(keys.hasOwnProperty(e.key)) keys[e.key] = true;
     
+    if (storyOpen && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); closeStory(); return; }
+    if (storyOpen) return;
     if(e.key === ' ' && !isMathModalOpen && gameRunning && !gameOver && !gameWon && !player1.isDead) player1.shoot();
-    if((e.key === '1' || e.key === '!') && !isMathModalOpen && gameRunning && !gameOver && !gameWon && !player2.isDead) player2.shoot();
+    if(twoPlayers && (e.key === '1' || e.key === '!') && !isMathModalOpen && gameRunning && !gameOver && !gameWon && !player2.isDead) player2.shoot();
 });
 
 window.addEventListener('keyup', e => {
@@ -255,10 +286,10 @@ class Player {
         if (this.freezeTimer <= 0) {
             let dx = 0; let dy = 0;
             if (this.id === 1) {
-                if (keys.ArrowRight) dx = 1;
-                if (keys.ArrowLeft) dx = -1;
-                if (keys.ArrowDown) dy = 1;
-                if (keys.ArrowUp) dy = -1;
+                if (keys.ArrowRight || (!twoPlayers && keys.d)) dx = 1;
+                if (keys.ArrowLeft || (!twoPlayers && keys.a)) dx = -1;
+                if (keys.ArrowDown || (!twoPlayers && keys.s)) dy = 1;
+                if (keys.ArrowUp || (!twoPlayers && keys.w)) dy = -1;
             } else {
                 if (keys.d) dx = 1;
                 if (keys.a) dx = -1;
@@ -273,6 +304,10 @@ class Player {
 
             this.x += dx * this.speed * dt;
             this.y += dy * this.speed * dt;
+            if (this.id === 1 && touchCtl.on) {   // phone: the ship flies to just above your finger
+                const tx = touchCtl.x - this.w / 2, ty = touchCtl.y - this.h - 40, ddx = tx - this.x, ddy = ty - this.y, d = Math.hypot(ddx, ddy);
+                if (d > 3) { const st = Math.min(d, this.speed * 1.6 * dt); this.x += ddx / d * st; this.y += ddy / d * st; }
+            }
         }
 
         if(this.x < 0) this.x = 0;
@@ -1070,8 +1105,9 @@ function startLevel() {
     // Revive dead players when the other player beats the world (every 10 levels)
     if (currentLevel > 1 && (currentLevel - 1) % 10 === 0) {
         if (player1 && player1.isDead) player1.reset();
-        if (player2 && player2.isDead) player2.reset();
+        if (player2 && player2.isDead && twoPlayers) player2.reset();
     }
+    noteProgress();
 
     isBossLevel = (currentLevel % 10 === 0);
     if (currentLevel > 40) {
@@ -1096,6 +1132,38 @@ function startLevel() {
     twistText = (!isBossLevel && nt) ? nt : null;
     levelTransiting = true;
     levelTextTimer = twistText ? 4 : 3; // Show level title (and the new twist) for a moment
+    if (levelInWorld() === 1) showStory(world);
+}
+function showStory(w) {
+    const s = WORLDS[w - 1]; storyOpen = true;
+    document.getElementById('story-title').innerHTML = `${s.e} World ${w}: ${s.s}`;
+    document.getElementById('story-text').innerHTML = s.t.map(l => `<p>${l}</p>`).join('');
+    document.getElementById('story-modal').classList.remove('hidden');
+}
+function closeStory() {
+    if (!storyOpen) return; storyOpen = false; lastTime = performance.now();
+    document.getElementById('story-modal').classList.add('hidden');
+}
+function showMap() {
+    gameRunning = false; storyOpen = false;
+    ['start-screen', 'game-over-screen', 'game-won-screen', 'story-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    const p = loadProg();
+    document.getElementById('map-worlds').innerHTML = WORLDS.map((s, i) => {
+        const w = i + 1, open = w <= p.unlocked, b = Math.min(10, p.best[w] || 0);
+        return `<button class="world ${open ? '' : 'locked'}" ${open ? `onclick="startWorldRun(${w})"` : 'disabled'}>
+            <span class="we">${open ? s.e : '🔒'}</span><b>World ${w}</b><span>${s.n}</span>
+            <span class="bar"><i style="width:${b * 10}%"></i></span><span class="wl">${open ? (b >= 10 ? '⭐ cleared' : b + ' / 10 levels') : 'beat World ' + (w - 1) + ' to unlock'}</span></button>`;
+    }).join('') ;
+    document.getElementById('map-mode').textContent = twoPlayers ? '🚀🚀 2 players' : '🚀 1 player';
+    document.getElementById('map-screen').classList.remove('hidden');
+}
+function startWorldRun(w) {
+    startWorld = w;
+    document.getElementById('map-screen').classList.add('hidden');
+    initGame();
+    gameRunning = true;
+    if (!loopStarted) { loopStarted = true; requestAnimationFrame(gameLoop); }   // the loop needs the players to exist
+    if (audio.bgm) audio.bgm.play().catch(e => {});
 }
 
 
@@ -1123,7 +1191,8 @@ function gameLoop(timestamp) {
     let dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
-    if (!isMathModalOpen && gameRunning && !gameOver && !gameWon) {
+    if (!isMathModalOpen && !storyOpen && gameRunning && !gameOver && !gameWon) {
+        if (touchCtl.on) player1.shoot();
         score += dt * 10;
         
         if (levelTextTimer > 0) {
@@ -1263,8 +1332,10 @@ function initGame() {
     particles = [];
     mines = []; hearts = []; floaters = []; combo = 0; lastKillAt = -99; gameClock = 0;
     score = 0;
-    currentLevel = 1;
-    world = 1;
+    currentLevel = (startWorld - 1) * 10 + 1;
+    world = startWorld;
+    if (!twoPlayers) { player2.isDead = true; }
+    if (healthBarP2.parentElement) healthBarP2.parentElement.style.display = twoPlayers ? '' : 'none';
     gameOver = false;
     gameWon = false;
     isMathModalOpen = false;
@@ -1281,27 +1352,47 @@ function triggerGameOver() {
 }
 
 function triggerWin() {
-    gameWon = true;
+    gameWon = true; noteProgress();
     winScoreSpan.innerText = Math.floor(score);
     gameWonScreen.classList.remove('hidden');
 }
 
-startBtn.addEventListener('click', async () => {
-    startBtn.innerText = "LOADING...";
-    await preloadAssets();
-    startScreen.classList.add('hidden');
-    initGame();
-    gameRunning = true;
-    audio.bgm.play().catch(e=>{});
-    requestAnimationFrame(gameLoop);
-});
+let assetsReady = false, loopStarted = false;
+async function choosePlayers(n) {
+    twoPlayers = n === 2;
+    document.querySelectorAll('.mode-btn').forEach(b => b.disabled = true);
+    const lb = document.getElementById(n === 2 ? 'start-2p' : 'start-btn'); const old = lb.innerHTML; lb.innerHTML = 'LOADING...';
+    if (!assetsReady) { await preloadAssets(); assetsReady = true; }
+    lb.innerHTML = old; document.querySelectorAll('.mode-btn').forEach(b => b.disabled = false);
+    showMap();
+}
+startBtn.addEventListener('click', () => choosePlayers(1));
+document.getElementById('start-2p').addEventListener('click', () => choosePlayers(2));
+document.getElementById('story-go').addEventListener('click', closeStory);
+document.getElementById('map-players').addEventListener('click', () => { document.getElementById('map-screen').classList.add('hidden'); startScreen.classList.remove('hidden'); });
 
-restartBtn.addEventListener('click', () => {
+restartBtn.addEventListener('click', () => {      // retry the world you were in
     gameOverScreen.classList.add('hidden');
-    initGame();
+    startWorld = Math.min(4, Math.max(1, world));
+    initGame(); gameRunning = true;
 });
+document.getElementById('over-map-btn').addEventListener('click', showMap);
+winRestartBtn.addEventListener('click', showMap);
 
-winRestartBtn.addEventListener('click', () => {
-    gameWonScreen.classList.add('hidden');
-    initGame();
-});
+// phone / tablet: drag to fly (the ship rides just above your finger) and it fires by itself
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; const p = toGame(e);
+    touchCtl.on = true; touchCtl.id = e.pointerId; touchCtl.x = p.x; touchCtl.y = p.y; e.preventDefault(); });
+canvas.addEventListener('pointermove', e => { if (!touchCtl.on || e.pointerId !== touchCtl.id) return; const p = toGame(e); touchCtl.x = p.x; touchCtl.y = p.y; });
+const liftTouch = e => { if (e.pointerId === touchCtl.id) { touchCtl.on = false; touchCtl.id = null; } };
+addEventListener('pointerup', liftTouch); addEventListener('pointercancel', liftTouch);
+canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+function toGame(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * GAME_WIDTH / r.width, y: (e.clientY - r.top) * GAME_HEIGHT / r.height }; }
+
+// the 1280×720 screen shrinks (or grows a little) to fit any window, phones included
+function fitScreen() {
+    const s = Math.min(innerWidth / GAME_WIDTH, innerHeight / GAME_HEIGHT, 1.5);
+    document.getElementById('game-container').style.setProperty('--fit', s.toFixed(4));
+    document.body.classList.toggle('tiny', s < 0.45);
+}
+addEventListener('resize', fitScreen); fitScreen();
