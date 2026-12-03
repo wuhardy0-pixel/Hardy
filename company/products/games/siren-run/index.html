@@ -61,6 +61,23 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}
   .up{padding:8px;border:2px dashed var(--edge);border-radius:12px;text-align:left}
   .pips{letter-spacing:3px}
+  #rankLine{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;margin-top:3px} #rankLine .bar{flex:1;height:6px;margin:0;min-width:40px} #xpBar{background:var(--accent)}
+  #worldT{font-size:11px;font-weight:700;opacity:.85;margin-top:2px}
+  #k9Tag{left:50%;transform:translateX(-50%);top:112px;font-weight:900;font-size:14px;padding:6px 14px;border-radius:999px;display:none;color:#fff;background:#a0642acc}
+  #gadgets{left:50%;bottom:10px;transform:translateX(-50%);display:none;gap:6px;pointer-events:auto}
+  .gd{position:relative;width:54px;height:54px;padding:0;font-size:24px;overflow:hidden;touch-action:none}
+  .gd span{position:relative;z-index:1} .gd kbd{position:absolute;right:3px;bottom:3px;font-size:9px;line-height:12px;padding:0 3px;z-index:2}
+  .gd i{position:absolute;left:0;right:0;bottom:0;height:0;background:#0007;z-index:1} .gd em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;color:#fff;text-shadow:0 1px 3px #000;z-index:3}
+  .gd.rdy{border-color:var(--good)}
+  #toasts{right:10px;top:176px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .toast{display:flex;gap:8px;align-items:center;padding:8px 12px;max-width:280px;animation:tin 4.2s ease forwards} .toast>b{font-size:26px} .toast .tt{font-weight:900;font-size:14px} .toast small{font-size:11px;opacity:.8;display:block}
+  @keyframes tin{0%{transform:translateX(120%);opacity:0}8%{transform:none;opacity:1}88%{opacity:1}100%{transform:translateX(30%);opacity:0}}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:8px 0;text-align:left}
+  #pStats div{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;background:#0000000a;font-size:13px}
+  .ach{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;border:1px dashed var(--edge);opacity:.55;font-size:13px} .ach.got{opacity:1;border-style:solid;border-color:var(--accent)}
+  .ach>b{font-size:22px} .ach small{display:block;font-size:11px;opacity:.8}
+  .starrow{font-size:20px;letter-spacing:1px;margin:4px 0;word-break:break-all}
+  .psec{text-align:left;margin:10px 0}
   #touch{position:fixed;inset:auto 0 0 0;height:170px;z-index:6;display:none;pointer-events:none}
   body.touch #touch{display:block}
   #evade{display:none;align-items:center;gap:6px;font-size:12px;font-weight:800;margin-top:3px}
@@ -79,14 +96,15 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #touch .tb{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;font-size:28px;display:flex;align-items:center;justify-content:center;opacity:.85;touch-action:none;background:var(--panel);border:2px solid var(--edge);color:var(--ink)}
   #touch .tb.on{transform:scale(.92);border-color:var(--accent)}
   body.touch #botL{bottom:auto;top:100px;width:170px} body.touch #btns{bottom:auto;top:178px}
+  body.touch #gadgets{left:10px;bottom:104px;transform:none} body.touch .gd{width:48px;height:48px;font-size:21px}
   @media (max-width:600px){ #map{width:104px;height:104px} h1{font-size:40px} #cash{font-size:18px} #topL{min-width:0;padding:6px 9px} #msg{font-size:18px;top:30%}
-    #btnsTop{left:10px;top:auto;bottom:auto;transform:none;flex-direction:column;top:120px} #btnsTop button{padding:5px 8px;font-size:13px}
+    #btnsTop{left:10px;top:auto;bottom:auto;transform:none;flex-direction:column;top:150px} #btnsTop button{padding:5px 8px;font-size:13px}
     #topL{max-width:calc(100vw - 140px)} #job{font-size:11px} #stars{font-size:16px}
     body.touch #botL{top:auto;bottom:178px;left:10px;width:128px;padding:5px 8px} body.touch #botL .lbl{font-size:9px} body.touch .bar{height:7px;margin:2px 0 4px} #speed{font-size:18px}
-    body.touch #keysLine{display:none} }
+    body.touch #keysLine{display:none} #toasts{top:auto;bottom:290px;left:10px;right:10px;align-items:center} #k9Tag{top:150px;font-size:12px} #worldT{font-size:10px} #rankLine{font-size:11px} }
 </style></head><body>
 <div id="game"></div>
-<div class="hud panel" id="topL"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="evade"><b></b><span>🫥 Out of sight…</span></div></div>
+<div class="hud panel" id="topL"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
 <div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div><div id="flat" style="display:none">💥 Flat tyres — find a 🔧</div></div>
 <div class="hud panel" id="msg"></div>
@@ -94,7 +112,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="hud" id="crack"></div>
 <div class="hud" id="heliTag"></div>
 <div class="hud" id="pops"></div>
-<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button></div>
+<div class="hud" id="k9Tag">🐕 K-9 is sniffing your trail…</div>
+<div class="hud" id="gadgets"></div>
+<div class="hud" id="toasts"></div>
+<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button></div>
 <div id="touch">
   <div class="tb" id="tL" style="left:14px;bottom:20px">◀</div><div class="tb" id="tR" style="left:98px;bottom:20px">▶</div>
   <div class="tb" id="tGas" style="right:14px;bottom:20px;width:84px;height:84px">⛽</div><div class="tb" id="tBrk" style="right:108px;bottom:12px">🛑</div>
@@ -103,9 +124,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="ov on" id="title"><div class="card panel">
   <h1>SIREN RUN</h1>
   <p style="font-size:18px">🦝 Pick up the raccoon bandits and their loot bags.<br>🚓 Lose the police — break their line of sight, take alleys, jump ramps.<br>🏠 Get to the hideout when nobody is watching. 💰 Spend your cash on new cars.</p>
-  <p class="keys">More stars bring more police: fast interceptors, ramming SUVs, 🚧 roadblocks, spike strips and a 🚁 helicopter. Hide in the tunnel, the parking garage or under park trees, or get a 🎨 new paint job. Drifts, big jumps and near misses add to the loot.</p>
-  <p class="keys" id="keysLine"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage · <kbd>H</kbd> horn</p>
-  <p><button class="big" id="playBtn">▶ Drive</button> <button id="garageBtn2">🔧 Garage</button></p>
+  <p class="keys">More stars bring more police: fast interceptors, 🏍️ motorbikes, ramming SUVs, 🚧 roadblocks, spike strips, a 🐕 K-9 unit and a 🚁 helicopter. Hide in the tunnel, the parking garage, the warehouse or under park trees, or get a 🎨 new paint job.</p>
+  <p class="keys">🌆 A big town: downtown towers, docks, factories, a hilly suburb and a desert loop over the bay. ☀️🌙 Day turns to night, and sometimes it rains. 🧰 Buy gadgets, ⭐ hunt 20 hidden gold stars, 🎖️ rank up and 🏆 collect achievements.</p>
+  <p class="keys" id="keysLine"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage · <kbd>H</kbd> horn · <kbd>1</kbd>–<kbd>4</kbd> gadgets · <kbd>P</kbd> progress</p>
+  <p><button class="big" id="playBtn">▶ Drive</button> <button id="garageBtn2">🔧 Garage</button> <button id="progBtn2">🏆 Progress</button></p>
   <p class="keys">If the police stop you and box you in, you're busted and the bandit's loot is gone.</p>
 </div></div>
 <div class="ov" id="garage"><div class="card panel">
@@ -113,9 +135,19 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="cars" id="gCars"></div>
   <div id="gUpsTitle" class="lbl" style="text-align:left"></div>
   <div class="ups" id="gUps"></div>
+  <div id="gGadTitle" class="lbl" style="text-align:left"></div>
+  <div class="ups" id="gGad"></div>
   <div id="gPaintTitle" class="lbl" style="text-align:left"></div>
   <div class="paints" id="gPaint"></div>
   <p class="stick"><button class="big" id="gClose">▶ Drive</button></p>
+</div></div>
+<div class="ov" id="prog"><div class="card panel">
+  <h2>🏆 Progress</h2>
+  <div class="psec" id="pRank"></div>
+  <div class="psec" id="pStars"></div>
+  <div class="lbl" style="text-align:left">📊 Stats</div><div class="pgrid" id="pStats"></div>
+  <div class="lbl" style="text-align:left">🏆 Achievements <span id="pAchN"></span></div><div class="pgrid" id="pAch"></div>
+  <p class="stick"><button class="big" id="pClose">▶ Back</button></p>
 </div></div>
 <div class="ov" id="busted"><div class="card panel">
   <h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p>

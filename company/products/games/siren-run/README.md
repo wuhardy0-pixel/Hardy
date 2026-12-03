@@ -3,7 +3,7 @@
 **Local only — not on hardywu.com.** (Barbara, 2026-12-02: "don't post on the website, only localhost".) It is not in server.py, the site, the portfolio or www/.
 
 An original cartoon getaway-driving game (inspired by the kind of play in police-chase games, but our own name, town, cars, characters and look):
-pick up a raccoon bandit at the 🟡 yellow light, the police come after you (★ heat goes up over time and with crashes), lose them — break their line of sight, take alleys, jump ramps — and drive into the 🟢 hideout when no police car is watching to get paid. If police box you in while you're stopped (or your car breaks down) you're busted and that bandit's loot is gone. Spend cash in the 🔧 Garage on 8 cars (Bubble, Scoop the ice-cream van, Zippy, Dash the delivery van, Bulldog truck that shoves police, Thunder, Brute the monster truck that squashes small cars, Comet), upgrades (engine, tyres, armour, nitro) and free paint colours. Saved in the browser (localStorage `sirenrun.save`).
+pick up a raccoon bandit at the 🟡 yellow light, the police come after you (★ heat goes up over time and with crashes), lose them — break their line of sight, take alleys, jump ramps — and drive into the 🟢 hideout when no police car is watching to get paid. If police box you in while you're stopped (or your car breaks down) you're busted and that bandit's loot is gone. Spend cash in the 🔧 Garage on 14 cars, from Pip the $400 bubble car to Skyglide the $16,000 hover car (also Scoop the ice-cream van, Zippy, Dash, Bulldog that shoves police, Mudlark the rally car that keeps its grip in rain, Thunder, Duke the getaway limo, Brute the monster truck, Hot Rod, Viper, Comet), plus the free gold Starlight for finding all 20 gold stars. Some cars and gadgets need a rank first. Upgrades (engine, tyres, armour, nitro), gadgets and free paint colours too. Saved in the browser (localStorage `sirenrun.save`).
 
 ## The chase (2026-12-02)
 - **More police as the stars go up:** 1★ patrol cars · 2★ fast interceptors · 3★ ramming SUVs and 🚧 roadblocks (two parked police cars + a barrier across a crossing ahead; squeeze past the cones or smash through — the parked cars wake up when you're close) · 4★ spike strips laid ahead (💥 flat tyres: slower and wobbly until a 🔧 wrench or the garage) and a big armoured van · 5★ a 🚁 helicopter whose searchlight finds you unless you're under cover.
@@ -13,10 +13,20 @@ pick up a raccoon bandit at the 🟡 yellow light, the police come after you (�
 - **Road pickups:** 💰 cash bags, ⚡ nitro cans, 🔧 wrenches (repair + fix flat tyres).
 - **Town:** 36 town cars (sedans, taxis, buses, delivery vans, ice-cream vans…) that stop at traffic lights on the inner crossings, honk when you block them and jump aside when you come at them fast. Dents and smoke show damage. H = horn.
 
+## 2026-12-03 round
+- **Bigger town:** 12×12 blocks (was 8×8) in districts: glass-tower downtown, docks with container stacks and gantry cranes, factories with smoking chimneys and tanks, a suburb of little houses with hump-back streets you can launch off, a covered warehouse (another hiding spot). Outside the highway a **desert loop road** with cacti, fields, a windmill and a **barn hideout**, crossing the **bay** east of town on three bridges (the middle one has tall towers). Drive into the bay and you splash and get put back on shore.
+- **Speed:** all fixed scenery is merged into one mesh per material per 128 m chunk; far chunks, far props and far town cars are hidden. Traffic lights are two instanced meshes.
+- **Gadgets** (garage, keys 1–4 or the buttons at the bottom): 🛢️ oil slick (police spin out), 💨 smoke screen (police can't see through it), 📌 spike drop (police get flat tyres and spin), 🔵 EMP (stalls police within 50 m for 3 s). Each has a cooldown shown on its button.
+- **Day and night:** a 5-minute day with sunset, night (lit windows, lamp pools, headlight beams; police see less far) and rain now and then (slippery roads, shiny streets, rain streaks; police see a bit less).
+- **New jobs:** ⭕ checkpoint getaway (drive through 5 rings in time for double loot), 🎬 stunt jobs (jump 18–20 m off a marked plaza ramp, or smash 4 billboards in 75 s), 🎩 VIP bandits (×2.2 loot, start at 2★, stars rise twice as fast).
+- **New police:** 🏍️ motorbikes from 2★ (fast, fall over when you hit them) and a 🐕 K-9 van that sniffs your trail for ~14 s after you lose them (if it gets within 22 m you're found).
+- **⭐ 20 hidden gold stars** (6 float over plaza ramps — jump for them; alleys, ponds, hideout yards, the parking garage, the warehouse, the docks, the tunnel, the barn, the big bridge). All 20 unlock the Starlight car.
+- **Rank & XP** (jobs, tricks, stars, wrecking police) with titles from Rookie to Living Legend; ranks unlock gadgets and some cars. **🏆 Progress panel** (P): rank, stars, stats (fastest delivery, longest chase, longest jump, police wrecked…) and 16 achievements with pop-up toasts.
+
 ## How to play it on this Mac
 Double-click `index.html` (it opens in the browser straight from the file — no server needed). Or from this folder: `python3 -m http.server 8765` and open http://localhost:8765/.
 
-Keys: ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · B look back · R reset · G garage · H horn · M mute. Phones/tablets get on-screen buttons.
+Keys: ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · 1–4 gadgets · B look back · R reset · G garage · P progress · H horn · M mute. Phones/tablets get on-screen buttons.
 
 Looks: Cozy (sunny pastel clay town) and Space (neon night town), picked from the same `hw_theme` setting as hardywu.com; the 🚀/☕ button switches live.
 
@@ -24,4 +34,4 @@ Looks: Cozy (sunny pastel clay town) and Space (neon night town), picked from th
 - `index.html` — page, HUD, menus, touch buttons, styles for both looks
 - `game.js` — everything else (Three.js town built in code, driving physics, police and traffic AI, sounds made in code, minimap, garage)
 - `three.min.js` — local copy (r158) so it works offline
-- Test hook for automatic tests: `window.__sr` (also `newJob(type)`, `spawnCop(type)`, `placeRoadblock()`, `placeSpikes()`, `heli`, `pickups`, `traffic`, `lights`…)
+- Test hook for automatic tests: `window.__sr` (also `newJob(type)`, `spawnCop(type)`, `placeRoadblock()`, `placeSpikes()`, `heli`, `pickups`, `traffic`, `lights`…; 2026-12-03: `useGadget(k)`, `giveGadgets()`, `setDay(t)`, `setRain(v)`, `stars`, `addXP(n)`, `spawnK9()`, `openProg()`, `setStuntRamp(r)`, `BAY`). `window.__srR()` gives draw calls and triangles for speed checks.
