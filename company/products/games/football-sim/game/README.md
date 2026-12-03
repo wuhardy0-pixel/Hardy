@@ -1,5 +1,9 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.17
+- Volleys and bicycle kicks: hold K (phones: SHOOT) as a cross or high ball reaches your player. Waist-high balls are volleyed first time; head-high balls get an overhead bicycle kick — he jumps, scissors his legs over his head, lands on his back and gets up. Computer strikers (and your team-mates) try them too.
+- VAR: a very tight offside (under a metre) is sometimes missed by the linesman. If that move ends in a goal, play stops for a VAR CHECK: a high camera shows the red attacker line and the blue last-defender line, then the goal is either ruled out (free kick to the defenders) or it stands.
+
 ### Added in v2.16
 - Haaland sits down cross-legged on the grass, hands resting on his knees, head bowed, breathing slowly (meditating) — no splits.
 - Every famous celebration moves like the real one: Messi walks toward the fans pumping both fingers at the sky, and holds the shirt up high while turning so every side sees it; Bale makes the heart at his chest and then pushes it out to the fans; Bellingham turns slowly with his arms wide; Rashford walks with a finger on his temple; Ronaldo's knees give a little on the SIU landing. These celebrations last a bit longer so they can finish.

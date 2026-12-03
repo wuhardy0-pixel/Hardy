@@ -4200,6 +4200,7 @@ function varTouch(p) {
   if (match.state !== 'play' || p.team !== vs.team) return;
   var e = vs.list.filter(function (q) { return q.p === p; })[0];
   if (e) match.varPending = { team: vs.team, p: p, off: e.off, x: e.x, lineX: vs.lineX, spot: p.pos.clone() };
+  if (e && window.__fsDebug) window.__fsDebug.varPend = (window.__fsDebug.varPend || 0) + 1;
 }
 var varLines = null;
 function showVarLines(vp) {
@@ -5235,6 +5236,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
     });
     ball.offside = flagged.length ? { team: kt, players: flagged } : null;
     ball.varSnap = vs.length ? { team: kt, list: vs, lineX: secondLast * kt.attackDir } : null;
+    if (window.__fsDebug) { var VD = window.__fsDebug; VD.kicks = (VD.kicks || 0) + 1; if (vs.length) VD.varSnaps = (VD.varSnaps || 0) + 1; if (flagged.length) VD.flags = (VD.flags || 0) + 1; }
   } else {
     ball.offside = null; ball.varSnap = null;
   }
@@ -6655,10 +6657,19 @@ var camTarget = new THREE.Vector3();
 function updateCamera(dt) {
   if (window.__fsDebug && window.__fsDebug.freeCam) {
     var fc = window.__fsDebug.follow;
-    if (fc && controlledPlayer) { camera.position.set(controlledPlayer.pos.x + fc[0], fc[1], controlledPlayer.pos.z + fc[2]); camera.lookAt(controlledPlayer.pos.x, 0.9, controlledPlayer.pos.z); }
+    var fp = (window.__fsDebug.followP) || controlledPlayer;
+    if (fc && fp) { camera.position.set(fp.pos.x + fc[0], fc[1], fp.pos.z + fc[2]); camera.lookAt(fp.pos.x, 0.9, fp.pos.z); }
     return;
   }
   var desired, look;
+  if (match.var && match.state === 'freeze') {
+    // v2.17 VAR camera: high, side-on, square to the offside line
+    var vv = match.var.vp, vz = clamp(vv.spot.z, -HALF_W + 6, HALF_W - 6);
+    camera.position.lerp(new THREE.Vector3(vv.lineX - Math.sign(vv.lineX) * 3, 15, vz + (vz > 0 ? -16 : 16)), clamp(3 * dt, 0, 1));
+    camTarget.lerp(new THREE.Vector3((vv.lineX + vv.x) / 2, 0, vz), clamp(4 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
   if (trophyScene) {
     // slow orbit around the trophy lift
     var ta = trophyScene.angle;
