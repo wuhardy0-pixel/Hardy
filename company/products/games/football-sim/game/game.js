@@ -4732,7 +4732,16 @@ function updateBall(dt) {
       for (var i = 0; i < ps.length; i++) {
         var p = ps[i];
         if (p === ball.lastKicker && ball.kickCooldown > 0) continue;
-        var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
+        // v2.14 swept check: a fast ball can travel more than a body-width per frame, so test the whole path
+        var sx0 = ball.pos.x - ball.vel.x * dt, sz0 = ball.pos.z - ball.vel.z * dt;
+        var ex0 = ball.pos.x - sx0, ez0 = ball.pos.z - sz0, L20 = ex0 * ex0 + ez0 * ez0;
+        var tt0 = L20 > 0 ? clamp(((p.pos.x - sx0) * ex0 + (p.pos.z - sz0) * ez0) / L20, 0, 1) : 1;
+        var d = dist2d(p.pos.x, p.pos.z, sx0 + ex0 * tt0, sz0 + ez0 * tt0);
+        if (d < 0.38 && tt0 < 1 && ball.pos.y < (p.wallJumpT > 0 ? 2.4 : 1.85)) {
+          var te0 = Math.max(0, tt0 - Math.sqrt(Math.max(0, 0.38 * 0.38 - d * d)) / Math.sqrt(L20));
+          ball.pos.x = sx0 + ex0 * te0; ball.pos.z = sz0 + ez0 * te0;      // back to where it met the body
+          d = Math.max(0.05, dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z));
+        }
         if (d < 0.38 && ball.pos.y < (p.wallJumpT > 0 ? 2.4 : 1.85)) {
           var nx = (ball.pos.x - p.pos.x) / (d || 0.01), nz = (ball.pos.z - p.pos.z) / (d || 0.01);
           var dot = ball.vel.x * nx + ball.vel.z * nz;
@@ -6100,7 +6109,7 @@ function aiKeeper(p, dt) {
     if (Math.abs(ball.crossSpot.x - ownGoalX) < 6.5 + lvlK * 0.4 && Math.abs(ball.crossSpot.z) < 7) { tx = ball.crossSpot.x; tz = ball.crossSpot.z; }
   }
   // v2.14 KEEPER RUSH (hold G / KEEPER button): your keeper charges out at the ball
-  var rushing = p.team.isUser && keys['KeyG'] && !(ball.carrier && ball.carrier.team === p.team);
+  var rushing = p.team.isUser && keys['KeyG'] && !(ball.carrier && ball.carrier.team === p.team) && !(ball.wasShot && !ball.carrier);
   if (rushing) { tx = ball.pos.x + ball.vel.x * 0.15; tz = ball.pos.z + ball.vel.z * 0.15; }
   var claimR = hasTrait(p, 'Sweeper Keeper') ? 22 : 14;
   if (!ball.carrier && ball.vel.length() < 5 && dist2d(ball.pos.x, ball.pos.z, ownGoalX, 0) < claimR) {
