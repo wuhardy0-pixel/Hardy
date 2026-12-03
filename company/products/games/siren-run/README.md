@@ -23,10 +23,22 @@ pick up a raccoon bandit at the 🟡 yellow light, the police come after you (�
 - **⭐ 20 hidden gold stars** (6 float over plaza ramps — jump for them; alleys, ponds, hideout yards, the parking garage, the warehouse, the docks, the tunnel, the barn, the big bridge). All 20 unlock the Starlight car.
 - **Rank & XP** (jobs, tricks, stars, wrecking police) with titles from Rookie to Living Legend; ranks unlock gadgets and some cars. **🏆 Progress panel** (P): rank, stars, stats (fastest delivery, longest chase, longest jump, police wrecked…) and 16 achievements with pop-up toasts.
 
+## 2026-12-03 round 3 ("keep adding ideas")
+- **Smarter police:** they follow a road map of the town *and* the desert loop (shortest way), go round the bay by the bridges, and re-route when the drawbridge is up — no more beelining across the sand.
+- **Train:** a railway west of town, between the highway and the desert loop, with 3 level crossings (barrier arms, flashing lights, bells). Police stop at a closed crossing; you can dash across in front of the train (🚂 bonus) — but it hurts if it hits you. **Drawbridge:** the middle bay bridge rises every ~1.5 min (warning lights); half-up it's a jump, fully up it's closed and police re-route.
+- **Shortcuts:** the covered **storm drain** straight through a row of blocks (also a hiding spot), wooden **fences** you can smash across alleys and the drain, and a **rooftop run** downtown (ramp up, jump three roofs over two streets, ramp down; needs ~100 km/h).
+- **Street races** at three chequered flags (Harbour Sprint, Factory Dash, Desert Loop): 3 AI racers, 8 rings, $700/$300/$120. **Speed cameras** (6, pay for every km/h over 90) and **drift zones** (4 big orange rings) that score.
+- **🦨 Skunk Gang** rivals turn up sometimes while you carry a bandit: get close twice and they snatch half the loot — ram them to get it back.
+- **🪝 Tow truck** from 4★ hooks you from behind (nitro snaps the cable); at 5★ a named **👮 boss car** joins — lose the police with it chasing and you get $500.
+- **✨ Custom shop** in the garage: spoiler, neon underglow (5 colours), racing stripes, rims, horns (trumpet, duck, tune, train). Pay once per part per car, switch freely after.
+- **📻 Radio** (N or the 📻 button): Siren FM (chase), Chill 88.4, Retro 8-bit — all made in code; a DJ news line at 3★+. (R stays "reset car".)
+- **📅 Daily challenges:** 3 a day picked from 15, new every date, with cash rewards; shown in the 🏆 panel.
+- **Weather:** fog (police see much less) and snow (white ground and trees, slippery; the Mudlark rally car keeps its grip) as well as rain. 5 new achievements (21 total).
+
 ## How to play it on this Mac
 Double-click `index.html` (it opens in the browser straight from the file — no server needed). Or from this folder: `python3 -m http.server 8765` and open http://localhost:8765/.
 
-Keys: ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · 1–4 gadgets · B look back · R reset · G garage · P progress · H horn · M mute. Phones/tablets get on-screen buttons.
+Keys: ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · 1–4 gadgets · N radio · B look back · R reset · G garage · P progress · H horn · M mute. Phones/tablets get on-screen buttons.
 
 Looks: Cozy (sunny pastel clay town) and Space (neon night town), picked from the same `hw_theme` setting as hardywu.com; the 🚀/☕ button switches live.
 
@@ -34,4 +46,4 @@ Looks: Cozy (sunny pastel clay town) and Space (neon night town), picked from th
 - `index.html` — page, HUD, menus, touch buttons, styles for both looks
 - `game.js` — everything else (Three.js town built in code, driving physics, police and traffic AI, sounds made in code, minimap, garage)
 - `three.min.js` — local copy (r158) so it works offline
-- Test hook for automatic tests: `window.__sr` (also `newJob(type)`, `spawnCop(type)`, `placeRoadblock()`, `placeSpikes()`, `heli`, `pickups`, `traffic`, `lights`…; 2026-12-03: `useGadget(k)`, `giveGadgets()`, `setDay(t)`, `setRain(v)`, `stars`, `addXP(n)`, `spawnK9()`, `openProg()`, `setStuntRamp(r)`, `BAY`). `window.__srR()` gives draw calls and triangles for speed checks.
+- Test hook for automatic tests: `window.__sr` (also `newJob(type)`, `spawnCop(type)`, `placeRoadblock()`, `placeSpikes()`, `heli`, `pickups`, `traffic`, `lights`…; 2026-12-03: `useGadget(k)`, `giveGadgets()`, `setDay(t)`, `setRain(v)`, `stars`, `addXP(n)`, `spawnK9()`, `openProg()`, `setStuntRamp(r)`, `BAY`; round 3: `setWeather(type,v)`, `TRAIN`, `CROSS`, `setDB(phase,ang)`, `startRace(i)`, `spawnRival()`, `spawnBoss()`, `hooked`, `modsOf(id)`, `setRadio(i)`, `daily()`, `stat(k,v,max)`, `routeTo`, `GN`, `ROOFS`). `window.__srR()` gives draw calls and triangles for speed checks.
