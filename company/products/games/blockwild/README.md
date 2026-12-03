@@ -23,6 +23,7 @@ Hardy's own block-building game. It is in the same family as other block-buildin
 - Barrels, the smoker and blast furnace (twice as fast), village bells that show monsters through walls, the Star chest (shared everywhere); wind vaults deep underground with Gusts, a wind cage, Vault keys and vaults; wind charges and the Smasher; Shellbacks, shell scutes and wolf armour.
 - Sunken sea temples with Spineeyes, sponges and gold; leads and name tags; the Stillwood of forest nights (resin); bowls and mushroom stew.
 - Shell boxes (keep their contents), armour stands, item frames, copper bulbs, honey blocks; the Snuffler (hatched from an egg) and its old seeds (torchbloom, jar plant); fireflies.
+- Village raids (Bandit's grudge, three waves, the Gorehorn, Hero of the village); Starshells, Levitation and skyfruit in the Starfall; carved pumpkins and pumpkin lanterns.
 - Day and night, clouds, and swimming.
 - The world is saved on the player's own computer (localStorage `blockwild.world`).
 
