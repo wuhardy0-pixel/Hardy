@@ -1555,8 +1555,8 @@ var POSE = {
   siuLand: { legL: [-0.1, 0, 0.6], legR: [-0.1, 0, -0.6], kneeL: [0.5, 0, 0], kneeR: [0.5, 0, 0], footL: [-0.3, 0, -0.4], footR: [-0.3, 0, 0.4], armL: [0.35, 0, 1.15], armR: [0.35, 0, -1.15], elbowL: [0, 0, 0], elbowR: [0, 0, 0], chest: [-0.4, 0, 0], head: [-0.55, 0, 0], torsoGrp: [-0.15, 0, 0] },
   tuck: { legL: [-1.6, 0, 0.1], legR: [-1.6, 0, -0.1], kneeL: [2.1, 0, 0], kneeR: [2.1, 0, 0], torsoGrp: [0.5, 0, 0], head: [0.4, 0, 0], armL: [-1.3, 0, 0.2], armR: [-1.3, 0, -0.2], elbowL: [-1.2, 0, 0], elbowR: [-1.2, 0, 0] },
   shirt: { armL: [-0.75, 0, 0.12], armR: [-0.75, 0, -0.12], elbowL: [-0.55, 0, 0], elbowR: [-0.55, 0, 0], torsoGrp: [-0.15, 0, 0], chest: [-0.2, 0, 0], head: [-0.25, 0, 0] },
-  split: { legL: [0.05, 0, 1.45], legR: [0.05, 0, -1.45], kneeL: [0, 0, 0], kneeR: [0, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0], torsoGrp: [-0.05, 0, 0], armL: [-0.2, 0, 1.2], armR: [-0.2, 0, -1.2], elbowL: [-0.2, 0, 0], elbowR: [-0.2, 0, 0], head: [-0.1, 0, 0] },
-  splitZen: { legL: [0.05, 0, 1.45], legR: [0.05, 0, -1.45], kneeL: [0, 0, 0], kneeR: [0, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0], torsoGrp: [-0.05, 0, 0], armL: [-0.55, 0, 0.5], armR: [-0.55, 0, -0.5], elbowL: [-1.1, 0, 0], elbowR: [-1.1, 0, 0], head: [0.3, 0, 0] },
+  zen: { legL: [-1.4, -1.5, 1.05], legR: [-1.4, 1.5, -1.05], kneeL: [2.1, 0, 0], kneeR: [2.1, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0], torsoGrp: [0.05, 0, 0], armL: [-0.4, 0, -0.6], armR: [-0.9, 0, 0.9], elbowL: [-0.8, 0, 0], elbowR: [-0.3, 0, 0], head: [0.25, 0, 0] },
+  zenDeep: { legL: [-1.4, -1.5, 1.05], legR: [-1.4, 1.5, -1.05], kneeL: [2.1, 0, 0], kneeR: [2.1, 0, 0], footL: [-0.3, 0, 0], footR: [-0.3, 0, 0], torsoGrp: [-0.03, 0, 0], armL: [-0.45, 0, -0.55], armR: [-0.95, 0, 0.85], elbowL: [-0.75, 0, 0], elbowR: [-0.25, 0, 0], head: [0.4, 0, 0] },
   shirtUp: { armL: [-1.55, 0, 0.18], armR: [-1.55, 0, -0.18], elbowL: [-0.15, 0, 0], elbowR: [-0.15, 0, 0], torsoGrp: [-0.1, 0, 0], chest: [-0.15, 0, 0], head: [-0.2, 0, 0] },
   heartOut: { armL: [-1.5, 0, -0.15], armR: [-1.5, 0, 0.15], elbowL: [-0.35, 0, 0.2], elbowR: [-0.35, 0, -0.2], head: [-0.05, 0, 0], chest: [-0.15, 0, 0] },
   pointSkyPump: { armL: [-2.6, 0, 0.35], armR: [-2.6, 0, -0.35], elbowL: [-0.6, 0, 0], elbowR: [-0.6, 0, 0], head: [-0.6, 0, 0], torsoGrp: [-0.2, 0, 0] },
@@ -4261,10 +4261,11 @@ function customCeleb(sc, cel, since, dt) {
       holdPose(h, POSE.tuck, false, Math.sin(Math.PI * s2));
     } else holdPose(h, POSE.armsUp, false, smooth01((u - 1.05) / 0.2));
   } else if (st === 'zen') {
-    // Haaland: slides down into the splits, then hands together, head down — meditating
-    var kz = smooth01(u / 0.55);
-    poseKF(h, [[0, POSE.split], [0.7, POSE.split], [1.2, POSE.splitZen]], u, false, kz);
-    sc.mesh.position.y = -0.78 * sy * kz;
+    // Haaland: sits down cross-legged, hands resting on his knees, eyes closed, breathing slowly — meditating
+    var kz = smooth01(u / 0.6);
+    var br = 0.5 + 0.5 * Math.sin(Math.max(0, u - 0.9) * 2.2);   // slow breaths
+    poseKF(h, [[0, POSE.zen], [1, POSE.zenDeep]], br * smooth01((u - 0.9) / 0.6), false, kz);
+    sc.mesh.position.y = -0.74 * sy * kz + 0.012 * sy * br;
   } else if (st === 'pointSky') {
     // Messi: both fingers to the sky, looking up, pumping them as he walks
     poseKF(h, [[0, POSE.pointSky], [0.35, POSE.pointSkyPump], [0.7, POSE.pointSky], [1.05, POSE.pointSkyPump], [1.4, POSE.pointSky]], u % 1.4, false, smooth01(u / 0.3));
@@ -4290,7 +4291,7 @@ var CELEB_KEYS = { KeyK: 'knee', Space: 'dance', KeyL: 'aeroplane', KeyQ: 'cool'
   Digit1: 'knee', Digit2: 'siu', Digit3: 'pointSky', Digit4: 'shirt', Digit5: 'cool', Digit6: 'zen', Digit7: 'heart', Digit8: 'think', Digit9: 'flip', Digit0: 'armsWide', Minus: 'dance', Equal: 'aeroplane' };
 // v2.15 the celebration menu (tap or number keys) — famous ones by the player who made them famous
 var CELEB_MENU = [['1', 'knee', 'Knee slide'], ['2', 'siu', 'SIU jump (Ronaldo)'], ['3', 'pointSky', 'Point to the sky (Messi)'], ['4', 'shirt', 'Show the shirt (Messi)'],
-  ['5', 'cool', 'Arms folded (Mbappé)'], ['6', 'zen', 'Splits + meditate (Haaland)'], ['7', 'heart', 'Heart hands (Bale)'], ['8', 'think', 'Thinking (Rashford)'],
+  ['5', 'cool', 'Arms folded (Mbappé)'], ['6', 'zen', 'Meditate (Haaland)'], ['7', 'heart', 'Heart hands (Bale)'], ['8', 'think', 'Thinking (Rashford)'],
   ['9', 'flip', 'Front flip (Klose)'], ['0', 'armsWide', 'Arms wide (Bellingham)'], ['-', 'dance', 'Dance'], ['=', 'aeroplane', 'Aeroplane']];
 var CUSTOM_CELEB = { siu: 1, shirt: 1, zen: 1, heart: 1, think: 1, flip: 1, armsWide: 1, pointSky: 1 };
 var celebPick = null;
@@ -4315,7 +4316,7 @@ var CELEB_LINES = {
   pointSky: ['Both fingers to the sky — a dedication.', 'He points to the heavens.'],
   shirt: ['He holds the shirt up to the fans — remember the name!', 'Showing the crowd the shirt. What a moment.'],
   cool: ['Arms folded. Ice cold.', 'Arms crossed, not even smiling. Cool as you like.'],
-  zen: ['Down into the splits… and he meditates! Total calm.', 'The splits! Then eyes closed — zen mode.'],
+  zen: ['He sits down and meditates. Total calm.', 'Cross-legged on the grass, eyes closed — zen mode.'],
   heart: ['Heart hands for the fans!', 'A heart for the supporters.'],
   think: ['Finger to the temple — he saw that one coming.', 'Brains as well as feet!'],
   flip: ['A FRONT FLIP! Somebody check his landing!', 'Acrobatics! What a celebration!'],
