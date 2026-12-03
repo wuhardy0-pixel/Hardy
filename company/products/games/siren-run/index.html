@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Siren Run</title>
+<script>/* Cozy / Space look — same cookie and storage key as hardywu.com, set before the page paints */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
+<style>
+  :root{--panel:#fffaf2ee;--ink:#2c3557;--edge:#f1d6b8;--accent:#ef8a5a;--good:#3fae6a;--bad:#e0574a;--font:"Trebuchet MS",system-ui,sans-serif;--title:#22325e}
+  html[data-theme=space]{--panel:#0b1530e6;--ink:#bff8ff;--edge:#22e4ff88;--accent:#ff4fd8;--good:#39ff88;--bad:#ff4f6d;--title:#aefbff}
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:var(--font);color:var(--ink)}
+  #game{position:fixed;inset:0}
+  #game canvas{display:block;width:100%;height:100%;touch-action:none}
+  .hud{position:fixed;pointer-events:none;z-index:5}
+  .panel{background:var(--panel);border:2px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 #0002}
+  html[data-theme=space] .panel{border-width:1px;box-shadow:0 0 14px #22e4ff44,inset 0 0 12px #22e4ff18}
+  #topL{left:10px;top:10px;padding:8px 12px;min-width:170px}
+  #cash{font-size:22px;font-weight:800}
+  #job{font-size:13px;margin-top:2px;opacity:.9}
+  #stars{font-size:20px;letter-spacing:2px;margin-top:2px;color:#c8bfae}
+  #stars b{color:#ffb020;text-shadow:0 0 6px #ffb02088}
+  html[data-theme=space] #stars{color:#3a3f66} html[data-theme=space] #stars b{color:#ff4fd8;text-shadow:0 0 8px #ff4fd8}
+  #stars.flash b{animation:fl .4s steps(2) infinite} @keyframes fl{50%{color:#4f7dff}}
+  #mapBox{right:10px;top:10px;padding:5px;border-radius:50%}
+  #map{display:block;width:150px;height:150px;border-radius:50%}
+  #botL{left:10px;bottom:10px;padding:8px 12px;width:210px}
+  .bar{height:10px;border-radius:6px;background:#0002;overflow:hidden;margin:3px 0 6px}
+  .bar i{display:block;height:100%;width:100%;border-radius:6px;transition:width .15s}
+  #hp i{background:linear-gradient(90deg,#ff7a7a,#7fd88f)} #nos i{background:linear-gradient(90deg,#5bc8ff,#b48bff)}
+  html[data-theme=space] #hp i{background:linear-gradient(90deg,#ff4f6d,#39ff88);box-shadow:0 0 8px #39ff88} html[data-theme=space] #nos i{background:linear-gradient(90deg,#22e4ff,#ff4fd8);box-shadow:0 0 8px #22e4ff}
+  .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+  #speed{font-size:26px;font-weight:900;line-height:1} #speed small{font-size:12px;opacity:.7}
+  #msg{left:50%;top:22%;transform:translateX(-50%);text-align:center;font-size:24px;font-weight:900;padding:10px 18px;opacity:0;transition:opacity .25s;max-width:90vw}
+  #msg.on{opacity:1}
+  #bust{left:50%;top:34%;transform:translateX(-50%);font-weight:900;font-size:18px;padding:6px 14px;color:#fff;background:#e0574acc;border-radius:999px;display:none}
+  #btns{right:10px;bottom:10px;display:flex;gap:6px;pointer-events:auto}
+  #btnsTop{left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+  button{font:inherit;font-weight:800;cursor:pointer;color:var(--ink);background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:8px 12px;box-shadow:0 3px 0 #0002}
+  button:hover{border-color:var(--accent)}
+  html[data-theme=space] button{border-width:1px;box-shadow:0 0 10px #22e4ff33}
+  .big{font-size:20px;padding:12px 26px;background:var(--accent);color:#fff;border-color:transparent}
+  html[data-theme=space] .big{background:linear-gradient(90deg,#ff4fd8,#22a8ff);box-shadow:0 0 18px #ff4fd888}
+  .ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#0005;padding:14px}
+  .ov.on{display:flex}
+  .card{max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;text-align:center}
+  h1{margin:0;font-size:56px;letter-spacing:.06em;color:var(--title);text-shadow:0 3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff,0 -3px 0 #fff,0 7px 0 #f0b27e}
+  html[data-theme=space] h1{text-shadow:0 0 8px #22e4ff,0 0 22px #22e4ff,0 0 44px #0aa6ff}
+  h2{margin:0 0 6px;font-size:30px;color:var(--title)}
+  .card p{margin:8px 0;line-height:1.45}
+  .keys{font-size:13px;opacity:.85}
+  kbd{display:inline-block;border:1px solid var(--edge);border-radius:5px;padding:0 5px;font:700 12px/18px monospace;background:#0001}
+  .cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
+  .car{padding:8px;border-radius:12px;border:2px solid var(--edge);cursor:pointer;background:#fff6;text-align:left}
+  html[data-theme=space] .car{background:#ffffff08;border-width:1px}
+  .car.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .car.locked{opacity:.75}
+  .car .sw{height:26px;border-radius:8px;margin-bottom:5px}
+  .car b{display:block} .car small{display:block;opacity:.8;font-size:11px;line-height:1.3}
+  .stat{display:flex;align-items:center;gap:6px;font-size:11px} .stat span{width:44px} .stat i{flex:1;height:6px;border-radius:3px;background:#0002;position:relative;overflow:hidden}
+  .stat i u{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
+  .ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}
+  .up{padding:8px;border:2px dashed var(--edge);border-radius:12px;text-align:left}
+  .pips{letter-spacing:3px}
+  #touch{position:fixed;inset:auto 0 0 0;height:170px;z-index:6;display:none;pointer-events:none}
+  body.touch #touch{display:block}
+  #touch .tb{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;font-size:28px;display:flex;align-items:center;justify-content:center;opacity:.85;touch-action:none;background:var(--panel);border:2px solid var(--edge);color:var(--ink)}
+  #touch .tb.on{transform:scale(.92);border-color:var(--accent)}
+  body.touch #botL{bottom:auto;top:100px;width:170px} body.touch #btns{bottom:auto;top:178px}
+  @media (max-width:600px){ #map{width:104px;height:104px} h1{font-size:40px} #cash{font-size:18px} #topL{min-width:0;padding:6px 9px} #msg{font-size:18px;top:30%}
+    #btnsTop{left:10px;top:auto;bottom:auto;transform:none;flex-direction:column;top:120px} #btnsTop button{padding:5px 8px;font-size:13px}
+    #topL{max-width:calc(100vw - 140px)} #job{font-size:11px} #stars{font-size:16px}
+    body.touch #botL{top:auto;bottom:178px;left:10px;width:128px;padding:5px 8px} body.touch #botL .lbl{font-size:9px} body.touch .bar{height:7px;margin:2px 0 4px} #speed{font-size:18px}
+    body.touch #keysLine{display:none} }
+</style></head><body>
+<div id="game"></div>
+<div class="hud panel" id="topL"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div></div>
+<div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
+<div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div></div>
+<div class="hud panel" id="msg"></div>
+<div class="hud" id="bust"></div>
+<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button></div>
+<div id="touch">
+  <div class="tb" id="tL" style="left:14px;bottom:20px">◀</div><div class="tb" id="tR" style="left:98px;bottom:20px">▶</div>
+  <div class="tb" id="tGas" style="right:14px;bottom:20px;width:84px;height:84px">⛽</div><div class="tb" id="tBrk" style="right:108px;bottom:12px">🛑</div>
+  <div class="tb" id="tNos" style="right:24px;bottom:114px;width:62px;height:62px;font-size:24px">⚡</div><div class="tb" id="tDrift" style="right:100px;bottom:100px;width:62px;height:62px;font-size:16px;font-weight:900">DRIFT</div>
+</div>
+<div class="ov on" id="title"><div class="card panel">
+  <h1>SIREN RUN</h1>
+  <p style="font-size:18px">🦝 Pick up the raccoon bandits and their loot bags.<br>🚓 Lose the police — break their line of sight, take alleys, jump ramps.<br>🏠 Get to the hideout when nobody is watching. 💰 Spend your cash on faster cars.</p>
+  <p class="keys" id="keysLine"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage</p>
+  <p><button class="big" id="playBtn">▶ Drive</button> <button id="garageBtn2">🔧 Garage</button></p>
+  <p class="keys">If the police stop you and box you in, you're busted and the bandit's loot is gone.</p>
+</div></div>
+<div class="ov" id="garage"><div class="card panel">
+  <h2>🔧 Garage</h2><div id="gCash" style="font-weight:800;font-size:18px"></div>
+  <div class="cars" id="gCars"></div>
+  <div id="gUpsTitle" class="lbl" style="text-align:left"></div>
+  <div class="ups" id="gUps"></div>
+  <p><button class="big" id="gClose">▶ Drive</button></p>
+</div></div>
+<div class="ov" id="busted"><div class="card panel">
+  <h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p>
+  <p><button class="big" id="bOk">▶ Keep driving</button> <button id="bGarage">🔧 Garage</button></p>
+</div></div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body></html>
