@@ -1,7 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.16
+- Haaland now slides down into the splits, then puts his hands together and bows his head (meditating).
+- Every famous celebration moves like the real one: Messi walks toward the fans pumping both fingers at the sky, and holds the shirt up high while turning so every side sees it; Bale makes the heart at his chest and then pushes it out to the fans; Bellingham turns slowly with his arms wide; Rashford walks with a finger on his temple; Ronaldo's knees give a little on the SIU landing. These celebrations last a bit longer so they can finish.
+
 ### Added in v2.15
-- Famous celebrations: after you score, a menu pops up (tap it, or press the number keys): 1 Knee slide · 2 SIU jump (Ronaldo: jump, half-spin, land arms out) · 3 Point to the sky (Messi) · 4 Show the shirt (Messi) · 5 Arms folded (Mbappé) · 6 Meditate (Haaland) · 7 Heart hands (Bale) · 8 Thinking (Rashford) · 9 Front flip (Klose) · 0 Arms wide (Bellingham) · - Dance · = Aeroplane. The commentator reacts to each one. Computer players use them too.
+- Famous celebrations: after you score, a menu pops up (tap it, or press the number keys): 1 Knee slide · 2 SIU jump (Ronaldo: jump, half-spin, land arms out) · 3 Point to the sky (Messi) · 4 Show the shirt (Messi) · 5 Arms folded (Mbappé) · 6 Splits + meditate (Haaland) · 7 Heart hands (Bale) · 8 Thinking (Rashford) · 9 Front flip (Klose) · 0 Arms wide (Bellingham) · - Dance · = Aeroplane. The commentator reacts to each one. Computer players use them too.
 
 ### Added in v2.14
 - Free-kick wall: for free kicks within about 34 m of goal, the defending side (computer or yours) lines up 2–4 players 9.15 m from the ball, covering the near post, and they jump when the kick is struck. A straight shot usually hits the wall; curl it (E) or lift it (hold 2) over or around.
