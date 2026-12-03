@@ -2654,7 +2654,7 @@ var touchDirActive = false;
 })();
 function updateTouchContext() {
   if (!touchMode) return;
-  var attacking = ball.carrier && ball.carrier.team === home;
+  var attacking = (ball.carrier && ball.carrier.team === home) || (match.celebrate && match.celebrate.p && match.celebrate.p.team === home);
   var atk = document.getElementById('touch-attack');
   var def = document.getElementById('touch-defense');
   if (atk) atk.style.display = attacking ? 'block' : 'none';
@@ -4201,15 +4201,31 @@ function scoreGoal(scoringTeam, scorer) {
   sayGoal(scorer ? scorer.name : null, scoringTeam.name, scoringTeam);
   var scorerTxt = scorer ? scorer.name + ' scores for ' + scoringTeam.name + '!' : scoringTeam.name + ' score!';
   beginFreeze(scorer ? 7.6 : 5.4, 'kickoff-' + (scoringTeam === home ? 'away' : 'home'));
-  showMessage('GOAL!', scorerTxt, 2.4);      // short, so the celebration can be seen
+  showMessage('GOAL!', scorerTxt + (scorer && scoringTeam.isUser ? (touchMode ?
+    '  ·  celebrate: SHOOT knee slide · PASS dance · THRU aeroplane · SKILL arms folded · CURL point up' :
+    '  ·  celebrate: K knee slide · Space dance · L aeroplane · Q arms folded · E point up') : ''), 2.6);      // short, so the celebration can be seen
 }
 
 // ---------- v2.2 goal celebrations ----------
+var CELEB_KEYS = { KeyK: 'knee', Space: 'dance', KeyL: 'aeroplane', KeyQ: 'cool', KeyE: 'pointSky' };
 function updateCelebration(cel, dt, celebrated) {
   cel.t -= dt;
   var sc = cel.p;
   if (!sc || !sc.team) return;
   var since = cel.dur - cel.t;                        // seconds since the goal
+  // v2.14 PICK YOUR CELEBRATION: your scorer does the one you press in the first moments
+  if (sc.team.isUser && !cel.picked && since < 2.6) {
+    for (var ck in CELEB_KEYS) {
+      if (justPressed[ck]) {
+        cel.picked = true; cel.style = CELEB_KEYS[ck];
+        resetPose(sc);
+        cel.phase = 'run';
+        if (since > 1.2) { cel.t = Math.max(cel.t, 2.2); cel.dur = since + cel.t; }
+        if (window.__fsDebug) window.__fsDebug.celeb = cel.style;
+        break;
+      }
+    }
+  }
   var model = sc.human.isModel;
   var dirC = new THREE.Vector3(cel.tx - sc.pos.x, 0, cel.tz - sc.pos.z);
   var far = dirC.lengthSq() > 4;
@@ -4293,6 +4309,37 @@ function nearestPlayer(team, point, excludeGK) {
   return best;
 }
 
+// v2.14 FREE-KICK WALL: near goal the defending side lines up 9.15 m away, between the ball and goal, and jumps when it is struck
+function buildWall(taker, spot) {
+  var def = otherTeam(taker.team), gx = -def.attackDir * HALF_L;
+  var dx = gx - spot.x, dz = -spot.z, dl = Math.sqrt(dx * dx + dz * dz);
+  allPlayers().forEach(function (p) { p.inWall = false; });
+  if (dl > 34 || Math.abs(spot.z) > 26) return;
+  var n = dl < 22 ? 4 : dl < 28 ? 3 : 2;
+  var ux = dx / dl, uz = dz / dl, cx = spot.x + ux * 9.15, cz = spot.z + uz * 9.15;
+  var px = -uz, pz = ux;                         // along the wall
+  // the wall covers the near-post side; the keeper covers the rest
+  var nearSide = Math.sign((GOAL_W / 2 * Math.sign(spot.z || 1) - cz) * pz + (gx - cx) * px) || 1;
+  var men = def.players.filter(function (p) { return p.role !== 'GK' && !p.sentOff; })
+    .sort(function (a, b) { return dist2d(a.pos.x, a.pos.z, cx, cz) - dist2d(b.pos.x, b.pos.z, cx, cz); }).slice(0, n);
+  men.forEach(function (p, i) {
+    var off = (i - (n - 1) / 2) * 0.7 + nearSide * 0.35;
+    p.pos.set(cx + px * off, 0, cz + pz * off);
+    p.vel.set(0, 0, 0);
+    p.facing.set(-ux, 0, -uz);
+    p.mesh.position.set(p.pos.x, 0, p.pos.z);
+    p.inWall = true; p.wallTaker = taker;
+  });
+}
+// a wall player holds his spot until the kick, then jumps
+function wallHold(p, dt) {
+  if (p.wallJumpT > 0) p.wallJumpT -= dt;
+  if (!p.inWall) return false;
+  if (ball.carrier === p.wallTaker && match.state === 'play') { movePlayer(p, new THREE.Vector3(), false, dt); return true; }
+  p.inWall = false;
+  if (!ball.carrier && ball.lastKicker === p.wallTaker) { p.wallJumpT = 0.6; setAnim(p, 'header', 0.5); }
+  return false;
+}
 function pushOpponentsAway(possTeam, spot, minDist) {
   otherTeam(possTeam).players.forEach(function (p) {
     if (p.role === 'GK') return;
@@ -4359,7 +4406,8 @@ function executeRestart(r) {
     taker.vel.set(0, 0, 0);
     ball.carrier = taker;
     pushOpponentsAway(r.team, r.spot, r.type === 'corner' ? 6 : 9.15);
-    if (!r.team.isUser) taker.setPiece = { t: 1.1, type: r.type };
+    if (r.type === 'freekick') buildWall(taker, r.spot);
+    if (!r.team.isUser) taker.setPiece = { t: r.type === 'freekick' ? 1.6 : 1.1, type: r.type };
     else {
       taker.setPieceLock = r.type;
       if (r.type === 'freekick') setPieceAim = { taker: taker, spot: r.spot.clone() };
@@ -4685,7 +4733,7 @@ function updateBall(dt) {
         var p = ps[i];
         if (p === ball.lastKicker && ball.kickCooldown > 0) continue;
         var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
-        if (d < 0.38 && ball.pos.y < 1.85) {
+        if (d < 0.38 && ball.pos.y < (p.wallJumpT > 0 ? 2.4 : 1.85)) {
           var nx = (ball.pos.x - p.pos.x) / (d || 0.01), nz = (ball.pos.z - p.pos.z) / (d || 0.01);
           var dot = ball.vel.x * nx + ball.vel.z * nz;
           if (dot < 0) {
@@ -5717,6 +5765,7 @@ function aiDecideCarrier(p, dt) {
 
 function aiMovement(p, dt) {
   if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
+  if (wallHold(p, dt)) return;
   if (p.throwIn) {
     p.throwTimer -= dt;
     if (p.throwTimer <= 0 && !p.team.isUser) {
@@ -6050,6 +6099,9 @@ function aiKeeper(p, dt) {
     var lvlK = (save && save.difficulty !== undefined) ? save.difficulty : 3;
     if (Math.abs(ball.crossSpot.x - ownGoalX) < 6.5 + lvlK * 0.4 && Math.abs(ball.crossSpot.z) < 7) { tx = ball.crossSpot.x; tz = ball.crossSpot.z; }
   }
+  // v2.14 KEEPER RUSH (hold G / KEEPER button): your keeper charges out at the ball
+  var rushing = p.team.isUser && keys['KeyG'] && !(ball.carrier && ball.carrier.team === p.team);
+  if (rushing) { tx = ball.pos.x + ball.vel.x * 0.15; tz = ball.pos.z + ball.vel.z * 0.15; }
   var claimR = hasTrait(p, 'Sweeper Keeper') ? 22 : 14;
   if (!ball.carrier && ball.vel.length() < 5 && dist2d(ball.pos.x, ball.pos.z, ownGoalX, 0) < claimR) {
     tx = ball.pos.x; tz = ball.pos.z;
@@ -6070,7 +6122,18 @@ function aiKeeper(p, dt) {
     desired.set(tx - p.pos.x, 0, tz - p.pos.z);
     var d = desired.length();
     if (d < 0.2) desired.set(0, 0, 0); else desired.normalize();
-    movePlayer(p, desired, d > 4, dt);
+    movePlayer(p, desired, d > 4 || rushing, dt);
+    // rushing keeper smothers the ball at the attacker's feet (in the box he gathers it)
+    if (rushing && ball.carrier && ball.carrier.team !== p.team && !ball.carrier.inHands &&
+        dist2d(p.pos.x, p.pos.z, ball.carrier.pos.x, ball.carrier.pos.z) < 1.4 &&
+        Math.random() < dt * 2.2 * clamp((p.defSkill || 60) / 75, 0.6, 1.3)) {
+      var victimR = ball.carrier;
+      setAnim(p, 'dive', 0.6, Math.sign(victimR.pos.z - p.pos.z) || 1);
+      if (inOwnBox(p)) keeperPickUp(p);
+      else { ball.carrier = null; ball.vel.set(p.team.attackDir * 8, 1.5, rand(-4, 4)); ball.lastKicker = p; ball.lastTouchTeam = p.team; ball.kickCooldown = 0.3; }
+      setAnim(victimR, 'stumble', 0.4, 1);
+      say(pickT(['The keeper is out quickly and smothers it!', 'Brave goalkeeping — straight at his feet!']), 2, 'excited');
+    }
     // read the shot and launch early when it is out of reach of a simple step
     if (ballComing && ballClose && ball.wasShot && !ball.carrier) {
       var tArr = Math.abs((ownGoalX - ball.pos.x) / (ball.vel.x || 0.001));
@@ -6172,6 +6235,7 @@ function updateUser(dt) {
   var p = controlledPlayer;
   if (!p) return;
   if (p.soHold) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
+  if (wallHold(p, dt)) return;
   var dir = inputDir();
   var sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
   // v2.0 JOCKEY (hold E without the ball): side-on, patient, stays goal-side of the dribbler
@@ -7120,7 +7184,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, startShootout: startShootout, fakeShot: fakeShot, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
