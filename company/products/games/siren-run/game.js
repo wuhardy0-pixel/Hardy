@@ -350,6 +350,36 @@ $('muteBtn').textContent=muted?'🔇':'🔊';$('muteBtn').onclick=()=>{audioInit
 let topDown=false;
 let state='title',heat=0,job=null,timeSinceSeen=99,lastSeen={x:0,z:0},bustT=0,shake=0,lookBack=false,msgT=0,spawnT=0,angry=false,clock=0;
 const pickMarker=makeMarker(0xffd23a),hideMarker=makeMarker(0x3fdc7a);let crook=null;
+// ---- 2026-12-02 Barbara: "green arrow to show where the robber is, and a red arrow and exclamation point over police" ----
+// Arrows draw on top of everything (seen through buildings) so they're easy to spot.
+function topMat(col,op){return new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op==null?1:op,depthTest:false,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});}
+function flatArrow(col,len){const sh=new THREE.Shape();const w=.9,hw=2.2,hl=2.6;sh.moveTo(-w,0);sh.lineTo(w,0);sh.lineTo(w,len-hl);sh.lineTo(hw,len-hl);sh.lineTo(0,len);sh.lineTo(-hw,len-hl);sh.lineTo(-w,len-hl);sh.closePath();
+  const g=new THREE.Group();const ol=new THREE.Mesh(new THREE.ShapeGeometry(sh),topMat(0xffffff,.95));ol.scale.set(1.25,1.12,1);ol.position.y=-.3;ol.renderOrder=998;
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),topMat(col));m.renderOrder=999;m.position.z=.01;g.add(ol,m);g.rotation.x=Math.PI/2;return g;}
+function arrowMesh(col,scale){const g=new THREE.Group(),m=topMat(col),o=topMat(0xffffff,.9);
+  const head=new THREE.Mesh(new THREE.ConeGeometry(1.4,2.2,4),m);head.rotation.x=Math.PI;head.position.y=1.1;
+  const shaft=new THREE.Mesh(new THREE.BoxGeometry(.9,2.4,.9),m);shaft.position.y=3.3;
+  const rim=new THREE.Mesh(new THREE.ConeGeometry(1.75,2.75,4),o);rim.rotation.x=Math.PI;rim.position.y=1.15;rim.renderOrder=998;
+  head.renderOrder=shaft.renderOrder=999;g.add(rim,head,shaft);g.scale.setScalar(scale||1);g.renderOrder=999;return g;}
+function bangSprite(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#ff2338';x.strokeStyle='#fff';x.lineWidth=10;x.beginPath();x.arc(64,64,52,0,7);x.fill();x.stroke();
+  x.fillStyle='#fff';x.font='900 92px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('!',64,70);
+  const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,depthWrite:false}));sp.renderOrder=1000;sp.scale.set(3.2,3.2,1);return sp;}
+// big green arrow bobbing over the waiting bandit (and over the hideout once he's in the car)
+const goalArrow=arrowMesh(0x2fe36a,1.6);goalArrow.visible=false;scene.add(goalArrow);
+// small green arrow above your car that points the way
+const guide=new THREE.Group();{const a=flatArrow(0x18e05a,5);a.rotation.x=-0.42;a.position.z=-1.4;a.scale.setScalar(.36);guide.add(a);}guide.visible=false;scene.add(guide);
+function copTags(c){if(c.tag)return c.tag;const g=new THREE.Group(),a=arrowMesh(0xff2338,.75),b=bangSprite();a.position.y=0;b.position.y=6.4;g.add(a,b);
+  g.position.y=4.2;c.mesh.add(g);c.tag={g,a,b};return c.tag;}
+function updateArrows(dt){const P=player;let tx=null,tz=null;
+  if(state==='play'&&job){if(!job.picked&&crook&&crook.visible){tx=job.cx;tz=job.cz;}else if(job.picked){tx=job.hide.x;tz=job.hide.z;}}
+  if(tx!=null){goalArrow.visible=true;goalArrow.position.set(tx,(job.picked?9:5)+Math.sin(clock*4)*.8,tz);goalArrow.rotation.y+=dt*2;
+    const d=Math.hypot(tx-P.x,tz-P.z);guide.visible=d>14;guide.position.set(P.x,P.y+2.7,P.z);guide.rotation.y=Math.atan2(tx-P.x,tz-P.z);
+    const s=1+Math.sin(clock*6)*.08;guide.scale.set(s,s,s);}
+  else{goalArrow.visible=false;guide.visible=false;}
+  for(const c of cops){const t=copTags(c);t.g.rotation.y=-c.mesh.rotation.y;const cd=Math.hypot(c.x-P.x,c.z-P.z);t.g.visible=cd>13;t.g.scale.setScalar(clamp(cd/40,1,4));t.a.position.y=Math.sin(clock*5+c.x)*.4;
+    const alert=!!c.sees;t.b.visible=true;const k=alert?(1+Math.abs(Math.sin(clock*10))*.35)*3.6:2.6;t.b.scale.set(k,k,1);}}
+
 const NAMES=['Rocco','Bandit Betty','Sly Sal','Mo Mask','Penny Pockets','Ziggy','Tiny Tess','Lucky Lou'];
 function msg(t,secs){const m=$('msg');m.textContent=t;m.classList.add('on');msgT=secs||2.5;}
 function newJob(){
@@ -581,6 +611,7 @@ function drawMap(){const P=player,W=mapC.width,R=W/2,k=W/2/150;const ch=Math.cos
 function drawFrame(dt){
   const P=player;
   for(const c of [P,...cops,...traffic])placeCar(c,dt);
+  updateArrows(dt);
   pickMarker.rotation.y+=dt;hideMarker.rotation.y-=dt;const pul=1+Math.sin(clock*4)*.05;pickMarker.scale.set(pul,1,pul);hideMarker.scale.set(pul,1,pul);
   if(crook&&crook.visible){crook.position.y=0.03+Math.abs(Math.sin(clock*5))*.25;crook.rotation.z=Math.sin(clock*5)*.08;
     const rr=crook.userData.run;if(rr){rr.t+=dt;crook.position.x+=(rr.x-crook.position.x)*dt*2;crook.position.z+=(rr.z-crook.position.z)*dt*2;crook.rotation.y=Math.atan2(rr.x-crook.position.x,rr.z-crook.position.z);if(rr.t>1.6){crook.visible=false;crook.userData.run=null;}}}
