@@ -20,6 +20,7 @@ Hardy's own block-building game. It is in the same family as other block-buildin
 - Embersteel (Ember debris in the Underworld, smithing table upgrades), Lava striders to ride on lava, dispensers, jungle temples with an arrow trap, igloos with a secret basement, snow blocks.
 - The deep dark (hush moss, hush sensors) and the Listener, echo shards and the recovery compass; lush caves with glow berries and glimmer newts; hoppers; beacons; C to creep.
 - Shears, copper that turns green (wax and scrape), scaffolding, composters, cauldrons, observers, the grindstone and stonecutter; Gloom wings when you skip sleep (Slow Falling potion); the Bandit captain and the Life charm.
+- Barrels, the smoker and blast furnace (twice as fast), village bells that show monsters through walls, the Star chest (shared everywhere); wind vaults deep underground with Gusts, a wind cage, Vault keys and vaults; wind charges and the Smasher; Shellbacks, shell scutes and wolf armour.
 - Day and night, clouds, and swimming.
 - The world is saved on the player's own computer (localStorage `blockwild.world`).
 
