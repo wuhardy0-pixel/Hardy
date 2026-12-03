@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.14
+- Free-kick wall: for free kicks within about 34 m of goal, the defending side (computer or yours) lines up 2–4 players 9.15 m from the ball, covering the near post, and they jump when the kick is struck. A straight shot usually hits the wall; curl it (E) or lift it (hold 2) over or around.
+- Keeper rush: hold G (phones: the orange KEEPER button when defending) and your keeper charges out to smother the ball at the attacker's feet. He leaves the goal open, so time it.
+- Pick your celebration: right after you score press K knee slide, Space dance, L aeroplane, Q arms folded or E point to the sky (phones: SHOOT, PASS, THRU, SKILL, CURL).
+- Fast balls no longer pass through players between frames (also fixes blocks on slow phones).
+
 ### Added in v2.13
 - Penalty shoot-out you play: cup, Club World Cup and World Cup knockout games that end level go to penalties. Five each, then sudden death. You take your team's kicks (aim, hold K, let go in the green), and your keeper faces theirs. The scoreboard shows ✔ / ✘ for every kick. Simulated matches still decide penalties automatically.
 - Penalties (in a match too) are saved about one time in four; a green-zone strike is harder to stop.
