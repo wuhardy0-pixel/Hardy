@@ -63,6 +63,19 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .pips{letter-spacing:3px}
   #touch{position:fixed;inset:auto 0 0 0;height:170px;z-index:6;display:none;pointer-events:none}
   body.touch #touch{display:block}
+  #evade{display:none;align-items:center;gap:6px;font-size:12px;font-weight:800;margin-top:3px}
+  #evade b{width:18px;height:18px;border-radius:50%;flex:none;background:conic-gradient(var(--good) calc(var(--p,0)*1%),#0002 0)}
+  #flat{color:var(--bad);font-size:11px;font-weight:900;margin-top:2px}
+  #crack,#heliTag{left:50%;transform:translateX(-50%);font-weight:900;font-size:17px;padding:6px 14px;border-radius:999px;display:none;color:#3a2a00;background:#ffd23acc}
+  #crack{top:40%} #heliTag{top:76px;font-size:14px;color:#fff;background:#5a4fd8cc} #heliTag.hot{background:#e0574acc;animation:fl .4s steps(2) infinite}
+  #pops{left:50%;top:56%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+  .pop{font-weight:900;font-size:21px;color:#ff9a2a;text-shadow:0 2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 -2px 0 #fff;white-space:nowrap;animation:popup 1.4s ease-out forwards}
+  html[data-theme=space] .pop{color:#ffe14f;text-shadow:0 0 8px #ff4fd8,0 0 16px #ff4fd8}
+  @keyframes popup{0%{transform:translateY(10px) scale(.7);opacity:0}15%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+  .card .stick{position:sticky;bottom:-20px;margin:0 -22px -20px;padding:10px 0 12px;background:var(--panel);border-top:1px solid var(--edge)}
+  .paints{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}
+  .paints button{width:34px;height:34px;border-radius:50%;padding:0;font-size:14px;color:#fff;text-shadow:0 1px 2px #0008}
+  .paints button.on{box-shadow:0 0 0 3px var(--accent)}
   #touch .tb{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;font-size:28px;display:flex;align-items:center;justify-content:center;opacity:.85;touch-action:none;background:var(--panel);border:2px solid var(--edge);color:var(--ink)}
   #touch .tb.on{transform:scale(.92);border-color:var(--accent)}
   body.touch #botL{bottom:auto;top:100px;width:170px} body.touch #btns{bottom:auto;top:178px}
@@ -73,11 +86,14 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     body.touch #keysLine{display:none} }
 </style></head><body>
 <div id="game"></div>
-<div class="hud panel" id="topL"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div></div>
+<div class="hud panel" id="topL"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="evade"><b></b><span>🫥 Out of sight…</span></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
-<div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div></div>
+<div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div><div id="flat" style="display:none">💥 Flat tyres — find a 🔧</div></div>
 <div class="hud panel" id="msg"></div>
 <div class="hud" id="bust"></div>
+<div class="hud" id="crack"></div>
+<div class="hud" id="heliTag"></div>
+<div class="hud" id="pops"></div>
 <div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button></div>
 <div id="touch">
   <div class="tb" id="tL" style="left:14px;bottom:20px">◀</div><div class="tb" id="tR" style="left:98px;bottom:20px">▶</div>
@@ -86,8 +102,9 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 </div>
 <div class="ov on" id="title"><div class="card panel">
   <h1>SIREN RUN</h1>
-  <p style="font-size:18px">🦝 Pick up the raccoon bandits and their loot bags.<br>🚓 Lose the police — break their line of sight, take alleys, jump ramps.<br>🏠 Get to the hideout when nobody is watching. 💰 Spend your cash on faster cars.</p>
-  <p class="keys" id="keysLine"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage</p>
+  <p style="font-size:18px">🦝 Pick up the raccoon bandits and their loot bags.<br>🚓 Lose the police — break their line of sight, take alleys, jump ramps.<br>🏠 Get to the hideout when nobody is watching. 💰 Spend your cash on new cars.</p>
+  <p class="keys">More stars bring more police: fast interceptors, ramming SUVs, 🚧 roadblocks, spike strips and a 🚁 helicopter. Hide in the tunnel, the parking garage or under park trees, or get a 🎨 new paint job. Drifts, big jumps and near misses add to the loot.</p>
+  <p class="keys" id="keysLine"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage · <kbd>H</kbd> horn</p>
   <p><button class="big" id="playBtn">▶ Drive</button> <button id="garageBtn2">🔧 Garage</button></p>
   <p class="keys">If the police stop you and box you in, you're busted and the bandit's loot is gone.</p>
 </div></div>
@@ -96,7 +113,9 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="cars" id="gCars"></div>
   <div id="gUpsTitle" class="lbl" style="text-align:left"></div>
   <div class="ups" id="gUps"></div>
-  <p><button class="big" id="gClose">▶ Drive</button></p>
+  <div id="gPaintTitle" class="lbl" style="text-align:left"></div>
+  <div class="paints" id="gPaint"></div>
+  <p class="stick"><button class="big" id="gClose">▶ Drive</button></p>
 </div></div>
 <div class="ov" id="busted"><div class="card panel">
   <h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p>
