@@ -19,3 +19,4 @@
     - The look switch is saved; stars, unlocks and the look survive a reload; map 2 opens with its new towers.
     - Phone landscape and portrait: tap to build, no sideways scroll. No page errors.
   - **Not tested:** real phones, sound on speakers, whether it feels fun and fair for a person, and maps 3–4 played by hand.
+- 2026-12-03 Barbara: "there is no cover pages". Painted Gemini covers (Cozy meadow castle / Space neon station, both titled LANTERN KEEP) replace the drawn title scenes, on the start screen and the Games page; the text title under the cover is hidden since the picture says it.
