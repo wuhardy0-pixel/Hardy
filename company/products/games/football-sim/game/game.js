@@ -184,7 +184,7 @@ function weatherLabel() {
   bits.push(weather.night ? '🌙 Night' : '☀ Day');
   if (weather.rain) bits.push('🌧 Rain');
   if (weather.snow) bits.push('❄ Snow — orange ball, heavy pitch');
-  if (weather.wind && weather.wind.s > 0) bits.push('🌬 Windy — ' + Math.round(weather.wind.s * 3.6) + ' km/h');
+  if (weather.wind && weather.wind.s > 0) bits.push('💨 Windy — ' + Math.round(weather.wind.s * 3.6) + ' km/h');
   if (weather.grass === 'short') bits.push('🌱 fresh short cut — quick surface');
   if (weather.grass === 'long') bits.push('🌿 long grass — slow surface');
   return bits.join(' · ');
@@ -1838,7 +1838,7 @@ var FORMATIONS = {
   ]
 };
 var MENTALITIES = ['bus', 'defensive', 'balanced', 'attacking', 'allout'];
-var MENT_LABEL = { bus: '🚌 PARK THE BUS', defensive: '🛡 DEFENSIVE', balanced: '⚖ BALANCED', attacking: '⚔ ATTACKING', allout: '🔥 ALL-OUT ATTACK' };
+var MENT_LABEL = { bus: '🚌 PARK THE BUS', defensive: '🧱 DEFENSIVE', balanced: '⚽ BALANCED', attacking: '⚡ ATTACKING', allout: '🔥 ALL-OUT ATTACK' };
 
 // ---------- Player generation ----------
 var SURNAMES = ['Okafor', 'Reyes', 'Lindqvist', 'Baptiste', 'Kovac', 'Moreau', 'Tanaka', 'Silva', 'Vance', 'Adeyemi',
@@ -4217,33 +4217,55 @@ function beginFreeze(seconds, after, mainHTML, sub) {
 }
 
 // ---------- v2.19 sparks: fireworks over the stands, flames behind a striker who is on fire ----------
-var SPARK_N = 1400;
-var sparks = (function () {
+var SPARK_TEX = (function () {
+  var c = document.createElement('canvas'); c.width = c.height = 32;
+  var g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+})();
+function makeSparks(n, size) {
   var geo = new THREE.BufferGeometry();
-  var pos = new Float32Array(SPARK_N * 3), col = new Float32Array(SPARK_N * 3);
-  for (var i = 0; i < SPARK_N; i++) pos[i * 3 + 1] = -100;
+  var pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (var i = 0; i < n; i++) pos[i * 3 + 1] = -100;
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  var pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.5, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  var pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: size, map: SPARK_TEX, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   pts.frustumCulled = false;
   scene.add(pts);
-  pts.userData = { vel: new Float32Array(SPARK_N * 3), life: new Float32Array(SPARK_N), base: new Float32Array(SPARK_N * 3), grav: new Float32Array(SPARK_N), next: 0 };
+  pts.userData = { n: n, vel: new Float32Array(n * 3), life: new Float32Array(n), base: new Float32Array(n * 3), grav: new Float32Array(n), next: 0 };
   return pts;
-})();
-function spark(x, y, z, vx, vy, vz, life, c, grav) {
-  var u = sparks.userData, i = u.next; u.next = (i + 1) % SPARK_N;
-  var P = sparks.geometry.attributes.position.array;
+}
+var fwSparks = makeSparks(2400, 2.8), fireSparks = makeSparks(500, 0.35);
+function spark(sys, x, y, z, vx, vy, vz, life, c, grav) {
+  var u = sys.userData, i = u.next; u.next = (i + 1) % u.n;
+  var P = sys.geometry.attributes.position.array;
   P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
   u.vel[i * 3] = vx; u.vel[i * 3 + 1] = vy; u.vel[i * 3 + 2] = vz;
   u.life[i] = life; u.grav[i] = grav === undefined ? -6 : grav;
   u.base[i * 3] = c.r; u.base[i * 3 + 1] = c.g; u.base[i * 3 + 2] = c.b;
 }
+function stepSparks(sys, dt) {
+  var u = sys.userData, P = sys.geometry.attributes.position.array, C = sys.geometry.attributes.color.array, any = false;
+  for (var i = 0; i < u.n; i++) {
+    if (u.life[i] <= 0) continue;
+    any = true;
+    u.life[i] -= dt;
+    if (u.life[i] <= 0) { P[i * 3 + 1] = -100; C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0; continue; }
+    u.vel[i * 3 + 1] += u.grav[i] * dt;
+    u.vel[i * 3] *= 1 - 0.9 * dt; u.vel[i * 3 + 1] *= 1 - 0.9 * dt; u.vel[i * 3 + 2] *= 1 - 0.9 * dt;
+    P[i * 3] += u.vel[i * 3] * dt; P[i * 3 + 1] += u.vel[i * 3 + 1] * dt; P[i * 3 + 2] += u.vel[i * 3 + 2] * dt;
+    var f = Math.min(1, u.life[i] * 1.5);
+    C[i * 3] = u.base[i * 3] * f; C[i * 3 + 1] = u.base[i * 3 + 1] * f; C[i * 3 + 2] = u.base[i * 3 + 2] * f;
+  }
+  if (any) { sys.geometry.attributes.position.needsUpdate = true; sys.geometry.attributes.color.needsUpdate = true; }
+}
 var FW_COLS = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff, 0xe040fb, 0xffffff, 0xff9100];
 function fireworkBurst(x, y, z, colHex) {
   var c = new THREE.Color(colHex || FW_COLS[(Math.random() * FW_COLS.length) | 0]);
-  for (var k = 0; k < 110; k++) {
+  for (var k = 0; k < 150; k++) {
     var th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), sp = 9 + Math.random() * 3;
-    spark(x, y, z, sp * Math.sin(ph) * Math.cos(th), sp * Math.cos(ph), sp * Math.sin(ph) * Math.sin(th), 1.6 + Math.random() * 0.6, c, -5);
+    spark(fwSparks, x, y, z, sp * Math.sin(ph) * Math.cos(th), sp * Math.cos(ph), sp * Math.sin(ph) * Math.sin(th), 1.6 + Math.random() * 0.6, c, -5);
   }
   if (typeof crowdReact === 'function' && Math.random() < 0.3) crowdReact('cheer', 0.3);
 }
@@ -4255,10 +4277,14 @@ function updateSparks(dt) {
   if (fireworkShow) {
     fireworkShow.t -= dt; fireworkShow.next -= dt;
     if (fireworkShow.next <= 0) {
-      fireworkShow.next = 0.25 + Math.random() * 0.45;
-      var side = Math.random() < 0.7 ? -1 : 1;          // mostly over the far stand, where the camera looks
-      var cols = fireworkShow.cols;
-      fireworkBurst(rand(-HALF_L, HALF_L), rand(24, 36), side * (HALF_W + rand(14, 24)), cols ? cols[(Math.random() * cols.length) | 0] : null);
+      fireworkShow.next = 0.18 + Math.random() * 0.3;
+      // burst in the top part of whatever the camera is looking at, far away so they look like they are over the stadium
+      var cols = fireworkShow.cols, D = rand(38, 55);
+      var fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+      var right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+      var bp = camera.position.clone().addScaledVector(fwd, D).addScaledVector(right, rand(-0.55, 0.55) * D).addScaledVector(up, rand(0.12, 0.3) * D);
+      bp.y = Math.max(bp.y, 14);
+      fireworkBurst(bp.x, bp.y, bp.z, cols ? cols[(Math.random() * cols.length) | 0] : null);
     }
     if (fireworkShow.t <= 0) fireworkShow = null;
   }
@@ -4266,21 +4292,9 @@ function updateSparks(dt) {
   if (teams.length) teams.forEach(function (t) { t.players.forEach(function (p) {
     if (!p.onFire || p.sentOff || !p.mesh || !p.mesh.visible) return;
     var n = (p.vel.lengthSq() > 4 ? 3 : 1);
-    for (var k = 0; k < n; k++) spark(p.pos.x + rand(-0.25, 0.25), rand(0.05, 0.4), p.pos.z + rand(-0.25, 0.25), -p.vel.x * 0.15 + rand(-0.3, 0.3), rand(1.2, 2.6), -p.vel.z * 0.15 + rand(-0.3, 0.3), rand(0.35, 0.6), Math.random() < 0.5 ? FIRE_A : FIRE_B, 0.5);
+    for (var k = 0; k < n; k++) spark(fireSparks, p.pos.x + rand(-0.25, 0.25), rand(0.05, 0.4), p.pos.z + rand(-0.25, 0.25), -p.vel.x * 0.15 + rand(-0.3, 0.3), rand(1.2, 2.6), -p.vel.z * 0.15 + rand(-0.3, 0.3), rand(0.35, 0.6), Math.random() < 0.5 ? FIRE_A : FIRE_B, 0.5);
   }); });
-  var u = sparks.userData, P = sparks.geometry.attributes.position.array, C = sparks.geometry.attributes.color.array, any = false;
-  for (var i = 0; i < SPARK_N; i++) {
-    if (u.life[i] <= 0) continue;
-    any = true;
-    u.life[i] -= dt;
-    if (u.life[i] <= 0) { P[i * 3 + 1] = -100; C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0; continue; }
-    u.vel[i * 3 + 1] += u.grav[i] * dt;
-    u.vel[i * 3] *= 1 - 0.9 * dt; u.vel[i * 3 + 1] *= 1 - 0.9 * dt; u.vel[i * 3 + 2] *= 1 - 0.9 * dt;
-    P[i * 3] += u.vel[i * 3] * dt; P[i * 3 + 1] += u.vel[i * 3 + 1] * dt; P[i * 3 + 2] += u.vel[i * 3 + 2] * dt;
-    var f = Math.min(1, u.life[i] * 1.5);
-    C[i * 3] = u.base[i * 3] * f; C[i * 3 + 1] = u.base[i * 3 + 1] * f; C[i * 3 + 2] = u.base[i * 3 + 2] * f;
-  }
-  if (any || fireworkShow) { sparks.geometry.attributes.position.needsUpdate = true; sparks.geometry.attributes.color.needsUpdate = true; }
+  stepSparks(fwSparks, dt); stepSparks(fireSparks, dt);
 }
 var FIRE_A = new THREE.Color(0xff6d00), FIRE_B = new THREE.Color(0xffc400);
 
@@ -4367,7 +4381,7 @@ function scoreGoal(scoringTeam, scorer) {
     if (nG === 2 && !scorer.onFire) {
       // v2.19 two goals: he is ON FIRE — flames at his feet and sharper finishing for the rest of the match
       scorer.onFire = true;
-      scorer.shootSkill = clamp((scorer.shootSkill || 0.6) + 0.12, 0, 0.99);
+      scorer.shootSkill = clamp((scorer.shootSkill || 0.6) + 0.1, 0, 0.97);
       setTimeout(function () { say(pickT([scorer.name + ' is ON FIRE!', 'Two for ' + scorer.name + ' — he is on fire today!', 'You cannot stop ' + scorer.name + ' — he is red hot!']), 2, 'excited'); }, 2600);
     }
     if (nG === 3) {
@@ -7569,7 +7583,7 @@ function updateWindHud() {
   w.style.display = '';
   // the broadcast camera looks across the pitch: +x is screen right, +z is toward the viewer (down the screen)
   var ang = Math.atan2(weather.wind.z, weather.wind.x) * 180 / Math.PI;
-  w.innerHTML = '🌬 <span style="display:inline-block;transform:rotate(' + ang.toFixed(0) + 'deg)">➜</span> ' + Math.round(weather.wind.s * 3.6) + ' km/h';
+  w.innerHTML = '💨 wind <span style="display:inline-block;transform:rotate(' + ang.toFixed(0) + 'deg)">➜</span> ' + Math.round(weather.wind.s * 3.6) + ' km/h';
 }
 function updateTacticChip() {
   var c = document.getElementById('tactic-chip');
@@ -7673,7 +7687,7 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && match.state === 'play' && !match.paused && !menuOpen) togglePause();
 });
 // the page's buttons live outside this closure
-window.togglePause = togglePause; window.HW = HW; window.__match = match;
+window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
 window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };

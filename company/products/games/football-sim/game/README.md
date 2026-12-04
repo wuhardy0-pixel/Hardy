@@ -1,5 +1,12 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.19
+- Quick tactics (like FIFA's d-pad): press B, or tap the chip under the score, to switch between 🚌 Park the bus → 🧱 Defensive → ⚽ Balanced → ⚡ Attacking → 🔥 All-out attack mid-match. Park the bus drops everyone deep and narrow; all-out attack sends the full-backs forward and presses with four. The team menu has all five too.
+- The computer manager reacts late on: losing after 70 minutes it goes attacking, then all-out attack; 1–0 up late it parks the bus; 2 up it sits deeper. You see and hear the change.
+- Wind (own idea): about one match in three is windy. A chip under the score shows the direction and speed; it pushes crosses, lobs and high shots — aim into it.
+- On fire (own idea): score twice and the striker is ON FIRE — flames at his feet and sharper finishing for the rest of the match. A third goal gets a HAT-TRICK banner and the match ball.
+- Fireworks (own idea): when you win, fireworks go off over the stadium at the final whistle; at night games your goals set them off too.
+
 ### Added in v2.18
 - Rainbow flick: press Z (phones: the purple FLICK button) with the ball. He flicks it up off his back heel, over his head and over the defender in front, and runs on to it. Defenders in front are left standing when it works; computer wingers try it too.
 - Snow matches: sometimes it snows — snowflakes drift down, the pitch is white over, and the orange winter ball comes out. The snow holds the ball up (it slows quicker and bounces less), so pass a bit firmer.
