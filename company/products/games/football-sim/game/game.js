@@ -6845,7 +6845,7 @@ function updateCamera(dt) {
   var desired, look;
   if (match.dog) {
     var dg = match.dog.pos;
-    camera.position.lerp(new THREE.Vector3(dg.x, 9, clamp(dg.z + 17, -HALF_W, HALF_W + 20)), clamp(2.5 * dt, 0, 1));
+    camera.position.lerp(new THREE.Vector3(dg.x - 2, 3.6, dg.z + 8.5), clamp(2.5 * dt, 0, 1));
     camTarget.lerp(new THREE.Vector3(dg.x, 0.5, dg.z), clamp(4 * dt, 0, 1));
     camera.lookAt(camTarget);
     return;
@@ -7724,6 +7724,7 @@ function buildDog() {
   var tm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.3), fur); tm.position.z = -0.14; tm.rotation.x = 0.5; tail.add(tm);
   g.tail = tail; g.head = head;
   g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+  g.scale.setScalar(1.35);
   g.visible = false; scene.add(g);
   return g;
 }

@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.20
+- Half-time team talk: at half time pick 1 😌 Stay calm (fresher legs: players tire slower and get some energy back), 2 🔥 Fire them up (a little quicker, harder in the tackle) or 3 📋 Tactics board (sharper passing). Tap on phones. The other manager gives a talk too.
+- The fourth official's LED board: added time now goes up on a glowing LED board (+3).
+- Momentum bar under the score: fills toward the side that is on top (possession high up the pitch, shots, goals). When you are dominating, the home crowd roars you on and the commentator notices; when the other side are on top he warns you.
+- Dog on the pitch (own idea): about one match in four, a dog runs onto the pitch. Play stops, the camera follows him, a steward in a yellow vest chases him (never quite catching him) and the crowd cheers until he runs off. Then play restarts with a drop ball.
+
 ### Added in v2.19
 - Quick tactics (like FIFA's d-pad): press B, or tap the chip under the score, to switch between 🚌 Park the bus → 🧱 Defensive → ⚽ Balanced → ⚡ Attacking → 🔥 All-out attack mid-match. Park the bus drops everyone deep and narrow; all-out attack sends the full-backs forward and presses with four. The team menu has all five too.
 - The computer manager reacts late on: losing after 70 minutes it goes attacking, then all-out attack; 1–0 up late it parks the bus; 2 up it sits deeper. You see and hear the change.
