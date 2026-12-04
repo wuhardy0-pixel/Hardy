@@ -10,7 +10,7 @@ import bpy, json, sys, os, math
 from mathutils import Vector
 
 job = sys.argv[sys.argv.index("--") + 1]
-CAP = os.path.expanduser("~/Documents/3D/Lunchbox/upload/Lunchbox_Cap.stl")
+CAP = os.path.expanduser("~/Documents/Hardy/3d printing/Lunchbox/upload/Lunchbox_Cap.stl")
 DEPTH = 1.2  # inlay depth in mm
 
 meta = json.load(open(os.path.join(job, "palette.json")))

@@ -24,4 +24,4 @@ order.txt (MAX_COLORS) chosen from the shop palette: White, Black, Purple,
 Blue, Orange, Red. Black usually matters most — it carries the outlines.
 
 Requires Blender installed at /Applications/Blender.app (already true on this
-Mac). The lid model comes from Documents/3D/Lunchbox/upload/Lunchbox_Cap.stl.
+Mac). The lid model comes from Documents/Hardy/3d printing/Lunchbox/upload/Lunchbox_Cap.stl.

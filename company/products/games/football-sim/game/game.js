@@ -4240,13 +4240,19 @@ function renderStatsPanel(title) {
       var mine = home.isUser ? home : away;
       var sc = match.scorerCounts || {};
       var list = mine.players.slice().sort(function (a, b) { return finalRating(b) - finalRating(a); });
-      html += '<div style="margin-top:10px;font-size:11px;letter-spacing:1px;color:#90a4ae;text-align:center">YOUR PLAYER RATINGS</div><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px;max-width:420px">';
+      var rp = document.getElementById('ratings-panel');
+      if (!rp) {
+        rp = document.createElement('div'); rp.id = 'ratings-panel';
+        rp.style.cssText = 'position:absolute;right:12px;top:176px;max-height:calc(100% - 190px);overflow-y:auto;background:linear-gradient(150deg,rgba(10,16,28,.93),rgba(16,26,44,.93));border-radius:12px;padding:10px 12px;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:13px;z-index:6';
+        (el.statsPanel.parentNode || document.body).appendChild(rp);
+      }
+      var rh = '<div style="font-size:11px;letter-spacing:1.5px;color:#ffd54f;text-align:center;margin-bottom:6px;font-weight:700">PLAYER RATINGS</div>';
       list.forEach(function (p) {
         var r = finalRating(p), col = r >= 8 ? '#2e7d32' : r >= 7 ? '#558b2f' : r >= 6 ? '#8d7a1f' : '#bf5b1e';
         var bits = (sc[p.name] ? new Array(sc[p.name] + 1).join('⚽') : '') + (p.sentOff ? '🟥' : p.yellows ? '🟨' : '') + (p === potm ? '⭐' : '');
-        html += '<span style="background:' + col + ';border-radius:6px;padding:2px 7px;font-size:12px;white-space:nowrap"><b>' + r.toFixed(1) + '</b> ' + p.name + (bits ? ' ' + bits : '') + '</span>';
+        rh += '<div style="display:flex;align-items:center;gap:8px;padding:2px 0;white-space:nowrap"><b style="background:' + col + ';border-radius:5px;padding:1px 6px;min-width:30px;text-align:center;font-variant-numeric:tabular-nums">' + r.toFixed(1) + '</b><span style="color:#90a4ae;font-size:11px;min-width:22px">' + p.role + '</span>' + p.name + (bits ? ' ' + bits : '') + '</div>';
       });
-      html += '</div>';
+      rp.innerHTML = rh; rp.style.display = 'block';
     }
   }
   el.statsPanel.innerHTML = html;
@@ -4264,7 +4270,7 @@ function finalRating(p) {
   }
   return clamp(Math.round(r * 10) / 10, 3, 10);
 }
-function hideStatsPanel() { el.statsPanel.style.display = 'none'; }
+function hideStatsPanel() { el.statsPanel.style.display = 'none'; var rp = document.getElementById('ratings-panel'); if (rp) rp.style.display = 'none'; }
 var pendingRestart = null;
 var pendingSendOff = null;
 

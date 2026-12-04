@@ -8,6 +8,7 @@ Everything that runs hardywu.com and what it sells. One folder per kind of thing
 | `site/` | The public website hardywu.com and the shop (`site/shop`). | Cloudflare (pages), this Mac (shop, port 3010) | hardywu.com, shop.hardywu.com |
 | `products/games/` | The games, one folder each. | served by corporate today | play.hardywu.com |
 | `products/apps/` | Apps for sale: BookKeep. | served by corporate today | bookkeep.hardywu.com |
+| `products/idea-to-print/` | Picture to parametric 2D drawing (step 1 of design tool); used by asking Claude. | this Mac only | none |
 | `products/prints/` | 3D-printed goods for sale: models, print settings, photos, write-ups. | files only | sold through the shop |
 
 Everything outside `company/` (the sensor kit, manuals, LLM from Scratch, PCB Agent, One Man Tower, Card game leftovers) is the workshop: learning and R&D, never on GitHub.
