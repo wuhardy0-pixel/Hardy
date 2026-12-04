@@ -11,5 +11,7 @@ https://hardywu.com/games/blockwild
 https://hardywu.com/games/nova-strike
 https://hardywu.com/games/cmind-freecell
 https://hardywu.com/games/pokemon-adventure
+https://hardywu.com/games/siren-run
+https://hardywu.com/games/lantern-keep
 https://hardywu.com/llms.txt
 https://hardywu.com/products.json

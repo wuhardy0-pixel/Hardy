@@ -65,3 +65,4 @@ History before 2026-09-10: see `../products/apps/bookkeep/TASKS.md` (the server 
 - 2026-11-01: Barbara: the sign-in gate now reads as a Sign in page (heading, button 'Sign in →', explains it unlocks games, AI apps and Make your own).
 - 2026-11-01: Barbara: sign-in 'not working' — pressing Sign in twice sent two codes and only the newest worked. Now the last 3 codes within 10 min all work; email says '10 minutes' (was '600 seconds').
 - 2026-12-03 Barbara: "post on website" — Siren Run hosted at /play/siren/ (HOSTED_GAMES, gated, login logsiren.hardywu.com), added to the Games list. Health OK after restart.
+- 2026-12-03 Lantern Keep (new tower defense) hosted at /play/keep/ (login logkeep.hardywu.com), on the Games page with its two covers. Health OK after restart.
