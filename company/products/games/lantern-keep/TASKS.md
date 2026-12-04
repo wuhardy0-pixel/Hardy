@@ -1,0 +1,21 @@
+# Lantern Keep — tasks
+
+- 2026-12-03 Barbara: "make a strategy tower defense game". New original game, not on the site yet (planned short URL `/play/keep/`).
+  - **What's in it:**
+    - 4 maps: one road, two entrances, a split road, and two gates with mid and final bosses.
+    - 8 towers (single-target, splash, slow, anti-air, support, money, sniper, chain lightning), each with 3 upgrade paths of 3 levels.
+    - Aim modes, selling, and 9 enemy kinds (walker, runner, armoured, shielded, healer, splitter + drops, flyer, boss that calls helpers).
+    - Wave preview with warnings, bonus gold for calling a wave early, 1×/2×/3× speed, pause, and 3 powers with cooldowns.
+    - Stars and map/tower unlocks saved in the browser.
+    - Cozy and Space looks that follow the hardywu.com choice, with the 🚀/☕ switch.
+    - Sounds made in code, a mute button, feedback pop-ups and /track.js.
+    - Phone layouts: the tower bar sits at the side in landscape; portrait shows a "turn sideways" hint.
+  - **Art:** drawn in code (js/art.js). Gemini was tried first, but the quota was used up (HTTP 429, shared with another job), so no Gemini pictures were used.
+  - **Tested headless (Playwright, http.server):**
+    - Scripted players win map 1 with 20 lives and map 2 with 7–13 lives.
+    - A simple auto-builder that never uses the powers wins maps 1–3 (20, 13 and 8 lives) and loses the last map at wave 9 (meant to be the hard one).
+    - With no towers the map is lost and the lose card shows.
+    - Click and tap to build, no building on the road, the panel, upgrades (other paths lock, level 3 effect), aim cycling, selling, all 3 powers, speed and pause.
+    - The look switch is saved; stars, unlocks and the look survive a reload; map 2 opens with its new towers.
+    - Phone landscape and portrait: tap to build, no sideways scroll. No page errors.
+  - **Not tested:** real phones, sound on speakers, whether it feels fun and fair for a person, and maps 3–4 played by hand.
