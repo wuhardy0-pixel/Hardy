@@ -13,7 +13,7 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
 
 ## Files
 - `index.html`: page, styles for both looks, shared mute button, feedback pop-ups, `/track.js`.
-- `js/data.js`: all the numbers. **Change the balance here.** It holds:
+- `js/data.js`: all the numbers. **Change the balance here.** It also has the maze pathfinding (`mazeRoute`) and the world map (`WORLD`). It holds:
   - towers and upgrade paths, enemies, heroes and skill trees
   - the 8 maps (tile grids with terrain) and the wave maker
   - research, blessings, difficulty, challenges and achievements
@@ -25,8 +25,8 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
   - drawing and the in-game HUD
   - the `window.__lk` test hooks
 - `js/meta.js`: everything between maps:
-  - saving (`lk.save.v2`; older `v1` saves are carried over)
-  - the map screen and before-map setup
+  - saving (`lk.save.v3`; older `v2` and `v1` saves are carried over)
+  - the world map and before-map setup (tower loadout, hero, blessings, mode, help toggles)
   - research, hero skills, achievements, endless leaderboard, guide
   - the look switch and title cover
 - `art/`:
@@ -107,3 +107,44 @@ Each hero gets skill points: 1 to start, plus 1 for every map won with them.
 
 ## Testing
 The automated tests use Playwright on a copy served with `python3 -m http.server`. See TASKS.md for what was checked.
+
+## Round 3: strategy (2026-12-04)
+
+**Real decisions:**
+- **Open-field maps:** Open Meadow / Open Deck and Shrine Labyrinth / Relic Maze have no road.
+  - Your walls (🧱 10 gold) and towers make the path, and enemies walk the shortest way.
+  - A dotted line shows the path. While you place something, a yellow line shows the new path before you build.
+  - You can't fully block the path. Walkers re-route as you build, but flyers ignore the maze.
+- **Economy:**
+  - Farms only grow on fertile spots (🌾 / 💎), and there are a few per map.
+  - Selling pays 90% in the wave you built, then 10% less each wave, down to 50%.
+  - 🏦 Loans: 150 + 20 × wave in gold now, paid back with 30% extra over 4 waves. One loan at a time.
+  - 🐷 Bank tower: raises the interest rate and limit, or pays dividends.
+- **Placement:**
+  - 📦 Supply: towers within about 2 tiles of a supply depot or a keep fire 12% faster.
+  - 🤝 Mixed neighbours: +5% damage for each different damage type right next to a tower, up to +15%.
+  - 🎖️ Veterans: towers rank up at 8, 25 and 60 knock-outs, and you pick a perk each time: Power, Reach, Haste, then Keen Eye (soldiers: Tough).
+- **Planning pause** (on by default, switch it off before a map). When the field is clear, time stops and you see:
+  - every enemy group in order, with health, tags, which road it takes and when
+  - aim settings for each tower: First, Last, Strongest, Closest, Armoured first, Flyers first, Commanders & healers first, Shielded first, Bosses first
+  - 🪤 spike traps (+1 a wave, up to 5) and 🚧 barricades (+1 every 2 waves, up to 3) to place on the road
+- **Commanders:** Drummer Hare / Pulse Drone (+25% speed), Shield Sprite / Aegis Drone (shields every 6 s) and Beetle General / Fortress Bot (+4 armour) buff the enemies near them.
+- **Adapting waves:** if one damage type does more than 60% of your damage, waves from wave 4 bring extra enemies that resist it. The wave preview warns you.
+- **Objectives:**
+  - 🏰🏰 **Twin Keeps:** two keeps, each with its own lives; lose either and you lose.
+  - 🛻 **Caravan Road:** from wave 4 a caravan drives back along the road. Every walker it meets hits it once, it repairs itself when the road is clear, and losing it loses the map.
+  - ⛩️ **Shrines** (Shrine Labyrinth): your hero stands on one for 4 s to claim War (+10% damage), Gold (+2 per knock-out) or Wind (faster powers).
+  - 📜 **Side objectives:** 2 per map, +1 ⭐ each, once.
+- **World map:** 12 regions with branching routes; winning a region opens its neighbours.
+  - Regions you could have defended but didn't gain 🔥 threat (+10% enemy health each, up to 3).
+  - Losing makes a region fall 💀, which adds threat to its neighbours until you win it back.
+- **Loadout draft:** take 6 of your unlocked towers (up to 11) into each map. The region panel and setup screen show that map's enemy mix.
+  - Unlocks by maps won: 1 win gives the Drum, Owl and Bank; 2 the Lantern and Beacon; 3 the Barracks.
+- **🦉 Advisor** (switch on/off) points out, for example:
+  - no anti-air for a flying wave
+  - a wave that resists your main damage type
+  - hidden enemies and no detector
+  - commanders with nobody aiming at them
+  - uncovered road and idle gold
+  - what leaked
+  - a caravan in trouble, unclaimed shrines, and a short maze

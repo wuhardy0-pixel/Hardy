@@ -57,3 +57,34 @@
       - both looks, phone landscape (tap to build, move the hero, no sideways scroll)
     - No page errors.
   - **Not tested:** real phones and sound; whether a person finds maps 6–8 fair (the river map was close for the bot); Hard and Easy balance beyond the numbers.
+- 2026-12-04 Barbara: "add more strategy" (round 3). Built in a copy, tested, then swapped in.
+  - **Added:**
+    - Open-field maze maps with a live path preview.
+    - Economy: fertile and ore spots, a sell value that drops each wave, loans, a Bank tower.
+    - Supply depots, a mixed-neighbour bonus, and veterancy perks.
+    - A planning pause showing the exact wave and its roads, 9 aim modes, and traps and barricades with limited charges.
+    - 3 commander enemies with auras, and waves that adapt to one-type builds.
+    - Objectives: Twin Keeps, a caravan, shrines, and 2 side objectives per map for extra stars.
+    - A world map with branching routes, threat and fallen regions.
+    - A 6-tower loadout draft, with the enemy mix shown on the world map and setup screen.
+    - An advisor that can be switched off.
+  - **Content:** 4 new maps (12 in total), 2 new buildables (Bank and Wall), and 3 new enemies. Saves move v2 → v3.
+  - **Balance:** the caravan was redesigned after testing. It used to be stopped by every walker and always died; now each walker hits it once and it repairs when clear.
+  - **Tested headless:**
+    - A scripted player won all 12 maps on Normal, using a loadout, maze walls, perks, traps, powers, a hero escort or shrines, and mid-campaign research.
+    - Lives left: Meadow 20, Twin Brook 20, Open Meadow 20, Frost Fork 18, Caravan 11 (caravan home with over half its health), Moonlit 17, Canyon 20, Twin Keeps 3 and 5 of 12, Snowdrift 6, River 20, Shrine Labyrinth 13, Castle 4.
+    - 47 feature checks pass, covering:
+      - saves: v2 → v3 migration, everything kept after reload
+      - world map: regions opening, region info and enemy mix, threat after a win, fallen region after a loss, threat making enemies tougher
+      - loadout limit and refusing towers left out
+      - planning: the pause, frozen time
+      - economy: farms on fertile spots only, sell value dropping, loan and repayment, bank interest
+      - placement: supply bonus, neighbour bonus, rank-up and perks
+      - traps and barricades, "Flyers first" aim
+      - commander speed, armour and shields; adapting waves
+      - maze: walls stretching the path, the last gap refused, walkers re-routing
+      - objectives: keep leaks and losing a keep, caravan start and loss, shrine claim
+      - advisor tips and on/off, objectives panel, side objectives saved on a win
+      - both looks, phone landscape (world map, setup, planning, tap to build, start from the plan)
+    - No page errors.
+  - **Not tested:** real phones and sound; how a person feels about the difficulty, especially Twin Keeps, Snowdrift and Castle, which were close for the scripted player; Hard and Easy beyond the numbers.

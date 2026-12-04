@@ -2,48 +2,70 @@
 // research, hero skill trees, achievements, endless leaderboard, the guide, and the look switch.
 "use strict";
 const META = (() => {
-  const KEY = "lk.save.v2";
-  const fresh = () => ({ v: 2, stars: Array(MAPS.length).fill(0), unlocked: 1, wins: 0, hint: 0, spent: 0,
+  const KEY = "lk.save.v3";
+  const fresh = () => ({ v: 3, stars: Array(MAPS.length).fill(0), unlocked: 1, wins: 0, hint: 0, spent: 0,
     research: { arch: 0, alch: 0, arca: 0, logi: 0 }, hero: "knight", heroes: { knight: { won: 0, sk: [0, 0, 0] }, mage: { won: 0, sk: [0, 0, 0] }, ranger: { won: 0, sk: [0, 0, 0] } },
-    badges: {}, ach: {}, totals: { kills: 0, built: 0, bosses: 0, powers: 0 }, diff: "normal", board: [], lastName: "", blessings: [] });
+    badges: {}, ach: {}, totals: { kills: 0, built: 0, bosses: 0, powers: 0 }, diff: "normal", board: [], lastName: "", blessings: [],
+    settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {}, sel: 0 });
   let save = fresh();
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s && s.v === 2) save = Object.assign(fresh(), s);
-    else { const old = JSON.parse(localStorage.getItem("lk.save.v1") || "null"); if (old && Array.isArray(old.stars)) { old.stars.forEach((v, i) => save.stars[i] = v || 0); save.unlocked = old.unlocked || 1; save.wins = old.wins || 0; save.hint = old.hint || 0; } }
+    const s3 = JSON.parse(localStorage.getItem(KEY) || "null"), s2 = JSON.parse(localStorage.getItem("lk.save.v2") || "null"), s1 = JSON.parse(localStorage.getItem("lk.save.v1") || "null");
+    if (s3 && s3.v === 3) save = Object.assign(fresh(), s3);
+    else if (s2 && s2.v === 2) save = Object.assign(fresh(), s2, { v: 3, settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {} });
+    else if (s1 && Array.isArray(s1.stars)) { s1.stars.forEach((v, i) => save.stars[i] = v || 0); save.wins = s1.wins || 0; save.hint = s1.hint || 0; }
     while (save.stars.length < MAPS.length) save.stars.push(0);
+    save.settings = Object.assign({ plan: true, advisor: true }, save.settings || {}); save.world = Object.assign({ threat: {}, fallen: {} }, save.world || {});
   } catch (e) {}
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
   setInterval(write, 10000);
 
   const badgeCount = () => Object.values(save.badges).reduce((a, b) => a + ["noup", "iron", "limit"].filter(k => b[k]).length, 0);
-  const starsTotal = () => save.stars.reduce((a, b) => a + (b || 0), 0) + badgeCount();
+  const sideCount = () => Object.values(save.side).reduce((a, b) => a + Object.keys(b).length, 0);
+  const starsTotal = () => save.stars.reduce((a, b) => a + (b || 0), 0) + badgeCount() + sideCount();
+  const wonCount = () => save.stars.filter(x => x > 0).length;
+  const neigh = mi => WORLD.edges.filter(e => e.includes(mi)).map(e => e[0] === mi ? e[1] : e[0]);
+  const avail = mi => mi === 0 || save.stars[mi] > 0 || neigh(mi).some(n => save.stars[n] > 0);
+  const threatOf = mi => Math.min(4, (save.world.threat[mi] || 0) + neigh(mi).filter(n => save.world.fallen[n]).length);
   const starsFree = () => starsTotal() - save.spent;
   const research = () => Object.assign({}, save.research);
   const heroPts = id => 1 + (save.heroes[id].won || 0);
   const heroSkills = id => save.heroes[id].sk.slice();
-  function towersUnlocked() { const s = new Set(BASE_TOWERS); for (const m in UNLOCKS) if (save.stars[m] > 0) UNLOCKS[m].forEach(t => s.add(t)); return TOWER_ORDER.filter(t => s.has(t)); }
+  function towersUnlocked() { const s = new Set(BASE_TOWERS), n = wonCount(); for (const [k, list] of UNLOCK_BY_WINS) if (n >= k) list.forEach(t => s.add(t)); return TOWER_ORDER.filter(t => s.has(t)); }
   function ach(id) {
     if (save.ach[id]) return; const A = ACHIEVEMENTS.find(a => a.id === id); if (!A) return;
     save.ach[id] = Date.now(); write();
     const el = document.getElementById("achToast"); el.innerHTML = `<b>${A.icon} ${A.name}</b><small>${A.say}</small>`; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 3200);
     try { tone(880, 0.12, "triangle", 0.06); setTimeout(() => tone(1320, 0.25, "triangle", 0.06), 110); } catch (e) {}
   }
-  function finishMap(G, won) {
+  function finishMap(G, won, side) {
     const notes = []; let stars = 0;
-    if (won && !G.endless) {
-      const frac = G.lives / G.livesMax; stars = G.opts.challenge === "iron" ? 3 : frac >= 0.9 ? 3 : frac >= 0.5 ? 2 : 1;
-      const before = towersUnlocked();
-      if (stars > save.stars[G.mi]) { notes.push(`+${stars - save.stars[G.mi]} ⭐ to spend on research`); save.stars[G.mi] = stars; }
-      save.unlocked = Math.max(save.unlocked, Math.min(MAPS.length, G.mi + 2)); save.wins++;
-      save.heroes[G.opts.hero].won++; notes.push(`${nameOf(HEROES[G.opts.hero])} earned a skill point`);
-      const b = save.badges[G.mi] = save.badges[G.mi] || {};
-      if (G.opts.challenge !== "none" && !b[G.opts.challenge]) { b[G.opts.challenge] = 1; notes.push(`${CHALLENGES[G.opts.challenge].name} badge: +1 ⭐`); ach(G.opts.challenge); }
-      if (G.opts.diff === "hard" && !b.hard) { b.hard = 1; notes.push("🔥 Hard badge"); }
-      if (G.opts.diff === "hard") ach("hard");
-      const now = towersUnlocked().filter(t => !before.includes(t)); if (now.length) notes.push("New towers: " + now.map(t => nameOf(TOWERS[t])).join(", ") + "!");
-      ach("first"); if (stars === 3) ach("three");
-      const won = save.stars.filter(s => s > 0).length; if (won >= 4) ach("half"); if (won >= MAPS.length) ach("all");
+    if (!G.endless && G.opts.mode !== "endless") {
+      if (won) {
+        const frac = G.keeps ? Math.min(...G.keeps.map(k => k.lives / k.max)) : G.lives / G.livesMax;
+        stars = G.opts.challenge === "iron" ? 3 : frac >= 0.9 ? 3 : frac >= 0.5 ? 2 : 1;
+        const before = towersUnlocked();
+        if (stars > save.stars[G.mi]) { notes.push(`+${stars - save.stars[G.mi]} ⭐ to spend on research`); save.stars[G.mi] = stars; }
+        save.wins++;
+        save.heroes[G.opts.hero].won++; notes.push(`${nameOf(HEROES[G.opts.hero])} earned a skill point`);
+        const b = save.badges[G.mi] = save.badges[G.mi] || {};
+        if (G.opts.challenge !== "none" && !b[G.opts.challenge]) { b[G.opts.challenge] = 1; notes.push(`${CHALLENGES[G.opts.challenge].name} badge: +1 ⭐`); ach(G.opts.challenge); }
+        if (G.opts.diff === "hard" && !b.hard) { b.hard = 1; notes.push("🔥 Hard badge"); }
+        if (G.opts.diff === "hard") ach("hard");
+        const sd = save.side[G.mi] = save.side[G.mi] || {};
+        for (const id in side || {}) if (side[id] && !sd[id]) { sd[id] = 1; notes.push(`📜 ${SIDE[id]}: +1 ⭐`); }
+        if (sideCount() >= 10) ach("side");
+        // the world map: this region is safe again; regions you didn't defend get more dangerous
+        const wasFallen = save.world.fallen[G.mi]; save.world.fallen[G.mi] = false; save.world.threat[G.mi] = 0;
+        if (wasFallen) notes.push("🏳️ Region taken back!");
+        for (const k of Object.keys(WORLD.pos).map(Number)) if (k !== G.mi && avail(k) && !(save.stars[k] > 0)) save.world.threat[k] = Math.min(3, (save.world.threat[k] || 0) + 1);
+        const now = towersUnlocked().filter(t => !before.includes(t)); if (now.length) notes.push("New towers: " + now.map(t => nameOf(TOWERS[t])).join(", ") + "!");
+        ach("first"); if (stars === 3) ach("three");
+        const n = wonCount(); if (n >= 4) ach("half"); if (n >= 8) ach("all"); if (n >= MAPS.length) ach("world");
+      } else {
+        save.world.fallen[G.mi] = true;
+        for (const k of neigh(G.mi)) if (!(save.stars[k] > 0)) save.world.threat[k] = Math.min(3, (save.world.threat[k] || 0) + 1);
+        notes.push("💀 This region has fallen — the regions next to it get more dangerous until you win it back.");
+      }
     }
     write(); return { stars, notes };
   }
@@ -60,40 +82,72 @@ const META = (() => {
   window.closeModal = () => $("modal").classList.remove("on");
   function buildMaps() {
     const box = $("mapList"); box.innerHTML = "";
-    MAPS.forEach((M, i) => {
-      const locked = i >= save.unlocked, b = document.createElement("button"); b.className = "mapc" + (locked ? " locked" : "");
-      const bd = save.badges[i] || {}, tags = [M.night && "🌙 night", M.snow && "❄️ snow", M.river != null && "⛵ river", M.castle && "🏰 siege", M.slots && "🔲 pads only", M.paths.length > 1 && (M.paths[0][0] + "" === M.paths[1][0] + "" ? "🔀 fork" : "🚪 2 gates")].filter(Boolean);
-      b.innerHTML = `<div class="th" style="background-image:url(${ART.thumb(i)})"><svg viewBox="0 0 ${W} ${H}">${M.paths.map((p, k) => `<polyline class="${k === M.river ? "riv" : ""}" points="${p.map(([x, y]) => (x * TILE + 32) + "," + (y * TILE + 32)).join(" ")}" />`).join("")}</svg>${locked ? "<span class='lk'>🔒</span>" : ""}</div>
-        <b>${i + 1}. ${nameOf(M)}</b><small>${M.say} · ${M.waves} waves</small><small class="tags">${tags.join(" · ")}</small>
-        <span class="st">${"⭐".repeat(save.stars[i] || 0)}${"☆".repeat(3 - (save.stars[i] || 0))} <span class="bdg">${bd.hard ? "🔥" : ""}${bd.noup ? "🪵" : ""}${bd.iron ? "🛡️" : ""}${bd.limit ? "6️⃣" : ""}</span></span>`;
-      b.onclick = () => { if (locked) { SND.no(); toast("Beat map " + i + " first"); return; } ac(); openPrep(i); };
-      box.appendChild(b);
-    });
+    const world = document.createElement("div"); world.id = "world";
+    const P = WORLD.pos;
+    let svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">`;
+    for (const [a, b] of WORLD.edges) { const open = save.stars[a] > 0 || save.stars[b] > 0; svg += `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" class="${open ? "open" : ""}"/>`; }
+    world.innerHTML = svg + "</svg>";
+    for (const k of Object.keys(P).map(Number)) {
+      const M = MAPS[k], ok = avail(k), won = save.stars[k] > 0, th = threatOf(k), b = document.createElement("button");
+      b.className = "node mapc" + (ok ? "" : " locked") + (won ? " won" : "") + (save.world.fallen[k] ? " fallen" : "") + (save.sel === k ? " on" : "");
+      b.style.left = P[k][0] + "%"; b.style.top = P[k][1] + "%"; b.dataset.m = k;
+      b.innerHTML = `<span class="th" style="background-image:url(${ART.thumb(k)})">${ok ? "" : "🔒"}${save.world.fallen[k] ? "💀" : ""}</span><b>${nameOf(M)}</b><span class="st">${"⭐".repeat(save.stars[k] || 0)}${"☆".repeat(3 - (save.stars[k] || 0))}${th ? " " + "🔥".repeat(th) : ""}</span>`;
+      b.onclick = () => { save.sel = k; write(); buildMaps(); };
+      world.appendChild(b);
+    }
+    box.appendChild(world);
+    const info = document.createElement("div"); info.id = "nodeInfo"; box.appendChild(info);
+    nodeInfo(save.sel || 0);
     $("totalStars").textContent = starsFree() + " ⭐ to spend · " + starsTotal() + " earned";
     document.querySelectorAll("#diffSel button").forEach(b => b.classList.toggle("on", b.dataset.d === save.diff));
+  }
+  function mixHtml(mi) {
+    const { c, n } = enemyMix(mi), top = Object.entries(c).filter(([k]) => k !== "mini").sort((a, b) => b[1] - a[1]);
+    const flags = [];
+    const share = ks => ks.reduce((a, k) => a + (c[k] || 0), 0) / n;
+    if (share(["flyer", "carrier"]) > 0.08) flags.push("✈️ many flyers"); if (share(["armor", "ram", "general"]) > 0.08) flags.push("🛡️ armour");
+    if (c.stealth) flags.push("👻 hidden"); if (share(["drummer", "aegis", "general", "healer"]) > 0.06) flags.push("👑 commanders/healers"); if (c.burrow) flags.push("🕳️ diggers"); if (c.ram) flags.push("🪵 rams");
+    return `<div class="mix">${top.slice(0, 7).map(([k, v]) => `<span title="${nameOf(ENEMIES[k])}"><img src="${ART.icon("e", k)}" alt="">${Math.round(v / n * 100)}%</span>`).join("")}</div><small>${flags.join(" · ")}</small>`;
+  }
+  function nodeInfo(k) {
+    const M = MAPS[k], ok = avail(k), th = threatOf(k), sd = save.side[k] || {}, el = $("nodeInfo");
+    const objective = M.obj === "keeps" ? "🏰🏰 Hold both keeps" : M.obj === "caravan" ? "🛻 Protect the caravan" : M.obj === "shrines" ? "⛩️ Claim shrines with your hero" : M.maze ? "🧱 Build the path yourself" : "🛡️ Survive";
+    el.innerHTML = `<h3>${nameOf(M)} ${"⭐".repeat(save.stars[k] || 0)}</h3><p class="dim">${M.say} · ${M.waves} waves</p>
+      <p>${objective}${th ? ` · <b class="warn">${"🔥".repeat(th)} threat: enemies +${th * 10}% health</b>` : ""}${save.world.fallen[k] ? " · <b class='warn'>💀 fallen</b>" : ""}</p>
+      <p><b>Enemy mix</b></p>${mixHtml(k)}
+      <p><b>Side objectives</b> ${(M.side || []).map(id => `<span class="side">${sd[id] ? "⭐" : "☆"} ${SIDE[id]}</span>`).join("")}</p>
+      ${ok ? `<button class="big" onclick="openPrep(${k})">Defend ▶</button>` : `<p class="dim">🔒 Win a region next to it first.</p>`}`;
   }
   let prep = null;
   window.openPrep = mi => {
     $("end").classList.remove("on");
-    prep = { mi, hero: save.hero, blessings: (save.blessings || []).slice(), mode: "campaign", challenge: "none" };
+    const un = towersUnlocked();
+    prep = { mi, hero: save.hero, blessings: (save.blessings || []).slice(), mode: "campaign", challenge: "none", loadout: (save.loadout[mi] || save.loadout.last || un).filter(t => un.includes(t)).slice(0, LOADOUT_SIZE) };
+    if (!prep.loadout.length) prep.loadout = un.slice(0, LOADOUT_SIZE);
     drawPrep();
   };
   const maxBless = () => save.research.logi >= 3 ? 3 : 2;
   function drawPrep() {
     const M = MAPS[prep.mi], won = save.stars[prep.mi] > 0;
     prep.blessings = prep.blessings.slice(0, maxBless());
-    modal(`<h2>${prep.mi + 1}. ${nameOf(M)}</h2><p class="dim">${M.say}</p>
+    const un = towersUnlocked(), th = threatOf(prep.mi);
+    modal(`<h2>${nameOf(M)}</h2><p class="dim">${M.say}${th ? ` · <b class="warn">${"🔥".repeat(th)} enemies +${th * 10}% health</b>` : ""}</p>
+      <h3>Enemy mix</h3>${mixHtml(prep.mi)}
+      <h3>Towers <small>pick up to ${LOADOUT_SIZE} of ${un.length} — ${prep.loadout.length} chosen</small></h3><div class="cards">${un.map(t => `<button class="card2${prep.loadout.includes(t) ? " on" : ""}" onclick="prepTower('${t}')" title="${TOWERS[t].role}"><img src="${ART.icon("t", t)}" alt=""><b>${nameOf(TOWERS[t])}</b><small>${TOWERS[t].dt ? DTYPES[TOWERS[t].dt].icon + " " : ""}${TOWERS[t].role}</small></button>`).join("")}</div>
       <h3>Hero</h3><div class="heroes">${Object.keys(HEROES).map(id => `<button class="hc${prep.hero === id ? " on" : ""}" onclick="prepSet('hero','${id}')"><img src="art/hero_${id}_${theme()}.png" alt=""><b>${nameOf(HEROES[id])}</b><small>${HEROES[id].role}</small></button>`).join("")}</div>
       <h3>Blessings <small>pick ${maxBless()}</small></h3><div class="bless">${BLESSINGS.map(b => `<button class="${prep.blessings.includes(b.id) ? "on" : ""}" onclick="prepBless('${b.id}')"><span>${b.icon}</span><b>${b.name}</b><small>${b.say}</small></button>`).join("")}</div>
       <h3>Mode</h3><div class="seg"><button class="${prep.mode === "campaign" ? "on" : ""}" onclick="prepSet('mode','campaign')">Campaign</button><button class="${prep.mode === "endless" ? "on" : ""}" ${won ? "" : "disabled title='Win this map first'"} onclick="prepSet('mode','endless')">♾️ Endless${won ? "" : " 🔒"}</button></div>
       ${prep.mode === "campaign" ? `<div class="seg wrap">${Object.entries(CHALLENGES).map(([k, c]) => `<button class="${prep.challenge === k ? "on" : ""}" onclick="prepSet('challenge','${k}')" title="${c.say}">${c.name}</button>`).join("")}</div><p class="dim">${CHALLENGES[prep.challenge].say}</p>` : `<p class="dim">Waves never stop. How far can you get? Scores go on this browser's leaderboard.</p>`}
       <h3>Difficulty</h3><div class="seg">${Object.entries(DIFFS).map(([k, d]) => `<button class="${save.diff === k ? "on" : ""}" onclick="prepDiff('${k}')">${d.name}</button>`).join("")}</div>
-      <div class="row"><button class="big" onclick="prepGo()">Start ▶</button></div>`, "prep");
+      <h3>Help</h3><div class="seg wrap"><button class="${save.settings.plan ? "on" : ""}" onclick="prepToggle('plan')">🧭 Planning pause between waves</button><button class="${save.settings.advisor ? "on" : ""}" onclick="prepToggle('advisor')">🦉 Advisor tips</button></div>
+      <div class="row"><button class="big" onclick="prepGo()">Start ▶</button></div>`, "prep wide");
   }
   window.prepSet = (k, v) => { prep[k] = v; drawPrep(); };
+  window.prepTower = t => { const l = prep.loadout, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else { if (l.length >= LOADOUT_SIZE) { toast("Loadout is full — tap one to remove it"); SND.no(); return; } l.push(t); } drawPrep(); };
+  window.prepToggle = k => { save.settings[k] = !save.settings[k]; write(); drawPrep(); };
   window.prepDiff = d => { save.diff = d; write(); drawPrep(); };
   window.prepBless = id => { const b = prep.blessings; const i = b.indexOf(id); if (i >= 0) b.splice(i, 1); else { if (b.length >= maxBless()) b.shift(); b.push(id); } drawPrep(); };
-  window.prepGo = () => { save.hero = prep.hero; save.blessings = prep.blessings.slice(); write(); closeModal(); newGame(prep.mi, { hero: prep.hero, blessings: prep.blessings, diff: save.diff, mode: prep.mode, challenge: prep.mode === "endless" ? "none" : prep.challenge }); };
+  window.prepGo = () => { if (!prep.loadout.length) { toast("Pick at least one tower"); return; } save.hero = prep.hero; save.blessings = prep.blessings.slice(); save.loadout[prep.mi] = prep.loadout.slice(); save.loadout.last = prep.loadout.slice(); write(); closeModal(); newGame(prep.mi, { hero: prep.hero, blessings: prep.blessings, diff: save.diff, mode: prep.mode, challenge: prep.mode === "endless" ? "none" : prep.challenge, loadout: prep.loadout.slice(), threat: prep.mode === "endless" ? 0 : threatOf(prep.mi) }); };
 
   function openResearch() {
     modal(`<h2>🔬 Research</h2><p class="dim">Spend stars from your wins. You have <b>${starsFree()} ⭐</b>. Earn more with 3-star wins and challenge badges.</p>
@@ -123,7 +177,10 @@ const META = (() => {
       <h3>Damage types</h3><p>${Object.values(DTYPES).map(d => d.icon + " " + d.name).join(" · ")}. Enemies take ×1.5 from what they're weak to and ×½ from what they resist — the wave preview shows it (−🗡️ resists, +✨ weak).</p>
       <h3>Synergies</h3><ul><li>💎 <b>Shatter</b>: magic (lightning, beacon, sage) on a slowed or frozen enemy does +40% (+70% with Arcana III).</li><li>🫠 <b>Melt</b>: fire on an armoured enemy melts 3 armour for 4 s — then everything hits harder.</li><li>♨️ <b>Steam</b>: frost on a burning enemy puts it out with a 30-damage burst.</li><li>🦉 <b>Overwatch</b>: a sniper inside a drum's beat lands 15% triple-damage hits.</li><li>🛡️ <b>Rally</b>: towers near Captain Pip / Nova (with Rally) hit harder.</li></ul>
       <h3>Terrain</h3><ul><li>⛰️ High ground: +20% range.</li><li>💧 Water: only Frost, Launcher and Beacon float.</li><li>🌲 Forest: can't build; it blocks low shots (mortars and shots at flyers go over).</li><li>🔲 Pads: some maps only let you build on pads.</li><li>🌙 Night: towers −15% range unless a Beacon lights them.</li><li>🔀 Forks: enemies pick the road with weaker towers.</li></ul>
-      <h3>Money</h3><p>Every wave you get 3% interest on gold you didn't spend (up to 30). Calling a wave early pays a bonus.</p>
+      <h3>Money</h3><ul><li>Every wave you get 3% interest on gold you didn't spend (up to 30). 🐷 Banks raise the rate and the limit.</li><li>🌾 Farms only grow on fertile spots — there are just a few per map.</li><li>Selling pays 90% in the wave you built, then 10% less each wave (down to 50%).</li><li>🏦 Loans: gold now, paid back with 30% extra over 4 waves.</li><li>Calling a wave early pays a bonus.</li></ul>
+      <h3>Placement</h3><ul><li>📦 Supply: towers near a depot or your keep fire 12% faster.</li><li>🤝 Mixed neighbours: each different damage type right next to a tower gives it +5% (max +15%).</li><li>🎖️ Veterans: towers rank up after 8, 25 and 60 knock-outs — pick a perk each time.</li><li>🧱 Open fields: walls and towers make the path; the dotted line shows the way, the yellow one shows the new way before you build.</li></ul>
+      <h3>Between waves</h3><ul><li>🧭 Planning pause: see every enemy coming, which road, when — then set aims, place 🪤 traps and 🚧 barricades.</li><li>👑 Commanders speed up, shield or armour the enemies near them — aim at them first.</li><li>⚠️ If most of your damage is one type, the enemy sends more that resist it.</li><li>🦉 The advisor points out holes in your defence.</li></ul>
+      <h3>World map</h3><p>Win a region to open its neighbours. Regions you leave undefended gain 🔥 threat (+10% enemy health each). Losing makes a region fall 💀 and its neighbours harder until you win it back.</p>
       <h3>Towers</h3><ul class="gl">${ttl}</ul><h3>Enemies</h3><ul class="gl">${en}</ul>`, "wide");
   }
 
@@ -164,5 +221,5 @@ const META = (() => {
   $("researchBtn").onclick = openResearch; $("heroesBtn").onclick = openHeroes; $("achBtn").onclick = openAchs; $("boardBtn").onclick = openBoard; $("guideBtn2").onclick = openGuide;
   addEventListener("load", () => { paintTheme(); buildMaps(); });
   paintTheme(); buildMaps();
-  return { get save() { return save; }, write, research, heroSkills, towersUnlocked, ach, finishMap, addScore, boardHtml, buildMaps, openGuide, starsFree, starsTotal, makeCover };
+  return { get save() { return save; }, write, avail, threatOf, research, heroSkills, towersUnlocked, ach, finishMap, addScore, boardHtml, buildMaps, openGuide, starsFree, starsTotal, makeCover };
 })();

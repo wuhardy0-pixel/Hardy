@@ -85,7 +85,7 @@ const TOWERS = {
         { cost: 100, say: "+10% range nearby, wider aura", m: s => { s.buffR = 0.1; s.range *= 1.2; } },
         { cost: 170, say: "+15% range", m: s => { s.buffR = 0.15; } },
         { cost: 280, say: "+25% range", m: s => { s.buffR = 0.25; s.range *= 1.2; } } ] } ] },
-  farm: { cozy: "Berry Farm", space: "Crystal Drill", cost: 130, role: "Earns gold every wave.", dt: null,
+  farm: { cozy: "Berry Farm", space: "Crystal Drill", cost: 130, role: "Earns gold every wave. Only on fertile spots (🌾 / 💎).", dt: null, ore: true,
     base: { income: 25, range: 0, eco: true, kind: "farm" },
     branches: [
       { name: "Bigger Harvest", desc: "More gold each wave", levels: [
@@ -161,8 +161,28 @@ const TOWERS = {
         { cost: 190, say: "Slow 45%", m: s => { s.slow = { f: 0.55, t: 1.4 }; } },
         { cost: 300, say: "Pulls enemies back", m: s => { s.knock = 18; } } ] } ] },
 };
-const TOWER_ORDER = ["bolt", "boom", "frost", "sky", "drum", "farm", "owl", "zap", "barracks", "beacon"];
+TOWERS.bank = { cozy: "Piggy Bank", space: "Credit Vault", cost: 150, role: "Raises the interest you earn on saved gold.", dt: null,
+  base: { bank: true, eco: true, irate: 0.02, icap: 25, range: 0, kind: "bank" },
+  branches: [
+    { name: "Compound", desc: "Higher interest rate", levels: [
+      { cost: 110, say: "+1% interest", m: s => { s.irate += 0.01; } },
+      { cost: 190, say: "+1% more", m: s => { s.irate += 0.01; } },
+      { cost: 300, say: "+2% more", m: s => { s.irate += 0.02; } } ] },
+    { name: "Vault", desc: "Higher interest limit", levels: [
+      { cost: 90, say: "+25 limit", m: s => { s.icap += 25; } },
+      { cost: 160, say: "+40 limit", m: s => { s.icap += 40; } },
+      { cost: 260, say: "+60 limit", m: s => { s.icap += 60; } } ] },
+    { name: "Dividends", desc: "Flat gold every wave", levels: [
+      { cost: 100, say: "+10 a wave", m: s => { s.div = 10; } },
+      { cost: 180, say: "+20 a wave", m: s => { s.div = 20; } },
+      { cost: 280, say: "+35 a wave", m: s => { s.div = 35; } } ] } ] };
+TOWERS.wall = { cozy: "Hedge Wall", space: "Barrier Block", cost: 10, role: "Blocks the way on open-field maps. Enemies walk around it.", dt: null, wall: true,
+  base: { wall: true, range: 0, kind: "wall" }, branches: [] };
+const TOWER_ORDER = ["bolt", "boom", "frost", "sky", "drum", "farm", "owl", "zap", "barracks", "beacon", "bank"];
 const BASE_TOWERS = ["bolt", "boom", "frost", "sky", "farm"];
+// unlocked by how many different maps you have won
+const UNLOCK_BY_WINS = [[1, ["drum", "owl", "bank"]], [2, ["zap", "beacon"]], [3, ["barracks"]]];
+const LOADOUT_SIZE = 6;
 
 // ---- enemies ----------------------------------------------------------------
 // weak/res: damage types that do ×1.5 / ×0.5. atk: damage per second to soldiers/heroes blocking them.
@@ -181,7 +201,12 @@ const ENEMIES = {
   stealth:{ cozy: "Shadow Fox",    space: "Phantom",      hp: 90,  spd: 60, gold: 14, lives: 1, size: 46, cost: 9, stealth: true, atk: 8, weak: ["magic"], smart: true },
   carrier:{ cozy: "Balloon Barge", space: "Carrier",      hp: 250, spd: 32, gold: 24, lives: 2, size: 70, cost: 20, fly: true, drops: 2, res: ["magic"], weak: ["phys"] },
   ram:    { cozy: "Battering Ram", space: "Siege Crawler",hp: 420, spd: 30, gold: 26, lives: 3, size: 66, cost: 20, armor: 8, ram: true, atk: 20, res: ["phys"], weak: ["fire"] },
+  // round 3: commanders buff the enemies around them — knock them out first
+  drummer:{ cozy: "Drummer Hare",  space: "Pulse Drone",  hp: 150, spd: 44, gold: 16, lives: 1, size: 50, cost: 11, cmd: "speed", atk: 6, res: ["fire"], weak: ["phys"] },
+  aegis:  { cozy: "Shield Sprite", space: "Aegis Drone",  hp: 130, spd: 40, gold: 16, lives: 1, size: 48, cost: 11, cmd: "shield", atk: 5, res: ["magic"], weak: ["fire"] },
+  general:{ cozy: "Beetle General",space: "Fortress Bot", hp: 280, spd: 34, gold: 22, lives: 2, size: 58, cost: 15, armor: 3, cmd: "armor", atk: 12, res: ["frost"], weak: ["magic"] },
 };
+const CMD_SAY = { speed: "+30% speed to enemies near it", shield: "gives shields to enemies near it", armor: "+5 armour to enemies near it" };
 
 // ---- heroes (pick one before a map; skill points come from maps won with that hero) ----
 const HEROES = {
@@ -210,62 +235,111 @@ const HEROES = {
 //            r rock (no building)  s build pad  S pad on high ground   # road (must match the paths)
 // slots: true = you may only build on pads. night/snow/river/castle change how the map plays.
 const MAPS = [
-  { cozy: "Meadow Lane", space: "Station Ring", waves: 10, gold: 300, say: "One winding road. Learn the towers.",
+  { cozy: "Meadow Lane", lvl: 0, ore: [[1, 9], [13, 0], [17, 5]], depot: [[8, 6]], side: ["clean5", "nosell"], space: "Station Ring", waves: 10, gold: 300, say: "One winding road. Learn the towers.",
     paths: [[[-1, 2], [5, 2], [5, 8], [10, 8], [10, 3], [15, 3], [15, 8], [20, 8]]],
     grid: ["ff......hh.......ff.", "f.......hh..........", "######..............", ".....#....######....", ".....#.hh.#....#....", "..w..#.hh.#.hh.#....",
            ".ww..#....#.hh.#..f.", ".....#....#....#..ff", ".....######....#####", "...........ff.......", "ff.........ff....ww."] },
-  { cozy: "Twin Brook", space: "Moon Crossing", waves: 12, gold: 320, say: "Two entrances that meet in the middle.",
+  { cozy: "Twin Brook", lvl: 1, ore: [[2, 7], [17, 2], [14, 10]], depot: [[10, 6]], side: ["noloan", "few"], space: "Moon Crossing", waves: 12, gold: 320, say: "Two entrances that meet in the middle.",
     paths: [[[-1, 1], [7, 1], [7, 5], [13, 5], [13, 9], [20, 9]], [[-1, 9], [4, 9], [4, 5], [7, 5], [13, 5], [13, 9], [20, 9]]],
     grid: ["...ff....hh....ff...", "########.hh.........", ".......#..........ff", ".ww....#...hh.......", ".ww....#...hh..ww...", "....##########..ww..",
            "....#........#.ww...", "....#..ff....#......", "....#..ff....#..hh..", "#####........#######", "..........ww........"] },
-  { cozy: "Frost Fork", space: "Ice Moon Fork", waves: 14, gold: 360, say: "The road splits: enemies pick the safer side.",
+  { cozy: "Frost Fork", lvl: 2.5, ore: [[1, 0], [18, 7], [7, 7]], depot: [[14, 3]], side: ["nopower", "clean5"], space: "Ice Moon Fork", waves: 14, gold: 360, say: "The road splits: enemies pick the safer side.",
     paths: [[[-1, 5], [4, 5], [4, 1], [11, 1], [11, 5], [16, 5], [16, 2], [20, 2]], [[-1, 5], [4, 5], [4, 9], [11, 9], [11, 5], [16, 5], [16, 2], [20, 2]]],
     grid: ["..ff........ff......", "....########.....ff.", "....#......#....####", ".hh.#..ww..#....#...", ".hh.#..ww..#....#.ff", "#####..ff..######...",
            "....#..ff..#..hh....", "....#......#..hh....", ".ww.#......#........", "....########...ff...", "ff.............ff..."] },
-  { cozy: "Canyon Gate", space: "Nebula Gate", waves: 15, gold: 400, say: "Two gates, a mid boss and a final boss.",
+  { cozy: "Canyon Gate", lvl: 4, ore: [[0, 3], [14, 2], [13, 9]], depot: [[11, 6]], side: ["hero", "few"], space: "Nebula Gate", waves: 15, gold: 400, say: "Two gates, a mid boss and a final boss.",
     paths: [[[3, -1], [3, 4], [9, 4], [9, 7], [17, 7], [17, 11]], [[-1, 9], [6, 9], [6, 7], [9, 7], [17, 7], [17, 11]]],
     grid: ["rr.#......hhh....rrr", "r..#..ff..hhh.....rr", "...#..ff...........r", ".hh#........ww......", ".hh#######..ww..hh..", "rr.......#......hh..",
            "r........#..ff......", "......############..", "..ff..#..........#.r", "#######..hh......#rr", "rr......ww.......#rr"] },
-  { cozy: "Moonlit Hollow", space: "Dark Side Hollow", waves: 15, gold: 420, night: true, say: "Night: towers see less unless a Beacon lights them. Hidden foxes!",
+  { cozy: "Moonlit Hollow", lvl: 2.5, ore: [[3, 9], [11, 8], [9, 5]], depot: [[16, 3]], side: ["nosell", "noloan"], space: "Dark Side Hollow", waves: 15, gold: 420, night: true, say: "Night: towers see less unless a Beacon lights them. Hidden foxes!",
     paths: [[[-1, 3], [6, 3], [6, 1], [13, 1], [13, 5], [20, 5]], [[-1, 3], [6, 3], [6, 7], [13, 7], [13, 5], [20, 5]]],
     grid: ["ff....ff.....ff.....", "......########......", ".hh...#......#...ff.", "#######..ff..#......", "......#..ff..#..hh..", ".ww...#......#######",
            ".ww...#..hh..#......", "......########...ff.", "..ff..........ff....", "......hh............", "ff........ff......ff"] },
-  { cozy: "Snowdrift Pass", space: "Cryo Pass", waves: 16, gold: 460, snow: true, slots: true, say: "Build pads only. Snow slows everyone; frost towers reach further.",
+  { cozy: "Snowdrift Pass", lvl: 4, ore: [[3, 9], [13, 9]], depot: [[12, 4]], side: ["few", "nopower"], space: "Cryo Pass", waves: 16, gold: 460, snow: true, slots: true, say: "Build pads only. Snow slows everyone; frost towers reach further.",
     paths: [[[-1, 8], [4, 8], [4, 2], [9, 2], [9, 8], [14, 8], [14, 2], [20, 2]], [[9, -1], [9, 2], [9, 8], [14, 8], [14, 2], [20, 2]]],
     grid: ["...ff....#.....ff...", ".....s...#.s.....s..", "....######....######", "..s.#.s..#.s..#.s...", "....#....#....#.....", ".S..#.S..#.S..#.S...",
            "....#....#....#..ff.", "..s.#.s..#.s..#.s...", "#####....######.....", "...s....s....s...s..", "ff........ff.....ff."] },
-  { cozy: "River Run", space: "Plasma River", waves: 16, gold: 480, river: 1, say: "Boats sail down the river. Water towers shine here.",
+  { cozy: "River Run", lvl: 5.5, ore: [[6, 4], [17, 8], [1, 1]], depot: [[13, 8]], side: ["hero", "clean5"], space: "Plasma River", waves: 16, gold: 480, river: 1, say: "Boats sail down the river. Water towers shine here.",
     paths: [[[-1, 2], [8, 2], [8, 9], [15, 9], [15, 3], [20, 3]], [[-1, 6], [20, 6]]],
     grid: ["ff......ff.......ff.", "...hh..........hh...", "#########......hh...", "..ff....#......#####", "........#..hh..#....", ".ww.ww..#.ww...#.ww.",
            "####################", ".ww..ww.#..ww..#ww..", "........#..hh..#....", "..ff....########..ff", "....hh........ff...."] },
-  { cozy: "Castle Siege", space: "Citadel Siege", waves: 18, gold: 520, slots: true, castle: true, say: "Defend the walls from pads. Rams smash towers!",
+  { cozy: "Castle Siege", lvl: 7, ore: [[2, 2], [9, 9]], depot: [[13, 8]], side: ["noloan", "hero"], space: "Citadel Siege", waves: 18, gold: 520, slots: true, castle: true, say: "Defend the walls from pads. Rams smash towers!",
     paths: [[[-1, 1], [5, 1], [5, 4], [12, 4], [12, 6], [20, 6]], [[-1, 9], [5, 9], [5, 7], [12, 7], [12, 6], [20, 6]]],
     grid: ["......s.....s...rrrr", "######..s.......rSSr", "..s..#.s..s.s...rrrr", ".....#.........s.SSr", "..s..########...rrrr", "s.........s.#.s..SSr",
            "....s.......########", "..s..########...rSSr", ".....#..s..s..s.rrrr", "######...s......rSSr", "..s......s...s..rrrr"] },
+  // ---- round 3 ----
+  { cozy: "Open Meadow", space: "Open Deck", lvl: 0.5, waves: 12, gold: 400, maze: true, side: ["walls", "clean5"], say: "No road! Build walls and towers to make the path — enemies walk the shortest way.",
+    entries: [[0, 5]], exit: [19, 5], paths: [],
+    grid: ["....................", "..r.......o.....r...", "....................", "......r.......r.....", "....o...............", "e..................k",
+           "....................", ".....r.......r......", "........d..o........", "..r.............r...", "...................."] },
+  { cozy: "Twin Keeps", space: "Twin Stations", lvl: 4, waves: 15, gold: 420, obj: "keeps", side: ["bothkeeps", "nosell"], say: "Two keeps to guard — if either falls, you lose.",
+    paths: [[[-1, 5], [5, 5], [5, 2], [20, 2]], [[-1, 5], [5, 5], [5, 8], [20, 8]], [[12, -1], [12, 2], [20, 2]]],
+    grid: ["...ff.......#....ff.", ".o..........#.......", ".....###############", "..hh.#..ww..d...hh..", "..hh.#..ww......o...", "######......ff......",
+           ".....#..hh......ff..", "..o..#..hh..d.......", ".....###############", "...ff........o..ff..", "...................."] },
+  { cozy: "Caravan Road", space: "Convoy Run", lvl: 2.5, waves: 14, gold: 380, obj: "caravan", caravanWave: 4, side: ["caravanHP", "noloan"], say: "From wave 4 a caravan drives back along the road. Keep it alive!",
+    paths: [[[-1, 8], [4, 8], [4, 2], [10, 2], [10, 8], [16, 8], [16, 3], [20, 3]]],
+    grid: ["..ff......o....ff...", ".hh...........hh....", "....#######......o..", "..o.#..ww.#.....####", "....#..ww.#..hh.#...", ".ff.#.....#.....#.ff",
+           "....#..d..#..ff.#...", "....#.....#.....#...", "#####.....#######...", "...hh..o.......ff...", "ff.........ww......."] },
+  { cozy: "Shrine Labyrinth", space: "Relic Maze", lvl: 5, waves: 16, gold: 520, maze: true, obj: "shrines", side: ["shrines", "walls"], say: "Open field with 3 shrines. Send your hero to claim them for big bonuses.",
+    entries: [[0, 2], [0, 8]], exit: [19, 5], paths: [],
+    grid: ["....................", ".......r....r.......", "e.....x.............", "...r.......o....r...", "..........r.........", "....o.........x....k",
+           "..........r.........", "...r....d.......r...", "e.....x.........o...", ".......r....r.......", "...................."] },
 ];
-// which towers each won map unlocks (map index -> towers)
-const UNLOCKS = { 0: ["drum", "owl"], 1: ["zap"], 2: ["barracks"], 3: ["beacon"] };
+// ore / depot spots are written onto the grids
+for (const M of MAPS) {
+  const put = (list, ch) => (list || []).forEach(([x, y]) => { const r = M.grid[y]; M.grid[y] = r.slice(0, x) + ch + r.slice(x + 1); });
+  put(M.ore, "o"); put(M.depot, "d");
+}
+// ---- open-field (maze) maps: the path is worked out from what you build ----
+const WALK = ch => !"rwfxd".includes(ch);
+function mazeRoute(M, blocked, from) { // shortest walk (4 directions) from a tile to the exit; null if blocked
+  const [ex, ey] = M.exit, key = (x, y) => y * COLS + x, prev = new Int16Array(COLS * ROWS).fill(-1);
+  const ok = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && WALK(M.grid[y][x]) && !(blocked && blocked.has(x + "," + y));
+  const [sx, sy] = from; if (!ok(sx, sy) && !(blocked && blocked.has(sx + "," + sy) && false)) { if (!(sx >= 0 && sy >= 0 && sx < COLS && sy < ROWS)) return null; }
+  const q = [[sx, sy]]; prev[key(sx, sy)] = key(sx, sy);
+  while (q.length) { const [x, y] = q.shift(); if (x === ex && y === ey) break;
+    for (const [dx, dy] of [[1, 0], [0, 1], [0, -1], [-1, 0]]) { const nx = x + dx, ny = y + dy; if (ok(nx, ny) && prev[key(nx, ny)] < 0) { prev[key(nx, ny)] = key(x, y); q.push([nx, ny]); } } }
+  if (prev[key(ex, ey)] < 0) return null;
+  const tiles = []; let k = key(ex, ey); while (true) { tiles.push([k % COLS, Math.floor(k / COLS)]); if (k === key(sx, sy)) break; k = prev[k]; }
+  tiles.reverse();
+  const wp = [tiles[0]]; for (let i = 1; i < tiles.length - 1; i++) { const a = tiles[i - 1], b = tiles[i], c = tiles[i + 1]; if ((b[0] - a[0]) !== (c[0] - b[0]) || (b[1] - a[1]) !== (c[1] - b[1])) wp.push(b); }
+  if (tiles.length > 1) wp.push(tiles[tiles.length - 1]);
+  return wp;
+}
+function mazeEntryWp(M, e, blocked) { const r = mazeRoute(M, blocked, e); if (!r) return null; const off = e[0] === 0 ? [-1, e[1]] : e[0] === COLS - 1 ? [COLS, e[1]] : e[1] === 0 ? [e[0], -1] : [e[0], ROWS]; return [off].concat(r).concat([[M.exit[0] + (M.exit[0] === COLS - 1 ? 1 : 0), M.exit[1]]]); }
+for (const M of MAPS) if (M.maze) M.paths = M.entries.map(e => mazeEntryWp(M, e, null));
+// ---- world map (campaign): nodes, routes between them ----
+const WORLD = {
+  pos: { 0: [7, 50], 1: [24, 26], 8: [24, 74], 2: [42, 13], 10: [42, 50], 4: [42, 87], 3: [60, 22], 9: [60, 50], 5: [60, 80], 6: [77, 32], 11: [77, 70], 7: [93, 50] },
+  edges: [[0, 1], [0, 8], [1, 2], [1, 10], [8, 10], [8, 4], [2, 3], [2, 9], [10, 9], [4, 9], [4, 5], [3, 6], [9, 6], [9, 11], [5, 11], [6, 7], [11, 7]],
+};
+const SIDE = {
+  clean5: "No leaks in the first 5 waves", nosell: "Don't sell any tower", noloan: "Never take a loan", few: "Win with 8 or fewer towers (walls don't count)",
+  nopower: "Don't use powers", hero: "Your hero never falls", walls: "Use 12 walls or fewer", bothkeeps: "Neither keep drops below half",
+  caravanHP: "The caravan arrives with over half its health", shrines: "Claim all 3 shrines",
+};
 
 // ---- waves ------------------------------------------------------------------
 function rngFor(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 const JOIN = { grunt: 0, runner: 1, armor: 3, flyer: 4, shield: 5, healer: 6, split: 7 };
-const JOINMAP = { stealth: [4, 2], burrow: [5, 2], carrier: [6, 3], ram: [7, 3] }; // [first map, first wave there]
-const GAP = { grunt: 0.85, runner: 0.5, armor: 1.5, shield: 1.1, healer: 1.3, split: 1.1, flyer: 0.9, boss: 0, burrow: 1.1, stealth: 0.9, carrier: 2.2, ram: 2.6 };
+const JOINMAP = { drummer: [1, 4], stealth: [2.5, 2], aegis: [2.5, 3], burrow: [4, 2], general: [4, 3], carrier: [5, 3], ram: [5.5, 3] }; // [first map level, first wave there]
+const GAP = { drummer: 1.3, aegis: 1.3, general: 1.6, grunt: 0.85, runner: 0.5, armor: 1.5, shield: 1.1, healer: 1.3, split: 1.1, flyer: 0.9, boss: 0, burrow: 1.1, stealth: 0.9, carrier: 2.2, ram: 2.6 };
 function waveFor(mi, w, total) {
-  const r = rngFor(mi * 1000 + w * 17 + 5);
-  const hpMul = 1 + w * 0.11 + Math.min(mi, 3) * 0.1 + Math.max(0, mi - 3) * 0.04 + (w > 9 ? (w - 9) * 0.08 : 0) + (w > 20 ? (w - 20) * 0.12 : 0);
-  let budget = 30 + w * 17 * (1 + Math.min(mi, 3) * 0.1 + Math.max(0, mi - 3) * 0.03);
-  const types = Object.keys(JOIN).filter(t => JOIN[t] <= w + mi);
-  for (const t in JOINMAP) if (mi >= JOINMAP[t][0] && w >= (mi === JOINMAP[t][0] ? JOINMAP[t][1] : 1)) types.push(t);
+  const r = rngFor(mi * 1000 + w * 17 + 5), L = MAPS[mi].lvl;
+  const hpMul = 1 + w * 0.11 + Math.min(L, 3) * 0.1 + Math.max(0, L - 3) * 0.04 + (w > 9 ? (w - 9) * 0.08 : 0) + (w > 20 ? (w - 20) * 0.12 : 0);
+  let budget = 30 + w * 17 * (1 + Math.min(L, 3) * 0.1 + Math.max(0, L - 3) * 0.03);
+  const types = Object.keys(JOIN).filter(t => JOIN[t] <= w + L);
+  for (const t in JOINMAP) if (L >= JOINMAP[t][0] && w >= (L < JOINMAP[t][0] + 1 ? JOINMAP[t][1] : 1)) types.push(t);
+  if (MAPS[mi].night && w >= 2 && !types.includes("stealth")) types.push("stealth");
   // endless: everything joins over time
-  if (total === Infinity) for (const t in JOINMAP) if (w >= 8 + JOINMAP[t][0] && !types.includes(t)) types.push(t);
+  if (total === Infinity) for (const t in JOINMAP) if (w >= 6 + JOINMAP[t][0] && !types.includes(t)) types.push(t);
   const groups = [];
-  const last = w === total - 1, mid = mi >= 2 && w === Math.floor(total / 2), endlessBoss = total === Infinity && w > 0 && w % 10 === 9;
+  const last = w === total - 1, mid = L >= 2 && w === Math.floor(total / 2), endlessBoss = total === Infinity && w > 0 && w % 10 === 9;
   if (last || mid || endlessBoss) { groups.push({ t: "boss", n: endlessBoss ? 1 + Math.floor(w / 30) : 1, p: 0, mini: mid && !last }); budget *= mid ? 0.4 : 0.55; }
-  const fresh = types.filter(t => (JOIN[t] === w + mi) || (JOINMAP[t] && mi === JOINMAP[t][0] && w === JOINMAP[t][1]));
+  const fresh = types.filter(t => (JOIN[t] === w + L) || (JOINMAP[t] && L >= JOINMAP[t][0] && L < JOINMAP[t][0] + 1 && w === JOINMAP[t][1]));
   const pick = fresh.length ? [fresh[0]] : [];
   while (pick.length < Math.min(3, types.length)) { const t = types[Math.floor(r() * types.length)]; if (!pick.includes(t)) pick.push(t); }
-  pick.forEach((t, i) => groups.push({ t, n: Math.max(2, Math.round(budget / pick.length / ENEMIES[t].cost)), p: i }));
+  pick.forEach((t, i) => groups.push({ t, n: Math.max(2, Math.round(budget / pick.length / ENEMIES[t].cost * (MAPS[mi].maze && ENEMIES[t].fly ? 0.55 : 1))), p: i }));
   return { groups, hpMul };
 }
 function makeWaves(mi) { const out = []; for (let w = 0; w < MAPS[mi].waves; w++) out.push(waveFor(mi, w, MAPS[mi].waves)); return out; }
@@ -308,11 +382,14 @@ const CHALLENGES = {
   iron:  { name: "Iron Keep", say: "One life. One leak and it's over. Badge: +1 ⭐" },
   limit: { name: "Six Towers", say: "At most 6 towers at once. Badge: +1 ⭐" },
 };
+// which enemies resist each damage type (waves bring more of these if one type does most of your damage)
+const COUNTERS = { phys: ["armor", "split", "ram"], magic: ["aegis", "carrier"], fire: ["burrow", "drummer"], frost: ["general"] };
+function enemyMix(mi) { const c = {}; let n = 0; for (const wv of makeWaves(mi)) for (const g of wv.groups) { c[g.t] = (c[g.t] || 0) + g.n; n += g.n; } return { c, n }; }
 const ACHIEVEMENTS = [
   { id: "first", icon: "🏁", name: "First Victory", say: "Win any map" },
   { id: "three", icon: "⭐", name: "Flawless", say: "Win a map with 3 stars" },
   { id: "half", icon: "🗺️", name: "Explorer", say: "Win 4 different maps" },
-  { id: "all", icon: "👑", name: "Keeper of All", say: "Win all 8 maps" },
+  { id: "all", icon: "👑", name: "Keeper of All", say: "Win 8 different maps" },
   { id: "hard", icon: "🔥", name: "Hardened", say: "Win a map on Hard" },
   { id: "iron", icon: "🛡️", name: "Iron Will", say: "Win an Iron Keep challenge" },
   { id: "noup", icon: "🪵", name: "Keep It Simple", say: "Win a No Upgrades challenge" },
@@ -327,4 +404,10 @@ const ACHIEVEMENTS = [
   { id: "synergy", icon: "💎", name: "Perfect Pair", say: "Trigger 100 tower synergies in one map" },
   { id: "powers", icon: "☄️", name: "Power Player", say: "Use powers 50 times" },
   { id: "rich", icon: "💰", name: "Treasure Keeper", say: "Hold 2000 gold at once" },
+  { id: "maze", icon: "🧱", name: "Maze Maker", say: "Make the enemies walk 60 tiles on an open-field map" },
+  { id: "vet", icon: "🎖️", name: "Veteran", say: "Get a tower to rank 3" },
+  { id: "side", icon: "📜", name: "Overachiever", say: "Complete 10 side objectives" },
+  { id: "world", icon: "🌍", name: "Liberator", say: "Win every region on the world map" },
+  { id: "caravan", icon: "🛻", name: "Safe Passage", say: "Bring the caravan home" },
+  { id: "shrine", icon: "⛩️", name: "Pilgrim", say: "Claim all 3 shrines" },
 ];
