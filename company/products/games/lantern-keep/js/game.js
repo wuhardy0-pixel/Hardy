@@ -586,7 +586,7 @@ function toast(m, ms) { const t = $("toast"); t.textContent = m; t.classList.add
 function paintTheme() {
   const cozy = theme() === "cozy";
   document.querySelectorAll(".themeBtn").forEach(b => { b.textContent = cozy ? "🚀" : "☕"; b.title = cozy ? "Switch to the Space look" : "Switch to the Cozy look"; });
-  $("cover").src = makeCover();
+  { const cv = $("cover"); cv.onerror = () => { cv.onerror = null; cv.src = makeCover(); }; cv.src = "art/cover_" + theme() + ".jpg"; }   // painted Gemini cover; drawn scene if it fails
   $("tagline").textContent = cozy ? "Guard the meadow village from mischievous critters" : "Guard the star station from alien drones";
 }
 window.toggleTheme = () => {
