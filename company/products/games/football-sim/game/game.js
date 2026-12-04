@@ -145,6 +145,8 @@ function rollWeather() {
   weather.rain = Math.random() < 0.28;
   weather.snow = !weather.rain && (Math.random() < 0.14 || /[?&]snow/.test(location.search));   // v2.17 snow: orange ball
   weather.night = Math.random() < 0.35;
+  if (/[?&]storm/.test(location.search)) { weather.rain = true; weather.snow = false; }
+  weather.storm = weather.rain && (Math.random() < 0.4 || /[?&]storm/.test(location.search));   // v2.22 thunder and lightning
   // v2.19 wind: about one match in three is windy; it pushes balls in the air
   var wa = Math.random() * Math.PI * 2, ws = Math.random() < 0.35 ? 2.5 + Math.random() * 4.5 : 0;
   weather.wind = { x: Math.cos(wa) * ws, z: Math.sin(wa) * ws, s: ws };
@@ -182,12 +184,81 @@ function applyWeather() {
 function weatherLabel() {
   var bits = [];
   bits.push(weather.night ? '🌙 Night' : '☀ Day');
-  if (weather.rain) bits.push('🌧 Rain');
+  if (weather.storm) bits.push('⛈ Thunderstorm');
+  else if (weather.rain) bits.push('🌧 Rain');
   if (weather.snow) bits.push('❄ Snow — orange ball, heavy pitch');
   if (weather.wind && weather.wind.s > 0) bits.push('💨 Windy — ' + Math.round(weather.wind.s * 3.6) + ' km/h');
   if (weather.grass === 'short') bits.push('🌱 fresh short cut — quick surface');
   if (weather.grass === 'long') bits.push('🌿 long grass — slow surface');
   return bits.join(' · ');
+}
+// v2.22 THUNDERSTORM (own idea): lightning forks across the sky, the stadium flashes white, thunder rolls in after
+var storm = { t: 6, flash: 0, base: 0, el: null, bolt: null, n: 0 };
+function boltTexture() {
+  var c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  var g = c.getContext('2d'), x = 64, y = 0;
+  g.strokeStyle = '#fff'; g.lineCap = 'round'; g.shadowColor = '#9fc4ff'; g.shadowBlur = 18;
+  var pts = [[x, y]];
+  while (y < 512) { y += 25 + Math.random() * 35; x = clamp(x + (Math.random() - 0.5) * 50, 10, 118); pts.push([x, y]); }
+  [7, 3].forEach(function (w) { g.lineWidth = w; g.beginPath(); pts.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); });
+  // a side fork
+  var k = 2 + ((Math.random() * (pts.length - 4)) | 0), fx = pts[k][0], fy = pts[k][1];
+  g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy);
+  for (var i = 0; i < 4; i++) { fx += (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 15); fy += 25 + Math.random() * 20; g.lineTo(fx, fy); }
+  g.stroke();
+  var tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+function thunderSound(delay, loud) {
+  if (!AC) return;
+  var len = 3.2, n = Math.floor(AC.sampleRate * len), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0), last = 0;
+  for (var i = 0; i < n; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; d[i] = last * 3.2; }   // brown noise
+  var src = AC.createBufferSource(); src.buffer = buf;
+  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+  var g = AC.createGain(), t = AC.currentTime + delay;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.9 * loud, t + 0.06);          // the crack
+  g.gain.exponentialRampToValueAtTime(0.35 * loud, t + 0.5);
+  g.gain.exponentialRampToValueAtTime(0.5 * loud, t + 1.0);           // the roll
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(lp); lp.connect(g); g.connect(AC.destination);
+  src.start(t); src.stop(t + len);
+}
+function lightningStrike() {
+  if (!storm.el) {
+    storm.el = document.createElement('div');
+    storm.el.style.cssText = 'position:fixed;inset:0;background:#e8f0ff;opacity:0;pointer-events:none;z-index:5;mix-blend-mode:screen';
+    document.body.appendChild(storm.el);
+    storm.bolt = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    storm.bolt.renderOrder = 10; scene.add(storm.bolt);
+  }
+  if (storm.bolt.material.map) storm.bolt.material.map.dispose();
+  storm.bolt.material.map = boltTexture(); storm.bolt.material.needsUpdate = true;
+  // fork it into the sky beyond the far stand, somewhere the camera can see
+  var fw = new THREE.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize();
+  var side = new THREE.Vector3(-fw.z, 0, fw.x);
+  storm.bolt.position.copy(camera.position).addScaledVector(fw, 170).addScaledVector(side, rand(-90, 90)); storm.bolt.position.y = 75;
+  storm.bolt.scale.set(34, 136, 1);
+  storm.bolt.visible = true;
+  if (!storm.flash) storm.base = hemi.intensity;
+  storm.flash = 0.45; storm.n++;
+  var near = Math.random();
+  thunderSound(0.25 + near * 1.6, 1 - near * 0.5);
+  if (Math.random() < 0.5) setTimeout(function () { crowdReact('ooh', 0.35); }, 700 + near * 1200);
+  if (storm.n === 1 && teams.length) setTimeout(function () { say(pickT(['Did you see that lightning? What a night for football!', 'Thunder and lightning — the weather is putting on a show here!']), 1, 'build'); }, 1800);
+  if (window.__fsDebug) window.__fsDebug.lightning = (window.__fsDebug.lightning || 0) + 1;
+}
+function updateStorm(dt) {
+  if (storm.flash > 0) {
+    storm.flash = Math.max(0, storm.flash - dt);
+    var u = storm.flash / 0.45, flick = (u > 0.75 || (u > 0.35 && u < 0.55)) ? 1 : 0.25;   // a double flicker
+    storm.el.style.opacity = (0.55 * u * flick).toFixed(3);
+    hemi.intensity = storm.base + 2.2 * u * flick;
+    storm.bolt.material.opacity = flick * Math.min(1, u * 1.6);
+    if (storm.flash === 0) { storm.el.style.opacity = 0; hemi.intensity = storm.base; storm.bolt.visible = false; }
+  }
+  if (!weather.storm || !teams.length || menuOpen || match.paused) return;
+  storm.t -= dt;
+  if (storm.t <= 0) { storm.t = rand(8, 22); lightningStrike(); }
 }
 function updateRain(dt) {
   if (!weather.rain && !weather.snow) return;
@@ -4158,15 +4229,40 @@ function renderStatsPanel(title) {
   if (teams.length) {
     var potm = null;
     allPlayers().forEach(function (p) {
-      if (!potm || (p.matchRating || 6) > (potm.matchRating || 6)) potm = p;
+      if (!potm || finalRating(p) > finalRating(potm)) potm = p;
     });
     if (potm) {
       html += '<div style="text-align:center;margin-top:10px;color:#ffd54f;font-weight:700;font-size:13px">⭐ Player of the Match: ' +
-        potm.name + ' (' + potm.team.short + ') — ' + (potm.matchRating || 6).toFixed(1) + '</div>';
+        potm.name + ' (' + potm.team.short + ') — ' + finalRating(potm).toFixed(1) + '</div>';
+    }
+    // v2.22 player ratings out of 10 for your side, like the full-time screen on TV
+    if (title === 'FULL TIME') {
+      var mine = home.isUser ? home : away;
+      var sc = match.scorerCounts || {};
+      var list = mine.players.slice().sort(function (a, b) { return finalRating(b) - finalRating(a); });
+      html += '<div style="margin-top:10px;font-size:11px;letter-spacing:1px;color:#90a4ae;text-align:center">YOUR PLAYER RATINGS</div><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px;max-width:420px">';
+      list.forEach(function (p) {
+        var r = finalRating(p), col = r >= 8 ? '#2e7d32' : r >= 7 ? '#558b2f' : r >= 6 ? '#8d7a1f' : '#bf5b1e';
+        var bits = (sc[p.name] ? new Array(sc[p.name] + 1).join('⚽') : '') + (p.sentOff ? '🟥' : p.yellows ? '🟨' : '') + (p === potm ? '⭐' : '');
+        html += '<span style="background:' + col + ';border-radius:6px;padding:2px 7px;font-size:12px;white-space:nowrap"><b>' + r.toFixed(1) + '</b> ' + p.name + (bits ? ' ' + bits : '') + '</span>';
+      });
+      html += '</div>';
     }
   }
   el.statsPanel.innerHTML = html;
   el.statsPanel.style.display = 'block';
+}
+// rating out of 10: what he did, plus the result, a clean sheet and goals let in for the back line
+function finalRating(p) {
+  var r = p.matchRating || 6;
+  if (match.state === 'fulltime' && teams.length) {
+    var own = p.team.score, opp = otherTeam(p.team).score;
+    r += own > opp ? 0.3 : own < opp ? -0.3 : 0;
+    if (p.role === 'GK' || p.role === 'DF') r += opp === 0 ? 0.6 : -0.2 * Math.min(opp, 4);
+    if (p.sentOff) r -= 1.2;
+    else if (p.yellows) r -= 0.3;
+  }
+  return clamp(Math.round(r * 10) / 10, 3, 10);
 }
 function hideStatsPanel() { el.statsPanel.style.display = 'none'; }
 var pendingRestart = null;
@@ -4947,6 +5043,7 @@ function updateDissent(dt) {
 }
 
 function attemptTackle(tackler, carrier, dt, instant, isSlide) {
+  if (tackler.nutT > 0) return;
   if (carrier.inHands) return;
   var q = Math.pow(tackler.defSkill / 70, 1.4);   // defending rating strongly drives clean steals
   var stealP = (instant ? (isSlide ? 0.72 : 0.6) : 2.8 * dt) * q;   // v2.8 standing challenges win it more often
@@ -5290,7 +5387,7 @@ function updatePossession() {
   var best = null, bd = 1e9, friendly = false;
   allPlayers().forEach(function (p) {
     if (p === ball.lastKicker && ball.kickCooldown > 0) return;
-    if (p.panT > 0) return;                         // a keeper sold by a Panenka is still on the floor
+    if (p.panT > 0 || p.nutT > 0) return;           // a keeper sold by a Panenka / a nutmegged defender
     if (highCross && p.role !== 'GK') return;
     var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
     // v2.3 a pass that reaches a team-mate's circle is his: bigger reach, chest/thigh height, any sensible pace
@@ -5506,7 +5603,8 @@ function heightMod(player) {
   if (keys['Digit2'] || keys['Numpad2']) return 'high';
   return null;
 }
-function doShot(player, aimDir, charge, kind, perfect) {
+var TIMED_WIN = 0.26, TIMED_GREEN = 0.11;   // backswing length; the last 0.11 s is the green window
+function doShot(player, aimDir, charge, kind, perfect, timed) {
   if (ball.penTaker === player && ball.carrier === player && kind === 'finesse') return doPanenka(player);
   if (charge === undefined) charge = 0.5 + rand(-0.1, 0.15);   // AI shot power varies
   var goalX = player.team.attackDir * HALF_L;
@@ -5525,7 +5623,14 @@ function doShot(player, aimDir, charge, kind, perfect) {
   if (hasTrait(player, 'Power Shot')) power *= 1.12;
   if (hasTrait(player, 'Finesse')) errSk = clamp(errSk + 0.14, 0, 1);
   if (perfect) { errSk = clamp(errSk + 0.22, 0, 1); power *= 1.04; }
-  if (player === controlledPlayer) {
+  // v2.22 TIMED FINISH: a second tap of K just as the boot meets the ball
+  if (timed === 'green') { errSk = clamp(errSk + 0.28, 0, 1); power *= 1.04; perfect = true; }
+  else if (timed === 'red') { errSk = clamp(errSk - 0.2, 0, 1); }
+  if (window.__fsDebug && timed) (window.__fsDebug.timed = window.__fsDebug.timed || []).push(timed);
+  if (player === controlledPlayer && timed) {
+    flashPowerLabel(timed === 'green' ? '🟢 TIMED FINISH' : '🔴 MISTIMED', timed === 'green' ? '#7ed957' : '#ff7043');
+    if (timed === 'green' && Math.random() < 0.5 && teams.length) setTimeout(function () { say(pickT(['Sweet timing from ' + player.name + '!', 'He has caught that one perfectly!']), 1, 'excited'); }, 300);
+  } else if (player === controlledPlayer) {
     if (perfect) flashPowerLabel('🟢 PERFECT STRIKE', '#7ed957');
     else if (charge > 0.9) flashPowerLabel('🔴 OVERHIT — hard to keep down', '#ff7043');
   }
@@ -5720,6 +5825,26 @@ function doTrick(p, dir) {
       ball.pos.set(p.pos.x + dd.x * 0.5, BALL_R, p.pos.z + dd.z * 0.5);
       ball.vel.copy(dd).multiplyScalar(3);
       setAnim(p, 'stumble', 0.3, 1);
+    } else if (fwd > 0.5 && nutmegVictim(p, dd)) {
+      // v2.22 NUTMEG: a defender square in front — slip it through his legs and run round him
+      var nv = nutmegVictim(p, dd);
+      ok = Math.random() < 0.45 + p.skill * 0.4 + (hasTrait(p, 'Technical') ? 0.12 : 0);
+      name = ok ? 'NUTMEG' : 'NUTMEG — blocked';
+      ball.carrier = null; ball.lastKicker = p; ball.kickCooldown = 0.45;
+      if (ok) {
+        ball.pos.set(p.pos.x + dd.x * 0.5, BALL_R, p.pos.z + dd.z * 0.5);
+        ball.vel.set(dd.x * 8.5, 0, dd.z * 8.5);
+        nv.nutT = 1.0; nv.vel.set(0, 0, 0); setAnim(nv, 'stumble', 0.6, Math.random() < 0.5 ? 1 : -1);
+        var side = new THREE.Vector3(-dd.z, 0, dd.x).multiplyScalar(Math.random() < 0.5 ? 1 : -1);
+        p.vel.copy(dd).multiplyScalar(3.5).addScaledVector(side, 3.2);   // he goes round, the ball goes through
+        exciteCrowd(0.5);
+        if (teams.length) setTimeout(function () { say(pickT(['NUTMEG! ' + p.name + ' puts it through his legs!', 'Oh, through the legs of ' + nv.name + '!', 'Megs! ' + nv.name + ' will not want to see that again!']), 1, 'excited'); }, 250);
+        if (window.__fsDebug) window.__fsDebug.nutmegs = (window.__fsDebug.nutmegs || 0) + 1;
+      } else {
+        ball.vel.set(dd.x * 4, 0, dd.z * 4);           // it hits his shins and runs loose
+        ball.lastKicker = p; ball.kickCooldown = 0.25;
+      }
+      setAnim(p, 'kick', 0.22);
     } else if (fwd > 0.5) {
       name = 'KNOCK-ON';
       ball.carrier = null; ball.lastKicker = p; ball.kickCooldown = 0.28;
@@ -5765,9 +5890,22 @@ function doTrick(p, dir) {
   }
 }
 
+// v2.22 the defender standing square in front, close enough to nutmeg
+function nutmegVictim(p, dd) {
+  var best = null;
+  otherTeam(p.team).players.forEach(function (o) {
+    if (o.sentOff || o.role === 'GK') return;
+    var ox = o.pos.x - p.pos.x, oz = o.pos.z - p.pos.z, ol = Math.sqrt(ox * ox + oz * oz);
+    if (ol < 0.6 || ol > 2.6) return;
+    if ((ox * dd.x + oz * dd.z) / ol > 0.82 && (!best || ol < best.d)) best = { o: o, d: ol };
+  });
+  return best ? best.o : null;
+}
+
 // ---------- Movement ----------
 function movePlayer(p, desired, sprinting, dt) {
   if (p.throwIn) desired = new THREE.Vector3();
+  if (p.nutT > 0) desired = new THREE.Vector3();    // nutmegged: rooted to the spot for a moment
 
   if (sprinting && desired.lengthSq() > 0) p.stamina = Math.max(0, p.stamina - p.drain * dt);
   else p.stamina = Math.min(100, p.stamina + 3.5 * dt);
@@ -6157,7 +6295,8 @@ function aiSkillMove(p, near, nd, away) {
   }
   var r = Math.random();
   if (nd > 1.4 && nd < 3.2 && near && (near.pos.x - p.pos.x) * ad > 0.6 && r < 0.12 && rainbowFlick(p)) { p.aiThink = Math.max(p.aiThink || 0, 1.0); return; }
-  if (nd < 1.7 && r < 0.3) d = new THREE.Vector3(-ad * 0.8, 0, away * 0.6);                  // drag-back and turn away
+  if (near && nd > 0.9 && nd < 2.4 && r < 0.14 && nutmegVictim(p, new THREE.Vector3(near.pos.x - p.pos.x, 0, near.pos.z - p.pos.z).normalize())) d = new THREE.Vector3(near.pos.x - p.pos.x, 0, near.pos.z - p.pos.z).normalize();
+  else if (nd < 1.7 && r < 0.3) d = new THREE.Vector3(-ad * 0.8, 0, away * 0.6);                  // drag-back and turn away
   else if (nd > 2.2 && p.data.pace > 70 && r < 0.6) d = new THREE.Vector3(ad, 0, away * 0.75); // knock it past him and run
   else if (r < 0.85) d = new THREE.Vector3(ad * 0.2, 0, away);                                 // stepover / body feint
   else d = null;                                                                              // roulette
@@ -6803,6 +6942,18 @@ function updateUser(dt) {
   }
   // v2.3 free kicks, corners and penalties: the taker must pass or shoot — no dribbling off the spot
   var locked = ball.carrier === p && p.setPieceLock;
+  if (p.timedShot) {
+    var tsh = p.timedShot;
+    if (ball.carrier !== p) p.timedShot = null;
+    else {
+      var wasT = tsh.t; tsh.t -= dt;
+      if (p === controlledPlayer && wasT > TIMED_GREEN && tsh.t <= TIMED_GREEN && !tsh.grade) flashPowerLabel('⏱ NOW!', '#7ed957');
+      if (justPressed['KeyK'] && !tsh.grade) tsh.grade = tsh.t <= TIMED_GREEN ? 'green' : 'red';   // too early = mistimed
+      movePlayer(p, new THREE.Vector3(), false, dt);
+      if (tsh.t <= 0 || tsh.grade === 'green') { p.timedShot = null; doShot(p, tsh.aim, tsh.c, 'power', tsh.perfect, tsh.grade); }
+      return;
+    }
+  }
   if (p.powerWind > 0) {
     // v2.21 POWER SHOT wind-up: he plants his feet and leans back — a defender can still get there
     if (ball.carrier !== p) { p.powerWind = 0; }
@@ -6867,7 +7018,12 @@ function updateUser(dt) {
           cancelCharge();
           // release inside the green band = PERFECT STRIKE (cleaner contact, tighter aim)
           var perfect = c >= PERFECT_LO && c <= PERFECT_HI;
-          if (ball.carrier === p) doShot(p, dir.lengthSq() > 0 ? dir : (p.aimMem || dir), c, kind, perfect);
+          var aimR = dir.lengthSq() > 0 ? dir.clone() : (p.aimMem || dir);
+          if (ball.carrier === p && kind !== 'finesse' && ball.penTaker !== p && !match.shootout) {
+            // v2.22 the backswing: tap K again as the boot comes through for a TIMED FINISH
+            p.timedShot = { t: TIMED_WIN, c: c, perfect: perfect, aim: aimR, grade: null };
+            setAnim(p, 'kick', 0.55); p.anim.kind = 'shot';
+          } else if (ball.carrier === p) doShot(p, aimR, c, kind, perfect);
         }
       }
     }
@@ -7985,7 +8141,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -8076,12 +8232,14 @@ function frame(now) {
   updateRain(dt);
   updateSparks(dt);
   if (teams.length) updateDog(dt);
+  updateStorm(dt);
 
   var frozen = match.state !== 'play';
   if (!match.paused && !menuOpen) {
     if (!frozen) {
       aiTick -= dt;
       if (aiTick <= 0) { aiTick = 0.15; assignPressers(); }
+      allPlayers().forEach(function (q) { if (q.nutT > 0) q.nutT -= dt; });
       updateUser(dt);
       allPlayers().forEach(function (p) {
         if (p !== controlledPlayer) aiMovement(p, dt);
