@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.21
+- Power shot: press U (phones: the orange POWER button) with the ball. He plants his feet for half a second — a defender can still nick it — then hits a rocket that is very hard to hold.
+- Panenka penalty: on a penalty, press E instead of K and he chips it softly down the middle. If the keeper dives (most do) it floats in; if he stays standing he just catches it. Computer takers try it now and then.
+- Cleared off the line: when a shot beats the keeper, a defender standing on the line can hook it away.
+- Mexican wave (own idea): when you are two goals up, or on top for a while, the fans start a wave that runs round the whole stadium.
+
 ### Added in v2.20
 - Half-time team talk: at half time pick 1 😌 Stay calm (fresher legs: players tire slower and get some energy back), 2 🔥 Fire them up (a little quicker, harder in the tackle) or 3 📋 Tactics board (sharper passing). Tap on phones. The other manager gives a talk too.
 - The fourth official's LED board: added time now goes up on a glowing LED board (+3).

@@ -5290,6 +5290,7 @@ function updatePossession() {
   var best = null, bd = 1e9, friendly = false;
   allPlayers().forEach(function (p) {
     if (p === ball.lastKicker && ball.kickCooldown > 0) return;
+    if (p.panT > 0) return;                         // a keeper sold by a Panenka is still on the floor
     if (highCross && p.role !== 'GK') return;
     var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
     // v2.3 a pass that reaches a team-mate's circle is his: bigger reach, chest/thigh height, any sensible pace
@@ -5574,7 +5575,7 @@ function powerShot(p, aimDir) {
 function doPanenka(p) {
   var goalX = p.team.attackDir * HALF_L;
   var to = new THREE.Vector3(goalX - p.pos.x, 0, rand(-0.3, 0.3) - p.pos.z);
-  kickBall(p, to, 10.8, 5.0, 0.95);
+  kickBall(p, to, 12.6, 4.4, 0.95);
   setAnim(p, 'kick', 0.42); p.anim.kind = 'pass';
   ball.wasShot = true; ball.shotPerfect = false; ball.panenka = true;
   var gk = otherTeam(p.team).keeper();
@@ -5583,7 +5584,7 @@ function doPanenka(p) {
   ball.panenkaFooled = Math.random() > stays;
   if (ball.panenkaFooled) {
     var side = Math.random() < 0.5 ? -1 : 1;
-    gk.panT = 1.4; gk.vel.set(0, 0, side * 6);
+    gk.panT = 2.4; gk.vel.set(0, 0, side * 9);
     setAnim(gk, 'dive', 0.9, side * (gk.team.attackDir >= 0 ? 1 : -1));
   }
   if (teams.length && match.state === 'play') statsFor(p.team).shots++;
