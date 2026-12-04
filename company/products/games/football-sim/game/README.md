@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.22
+- Timed finishing: after you let go of K, he swings his leg back for a moment. Tap K again just as the boot comes through (a green "⏱ NOW!" shows the moment) for a 🟢 TIMED FINISH — the sweetest, most accurate strike. Tap too early and it is 🔴 MISTIMED. Don't tap at all and it is a normal shot.
+- Nutmeg: with a defender square in front of you, press Q and push toward him. The ball goes through his legs, he is stuck to the spot for a second and you run round him. Computer dribblers try it on you too.
+- Player ratings: at full time a panel lists every one of your players with a mark out of 10 (goals ⚽, cards 🟨🟥, Player of the Match ⭐). Winning lifts everyone; a clean sheet lifts the keeper and defenders, goals let in drop them.
+- Thunderstorms (own idea): some rainy matches are storms — lightning forks over the stand, the stadium flashes white and thunder rolls in a second later. The crowd goes "ooh".
+
 ### Added in v2.21
 - Power shot: press U (phones: the orange POWER button) with the ball. He plants his feet for half a second — a defender can still nick it — then hits a rocket that is very hard to hold.
 - Panenka penalty: on a penalty, press E instead of K and he chips it softly down the middle. If the keeper dives (most do) it floats in; if he stays standing he just catches it. Computer takers try it now and then.
