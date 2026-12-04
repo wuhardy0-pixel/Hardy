@@ -20,7 +20,7 @@ const CARS={
   bulldog:{name:'Bulldog',desc:'Heavy truck — shoves police cars away.',price:4000,rank:3,max:35,acc:17,grip:7,turn:2.1,mass:3,hp:230,r:2.7,kind:'truck',cozy:0xffc36b,space:0xffb020},
   rally:{name:'Mudlark',desc:'Rally car — keeps its grip in the rain and slides beautifully.',price:3500,max:40,acc:26,grip:8.6,turn:2.7,mass:1.1,hp:120,r:2.1,kind:'rally',rainGrip:true,cozy:0x7fd0c0,space:0x22ffc8},
   thunder:{name:'Thunder',desc:'Muscle car. Big engine, loves to slide.',price:6500,rank:4,max:47,acc:28,grip:6.5,turn:2.4,mass:1.4,hp:130,r:2.2,kind:'muscle',cozy:0xb69cff,space:0x9b5bff},
-  brute:{name:'Brute',desc:'Monster truck — giant wheels squash small cars flat.',price:9000,rank:5,max:40,acc:24,grip:7.5,turn:2.3,mass:3.2,hp:260,r:2.6,kind:'monster',cozy:0xff9a6b,space:0xff6a00},
+  brute:{noPic:true,name:'Brute',desc:'Monster truck — giant wheels squash small cars flat.',price:9000,rank:5,max:40,acc:24,grip:7.5,turn:2.3,mass:3.2,hp:260,r:2.6,kind:'monster',cozy:0xff9a6b,space:0xff6a00},
   duke:{name:'Duke',desc:'Getaway limo. Long, heavy and very tough — bandits ride in style.',price:5500,max:38,acc:19,grip:7.4,turn:2,mass:2.4,hp:220,r:2.6,kind:'limo',cozy:0x5a6088,space:0x3a3fff},
   hotrod:{name:'Hot Rod',desc:'Big engine sticking out, fat back wheels. Rockets off the line.',price:8000,max:46,acc:33,grip:6.8,turn:2.4,mass:1.3,hp:120,r:2.2,kind:'hotrod',cozy:0xff6f5a,space:0xff2f6d},
   viper:{name:'Viper',desc:'Low wedge sports car with a big wing. Sticks to the road.',price:10500,max:52,acc:31,grip:9.4,turn:2.8,mass:1,hp:100,r:2.1,kind:'wedge',cozy:0xff9a3a,space:0xff6a00},
@@ -93,6 +93,10 @@ function applyLightsOld(){
 }
 
 // ---------------- canvas textures ----------------
+// 2026-12-03 Gemini art (art/, cover_*.jpg). Pictures are only swapped in when they load; the drawn-in-code versions stay as the fallback.
+// Opened straight from a file (file://) the browser won't let WebGL use pictures, so the 3D ones are skipped there.
+const ART_OK=location.protocol!=='file:';
+function artTex(url,mat,keys){if(!ART_OK)return;new THREE.TextureLoader().load(url,t=>{if('colorSpace' in t)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;for(const k of keys)mat[k]=t;mat.needsUpdate=true;},undefined,()=>{});}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if('colorSpace' in t)t.colorSpace=THREE.SRGBColorSpace;return t;}
 // building walls: one tile = 8 m wide × 6 m tall, with one window
 const winCozy=canvasTex(128,96,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillStyle='#e9dccd';g.fillRect(0,h-8,w,8);
@@ -132,6 +136,12 @@ const railMat=TM(std(),{color:0xffffff,emissive:0},{color:0x22e4ff,emissive:0x22
 const lampMat=TM(std(),{color:0xfff2c8,emissive:0xfff0c0,emissiveIntensity:.2},{color:0xffffff,emissive:0xff4fd8,emissiveIntensity:2});
 const poleMat=TM(std(),{color:0x7d8fb3,emissive:0},{color:0x22243e,emissive:0});
 
+// made-up adverts: billboards on some roofs and the smashable stunt boards (Gemini pictures, drawn-text fallback)
+const ADS=[['SIREN COLA','#ef8a5a','ad_cola'],['RACCOON TV','#5a7bd8','ad_tv'],['TOP SPEED','#3fae6a','ad_speed'],['CRASH ME!','#d65aa8','ad_crash']];
+const adMats=ADS.map(([t,col,f])=>{const tex=canvasTex(256,128,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
+  g.fillStyle='#fff';g.font='900 40px Trebuchet MS, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2);});tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+  const m=TM(new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,roughness:.6}),{emissiveIntensity:.18},{emissiveIntensity:.75});artTex('art/'+f+'.jpg',m,['map','emissiveMap']);return m;});
+const adGeo=new THREE.PlaneGeometry(10,5);let adN=0;
 // ---------------- props (cones, boxes, hydrants) ----------------
 const props=[];
 const stripeTex=sp=>canvasTex(128,32,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?(sp?'#22e4ff':'#ffffff'):(sp?'#ff4fd8':'#ff5a5a');g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16+16,0);g.lineTo(i*16+8,h);g.lineTo(i*16-8,h);g.fill();}});
@@ -182,6 +192,10 @@ const mapBits=[];   // for the minimap: {t:'b'|'park'|'water'|'hide'|'garage', x
 function building(x0,z0,x1,z1,h,mi,mat){const w=x1-x0,d=z1-z0;const g=new THREE.BoxGeometry(w,h,d);boxUV(g,w,h,d);const px=(x0+x1)/2,pz=(z0+z1)/2;
   addStatic(g,mat||bldMats[mi],px,h/2,pz);
   addStatic(boxG(w-1.4,0.6,d-1.4),roofMat,px,h+0.3,pz,0,false);
+  if(h<30&&w>12&&d>12&&Math.random()<.16){const ry=Math.floor(Math.random()*4)*Math.PI/2,m=adMats[adN++%4],y=h+5.2;   // a rooftop billboard on two legs
+    for(const sx of [-3.5,3.5]){const lx=Math.cos(ry)*sx,lz=-Math.sin(ry)*sx;addStatic(boxG(.4,4.6,.4),poleMat,px+lx,h+2.3,pz+lz,0,false);}
+    addStatic(boxG(10.6,5.6,.35),poleMat,px,y,pz,ry,false);const fx=Math.sin(ry)*.2,fz=Math.cos(ry)*.2;
+    addStatic(adGeo,m,px+fx,y,pz+fz,ry,false);addStatic(adGeo,m,px-fx,y,pz-fz,ry+Math.PI,false);}
   if(Math.random()<.5)addStatic(boxG(3,1.6,3),poleMat,px+rnd(-w/4,w/4),h+1.2,pz+rnd(-d/4,d/4),0,false);
   addStatic(new THREE.EdgesGeometry(g),neonMats[mi%2],px,h/2,pz);
   addSolid({x0,z0,x1,z1,h});mapBits.push({t:'b',x0,z0,x1,z1});}
@@ -786,7 +800,9 @@ function newJob(type){
   pickMarker.position.set(s1.px,0,s1.pz);pickMarker.visible=true;hideMarker.visible=false;updateJobHud();
   if(type!=='normal')msg(type==='heist'?'💎 BIG HEIST! Crack the armoured truck — worth 3×':type==='double'?'👯 Two bandits need a ride — pick up both':type==='vip'?`🎩 VIP job! ${s1.name} pays double — but the police come faster`:type==='checkpoint'?'⭕ Checkpoint getaway: after the pickup, drive through every ring before time runs out':'🔥 Hot loot job — be quick for extra cash',2.8);}
 function jobTag(){return job.type==='hot'?'🔥 HOT':job.type==='double'?'👯 ×2':job.type==='heist'?'💎 HEIST':job.type==='vip'?'🎩 VIP':job.type==='checkpoint'?'⭕ RINGS':'';}
-function updateJobHud(){if(race){$('job').textContent=race.count>0?`🏁 ${RACE_STARTS[race.si].n} — get ready…`:race.done?'🏁 Finished!':`🏁 Race · checkpoint ${race.idx+1}/${race.cps.length} · ${['','1st','2nd','3rd','4th'][racePos()]} place`;return;}
+function jobPic(){const im=$('jobPic');if(!im)return;const f=race||!job?'':job.type==='stunt'?'':job.type==='vip'?'bandit_vip':job.type==='heist'?'bandit_heist':'';   // plain-bandit portrait not made yet (Gemini quota), the 🦝 text stays
+  if(im.dataset.f!==f){im.dataset.f=f;if(f){im.src='art/'+f+'.webp';im.style.display='';}else im.style.display='none';}}
+function updateJobHud(){jobPic();if(race){$('job').textContent=race.count>0?`🏁 ${RACE_STARTS[race.si].n} — get ready…`:race.done?'🏁 Finished!':`🏁 Race · checkpoint ${race.idx+1}/${race.cps.length} · ${['','1st','2nd','3rd','4th'][racePos()]} place`;return;}
   if(!job){$('job').textContent='';return;}const q=curSpot();let t;
   if(job.type==='stunt'){$('job').textContent=job.sub==='jump'?`🎬 Stunt: jump ${job.need} m+ off the 🟡 marked ramp`:`🎬 Stunt: smash the billboards · ${4-job.boards.length}/4 · ⏱ ${Math.ceil(Math.max(0,job.timer))}s`;return;}
   if(job.rings){$('job').textContent=`⭕ Ring ${job.ri+1}/${job.rings.length} · ⏱ ${Math.ceil(Math.max(0,job.timer))}s · loot $${lootNow()}`;return;}
@@ -1033,8 +1049,9 @@ function updateGadgets(dt){for(const k of GKEYS)if(gcd[k]>0)gcd[k]=Math.max(0,gc
     if(gone){scene.remove(sp.m);mySpikes.splice(mySpikes.indexOf(sp),1);}}
   for(const r of [...empRings]){r.t+=dt;const k=r.t/.7;r.m.scale.setScalar(1+k*50);r.m.material.opacity=Math.max(0,.9*(1-k));r.m.position.set(player.x,1,player.z);if(k>=1){scene.remove(r.m);r.m.material.dispose();empRings.splice(empRings.indexOf(r),1);}}}
 function clearGadgets(){for(const s of slicks)scene.remove(s.m);for(const s of smokes){scene.remove(s.g);s.mat.dispose();}for(const s of mySpikes)scene.remove(s.m);slicks.length=smokes.length=mySpikes.length=0;}
+function gIcon(k,c){return `<img class="${c||'gi'}" src="art/gad_${k}.webp" alt="${GADGETS[k].ic}" onerror="this.outerHTML=this.alt">`;}
 function renderGadgetBar(){const own=GKEYS.filter(k=>save.gad[k]);const bar=$('gadgets');bar.style.display=own.length?'flex':'none';
-  if(bar.dataset.own!==own.join()){bar.dataset.own=own.join();bar.innerHTML=own.map(k=>`<button class="gd" data-k="${k}" title="${GADGETS[k].n} (${GADGETS[k].key})"><span>${GADGETS[k].ic}</span><kbd>${GADGETS[k].key}</kbd><i></i><em></em></button>`).join('');
+  if(bar.dataset.own!==own.join()){bar.dataset.own=own.join();bar.innerHTML=own.map(k=>`<button class="gd" data-k="${k}" title="${GADGETS[k].n} (${GADGETS[k].key})"><span>${gIcon(k)}</span><kbd>${GADGETS[k].key}</kbd><i></i><em></em></button>`).join('');
     [...bar.querySelectorAll('.gd')].forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();useGadget(b.dataset.k);}));}}
 function drawGadgetBar(){for(const b of $('gadgets').children){const k=b.dataset.k,f=gcd[k]/GADGETS[k].cd;b.querySelector('i').style.height=Math.round(f*100)+'%';b.querySelector('em').textContent=gcd[k]>0?Math.ceil(gcd[k]):'';b.classList.toggle('rdy',!(gcd[k]>0));}}
 
@@ -1126,9 +1143,7 @@ function updateRings(dt){if(!job||!job.rings)return;const P=player,r=job.rings[j
   if(job.timer<=0){clearRings();job.ringsFailed=true;msg('⏰ Out of time — the gang pays less. Get to the 🟢 hideout',2.6);showHide();}}
 function showHide(){pickMarker.visible=false;hideMarker.position.set(job.hide.x,0,job.hide.z);hideMarker.visible=true;}
 // stunt jobs: a film crew wants a big jump off one ramp, or every billboard smashed
-const boardTex=['SIREN COLA','RACCOON TV','TOP SPEED','CRASH ME!'].map((t,i)=>canvasTex(256,128,(g,w,h)=>{g.fillStyle=['#ef8a5a','#5a7bd8','#3fae6a','#d65aa8'][i];g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
-  g.fillStyle='#fff';g.font='900 40px Trebuchet MS, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2);}));
-const boardMats=boardTex.map(t=>new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25}));
+const boardMats=adMats;   // the same made-up adverts as the rooftop billboards
 function newStunt(){const P=player;const sub=Math.random()<.5?'jump':'boards';
   job={type:'stunt',sub,spots:[],idx:0,picked:false,bonus:0,maxHeat:0,base:0,timer:0,crack:0,name:'Film crew'};
   for(const m of crooks)m.visible=false;if(heistTruck)heistTruck.visible=false;hideMarker.visible=false;
@@ -1782,7 +1797,7 @@ function renderGarage(){$('gCash').textContent='💰 $'+save.cash.toLocaleString
   const max={max:60,acc:38,grip:10,hp:270},L=levelOf(save.xp);
   $('gCars').innerHTML=Object.entries(CARS).sort((a,b)=>(a[1].stars?1e9:a[1].price)-(b[1].stars?1e9:b[1].price)).map(([id,c])=>{const own=save.owned[id],sel=save.sel===id;const col='#'+carCols(id)[THEME].toString(16).padStart(6,'0');
     const st=(n,v,m)=>`<div class="stat"><span>${n}</span><i><u style="width:${Math.round(v/m*100)}%"></u></i></div>`;
-    return `<div class="car ${sel?'sel':''} ${own?'':'locked'}" data-id="${id}"><div class="sw" style="background:${col}"></div><b>${c.name}${sel?' ✓':''}</b><small>${c.desc}</small>
+    return `<div class="car ${sel?'sel':''} ${own?'':'locked'}" data-id="${id}"><div class="sw" style="--c:${col}">${c.noPic?'':`<img src="art/cars/${id}.webp" alt="" loading="lazy" onerror="this.remove()">`}</div><b>${c.name}${sel?' ✓':''}</b><small>${c.desc}</small>
       ${st('Speed',c.max,max.max)}${st('Accel',c.acc,max.acc)}${st('Grip',c.grip,max.grip)}${st('Tough',c.hp,max.hp)}<div style="margin-top:5px;font-weight:800">${own?(sel?'Driving':'Owned — tap to drive'):c.stars?`⭐ Find all 20 gold stars (${save.found.length}/20)`:(c.rank&&L<c.rank)?`🔒 Rank ${c.rank} · $${c.price.toLocaleString()}`:'🛒 $'+c.price.toLocaleString()}</div></div>`;}).join('');
   [...document.querySelectorAll('#gCars .car')].forEach(el=>el.onclick=()=>{const id=el.dataset.id,c=CARS[id];
     if(save.owned[id]){save.sel=id;}else if(c.stars){msg(`⭐ Find all 20 gold stars to unlock ${c.name} (${save.found.length}/20)`,2);tone(200,.2,'square',.05);return;}
@@ -1794,7 +1809,7 @@ function renderGarage(){$('gCash').textContent='💰 $'+save.cash.toLocaleString
   [...document.querySelectorAll('#gUps button')].forEach(b=>b.onclick=()=>{const k=b.dataset.k,lv=u[k];if(lv>=3)return;const cost=Math.round(UP_COST[lv]*(1+Object.keys(CARS).indexOf(save.sel)*.25));
     if(save.cash<cost){msg(`Need $${(cost-save.cash).toLocaleString()} more`,1.5);tone(200,.2,'square',.05);return;}save.cash-=cost;u[k]++;persist();buildPlayer(true);jingle([0,7,12],'triangle',.1);renderGarage();});
   $('gGadTitle').textContent='Gadgets (keys 1–4, or tap the buttons while driving)';
-  $('gGad').innerHTML=GKEYS.map(k=>{const G=GADGETS[k],own=save.gad[k],lock=L<G.rank;return `<div class="up"><b>${G.ic} ${G.n}</b> <kbd>${G.key}</kbd><br><small>${G.d}</small><br>${own?'<b>✓ Fitted</b>':`<button data-g="${k}" ${lock?'disabled':''}>${lock?'🔒 Rank '+G.rank:'Buy $'+G.price.toLocaleString()}</button>`}</div>`;}).join('');
+  $('gGad').innerHTML=GKEYS.map(k=>{const G=GADGETS[k],own=save.gad[k],lock=L<G.rank;return `<div class="up"><b>${gIcon(k,'gi2')} ${G.n}</b> <kbd>${G.key}</kbd><br><small>${G.d}</small><br>${own?'<b>✓ Fitted</b>':`<button data-g="${k}" ${lock?'disabled':''}>${lock?'🔒 Rank '+G.rank:'Buy $'+G.price.toLocaleString()}</button>`}</div>`;}).join('');
   [...document.querySelectorAll('#gGad button')].forEach(b=>b.onclick=()=>{const k=b.dataset.g,G=GADGETS[k];if(levelOf(save.xp)<G.rank)return;
     if(save.cash<G.price){msg(`Need $${(G.price-save.cash).toLocaleString()} more`,1.5);tone(200,.2,'square',.05);return;}save.cash-=G.price;save.gad[k]=true;persist();jingle([0,4,7,12],'triangle',.1);renderGadgetBar();renderGarage();});
   {const M=modsOf(save.sel);$('gModTitle').textContent='✨ Custom shop for '+CARS[save.sel].name+' (pay once per part, then switch freely)';
@@ -1824,7 +1839,7 @@ $('progBtn').onclick=()=>{audioInit();openProg();};$('ctrlBtn').onclick=$('ctrlB
 spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',3]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
 for(let k=0;k<2;k++){const c=spawnCopNear(100,300,'patrol');if(c)c.mode='wander';}
 // test hooks (used by the automatic tests)
-window.__sr={get state(){return state;},get player(){return player;},get job(){return job;},get cops(){return cops;},get heat(){return heat;},set heat(v){heat=v;},save:()=>save,
+window.__sr={get adBoards(){return adN;},get state(){return state;},get player(){return player;},get job(){return job;},get cops(){return cops;},get heat(){return heat;},set heat(v){heat=v;},save:()=>save,
   start(){try{localStorage.setItem('sirenrun.hint','1');}catch(e){}$('playBtn').onclick();},input:()=>playerInput(),get binds(){return binds;},get pad(){return pad;},openCtrl,closeCtrl,resetBinds,setTouchLayout,get touch(){return touch;},showHint,closeHint,teleport(x,z,h){Object.assign(player,{x,z,h:h||0,vx:0,vz:0});camInit=false;},forcePickup(){const q=curSpot();if(q){this.teleport(q.px,q.pz,0);}},
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},

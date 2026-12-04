@@ -1,6 +1,6 @@
 # Siren Run
 
-**Local only — not on hardywu.com.** (Barbara, 2026-12-02: "don't post on the website, only localhost".) It is not in server.py, the site, the portfolio or www/.
+**On hardywu.com at /play/siren/** (Barbara, 2026-12-03: "post on website"; it was local only before). Served from this folder by server.py like the other hosted games, so use relative paths only.
 
 An original cartoon getaway-driving game (inspired by the kind of play in police-chase games, but our own name, town, cars, characters and look):
 pick up a raccoon bandit at the 🟡 yellow light, the police come after you (★ heat goes up over time and with crashes), lose them — break their line of sight, take alleys, jump ramps — and drive into the 🟢 hideout when no police car is watching to get paid. If police box you in while you're stopped (or your car breaks down) you're busted and that bandit's loot is gone. Spend cash in the 🔧 Garage on 14 cars, from Pip the $400 bubble car to Skyglide the $16,000 hover car (also Scoop the ice-cream van, Zippy, Dash, Bulldog that shoves police, Mudlark the rally car that keeps its grip in rain, Thunder, Duke the getaway limo, Brute the monster truck, Hot Rod, Viper, Comet), plus the free gold Starlight for finding all 20 gold stars. Some cars and gadgets need a rank first. Upgrades (engine, tyres, armour, nitro), gadgets and free paint colours too. Saved in the browser (localStorage `sirenrun.save`).
@@ -43,7 +43,7 @@ pick up a raccoon bandit at the 🟡 yellow light, the police come after you (�
 - Letters and digits are read by keyboard position, so Shift (nitro) + 1 still fires gadget 1.
 
 ## How to play it on this Mac
-Double-click `index.html` (it opens in the browser straight from the file — no server needed). Or from this folder: `python3 -m http.server 8765` and open http://localhost:8765/.
+Double-click `index.html` (it opens in the browser straight from the file — no server needed; the 3D billboard pictures only appear when served over http, the drawn ones show instead). Or from this folder: `python3 -m http.server 8765` and open http://localhost:8765/.
 
 Keys (all can be changed in 🎮 Controls): ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · 1–4 gadgets · N radio · B look back · R reset · G garage · P progress · H horn · M mute · K controls. Game controllers work too. Phones/tablets get on-screen buttons.
 
@@ -53,4 +53,6 @@ Looks: Cozy (sunny pastel clay town) and Space (neon night town), picked from th
 - `index.html` — page, HUD, menus, touch buttons, styles for both looks
 - `game.js` — everything else (Three.js town built in code, driving physics, police and traffic AI, sounds made in code, minimap, garage)
 - `three.min.js` — local copy (r158) so it works offline
+- `cover_cozy.jpg`, `cover_space.jpg` — Gemini covers (1280×720): the title-screen background and the Games-page card
+- `art/` — Gemini pictures (2026-12-03): `cars/<id>.webp` garage portraits, `ad_*.jpg` made-up adverts (rooftop billboards + stunt boards), `bandit*.webp` job portraits, `police.webp` busted badge, `gad_*.webp` gadget icons. Every one has a fallback (emoji / drawn texture) if it fails to load. Prompts are in `art/prompts.json` (file, prompt, aspect); made with company/products/games/elementum/tools/gemini_image.py (gemini-3-pro-image), cut out on #00FF00.
 - Test hook for automatic tests: `window.__sr` (also `newJob(type)`, `spawnCop(type)`, `placeRoadblock()`, `placeSpikes()`, `heli`, `pickups`, `traffic`, `lights`…; 2026-12-03: `useGadget(k)`, `giveGadgets()`, `setDay(t)`, `setRain(v)`, `stars`, `addXP(n)`, `spawnK9()`, `openProg()`, `setStuntRamp(r)`, `BAY`; round 3: `setWeather(type,v)`, `TRAIN`, `CROSS`, `setDB(phase,ang)`, `startRace(i)`, `spawnRival()`, `spawnBoss()`, `hooked`, `modsOf(id)`, `setRadio(i)`, `daily()`, `stat(k,v,max)`, `routeTo`, `GN`, `ROOFS`). `window.__srR()` gives draw calls and triangles for speed checks.

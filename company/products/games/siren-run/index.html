@@ -54,7 +54,17 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   html[data-theme=space] .car{background:#ffffff08;border-width:1px}
   .car.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
   .car.locked{opacity:.75}
-  .car .sw{height:26px;border-radius:8px;margin-bottom:5px}
+  .car .sw{height:74px;border-radius:8px;margin-bottom:5px;background:linear-gradient(#0000 62%,var(--c) 62%);display:flex;align-items:flex-end;justify-content:center}
+  .car .sw img{max-width:100%;max-height:78px;object-fit:contain;filter:drop-shadow(0 3px 3px #0004)}
+  html[data-theme=space] .car .sw{background:radial-gradient(60% 40% at 50% 85%,var(--c),#0000 75%)} html[data-theme=space] .car .sw img{filter:drop-shadow(0 0 6px #22e4ff88)}
+  .gd .gi{width:38px;height:38px;object-fit:contain;display:block;margin:auto} body.touch .gd .gi{width:34px;height:34px} .gi2{width:24px;height:24px;object-fit:contain;vertical-align:middle}
+  #jobPic{float:right;width:50px;height:50px;object-fit:contain;margin:-4px -6px 0 6px}
+  #bPic{width:96px;height:96px;object-fit:contain;display:block;margin:0 auto -4px}
+  /* title: the cover picture behind the menu */
+  html[data-theme=cozy] #title{background:#f6e7d3 url(cover_cozy.jpg) center/cover} html[data-theme=space] #title{background:#070a18 url(cover_space.jpg) center/cover}
+  body.cov #title .card{max-width:640px;margin-top:22vh;max-height:calc(100vh - 22vh - 20px)} html[data-theme=cozy] body.cov #title .card{background:#fffaf2e6} html[data-theme=space] body.cov #title .card{background:#0b1530dd}
+  body.cov #title h1{display:none}   /* the cover already says SIREN RUN (shown only once the picture has loaded) */
+  @media (max-aspect-ratio:1/1){ #title{background-size:100% auto!important;background-position:top center!important;background-repeat:no-repeat!important;align-items:flex-start} body.cov #title .card{margin-top:calc(56vw - 14px);max-height:calc(100vh - 56vw - 4px)} }
   .car b{display:block} .car small{display:block;opacity:.8;font-size:11px;line-height:1.3}
   .stat{display:flex;align-items:center;gap:6px;font-size:11px} .stat span{width:44px} .stat i{flex:1;height:6px;border-radius:3px;background:#0002;position:relative;overflow:hidden}
   .stat i u{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
@@ -120,7 +130,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     body.touch #keysLine{display:none} #toasts{top:auto;bottom:290px;left:10px;right:10px;align-items:center} #k9Tag{top:150px;font-size:12px} #radio{top:122px;left:auto;right:10px;transform:none;font-size:11px;max-width:150px} #evtTag{top:190px;font-size:12px} #worldT{font-size:10px} #rankLine{font-size:11px} }
 </style></head><body>
 <div id="game"></div>
-<div class="hud panel" id="topL"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
+<div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
 <div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div><div id="flat" style="display:none">💥 Flat tyres — find a 🔧</div></div>
 <div class="hud panel" id="msg"></div>
@@ -187,9 +197,11 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <p><button class="big" id="hintOk">▶ Got it — drive!</button> <button id="hintCtrl">🎮 All controls</button></p>
 </div></div>
 <div class="ov" id="busted"><div class="card panel">
-  <h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p>
+  <img id="bPic" src="art/police.webp" alt="" onerror="this.remove()"><h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p>
   <p><button class="big" id="bOk">▶ Keep driving</button> <button id="bGarage">🔧 Garage</button></p>
 </div></div>
+<script>/* show the cover on the title screen once it has loaded (else the drawn SIREN RUN title stays) */
+(function(){var n=0;['cover_cozy.jpg','cover_space.jpg'].forEach(function(u){var i=new Image();i.onload=function(){if(++n===1)document.body.classList.add('cov');};i.src=u;});})();</script>
 <script src="three.min.js"></script>
 <script src="game.js"></script>
 </body></html>
