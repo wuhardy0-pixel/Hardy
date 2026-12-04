@@ -381,6 +381,23 @@ tile("cloud",each((px,r,x,y)=>px(x,y,J(210,30,95,3,r))));
 tile("thorn_bush",px=>{for(let y=3;y<16;y++)for(let x=1;x<15;x++){if(Math.hypot(x-7.5,(y-9)*1.1)>7)continue;const v=(x*7+y*13)%11;px(x,y,v<2?hsl(30,35,30):v<3?hsl(40,20,70):hsl(150,30,v<6?24:32));}});
 tile("thorn_ripe",px=>{for(let y=3;y<16;y++)for(let x=1;x<15;x++){if(Math.hypot(x-7.5,(y-9)*1.1)>7)continue;const v=(x*7+y*13)%11;px(x,y,v<2?hsl(30,35,30):v<3?hsl(40,20,70):hsl(150,30,v<6?24:32));}for(const [x,y] of [[4,6],[10,5],[7,10],[12,11],[3,12],[9,13]]){px(x,y,hsl(300,60,42));px(x+1,y,hsl(300,60,50));px(x,y+1,hsl(300,60,36));}});
 tile("thornberries",px=>{for(const [cx,cy] of [[6,7],[10,9],[6,11]])for(let y=cy-2;y<=cy+2;y++)for(let x=cx-2;x<=cx+2;x++)if(Math.hypot(x-cx,y-cy)<2.3)px(x,y,hsl(300,60,x<cx?56:42));px(8,3,hsl(120,40,36));px(9,4,hsl(120,40,36));});
+// 2026-12-03 v25 (Barbara: "keep adding your own ideas and ones from the game you are copying"): zip lines, mystery boxes, storm jars, the gnome finder, fallen stars, Homestones, trophy heads
+tile("mystery_side",(px,r)=>{each((px,r,x,y)=>px(x,y,(x<1||x>14||y<1||y>14)?hsl(40,80,32):J(45,90,52,6,r)))(px,r);const Q=["..####..",".##..##.","......##",".....##.","....##..","....##..","........","....##.."];Q.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==="#")px(x+4,y+4,hsl(30,30,96));}));});
+tile("mystery_top",each((px,r,x,y)=>px(x,y,(x<1||x>14||y<1||y>14)?hsl(40,80,32):(x+y)%4===0?hsl(48,95,70):J(45,90,52,6,r))));
+tile("storm_jar",px=>{for(let y=4;y<15;y++)for(let x=4;x<12;x++)px(x,y,(x===4||x===11||y===14)?hsl(200,30,80):y<9?hsl(220,15,(x+y)%3?52:42):hsl(210,40,60));for(let x=5;x<11;x++)px(x,3,hsl(28,45,40));px(7,10,hsl(55,100,70));px(8,11,hsl(55,100,70));px(7,12,hsl(55,100,70));});
+tile("gnome_finder",px=>{for(let y=3;y<12;y++){const w=Math.round(1+(y-3)*.5);for(let x=8-w;x<8+w;x++)px(x,y,hsl(42,80,x<8-w+1?66:52));}for(let x=3;x<13;x++)px(x,12,hsl(40,70,38));px(7,13,hsl(355,75,48));px(8,13,hsl(355,75,48));px(7,2,hsl(100,45,38));px(8,1,hsl(100,45,44));px(9,2,hsl(100,45,38));});
+tile("fallen_star",each((px,r,x,y)=>px(x,y,(Math.abs(x-7.5)+Math.abs(y-7.5)<5)?hsl(55,100,88):J(48,100,66,8,r))));
+tile("star_dust",px=>{for(const [x,y] of [[4,5],[9,3],[11,9],[6,10],[8,7],[3,12],[12,13],[7,13]]){px(x,y,hsl(52,100,80));px(x+1,y,hsl(48,100,62));px(x,y+1,hsl(48,100,62));}});
+tile("star_lantern",each((px,r,x,y)=>px(x,y,(x===0||x===15||y===0||y===15)?hsl(230,30,30):(x%5===2||y%5===2)?hsl(230,25,36):(Math.abs(x-7.5)+Math.abs(y-7.5)<4)?hsl(55,100,90):J(50,95,68,8,r))));
+tile("homestone_top",each((px,r,x,y)=>px(x,y,(Math.abs(x-7.5)<1.5||Math.abs(y-7.5)<1.5)?hsl(200,30,70):(x<2||x>13||y<2||y>13)?hsl(0,0,36):J(0,0,50,6,r))));
+tile("homestone_side",each((px,r,x,y)=>px(x,y,(y<2||y>13)?hsl(0,0,36):(x===7||x===8)&&y>3&&y<12?hsl(200,40,64):J(0,0,48,6,r))));
+tile("home_compass",px=>{for(let y=2;y<14;y++)for(let x=2;x<14;x++){const d=Math.hypot(x-7.5,y-7.5);if(d<6)px(x,y,d>5?hsl(0,0,40):hsl(200,25,82));}for(let k=0;k<4;k++){px(8+k>>0,7-k,hsl(0,80,48));px(7-k,8+k,hsl(0,0,40));}px(7,7,hsl(200,60,40));px(8,8,hsl(200,60,40));});
+tile("shambler_face",each((px,r,x,y)=>px(x,y,(y===6||y===7)&&(x===4||x===5||x===10||x===11)?hsl(0,0,8):(y===11&&x>4&&x<11)?hsl(100,30,20):J(105,30,42,8,r))));
+tile("shambler_back",each((px,r,x,y)=>px(x,y,y<5?J(100,25,24,6,r):J(105,30,42,8,r))));
+tile("skull_face",each((px,r,x,y)=>px(x,y,((y>=5&&y<=8)&&((x>=3&&x<=6)||(x>=9&&x<=12)))?hsl(0,0,10):(y>=11&&y<=12&&x>=5&&x<=10&&x%2)?hsl(0,0,30):J(40,10,84,5,r))));
+tile("skull_back",each((px,r,x,y)=>px(x,y,J(40,10,82,6,r))));
+tile("bandit_face",each((px,r,x,y)=>px(x,y,y<4?J(260,15,24,5,r):(y===6&&(x===4||x===5||x===10||x===11))?hsl(0,0,10):(y>=9&&y<=10&&x>=4&&x<=11)?hsl(0,0,30):J(210,5,62,5,r))));
+tile("bandit_back",each((px,r,x,y)=>px(x,y,J(260,15,24,5,r))));
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -531,6 +548,10 @@ BL.push({n:"Grappling hook",tex:"grapple",item:true,tool:"hook",tier:1,dur:150,s
 BL.push({n:"Hot air balloon",tex:"balloon_item",item:true,stack:1},{n:"Magic bean",tex:"magic_bean",item:true,stack:16},{n:"Bean sprout",tex:"bean_sprout",hard:0,plant:true,hide:true,drop:"Magic bean"},
  {n:"Beanstalk",tex:"beanstalk",hard:.6,plant:true,climb:true,drop:null},{n:"Bean leaf",tex:"bean_leaf",hard:.3,drop:null},{n:"Cloud",tex:"cloud",hard:.2,drop:null},
  {n:"Thornberry bush",tex:"thorn_bush",hard:.2,plant:true,drop:"Thornberries"},{n:"Thornberry bush ripe",tex:"thorn_ripe",hard:.2,plant:true,hide:true,drop:"Thornberries",dropN:2},{n:"Thornberries",tex:"thornberries",item:true,food:2});
+BL.push({n:"Zip line post",tex:["oak_planks","oak_planks","oak_planks"],hard:1,see:true,shape:"rod"},{n:"Mystery box",tex:["mystery_top","mystery_side","mystery_top"],hard:1,drop:null},{n:"Storm jar",tex:"storm_jar",item:true,tool:"jar",tier:1,dur:20,stack:1},
+ {n:"Gnome finder",tex:"gnome_finder",item:true,stack:1},{n:"Fallen star",tex:["fallen_star","fallen_star","fallen_star"],hard:.6,see:true,shape:"star",glow:true,light:true,drop:"Star dust",dropN:3},{n:"Star dust",tex:"star_dust",item:true},{n:"Star lantern",tex:"star_lantern",hard:.5,glow:true,light:true},
+ {n:"Homestone",tex:["homestone_top","homestone_side","homestone_top"],hard:4},{n:"Homestone compass",tex:"home_compass",item:true,stack:1},
+ ...[["Shambler head","shambler"],["Bone archer skull","skull"],["Bandit head","bandit"]].map(([n,t])=>({n,tex:[t+"_back",t+"_face",t+"_back"],hard:.6,see:true,shape:"trophy",stack:16})));
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -575,6 +596,8 @@ function boxesOf(id,x,y,z,col){const B=BL[id];switch(B.shape){
   case "candle":return candleBoxes(x,y,z,col,B);
   case "banner":return bannerBoxes(x,y,z,col,B);
   case "gnome":return gnomeBoxes(x,y,z,col);
+  case "star":return starBoxes(col);
+  case "trophy":return trophyBoxes(x,y,z,col,B);
   case "bell":{if(col)return [[.25,0,.25,.75,1,.75]];const F=TL["blast_top"];return [[0,0,.4375,.125,1,.5625,F],[.875,0,.4375,1,1,.5625,F],[0,.8125,.4375,1,.9375,.5625,F],[.3125,.3125,.3125,.6875,.8125,.6875],[.25,.25,.25,.75,.375,.75]];}
   case "grind":{if(col)return [[.125,0,.125,.875,.875,.875]];return [[.125,0,.375,.25,.55,.625],[.75,0,.375,.875,.55,.625],[.25,.2,.125,.75,.875,.875]];}
   case "cutter":{if(col)return [[0,0,0,1,.5625,1]];return [[0,0,0,1,.5625,1],[.15,.5625,.47,.85,.85,.53,TL["iron_block"]]];}
@@ -1027,7 +1050,7 @@ function spawn(){let x=.5,z=.5;
   let best=null;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const v=villageIn(a,b);if(v&&(!best||Math.hypot(v.cx,v.cz)<Math.hypot(best.cx,best.cz)))best=v;}
   if(best){x=best.cx+.5;z=best.cz-5.5;}else for(let k=0;k<200;k++){const h=heightAt(Math.floor(x),Math.floor(z));if(h>SEA+1)break;x+=17;z+=11;}
   P.x=x;P.z=z;P.y=heightAt(Math.floor(x),Math.floor(z))+1.01;while(boxHit(P.x,P.y,P.z))P.y++;P.vx=P.vy=P.vz=0;P.yaw=best?Math.PI:0;}
-function step(dt){if(P.ride){rideStep(dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
+function step(dt){if(P.ride){rideStep(dt);return;}if(ME.zip){zipStep(dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
   const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(under===ID.HONEYBLOCK&&!P.fly?.4:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(P.inWater&&!P.fly?.55:1)*(keys.KeyC&&!P.fly?.35:1);
   const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=(-sx*fw+cz*st),mz=(-cz*fw-sx*st);const l=Math.hypot(mx,mz)||1;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);
   const k=P.ground||P.fly?1:.35;P.vx+=(mx-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz-P.vz)*Math.min(1,dt*10*k);
@@ -1086,8 +1109,8 @@ const KINDS={
  pig:{name:"Pig",hp:10,hw:.42,h:.95,speed:1.2,animal:true,drop:[["RAWPORK",1,3]],say:()=>{tone(330,230,.14,"square",.05);setTimeout(()=>tone(300,210,.14,"square",.05),180);}},
  sheep:{name:"Sheep",hp:8,hw:.45,h:1.3,speed:1.1,animal:true,drop:[["WHITEWOOL",1,2],["RAWMUTTON",1,2]],say:()=>tone(430,400,.5,"sawtooth",.05)},
  chicken:{name:"Chicken",hp:4,hw:.25,h:.75,speed:1.3,animal:true,drop:[["RAWCHICKEN",1,1],["FEATHER",0,2]],say:()=>tone(1000,760,.09,"square",.04)},
- shambler:{name:"Shambler",hp:20,hw:.3,h:1.9,speed:2.0,atk:2,burns:true,drop:[["IRONINGOT",0,1,.15],["APPLE",0,1,.3]],say:()=>tone(95,70,.9,"sawtooth",.08)},
- archer:{name:"Bone archer",hp:16,hw:.3,h:1.9,speed:2.2,ranged:true,burns:true,drop:[["BONE",0,2]],say:()=>pop(2400,.06,.12)},
+ shambler:{name:"Shambler",hp:20,hw:.3,h:1.9,speed:2.0,atk:2,burns:true,drop:[["IRONINGOT",0,1,.15],["APPLE",0,1,.3],["SHAMBLERHEAD",1,1,.04]],say:()=>tone(95,70,.9,"sawtooth",.08)},
+ archer:{name:"Bone archer",hp:16,hw:.3,h:1.9,speed:2.2,ranged:true,burns:true,drop:[["BONE",0,2],["BONEARCHERSKULL",1,1,.04]],say:()=>pop(2400,.06,.12)},
  spider:{name:"Big spider",hp:14,hw:.65,h:.9,speed:3.3,atk:2,drop:[["STRING",0,2]],say:()=>pop(4200,.25,.06)},
  // 2026-12-01 v6: wolves (feed one bones to tame it), rabbits, foxes, goats and fish
  wolf:{name:"Wolf",hp:16,hw:.3,h:.85,speed:1.3,animal:true,wolf:true,atk:3,drop:[],say:()=>{tone(520,380,.12,"sawtooth",.05);setTimeout(()=>tone(500,360,.12,"sawtooth",.05),170);}},
@@ -1117,7 +1140,7 @@ const KINDS={
  wyrm:{name:"Void Wyrm",hp:200,hw:1.4,h:1.3,speed:0,boss:true,drop:[],say:()=>tone(80,50,1.5,"sawtooth",.1)},
  witch:{name:"Hex witch",hp:24,hw:.3,h:2.1,speed:1.6,witch:true,drop:[["REDSTONEDUST",0,3],["GLASSBOTTLE",0,2],["SUGAR",0,2],["GUNPOWDER",0,1],["GLOWSTONE",0,1,.3]],say:()=>{tone(700,500,.15,"triangle",.04);setTimeout(()=>tone(800,600,.15,"triangle",.04),160);}},
  soggy:{name:"Soggy shambler",hp:20,hw:.3,h:1.9,speed:1.7,atk:3,swimmer:true,drop:[["COPPERINGOT",0,1],["RAWFISH",0,1]],say:()=>tone(90,60,.8,"sawtooth",.06)},
- bandit:{name:"Bandit",hp:24,hw:.3,h:1.95,speed:2.3,ranged:true,bandit:true,drop:[["ARROW",0,3],["EMERALD",0,1,.5],["CROSSBOW",1,1,.08]],say:()=>tone(180,140,.3,"sawtooth",.05)},
+ bandit:{name:"Bandit",hp:24,hw:.3,h:1.95,speed:2.3,ranged:true,bandit:true,drop:[["ARROW",0,3],["EMERALD",0,1,.5],["CROSSBOW",1,1,.08],["BANDITHEAD",1,1,.05]],say:()=>tone(180,140,.3,"sawtooth",.05)},
  camel:{name:"Camel",hp:32,hw:.6,h:2.3,speed:.9,animal:true,horse:true,camel:true,drop:[["LEATHER",0,2]],say:()=>tone(260,180,.5,"sawtooth",.05)},
  strider:{name:"Lava strider",hp:20,hw:.45,h:1.8,speed:1,animal:true,horse:true,strider:true,fireproof:true,drop:[["STRING",1,3]],say:()=>tone(200,260,.3,"triangle",.05)},
  listener:{name:"The Listener",hp:150,hw:.5,h:2.9,speed:1.4,atk:8,listener:true,drop:[["ECHOSHARD",2,3]],say:()=>tone(70,50,.9,"sawtooth",.08)},
@@ -2349,8 +2372,8 @@ function candleBoxes(x,y,z,col,B){if(col)return [[.3,0,.3,.7,.42,.7]];const n=Ma
 function bannerBoxes(x,y,z,col,B){if(col)return [[.42,0,.42,.58,1,.58]];const f=(META[pk(x,y,z)]||{}).f||0,X=f%2===0,O=TL["oak_planks"],C=B.t[1];
   return [[.46,0,.46,.54,1.9,.54,O,1],X?[.06,1.82,.4,.94,1.9,.6,O,1]:[.4,1.82,.06,.6,1.9,.94,O,1],X?[.1,.28,.4,.9,1.82,.44,C,1]:[.4,.28,.1,.44,1.82,.9,C,1]];}
 const isCandle=b=>b===ID.CANDLE||b===ID.CANDLELIT,isBanner=b=>BL[b]&&BL[b].shape==="banner";
-function v22Place(id,x,y,z){v24Place(id,x,y,z);const k=pk(x,y,z);if(isBanner(id)){META[k]={f:dirOfYaw()};dirtyB(x,z);}if(isCandle(id))META[k]={c:1};}
-function v22Break(t,k){v23Break(t,k);if(isCandle(t.b)){const n=(META[k]||{}).c||1;if(survival()&&n>1)give(ID.CANDLE,n-1);delete META[k];}if(isBanner(t.b))delete META[k];}
+function v22Place(id,x,y,z){v25Place(id,x,y,z);v24Place(id,x,y,z);const k=pk(x,y,z);if(isBanner(id)){META[k]={f:dirOfYaw()};dirtyB(x,z);}if(isCandle(id))META[k]={c:1};}
+function v22Break(t,k){v25Break(t,k);v23Break(t,k);if(isCandle(t.b)){const n=(META[k]||{}).c||1;if(survival()&&n>1)give(ID.CANDLE,n-1);delete META[k];}if(isBanner(t.b))delete META[k];}
 function v22Use(t,k){if(v23Use(t,k))return true;const b=t.b,id=heldId();
   if(isCandle(b)&&id===ID.CANDLE){const M=META[k]||(META[k]={c:1});if((M.c||1)>=4){toast("Four candles fit on one block.",1400);return true;}M.c=(M.c||1)+1;takeHeld(1);dirtyB(t.x,t.z);pop(1300,.05,.2);swing=1;saveSoon();return true;}
   if(b===ID.CANDLE&&id===ID.FLINTANDSTEEL){set(t.x,t.y,t.z,ID.CANDLELIT);wearHeld();swing=1;tone(700,500,.15,"triangle",.04);saveSoon();return true;}
@@ -2464,7 +2487,7 @@ function thornGen(X0,Z0,put){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+CS;z++){
 function ripenLater(x,y,z){META[pk(x,y,z)]={tb:Date.now()+90000+Math.random()*60000,p:[x,y,z]};}
 // the wandering peddler: by day, now and then, a traveller comes by for 5 minutes with things that are hard to find
 const PEDGOODS=[["EMERALD",3,"MAGICBEAN",1],["EMERALD",2,"TORCHBLOOMSEED",1],["EMERALD",2,"JARPOD",1],["EMERALD",1,"GLOWBERRIES",4],["EMERALD",4,"SPONGE",1],["EMERALD",3,"NAMETAG",1],["EMERALD",2,"LEAD",2],["EMERALD",5,"TREASUREMAP",1],
-  ["EMERALD",2,"BOUNCEPAD",2],["EMERALD",3,"SEASHARD",4],["EMERALD",1,"THORNBERRIES",6],["EMERALD",2,"BOGLAMP",2],["EMERALD",6,"SNUFFLEREGG",1],["EMERALD",4,"MUSICDISC",1],["EMERALD",2,"AMETHYSTSHARD",4],["MOSSGNOME",1,"EMERALD",5],["EMERALD",8,"HOTAIRBALLOON",1]];
+  ["EMERALD",2,"BOUNCEPAD",2],["EMERALD",3,"SEASHARD",4],["EMERALD",1,"THORNBERRIES",6],["EMERALD",2,"BOGLAMP",2],["EMERALD",6,"SNUFFLEREGG",1],["EMERALD",4,"MUSICDISC",1],["EMERALD",2,"AMETHYSTSHARD",4],["MOSSGNOME",1,"EMERALD",5],["EMERALD",8,"HOTAIRBALLOON",1],["EMERALD",4,"MYSTERYBOX",1],["EMERALD",3,"GNOMEFINDER",1]];
 function pedSpawn(){if(DIM||isNight()||MOBS.some(m=>m.kind==="peddler")||Math.random()>.12)return;for(let k=0;k<12;k++){const a=Math.random()*6.283,r=14+Math.random()*10,x=Math.floor(P.x+Math.cos(a)*r),z=Math.floor(P.z+Math.sin(a)*r),t=topAt(x,z);
     if(!t||BL[t.b].water||BL[t.b].leaf||solid(get(x,t.y+1,z))||solid(get(x,t.y+2,z)))continue;addPed(x+.5,t.y+1,z+.5);toast("🎒 A wandering peddler has come by! Right-click them to see their goods — they leave in 5 minutes.",3600);return;}}
 function addPed(x,y,z){const m=addMob("peddler",x,y,z);m.life=300;const pick=[],n=PEDGOODS.length;let s=Math.floor(Math.random()*n);while(pick.length<5){const j=s%n;if(!pick.includes(j))pick.push(j);s+=1+Math.floor(Math.random()*4);}if(!pick.includes(0)&&Math.random()<.6)pick[4]=0;m.goods=pick.map(j=>PEDGOODS[j].slice());return m;}
@@ -2476,16 +2499,16 @@ function v24Creature(m,id){if(m.kind==="peddler"){openWin("ptrade");WIN.ped=m;re
     if(id===ID.SHEARS){const p=m.g.position.clone(),y=m.yaw;removeMob(m);const c=addMob("cow",p.x,p.y,p.z);c.yaw=y;give(ID.REDMUSHROOM,5);wearHeld();burstColor(p.x,p.y+1,p.z,0xc02020,14);pop(1800,.1,.25);toast("You sheared the mushrooms off — it's a plain cow now.",1800);return true;}}
   return false;}
 function v24Place(id,x,y,z){if(id===ID.THORNBERRYBUSH)ripenLater(x,y,z);}
-function v24Use(t,k){const b=t.b,id=heldId(),onTop=t.n[1]===1&&[ID.GRASS,ID.DIRT,ID.FARMLAND,ID.MOSS,ID.MUD,ID.SNOW].includes(b)&&!get(t.x,t.y+1,t.z);
+function v24Use(t,k){if(v25Use(t,k))return true;const b=t.b,id=heldId(),onTop=t.n[1]===1&&[ID.GRASS,ID.DIRT,ID.FARMLAND,ID.MOSS,ID.MUD,ID.SNOW].includes(b)&&!get(t.x,t.y+1,t.z);
   if(id===ID.MAGICBEAN&&onTop&&b!==ID.SNOW){set(t.x,t.y+1,t.z,ID.BEANSPROUT);META[pk(t.x,t.y+1,t.z)]={bean:Date.now()+60000,p:[t.x,t.y+1,t.z]};takeHeld(1);swing=1;pop(1500,.05,.2);toast("You planted the magic bean. Wait about a minute (or use bone meal) — and stand back!",2600);return true;}
   if(b===ID.BEANSPROUT&&id===ID.BONEMEAL){takeHeld(1);delete META[k];set(t.x,t.y,t.z,0);if(!growStalk(t.x,t.y,t.z))set(t.x,t.y,t.z,ID.BEANSPROUT);swing=1;return true;}
   if(id===ID.THORNBERRIES&&onTop){set(t.x,t.y+1,t.z,ID.THORNBERRYBUSH);ripenLater(t.x,t.y+1,t.z);takeHeld(1);swing=1;pop(1400,.05,.2);return true;}
   if(b===ID.THORNBERRYBUSHRIPE){set(t.x,t.y,t.z,ID.THORNBERRYBUSH);ripenLater(t.x,t.y,t.z);give(ID.THORNBERRIES,2+Math.floor(Math.random()*2));if(MODE==="creative")addTo(SL,ALLI,{id:ID.THORNBERRIES,n:2});pop(1400,.1,.2);swing=1;return true;}
   if(b===ID.THORNBERRYBUSH&&id===ID.BONEMEAL){set(t.x,t.y,t.z,ID.THORNBERRYBUSHRIPE);delete META[k];takeHeld(1);burstColor(t.x+.5,t.y+.5,t.z+.5,0x80ff80,8);swing=1;return true;}
   return false;}
-function v24Held(){const id=heldId();if(id===ID.HOTAIRBALLOON&&count(id)>0){placeBalloon();return true;}return false;}
+function v24Held(){if(v25Held())return true;const id=heldId();if(id===ID.HOTAIRBALLOON&&count(id)>0){placeBalloon();return true;}return false;}
 let v24T=0,pedT=20,thornT=0;
-function v24Tick(dt){beanTick(dt);
+function v24Tick(dt){v25Tick(dt);beanTick(dt);
   for(const m of MOBS)if(m.kind==="peddler"){m.life-=dt;if(m.life<=0){if(Math.hypot(m.g.position.x-P.x,m.g.position.z-P.z)<30)toast("The wandering peddler waved goodbye and went on their way. 👋",2400);burstColor(m.g.position.x,m.g.position.y+1,m.g.position.z,0xffffff,12);if(WIN&&WIN.ped===m)closeWin();removeMob(m);break;}}
   const feet=get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z));if((feet===ID.THORNBERRYBUSH||feet===ID.THORNBERRYBUSHRIPE)&&!P.fly&&!P.ride){P.vx*=.8;P.vz*=.8;thornT-=dt;if(thornT<=0&&Math.hypot(P.vx,P.vz)>.6){thornT=1;hurtMe(1,undefined,undefined,"Thornberry bushes are prickly!");}}else thornT=0;
   pedT-=dt;if(pedT<=0){pedT=30;pedSpawn();}
@@ -2494,6 +2517,72 @@ function v24Tick(dt){beanTick(dt);
     if(M.tb){if(b!==ID.THORNBERRYBUSH){delete META[k];continue;}if(now>=M.tb){set(x,y,z,ID.THORNBERRYBUSHRIPE);delete META[k];}}
     else if(M.bean){if(b!==ID.BEANSPROUT){delete META[k];continue;}if(now>=M.bean){delete META[k];set(x,y,z,0);if(!growStalk(x,y,z)){set(x,y,z,ID.BEANSPROUT);META[k]={bean:now+60000,p:[x,y,z]};}}}}
   if(!DIM)for(const m of MOBS)if(m.kind==="cow"&&!m.tcChk){m.tcChk=1;const p=m.g.position;if(biome(Math.floor(p.x),Math.floor(p.z))==="swamp"&&Math.random()<.4&&!m.tamed&&!m.keep){const q=p.clone(),y=m.yaw;removeMob(m);const c=addMob("toadcow",q.x,q.y,q.z);c.yaw=y;c.tcChk=1;break;}}}
+// ---- 2026-12-03 v25 (Barbara: "keep adding your own ideas…"): our own zip lines, mystery boxes, storm jars, the gnome finder and fallen stars;
+// and, like the block game: Homestones (a compass that points to them) and trophy heads from beaten monsters ----
+// zip lines: right-click a post holding string, then another post up to 40 blocks away. Right-click a linked post to ride; Shift lets go.
+const ZIPL={};
+function zipLink(k){const M=META[k];return M&&M.zl;}
+function zipDraw(){const pre=WPRE[DIM];for(const k in ZIPL){const p2=/^[ns]/.test(k)?k[0]:"";if(!zipLink(k)||p2!==pre){scene.remove(ZIPL[k]);delete ZIPL[k];}}
+  for(const k in META){const M=META[k];if(!M||!M.zl||!M.p)continue;if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const [x,y,z]=M.p,[a,b,c]=M.zl,k2=pk(a,b,c);if(k>k2&&META[k2]&&META[k2].zl)continue;
+    if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;if(get(x,y,z)!==ID.ZIPLINEPOST){delete META[k];if(META[k2])delete META[k2].zl;continue;}
+    if(!ZIPL[k]){const g=new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute([x+.5,y+1,z+.5,a+.5,b+1,c+.5],3));ZIPL[k]=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x3a3028}));ZIPL[k].frustumCulled=false;scene.add(ZIPL[k]);}}}
+function zipStart(x,y,z){const [a,b,c]=META[pk(x,y,z)].zl;if(get(a,b,c)!==ID.ZIPLINEPOST){toast("The other post is gone.",1400);delete META[pk(x,y,z)].zl;return;}
+  if(P.ride)dismount();ME.zip={a:[x+.5,y+1,z+.5],b:[a+.5,b+1,c+.5],s:0,v:4};pop(2200,.3,.2);toast("Wheee! Shift lets go.",1200);}
+function zipStep(dt){const Z=ME.zip,[ax,ay,az]=Z.a,[bx,by,bz]=Z.b,L=Math.hypot(bx-ax,by-ay,bz-az)||1,slope=(ay-by)/L;Z.v+=(Math.max(4,Math.min(16,7+slope*16))-Z.v)*Math.min(1,dt*2);Z.s+=Z.v*dt/L;
+  const s=Math.min(1,Z.s),nx=ax+(bx-ax)*s,ny=ay+(by-ay)*s-2.05,nz=az+(bz-az)*s;if(Z.s>.05&&boxHit(nx,ny,nz)){for(let k=1;k<=12;k++)if(!boxHit(nx,ny+k*.2,nz)){P.x=nx;P.y=ny+k*.2;P.z=nz;break;}ME.zip=null;P.vx=P.vy=P.vz=0;ME.peak=null;return;}P.x=nx;P.y=ny;P.z=nz;P.vx=P.vz=0;P.vy=0;ME.peak=null;P.ground=false;if(Math.random()<dt*6)pop(1800+Z.v*60,.08,.04);
+  if(Z.s>=1-.7/L||keys.ShiftLeft||keys.ShiftRight||ME.dead){ME.zip=null;P.vx=(bx-ax)/L*Z.v*.4;P.vz=(bz-az)/L*Z.v*.4;}}
+// mystery box: open it (right click) for a surprise
+function openMystery(x,y,z){set(x,y,z,0);const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),cx=x+.5,cy=y+.5,cz=z+.5,sv=survival();burstColor(cx,cy,cz,0xffd040,24);tone(500,1000,.3,"triangle",.07);
+  const S=[()=>{give(ID.DIAMOND,R(2,4));give(ID.GOLDINGOT,R(3,6));return "💎 Treasure! Diamonds and gold.";},
+    ()=>{const m=addMob(Math.random()<.5?"cat":"wolf",cx,y,cz);m.tamed=true;return "🐾 A friendly pet jumped out — it's yours!";},
+    ()=>{give(ID.CAKE,1);give(ID.PUMPKINPIE,3);return "🎂 A party! Cake and pumpkin pies.";},
+    ()=>{for(let i=0;i<6;i++)setTimeout(()=>launchFirework(cx+(Math.random()-.5)*6,cy+.5,cz+(Math.random()-.5)*6),i*250);return "🎆 A firework show!";},
+    ()=>{for(let i=0;i<3;i++)addMob("gloop1",cx+(i-1)*1.5,y,cz+1.5);return "😜 Surprise! Little Gloops! (It was a prank box.)";},
+    ()=>{give(ID.DIAMONDPICKAXE,1);return "⛏️ A diamond pickaxe!";},
+    ()=>{give(ID.MAGICBEAN,1);give(ID.BONEMEAL,3);return "🌱 A magic bean and some bone meal.";},
+    ()=>{ME.fx=ME.fx||{};ME.fx.levit=3;fxHud();return "🎈 Whee! You float up for a moment.";},
+    ()=>{give(ID.EMERALD,R(8,14));return "💚 A shower of emeralds!";},
+    ()=>{give(ID.STARDUST,R(3,6));give(ID.STARLANTERN,2);return "🌟 Star dust and star lanterns!";}];
+  const msg=S[Math.floor(Math.random()*S.length)]();toast("🎁 "+msg,3000);saveSoon();}
+// storm jar: right click to bring the rain (or a storm, holding Shift) — or, if it's raining, to clear the sky
+function useJar(){if(DIM){toast("There's no weather to catch down here.",1600);return;}if((ME.jarT||0)>0){toast("The jar is still swirling…",1000);return;}ME.jarT=5;wearHeld();swing=1;
+  if(RAIN.on){RAIN.on=false;RAIN.storm=false;RAIN.t=600;toast("☀️ You opened the jar and it swallowed the clouds!",2200);tone(800,300,.6,"sine",.06);}
+  else{RAIN.on=true;RAIN.storm=!!(keys.ShiftLeft||keys.ShiftRight);RAIN.t=180;toast(RAIN.storm?"⛈ You let a thunderstorm out of the jar!":"🌧 You let the rain out of the jar.",2200);tone(200,500,.6,"sine",.06);}}
+// pointing helpers for the gnome finder and the Homestone compass (shown above the hotbar while you hold them)
+function arrowText(x,z,what,icon){const dx=x+.5-P.x,dz=z+.5-P.z,d=Math.hypot(dx,dz);let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const k=((Math.round(-rel/(Math.PI/4))%8)+8)%8;return d<3?`${icon} You're right at ${what}!`:`${icon} ${"↑↗→↘↓↙←↖"[k]} ${Math.round(d)} blocks to ${what}`;}
+function nearGnome(){const seen=(META.gnomes&&META.gnomes.seen)||[],rx=Math.floor(P.x/96),rz=Math.floor(P.z/96);let best=null,bd=1e9;for(let a=rx-3;a<=rx+3;a++)for(let b=rz-3;b<=rz+3;b++){const g=gnomeIn(a,b);if(!g||seen.includes(g.x+","+g.z))continue;const d=Math.hypot(g.x-P.x,g.z-P.z);if(d<bd){bd=d;best=g;}}return best;}
+function v25HeldText(hid){if(hid===ID.GNOMEFINDER){if(DIM)return "🔔 No gnomes live here.";const g=nearGnome();return g?arrowText(g.x,g.z,"a hidden gnome","🔔"):"🔔 No gnomes nearby — you found them all around here!";}
+  const s=SL[SEL],h=s&&s.hs;if(!h)return "🧭 Right-click a Homestone to link this compass.";if((h[3]||0)!==DIM)return "🧭 The needle spins — its Homestone is in another world.";
+  if(CHUNKS.has(ck(Math.floor(h[0]/CS),Math.floor(h[2]/CS)))&&get(h[0],h[1],h[2])!==ID.HOMESTONE)return "🧭 Its Homestone is gone — the needle wanders.";return arrowText(h[0],h[2],"your Homestone","🧭");}
+function ringFinder(){const g=!DIM&&nearGnome();swing=1;if(!g){tone(500,500,.3,"sine",.04);return;}const d=Math.hypot(g.x-P.x,g.z-P.z),n=d<20?4:d<60?3:d<120?2:1;for(let i=0;i<n;i++)setTimeout(()=>tone(1200,1300,.12,"triangle",.05),i*140);}
+// fallen stars: on clear nights a star sometimes falls nearby. Dig it up for star dust before the sun rises — it fades in daylight.
+const STREAKS=[];
+function starFall(){if(DIM||!isNight()||RAIN.on||Math.random()>.12)return;for(let k=0;k<10;k++){const a=Math.random()*6.283,r=24+Math.random()*36,x=Math.floor(P.x+Math.cos(a)*r),z=Math.floor(P.z+Math.sin(a)*r),t=topAt(x,z);
+    if(!t||BL[t.b].water||BL[t.b].leaf||get(x,t.y+1,z))continue;const to=new THREE.Vector3(x+.5,t.y+1.3,z+.5),from=to.clone().add(new THREE.Vector3(-30+Math.random()*10,60,-20+Math.random()*10));
+    const g=new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute([from.x,from.y,from.z,from.x,from.y,from.z],3)),L=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfff2a0}));L.frustumCulled=false;scene.add(L);
+    STREAKS.push({L,from,to,t:0,x,y:t.y+1,z});tone(1600,300,1.2,"sine",.04);return true;}return false;}
+function streakTick(dt){for(let i=STREAKS.length-1;i>=0;i--){const S=STREAKS[i];S.t+=dt/1.3;const a=S.L.geometry.attributes.position.array,h=Math.min(1,S.t),tl=Math.max(0,h-.35),p=S.from.clone().lerp(S.to,h),q=S.from.clone().lerp(S.to,tl);
+    a[0]=q.x;a[1]=q.y;a[2]=q.z;a[3]=p.x;a[4]=p.y;a[5]=p.z;S.L.geometry.attributes.position.needsUpdate=true;if(S.t>=1){scene.remove(S.L);STREAKS.splice(i,1);if(!get(S.x,S.y,S.z)){set(S.x,S.y,S.z,ID.FALLENSTAR);META[pk(S.x,S.y,S.z)]={fs:1,p:[S.x,S.y,S.z]};}
+      burstColor(S.x+.5,S.y+.5,S.z+.5,0xfff080,20);pop(260,.6,.4);const d=Math.hypot(S.x-P.x,S.z-P.z);toast(arrowText(S.x,S.z,"the fallen star","🌠")+" — dig it up for star dust before sunrise!",4000);}}}
+function starBoxes(col){if(col)return [[.3,0,.3,.7,.45,.7]];const T=TL["fallen_star"];return [[.32,0,.32,.68,.36,.68,T,2],[.42,.36,.42,.58,.56,.58,T,2],[.12,.12,.44,.88,.24,.56,T,2],[.44,.12,.12,.56,.24,.88,T,2]];}
+function trophyBoxes(x,y,z,col,B){if(col)return [[.25,0,.25,.75,.5,.75]];const f=(META[pk(x,y,z)]||{}).f||0,[dx,dz]=FENCEDIR[(f+2)%4],o=[[.25,0,.25,.75,.5,.75,B.t[0],1]],F=B.t[1];
+  o.push(dz>0?[.25,0,.75,.75,.5,.77,F,1]:dz<0?[.25,0,.23,.75,.5,.25,F,1]:dx>0?[.75,0,.25,.77,.5,.75,F,1]:[.23,0,.25,.25,.5,.75,F,1]);return o;}
+const isTrophy=b=>BL[b]&&BL[b].shape==="trophy";
+function v25Place(id,x,y,z){if(isTrophy(id)){META[pk(x,y,z)]={f:dirOfYaw()};dirtyB(x,z);}}
+function v25Break(t,k){const b=t.b;if(b===ID.ZIPLINEPOST){const M=META[k];if(M&&M.zl){const k2=pk(...M.zl);if(META[k2])delete META[k2].zl;}delete META[k];if(ZIPL[k]){scene.remove(ZIPL[k]);delete ZIPL[k];}zipDraw();}
+  if(b===ID.MYSTERYBOX){setTimeout(()=>openMystery(t.x,t.y,t.z),0);}if(b===ID.FALLENSTAR||isTrophy(b))delete META[k];}
+function v25Use(t,k){const b=t.b,id=heldId(),st=SL[SEL];
+  if(b===ID.ZIPLINEPOST){if(id===ID.STRING){if(!ME.zipA||ME.zipA.k===k||get(...ME.zipA.p)!==ID.ZIPLINEPOST){ME.zipA={k,p:[t.x,t.y,t.z]};toast("Now right-click another zip line post (up to 40 blocks away) to stretch the line.",2600);return true;}
+      const [a,c,e]=ME.zipA.p,d=Math.hypot(a-t.x,c-t.y,e-t.z);if(d>40){toast(`That's ${Math.round(d)} blocks — a zip line can reach 40.`,1800);return true;}
+      META[k]={p:[t.x,t.y,t.z],zl:[a,c,e]};META[ME.zipA.k]={p:[a,c,e],zl:[t.x,t.y,t.z]};ME.zipA=null;takeHeld(1);zipDraw();pop(1500,.2,.2);toast("🪢 Zip line ready! Right-click a post to ride it.",2200);saveSoon();return true;}
+    if(META[k]&&META[k].zl){zipStart(t.x,t.y,t.z);return true;}toast("Hold string and right-click two posts to make a zip line.",1800);return true;}
+  if(b===ID.MYSTERYBOX){openMystery(t.x,t.y,t.z);swing=1;return true;}
+  if(b===ID.HOMESTONE&&(id===ID.COMPASS||id===ID.HOMESTONECOMPASS)){const nc={id:ID.HOMESTONECOMPASS,n:1,hs:[t.x,t.y,t.z,DIM]};if(id===ID.COMPASS){takeHeld(1);if(!SL[SEL])SL[SEL]=nc;else addTo(SL,ALLI,nc);}else SL[SEL]=Object.assign({},st,{hs:nc.hs});hud();tone(600,900,.3,"triangle",.05);toast("🧭 Your compass now points to this Homestone.",2000);saveSoon();return true;}
+  return false;}
+function v25Held(){const id=heldId();if(id===ID.STORMJAR){useJar();return true;}if(id===ID.GNOMEFINDER){ringFinder();return true;}return false;}
+let v25T=1,starT=20;
+function v25Tick(dt){streakTick(dt);if(ME.jarT>0)ME.jarT-=dt;starT-=dt;if(starT<=0){starT=20;starFall();}v25T-=dt;if(v25T>0)return;v25T=2;zipDraw();
+  if(!isNight()){const pre=WPRE[DIM];for(const k in META){const M=META[k];if(!M||!M.fs||!M.p)continue;if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const [x,y,z]=M.p;if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;if(get(x,y,z)===ID.FALLENSTAR){set(x,y,z,0);burstColor(x+.5,y+.5,z+.5,0xfff080,8);}delete META[k];}}}
 const LIT=[];let tntMats=null;
 function tntMaterials(){if(tntMats)return tntMats;const m=n=>{const c=document.createElement("canvas");c.width=c.height=16;const t=TL[n];c.getContext("2d").drawImage(AT,(t%AC_)*T,Math.floor(t/AC_)*T,T,T,0,0,16,16);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=tx.minFilter=THREE.NearestFilter;if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:tx});};
@@ -2597,7 +2686,7 @@ RECIPES.push(RP([" I","I "],{I:ID.IRONINGOT},"SHEARS"),RP(["CCC","RRQ","CCC"],{C
   RP(["P P"," P "],{P:PL()},"BOWL",4),RSL([ID.REDMUSHROOM,ID.BROWNMUSHROOM,ID.BOWL],"MUSHROOMSTEW"),RP(["RR","RR"],{R:ID.RESINCLUMP},"RESINBRICKS"),
   RP(["S","C","S"],{S:ID.SHELLSCUTE,C:ID.CHEST},"SHELLBOX"),RP(["SSS"," S ","SBS"],{S:ID.STICK,B:ID.STONESLAB},"ARMOURSTAND"),RP(["SSS","SLS","SSS"],{S:ID.STICK,L:ID.LEATHER},"ITEMFRAME"),RP([" C ","CGC"," R "],{C:ID.COPPERBLOCK,G:ID.GLOWSTONE,R:ID.REDSTONEDUST},"COPPERBULB",4),RP(["HH","HH"],{H:ID.HONEYBOTTLE},"HONEYBLOCK"),
   RP(["C","T"],{C:ID.CARVEDPUMPKIN,T:ID.TORCH},"PUMPKINLANTERN"),RP(["PP","PP"],{P:ID.POPPEDSKYFRUIT},"SKYBRICKS",4),RP(["H","C","H"],{H:ID.STARSHELLHUSK,C:ID.CHEST},"SHELLBOX"),
-  RP(["S","H"],{S:ID.STRING,H:ID.HONEYCOMB},"CANDLE"),RP(["  I"," S ","T  "],{I:ID.IRONINGOT,S:ID.STICK,T:ID.STRING},"GRAPPLINGHOOK"),RP(["SSS","III"],{S:ID.SLIMEBALL,I:ID.IRONINGOT},"BOUNCEPAD",2),RP(["PPP","PAP"," S "],{P:PL(),A:ID.PAPER,S:ID.STICK},"TASKBOARD"),RP(["WWW","SCS","PPP"],{W:WOOLS(),S:ID.STRING,C:ID.CAMPFIRE,P:PL()},"HOTAIRBALLOON"),...["RED","BLUE","YELLOW","GREEN"].map(c=>RP(["WWW","WWW"," S "],{W:ID[c+"WOOL"],S:ID.STICK},c+"BANNER")));
+  RP(["S","H"],{S:ID.STRING,H:ID.HONEYCOMB},"CANDLE"),RP(["  I"," S ","T  "],{I:ID.IRONINGOT,S:ID.STICK,T:ID.STRING},"GRAPPLINGHOOK"),RP(["SSS","III"],{S:ID.SLIMEBALL,I:ID.IRONINGOT},"BOUNCEPAD",2),RP(["PPP","PAP"," S "],{P:PL(),A:ID.PAPER,S:ID.STICK},"TASKBOARD"),RP(["WWW","SCS","PPP"],{W:WOOLS(),S:ID.STRING,C:ID.CAMPFIRE,P:PL()},"HOTAIRBALLOON"),RP(["S","P","P"],{S:ID.STRING,P:[ID.LOG,ID.BIRCHLOG,ID.SPRUCELOG,ID.JUNGLELOG,ID.ACACIALOG,ID.CHERRYLOG]},"ZIPLINEPOST",2),RP([" G ","GCG"," G "],{G:ID.GOLDINGOT,C:ID.CHEST},"MYSTERYBOX"),RSL([ID.GLASSBOTTLE,ID.SNOWBALL,ID.GUNPOWDER],"STORMJAR"),RP(["C","M","G"],{C:ID.COPPERINGOT,M:ID.MOSS,G:ID.GOLDINGOT},"GNOMEFINDER"),RP(["DDD","DGD","DDD"],{D:ID.STARDUST,G:ID.GLASS},"STARLANTERN",2),RP(["SSS","SCS","SSS"],{S:ID.STONEBRICKS,C:ID.COMPASS},"HOMESTONE"),...["RED","BLUE","YELLOW","GREEN"].map(c=>RP(["WWW","WWW"," S "],{W:ID[c+"WOOL"],S:ID.STICK},c+"BANNER")));
 const fits=(k,id)=>Array.isArray(k)?k.includes(id):k===id;
 function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const s=CRAFT[y*w+x];g.push(s?s.id:0);}
   let x0=9,x1=-1,y0=9,y1=-1;for(let y=0;y<w;y++)for(let x=0;x<w;x++)if(g[y*w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}if(x1<0)return null;
@@ -2848,7 +2937,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   {const fov=zoom&&heldId()===ID.SPYGLASS&&!bagOpen()?14:72;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*12);cam.updateProjectionMatrix();}}
   {const hid=playing&&heldId();if(hid===ID.RECOVERYCOMPASS){const g=ME.death;let t;if(!g)t="🧭 It points nowhere — you haven't fallen over yet.";else if((g.dim||0)!==DIM)t="🧭 It points to another world.";else{const dx=g.x+.5-P.x,dz=g.z+.5-P.z,d=Math.hypot(dx,dz);let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const kk=((Math.round(-rel/(Math.PI/4))%8)+8)%8;
       t=d<3?"🧭 This is where you fell over.":`🧭 ${"↑↗→↘↓↙←↖"[kk]} ${Math.round(d)} blocks to where you last fell over`;}if($("#held").textContent!==t)$("#held").textContent=t;}}
-  {const hid=playing&&heldId();if(hid===ID.COMPASS||hid===ID.CLOCK){let t;if(DIM){t=hid===ID.COMPASS?"🧭 The needle spins and spins…":"🕐 The clock hands whirl — no sun down here!";}else if(hid===ID.COMPASS){const g=ME.spawn||START;const dx=g.x+.5-P.x,dz=g.z+.5-P.z,d=Math.hypot(dx,dz);
+  {const hid=playing&&heldId();if(hid&&(hid===ID.GNOMEFINDER||hid===ID.HOMESTONECOMPASS)){const t=v25HeldText(hid);if($("#held").textContent!==t)$("#held").textContent=t;}else if(hid===ID.COMPASS||hid===ID.CLOCK){let t;if(DIM){t=hid===ID.COMPASS?"🧭 The needle spins and spins…":"🕐 The clock hands whirl — no sun down here!";}else if(hid===ID.COMPASS){const g=ME.spawn||START;const dx=g.x+.5-P.x,dz=g.z+.5-P.z,d=Math.hypot(dx,dz);
       let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const k=((Math.round(-rel/(Math.PI/4))%8)+8)%8;t=d<3?`🧭 You're here — ${ME.spawn?"your bed":"where you started"}`:`🧭 ${"↑↗→↘↓↙←↖"[k]} ${Math.round(d)} blocks to ${ME.spawn?"your bed":"where you started"}`;}
     else{const c=clock;t=`🕐 ${c<.05||c>.95?"Sunrise soon":c<.2?"Morning":c<.3?"Midday":c<.45?"Afternoon":c<.55?"Sunset":"Night — monsters are out"}`;}if($("#held").textContent!==t)$("#held").textContent=t;}}
   $("#pos").textContent=`${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)}`;
@@ -2857,6 +2946,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
