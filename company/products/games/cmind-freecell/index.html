@@ -70,9 +70,13 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   }
 
   /* ===== 2026-12-02: the two looks from the covers — Cozy (warm clay) and Space (neon table) ===== */
-  html[data-theme] body{background-size:cover;background-position:center;background-attachment:fixed}
-  html[data-theme=cozy] body{background:#f6e7d3 url(art/bg_cozy.jpg) center/cover fixed;color:#3a3150}
-  html[data-theme=space] body{background:#070a18 url(art/bg_space.jpg) center/cover fixed}
+  /* 2026-12-03: background picture on its own still layer (background-attachment:fixed made the page flash on some browsers) */
+  html[data-theme=cozy] body{background:#f6e7d3;color:#3a3150}
+  html[data-theme=space] body{background:#070a18}
+  html[data-theme] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:center/cover no-repeat;transform:translateZ(0)}
+  html[data-theme=cozy] body::before{background-image:url(art/bg_cozy.jpg)}
+  html[data-theme=space] body::before{background-image:url(art/bg_space.jpg)}
+  #mascot{will-change:transform}
   html[data-theme=cozy] .brand{font:700 26px/1 Fredoka,system-ui;letter-spacing:.04em;color:#22325e;background:none;-webkit-text-fill-color:#22325e;
     text-shadow:0 2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 -2px 0 #fff,0 5px 0 #f0b27e,0 8px 14px #c98b5a55}
   html[data-theme=cozy] .brand .dot{color:#ef8a5a;-webkit-text-fill-color:#ef8a5a}
@@ -102,9 +106,14 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   html[data-theme=cozy] .face.s0{--edge:#9fbfe6} html[data-theme=cozy] .face.s1{--edge:#f2a28e}
   html[data-theme=cozy] .face.s2{--edge:#f6b46b} html[data-theme=cozy] .face.s3{--edge:#9fd3a8}
   html[data-theme=cozy] .face{color:#2c3557} html[data-theme=cozy] .face.red{color:#e0574a}
-  html[data-theme=space] .face{background:linear-gradient(180deg,#ffffff,#eaf3ff);border:1px solid #9cf3ff;
-    box-shadow:0 0 0 1px #22e4ff55,0 0 10px #22e4ff55,0 4px 10px #000a}
-  html[data-theme=space] .face.red{color:#e8335a}
+  /* 2026-12-03 Barbara: "cards faces should be space in space" — dark glass cards, neon suits, space court cards */
+  html[data-theme=space] .face{background:radial-gradient(120% 80% at 30% 0%,#1d2c63 0%,#101a42 45%,#080d26 100%);border:1px solid #22e4ffcc;
+    box-shadow:0 0 0 1px #22e4ff33,0 0 12px #22e4ff55,inset 0 0 18px #22e4ff1f,0 4px 10px #000a;color:#aefbff}
+  html[data-theme=space] .face .idx,html[data-theme=space] .face .br,html[data-theme=space] .face .big{text-shadow:0 0 6px #22e4ff,0 0 14px #22e4ff88}
+  html[data-theme=space] .face.red{color:#ff6fb8;border-color:#ff4fd8cc;box-shadow:0 0 0 1px #ff4fd833,0 0 12px #ff4fd855,inset 0 0 18px #ff4fd81f,0 4px 10px #000a}
+  html[data-theme=space] .face.red .idx,html[data-theme=space] .face.red .br,html[data-theme=space] .face.red .big{text-shadow:0 0 6px #ff4fd8,0 0 14px #ff4fd888}
+  html[data-theme=space] .face .art{filter:drop-shadow(0 0 6px #22e4ff66)}
+  html[data-theme=space] .face.ace .big .eyes{background:radial-gradient(circle,#fff 60%,transparent 66%) left center/.08em .08em no-repeat,radial-gradient(circle,#fff 60%,transparent 66%) right center/.08em .08em no-repeat}
   html[data-theme=cozy] .card.sel{box-shadow:0 0 0 3px #ef8a5a,0 8px 16px #b8875a66;transform:translateY(-4px) rotate(-1deg)}
   html[data-theme=space] .card.sel{box-shadow:0 0 0 2px #22e4ff,0 0 22px #22e4ff,0 0 44px #0aa6ff88;transform:translateY(-3px)}
   html[data-theme=space] .card.land{animation:landS .45s ease-out} html[data-theme=cozy] .card.land{animation:landC .4s ease-out}
@@ -191,7 +200,7 @@ function isSel(pile,col,idx){return sel&&sel.pile===pile&&sel.col===col&&idx>=se
 function cardEl(c,pile,col,idx,top){
   const pos=top!=null?` style="top:${top}px"`:''; const selc=isSel(pile,col,idx)?' sel':'';
   const hintc=(hint&&hint.from.pile===pile&&hint.from.col===col&&idx>=hint.from.idx)?' hint':'';
-  const mid=c.r>10?`<img class="art" src="art/${['jack','queen','king'][c.r-11]}.png" alt="">`:`<div class="big"><span class="pip">${SUITS[c.s]}${c.r===1?'<i class="eyes"></i>':''}</span></div>`;
+  const mid=c.r>10?`<img class="art" src="art/${['jack','queen','king'][c.r-11]}${theme()==='space'?'_space':''}.png" alt="">`:`<div class="big"><span class="pip">${SUITS[c.s]}${c.r===1?'<i class="eyes"></i>':''}</span></div>`;
   return `<div class="card face ${color(c)} s${c.s}${c.r===1?' ace':''}${selc}${hintc}"${pos} onclick="clickCard('${pile}',${col},${idx})" ondblclick="auto('${pile}',${col},${idx})"><div class="idx"><span class="r">${RANKS[c.r]}</span><span class="s">${SUITS[c.s]}</span></div>${mid}<div class="br idx"><span class="r">${RANKS[c.r]}</span><span class="s">${SUITS[c.s]}</span></div></div>`;
 }
 function render(){
