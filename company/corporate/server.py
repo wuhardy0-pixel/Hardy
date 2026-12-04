@@ -128,6 +128,9 @@ PORTFOLIO = {
             "pokemon-adventure": {"name": "Pokémon Adventure", "emoji": "⚡", "img": "/item/pokemonadv.png",
                 "desc": "An adventure through a world of creatures to catch and battle — glowing towns, forests and caves, trainers to beat, and a move effect for every attack.",
                 "link": "/play/pokemon/", "link_label": "Play"},
+            "siren-run": {"name": "Siren Run", "emoji": "🚨",
+                "desc": "A cartoon getaway driver: pick up bandits, outrun the police and reach the hideout. Gadgets, trains, street races, day and night, 14 cars to buy and customise, and a big town with docks, desert and bridges.",
+                "link": "/play/siren/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
         "blurb": "3D prints and robots, made to order — pick your colors and see it before you buy.",
@@ -2094,7 +2097,7 @@ def dest(tgt):
 # short login addresses: logbook.hardywu.com, lognovab.hardywu.com, …
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
                "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
-               "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "3d": "log3d", "": "log"}
+               "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "3d": "log3d", "": "log"}
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
 
 def login_slug_from_host():
@@ -2113,7 +2116,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell","/news": "newstracker"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/news": "newstracker"}
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2333,7 +2336,7 @@ def portfolio_section(section):
 GAME_TAGLINES = {"football-sim": "Broadcast-style 3D football with fictional clubs", "nova-blast": "Neon space shooter, a boss every fifth wave",
     "critter-quest": "32 critters to catch and evolve", "zheng-shang-you": "The family card game", "elemental-latin": "Throw fire with “ignem iacio”",
     "elementum": "Spells, monsters and math — build up from nothing", "nova-strike": "A fast-paced space shooter", "cmind-freecell": "A calm game of FreeCell",
-    "pokemon-adventure": "Creatures to catch and battle", "blockwild": "Dig, collect and build an endless block world"}
+    "pokemon-adventure": "Creatures to catch and battle", "siren-run": "Outrun the police in a cartoon getaway car", "blockwild": "Dig, collect and build an endless block world"}
 
 def games_page():
     cards = "".join(
@@ -2976,18 +2979,19 @@ def play_blocks_asset(name):
 # "make it so it doesn't go to itch.io. It is like the other games"). Many files
 # each, so they live at a folder address with a trailing slash, like Blockwild.
 HOSTED_GAMES = {"strike": GAMES_DIR / "nova-strike", "pokemon": GAMES_DIR / "pokemon-adventure",
-                "freecell": GAMES_DIR / "cmind-freecell"}   # FreeCell too (2026-12-02), copied from Hardy's itch.io build
+                "freecell": GAMES_DIR / "cmind-freecell",   # FreeCell too (2026-12-02), copied from Hardy's itch.io build
+                "siren": GAMES_DIR / "siren-run"}   # 2026-12-03 Barbara: "post on website"
 _GAME_FILES = (".js", ".css", ".png", ".jpg", ".webp", ".mp3", ".wav", ".json")
 
-@app.get("/play/<any(strike, pokemon, freecell):game>")
+@app.get("/play/<any(strike, pokemon, freecell, siren):game>")
 def play_hosted_noslash(game):
     return redirect(f"/play/{game}/")
 
-@app.get("/play/<any(strike, pokemon, freecell):game>/")
+@app.get("/play/<any(strike, pokemon, freecell, siren):game>/")
 def play_hosted(game):
     return _nocache(send_from_directory(HOSTED_GAMES[game], "index.html", max_age=0))
 
-@app.get("/play/<any(strike, pokemon, freecell):game>/<path:name>")
+@app.get("/play/<any(strike, pokemon, freecell, siren):game>/<path:name>")
 def play_hosted_asset(game, name):
     if not name.endswith(_GAME_FILES) or ".." in name:
         return jsonify(error="Not found."), 404
