@@ -5315,7 +5315,50 @@ function keeperPickUp(k) {
   ball.lastKicker = k;
 }
 // v2.10 attacking HEADER at goal: a cross dropping onto a runner in the box
+// v2.23 DIVING HEADER: a low cross just out of reach — the striker throws himself at it, head first
+function divingHeader() {
+  if (ball.carrier || !ball.isCross || ball.diveTry || ball.pos.y < 0.3 || ball.pos.y > 1.0 || !ball.lastKicker) return false;
+  var team = ball.lastKicker.team, gx = team.attackDir * HALF_L, best = null, bd = 2.9;
+  if (Math.abs(ball.pos.x - gx) > BOX_D + 1 || Math.abs(ball.pos.z) > BOX_W / 2) return false;
+  team.players.forEach(function (p) {
+    if (p === ball.lastKicker || p.role === 'GK' || p.sentOff || p.acroT > 0) return;
+    var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
+    if (d > 1.25 && d < bd) { bd = d; best = p; }
+  });
+  if (!best) return false;
+  var p = best;
+  // the ball must be coming across him, not running away from him
+  var rx = p.pos.x - ball.pos.x, rz = p.pos.z - ball.pos.z;
+  if (rx * ball.vel.x + rz * ball.vel.z <= 0) return false;
+  var userCtl = p === controlledPlayer && p.team.isUser;
+  if (userCtl && !(keys['KeyK'] || p.acroWant > 0)) return false;   // you choose: hold K as it comes
+  ball.diveTry = true;
+  if (!userCtl && Math.random() > 0.55) return false;
+  varTouch(p);
+  p.acroWant = 0;
+  var tox = ball.pos.x - p.pos.x, toz = ball.pos.z - p.pos.z, tl = Math.sqrt(tox * tox + toz * toz) || 1;
+  p.facing.set(tox / tl, 0, toz / tl);
+  p.pos.x = ball.pos.x - tox / tl * 1.0; p.pos.z = ball.pos.z - toz / tl * 1.0;   // he launches through the air to meet it
+  p.vel.set(0, 0, 0); p.acroT = 1.1;
+  setAnim(p, 'diveHead', 1.1);
+  var hz = rand(-1, 1) * (GOAL_W / 2 - 0.4) * (0.6 + p.skill * 0.4);
+  var hx = gx - ball.pos.x, hzz = hz - ball.pos.z, hl = Math.sqrt(hx * hx + hzz * hzz) || 1;
+  var hp = 15 + rand(-1.5, 2) + (hasTrait(p, 'Aerial') ? 1.5 : 0);
+  ball.vel.set(hx / hl * hp, rand(-0.6, 0.9), hzz / hl * hp);
+  ball.isCross = false; ball.wasShot = true; ball.saveTried = false; ball.shotPerfect = Math.random() < p.skill * 0.45;
+  ball.passTarget = null; ball.passT = 0; ball.curveT = 0;
+  ball.prevKicker = ball.lastKicker; ball.lastKicker = p; ball.lastTouchTeam = p.team; ball.kickCooldown = 0.4; ball.offside = null;
+  kickSound(8); exciteCrowd(0.6);
+  if (teams.length && match.state === 'play') {
+    statsFor(p.team).shots++;
+    say(pickT(['DIVING HEADER from ' + p.name + '!', p.name + ' throws himself at it!', 'Brave! ' + p.name + ' goes in head first!']), 2, 'excited');
+  }
+  if (p === controlledPlayer) flashPowerLabel('🐟 DIVING HEADER', '#4fc3f7');
+  if (window.__fsDebug) window.__fsDebug.diveHeaders = (window.__fsDebug.diveHeaders || 0) + 1;
+  return true;
+}
 function attackHeader() {
+  if (divingHeader()) return true;
   if (ball.carrier || !ball.isCross || ball.pos.y < 0.95 || ball.pos.y > 2.7 || !ball.lastKicker) return false;
   var team = ball.lastKicker.team, gx = team.attackDir * HALF_L, best = null, bd = 1.4;
   team.players.forEach(function (p) {
@@ -5457,7 +5500,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.throwIn = false;
   player.inHands = false;
   ball.carrier = null;
-  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false;
+  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false; ball.chip = false; ball.diveTry = false;
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
   ball.lastKicker = player;
@@ -5655,6 +5698,29 @@ function doShot(player, aimDir, charge, kind, perfect, timed) {
   exciteCrowd(0.35);
 }
 
+// v2.23 CHIP SHOT (O): a soft scoop over the keeper — deadly when he has come off his line, easy for him if he hasn't
+function chipShot(p, aimDir) {
+  if (ball.carrier !== p) return;
+  var goalX = p.team.attackDir * HALF_L;
+  var aimZ = clamp((aimDir && aimDir.lengthSq() > 0 ? aimDir.z : 0) * 2.2 + rand(-1, 1) * (1.1 - p.shootSkill) * 1.6, -GOAL_W / 2 + 0.7, GOAL_W / 2 - 0.7);
+  var to = new THREE.Vector3(goalX - p.pos.x, 0, aimZ - p.pos.z);
+  var d = to.length();
+  var lift = clamp(4.4 + d * 0.11, 4.6, 8.6);
+  var T = 2 * lift / 9.81;
+  var power = clamp((d - 0.8) / T * (hasTrait(p, 'Chip Master') ? 1.0 : 1.0 + rand(-0.06, 0.08)), 7, 22);
+  if (teams.length && match.state === 'play') {
+    var st = statsFor(p.team); st.shots++;
+    st.xg = Math.round(((st.xg || 0) + clamp(0.3 - d * 0.008, 0.03, 0.35)) * 100) / 100;
+  }
+  kickBall(p, to, power, lift, clamp(p.shootSkill + 0.25 + (hasTrait(p, 'Chip Master') ? 0.15 : 0), 0, 1));
+  setAnim(p, 'kick', 0.42); p.anim.kind = 'pass';
+  ball.wasShot = true; ball.shotPerfect = false; ball.chip = true;
+  exciteCrowd(0.4);
+  var gk = otherTeam(p.team).keeper(), off = gk ? Math.abs(gk.pos.x - goalX) : 0;
+  if (p === controlledPlayer) flashPowerLabel('🥄 CHIP', '#b388ff');
+  if (teams.length && Math.random() < 0.7) say(off > 5 ? pickT([p.name + ' sees the keeper off his line — and chips!', 'Cheeky chip from ' + p.name + '!']) : pickT(['A chip from ' + p.name + '…', p.name + ' tries to lift it over…']), 1, 'excited');
+  if (window.__fsDebug) window.__fsDebug.chips = (window.__fsDebug.chips || 0) + 1;
+}
 // v2.21 POWER SHOT: a slow, planted wind-up, then a rocket — fast and hard to save, but it takes time and needs space
 function startPowerShot(p, dir) {
   p.powerWind = 0.5; p.powerAim = dir && dir.lengthSq() > 0 ? dir.clone() : null;
@@ -6079,15 +6145,25 @@ function updateTrophyScene(dt) {
 
 // ---------- Action animations (layered over the run cycle) ----------
 // p.anim = { type: 'kick'|'throw'|'dive'|'header'|'stumble'|'fall', t, dur, dir }
+// launch flat and forward, glide, land on the chest, push back up
+function diveHeadAnim(p, h, u, model) {
+  var k = u < 0.22 ? u / 0.22 : u < 0.68 ? 1 : Math.max(0, 1 - (u - 0.68) / 0.32);
+  p.mesh.rotation.order = 'YXZ';
+  p.mesh.rotation.x = 1.38 * k;
+  p.mesh.position.y += 0.55 * Math.sin(Math.min(1, u / 0.5) * Math.PI) * (u < 0.5 ? 1 : 0) + 0.18 * k;
+  if (model) poseKF(h, POSE.dive, 0.45, false, k);
+  else { h.armL.rotation.x = -2.8 * k; h.armR.rotation.x = -2.8 * k; }
+}
 function setAnim(p, type, dur, dir) {
   if (!p) return;
+  if (p.anim && p.anim.type === 'diveHead' && p.mesh) { p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; }
   if (p.anim && p.anim.type === 'bike' && p.mesh) { p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; }
   if (type === 'fall' && p.human && p.human.isModel) dur = Math.max(dur, 1.5);
   p.anim = { type: type, t: dur, dur: dur, dir: dir || 1 };
 }
 function applyActionAnim(p, dt) {
   var a = p.anim;
-  if (!a) { p.mesh.rotation.z = 0; return; }
+  if (!a) { p.mesh.rotation.z = 0; if (p.mesh.rotation.order === 'YXZ' && !(p.acroT > 0)) { p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; } return; }
   a.t -= dt;
   if (a.t <= 0) { if (a.type === 'bike') { p.mesh.rotation.x = 0; p.mesh.rotation.order = 'XYZ'; } p.anim = null; p.mesh.rotation.z = 0; return; }
   var u = 1 - a.t / a.dur;          // 0 → 1 through the animation
@@ -6107,6 +6183,8 @@ function applyActionAnim(p, dt) {
     var ta = -2.7 + 2.2 * u;        // arms whip forward overhead
     h.armL.rotation.x = ta;
     h.armR.rotation.x = ta;
+  } else if (a.type === 'diveHead') {
+    diveHeadAnim(p, h, u, false);
   } else if (a.type === 'dive') {
     var d = Math.min(1, u * 2.2);
     p.mesh.rotation.z = a.dir * 1.25 * d * (u > 0.75 ? (1 - (u - 0.75) / 0.25) : 1);
@@ -6166,6 +6244,8 @@ function applyModelAction(p, a, u) {
     p.mesh.position.y = 0.1 * Math.sin(Math.min(1, u * 2) * Math.PI);
   } else if (a.type === 'throw') {
     poseKF(h, POSE.throwin, u, false);
+  } else if (a.type === 'diveHead') {
+    diveHeadAnim(p, h, u, true);
   } else if (a.type === 'dive') {
     var d = Math.min(1, u * 2.2);
     var side = a.dir >= 0 ? 1 : -1;
@@ -6375,6 +6455,8 @@ function aiDecideCarrier(p, dt) {
   var passUnder = p.style === 'Playmaker' ? 4.5 : 3.2;
   var passChance = p.style === 'Playmaker' ? 0.9 : p.style === 'Winger' ? 0.6 : 0.8;
   var aiShot = function (far) {
+    var gkC = otherTeam(p.team).keeper();
+    if (gkC && distGoal > 11 && distGoal < 30 && Math.abs(gkC.pos.x - goalX) > 5.5 && Math.random() < 0.45) { chipShot(p, new THREE.Vector3(0, 0, rand(-0.6, 0.6))); return; }
     var curl = distGoal > 13 && Math.random() < (hasTrait(p, 'Finesse') ? 0.6 : 0.25);
     // computer strikers sometimes catch it sweetly too (better on harder levels)
     var sweet = !p.team.isUser && Math.random() < p.shootSkill * (0.25 + lvl * 0.05);
@@ -7010,6 +7092,7 @@ function updateUser(dt) {
     }
     if (justPressed['KeyL']) { cancelCharge(); passCharging = null; doPass(p, dir, true); }
     else if (justPressed['KeyQ'] && p.trickCd <= 0 && !p.setPieceLock) { doTrick(p, dir); }
+    else if (justPressed['KeyO']) { cancelCharge(); passCharging = null; chipShot(p, dir.lengthSq() > 0 ? dir : p.facing); return; }
     else if (justPressed['KeyZ'] && p.trickCd <= 0 && !p.setPieceLock) { cancelCharge(); passCharging = null; if (rainbowFlick(p)) return; }
     else if (passCharging !== p) {
       // hold K to charge a shot, release to fire · hold E for a curled FINESSE shot
