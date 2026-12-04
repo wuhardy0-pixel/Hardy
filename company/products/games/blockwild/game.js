@@ -398,6 +398,28 @@ tile("skull_face",each((px,r,x,y)=>px(x,y,((y>=5&&y<=8)&&((x>=3&&x<=6)||(x>=9&&x
 tile("skull_back",each((px,r,x,y)=>px(x,y,J(40,10,82,6,r))));
 tile("bandit_face",each((px,r,x,y)=>px(x,y,y<4?J(260,15,24,5,r):(y===6&&(x===4||x===5||x===10||x===11))?hsl(0,0,10):(y>=9&&y<=10&&x>=4&&x<=11)?hsl(0,0,30):J(210,5,62,5,r))));
 tile("bandit_back",each((px,r,x,y)=>px(x,y,J(260,15,24,5,r))));
+// 2026-12-04 v26 (Barbara: "keep adding your own ideas and push and more minecraft too"): rainbow boots, sleds, cabin kits, kites, paintings, flower pots, Cloud wailers
+tile("rainbow_step",each((px,r,x,y)=>px(x,y,(x===0||x===15||y===0||y===15)?hsl(0,0,96):hsl([0,30,55,120,200,270][Math.min(5,Math.floor((y-1)/2.34))],85,62+(r()-.5)*6))));
+tile("rainbow_boots",px=>{const H=[0,30,55,120,200,270];for(const o of [0,7])for(let y=3;y<14;y++)for(let x=1+o;x<(y>10?8+o:5+o);x++)px(x,y,y>=12?hsl(0,0,22):hsl(H[Math.floor((y-3)/1.5)%6],85,58));});
+tile("sled",px=>{for(let x=2;x<14;x++){px(x,7,hsl(0,70,50));px(x,8,hsl(0,70,40));}for(let x=1;x<15;x++)px(x,12,hsl(0,0,72));px(1,11,hsl(0,0,72));px(0,10,hsl(0,0,72));px(14,11,hsl(0,0,72));for(const x of [4,8,12])for(let y=9;y<12;y++)px(x,y,hsl(0,0,60));for(let y=4;y<7;y++)px(13,y,hsl(0,70,44));});
+tile("cabin_kit",px=>{for(let y=8;y<15;y++)for(let x=3;x<13;x++)px(x,y,(x===3||x===12)?hsl(28,45,26):(y%2?hsl(30,45,42):hsl(30,45,36)));for(let y=3;y<8;y++)for(let x=7-(y-3);x<=8+(y-3);x++)px(x,y,hsl(0,55,y%2?38:44));for(let y=11;y<15;y++){px(7,y,hsl(25,50,20));px(8,y,hsl(25,50,20));}px(5,10,hsl(200,70,72));px(10,10,hsl(200,70,72));});
+tile("kite",px=>{for(let y=1;y<12;y++){const w=y<5?Math.round((y-1)*1.6):11-y;for(let x=8-w;x<=8+w;x++)px(x,y,(x<8)===(y<5)?hsl(330,80,60):hsl(190,80,55));}for(let k=0;k<4;k++)px(8+k%2,12+k,hsl(0,0,45));px(7,13,hsl(50,90,55));px(10,15,hsl(120,60,50));});
+tile("paint_frame",each((px,r,x,y)=>px(x,y,J(28,45,30,8,r))));
+const PIC=f=>(px,r)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)px(x,y,(x===0||y===0||x===15||y===15)?hsl(28,45,(x+y)%3?24:32):f(x,y,r));};
+tile("paint0",PIC((x,y)=>{const d=Math.hypot(x-8,y-8.5);return y<9?(d<3?hsl(48,100,70):hsl(20+y*3,90,62-y*1.5)):(y===9&&Math.abs(x-8)<3?hsl(45,100,65):hsl(210,60,30+((x*7+y*3)%5)*3));}));   // sunset over the sea
+tile("paint1",PIC((x,y)=>{const top=Math.min(Math.abs(x-5)+4,Math.abs(x-11)+6);return y>12?hsl(110,45,38):y>=top?(y<top+2?hsl(0,0,95):hsl(220,8,46+(x%3)*3)):hsl(205,70,74-y*2);}));   // mountains
+tile("paint2",PIC((x,y)=>{const face=x>=4&&x<=11&&y>=5&&y<=12,ear=(y===3&&(x===4||x===11))||(y===4&&(x===4||x===5||x===10||x===11));if(!(face||ear))return hsl(270,40,42);if(y===8&&(x===6||x===9))return hsl(130,70,30);if(y===10&&(x===7||x===8))return hsl(340,60,62);if(y===11&&(x===6||x===9))return hsl(0,0,20);return (x+y)%4===0?hsl(28,85,45):hsl(30,90,58);}));   // a ginger cat
+tile("paint3",PIC((x,y)=>{const d=Math.hypot(x-7.5,y-6);if(d<1.6)return hsl(50,100,55);if(d<4.2)return hsl(355,80,(x+y)%3?55:47);if((x===7||x===8)&&y>9)return hsl(120,55,32);if(y>11&&y<14&&(x===5||x===10))return hsl(120,55,42);return y>13?hsl(100,40,30):hsl(190,40,82);}));   // a big red flower
+tile("paint4",PIC((x,y)=>{if(y<7&&Math.abs(x-7.5)<=(y-1)*.8)return hsl(0,70,45);if(y>=7&&y<9&&x>=5&&x<=10)return (y===8&&(x===6||x===9))?hsl(0,0,15):hsl(25,60,75);if(y===9&&(x===7||x===8))return hsl(10,60,60);if(y>=9&&y<14&&Math.abs(x-7.5)<=4.5-(y-9)*.7)return hsl(0,0,95);return y>12?hsl(110,45,35):hsl(110,35,62);}));   // a Moss gnome
+tile("paint5",PIC((x,y,r)=>{if(Math.hypot(x-11,y-4)<2.3&&!(Math.hypot(x-12,y-3.4)<2))return hsl(50,90,80);if(r()<.07)return hsl(55,100,85);if(y>12)return hsl(230,30,12+(x%2)*4);return hsl(232,55,18+y);}));   // a starry night
+tile("paint6",PIC((x,y)=>{if(y>=4&&y<=10&&x>=5&&x<=8&&x-5<=(y-4)*.6)return hsl(0,0,96);if(x===9&&y>=3&&y<=10)return hsl(28,40,30);if(y>=11&&y<=12&&x>=4&&x<=12&&!(y===12&&(x===4||x===12)))return hsl(15,60,38);return y>11?hsl(205,65,38+((x+y)%3)*4):hsl(200,70,78-y);}));   // a sailboat
+tile("paint7",PIC((x,y)=>{const d=Math.hypot(x-7.5,y-14),k=Math.floor(11.5-d);if(d<=11.5&&d>5.5&&y<13)return hsl([0,30,55,120,210,270][Math.max(0,Math.min(5,k))],85,58);if(y>12)return hsl(110,45,40);return hsl(200,70,84);}));   // a rainbow
+tile("pot_side",each((px,r,x,y)=>px(x,y,y<3?hsl(16,55,40):J(16,60,50,6,r))));
+tile("pot_soil",each((px,r,x,y)=>px(x,y,J(25,40,22,8,r))));
+tile("flower_pot",px=>{for(let y=8;y<15;y++){const w=y<10?5:4-((y-10)>>2);for(let x=8-w;x<8+w;x++)px(x,y,y<10?hsl(16,55,40):hsl(16,60,x<8-w+2?56:48));}for(let y=3;y<8;y++)px(8,y,hsl(120,55,35));for(const [x,y] of [[7,2],[9,2],[8,1],[7,3],[9,3]])px(x,y,hsl(355,80,55));px(8,2,hsl(50,100,55));});
+tile("wegg_side",each((px,r,x,y)=>px(x,y,(y===7&&((x>=3&&x<=5)||(x>=10&&x<=12)))?hsl(270,20,35):(y===11&&(x===7||x===8))?hsl(340,40,58):J(265,18,86,6,r))));
+tile("wegg_top",each((px,r,x,y)=>px(x,y,r()<.08?hsl(265,20,70):J(265,18,88,5,r))));
+tile("harness",px=>{for(let x=2;x<14;x++){px(x,5,hsl(28,50,32));px(x,10,hsl(28,50,32));}for(let y=5;y<11;y++){px(3,y,hsl(28,50,28));px(12,y,hsl(28,50,28));}for(const cx of [6,10])for(let y=6;y<9;y++)for(let x=cx-1;x<=cx;x++)px(x,y,hsl(195,70,y===6?82:60));px(7,7,hsl(0,0,30));px(8,7,hsl(0,0,30));for(let x=4;x<12;x++)px(x,12,hsl(0,60,45));});
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -552,6 +574,10 @@ BL.push({n:"Zip line post",tex:["oak_planks","oak_planks","oak_planks"],hard:1,s
  {n:"Gnome finder",tex:"gnome_finder",item:true,stack:1},{n:"Fallen star",tex:["fallen_star","fallen_star","fallen_star"],hard:.6,see:true,shape:"star",glow:true,light:true,drop:"Star dust",dropN:3},{n:"Star dust",tex:"star_dust",item:true},{n:"Star lantern",tex:"star_lantern",hard:.5,glow:true,light:true},
  {n:"Homestone",tex:["homestone_top","homestone_side","homestone_top"],hard:4},{n:"Homestone compass",tex:"home_compass",item:true,stack:1},
  ...[["Shambler head","shambler"],["Bone archer skull","skull"],["Bandit head","bandit"]].map(([n,t])=>({n,tex:[t+"_back",t+"_face",t+"_back"],hard:.6,see:true,shape:"trophy",stack:16})));
+BL.push({n:"Rainbow boots",tex:"rainbow_boots",item:true,stack:1,armor:{slot:3,tier:1,pts:1}},{n:"Rainbow step",tex:"rainbow_step",hard:.1,glow:true,drop:null,hide:true},
+ {n:"Sled",tex:"sled",item:true,stack:1},{n:"Cabin kit",tex:"cabin_kit",item:true,stack:4},{n:"Kite",tex:"kite",item:true,stack:1},
+ {n:"Painting",tex:["paint_frame","paint1","paint_frame"],hard:.3,see:true,shape:"painting"},{n:"Flower pot",tex:["pot_soil","flower_pot","pot_side"],hard:.2,see:true,shape:"pot"},
+ {n:"Sleepy wailer",tex:["wegg_top","wegg_side","wegg_top"],hard:.6},{n:"Harness",tex:"harness",item:true,stack:1});
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -598,6 +624,8 @@ function boxesOf(id,x,y,z,col){const B=BL[id];switch(B.shape){
   case "gnome":return gnomeBoxes(x,y,z,col);
   case "star":return starBoxes(col);
   case "trophy":return trophyBoxes(x,y,z,col,B);
+  case "painting":return paintBoxes(x,y,z,col);
+  case "pot":return potBoxes(x,y,z,col);
   case "bell":{if(col)return [[.25,0,.25,.75,1,.75]];const F=TL["blast_top"];return [[0,0,.4375,.125,1,.5625,F],[.875,0,.4375,1,1,.5625,F],[0,.8125,.4375,1,.9375,.5625,F],[.3125,.3125,.3125,.6875,.8125,.6875],[.25,.25,.25,.75,.375,.75]];}
   case "grind":{if(col)return [[.125,0,.125,.875,.875,.875]];return [[.125,0,.375,.25,.55,.625],[.75,0,.375,.875,.55,.625],[.25,.2,.125,.75,.875,.875]];}
   case "cutter":{if(col)return [[0,0,0,1,.5625,1]];return [[0,0,0,1,.5625,1],[.15,.5625,.47,.85,.85,.53,TL["iron_block"]]];}
@@ -1053,7 +1081,7 @@ function spawn(){let x=.5,z=.5;
 function step(dt){if(P.ride){rideStep(dt);return;}if(ME.zip){zipStep(dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
   const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(under===ID.HONEYBLOCK&&!P.fly?.4:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(P.inWater&&!P.fly?.55:1)*(keys.KeyC&&!P.fly?.35:1);
   const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=(-sx*fw+cz*st),mz=(-cz*fw-sx*st);const l=Math.hypot(mx,mz)||1;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);
-  const k=P.ground||P.fly?1:.35;P.vx+=(mx-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz-P.vz)*Math.min(1,dt*10*k);
+  if(ME.sled)sledVel(dt,fw);else{const k=P.ground||P.fly?1:.35;P.vx+=(mx-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz-P.vz)*Math.min(1,dt*10*k);}
   const head=get(Math.floor(P.x),Math.floor(P.y+EYE),Math.floor(P.z)),feet=get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z));P.inWater=BL[feet].water||BL[head].water;
   if(P.fly){P.vy=((keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0))*9;}
   else if(P.inWater){P.vy=Math.max(-3,P.vy-9*dt);if(keys.Space)P.vy=Math.min(4,P.vy+22*dt);}
@@ -1062,7 +1090,7 @@ function step(dt){if(P.ride){rideStep(dt);return;}if(ME.zip){zipStep(dt);return;
   // ladders: hold W or Space to climb, Shift to hold on, otherwise slide down slowly
   P.ladder=!P.fly&&onLadder();if(P.ladder===2){if(keys.Space)P.vy=4;else if(keys.KeyC)P.vy=-2.6;else P.vy=Math.max(0,P.vy);}else if(P.ladder){if(keys.KeyW||keys.Space)P.vy=3.4;else if(keys.ShiftLeft||keys.ShiftRight)P.vy=0;else P.vy=Math.max(P.vy,-2.4);}
   if(P.glide){if(P.ground||P.inWater||P.fly||!(ARM[1]&&ARM[1].id===ID.GLIDER))P.glide=false;else glideStep(dt);}
-  if(ME.fx&&ME.fx.slowfall>0&&!P.fly)P.vy=Math.max(P.vy,-2.4);P.vy=Math.max(-50,P.vy);const g0=P.ground;
+  kiteFall(dt);if(ME.fx&&ME.fx.slowfall>0&&!P.fly)P.vy=Math.max(P.vy,-2.4);P.vy=Math.max(-50,P.vy);const g0=P.ground;
   // walking into a slab or a stair step lifts you up onto it (half a block), like real stairs
   const mv=(ax,d)=>{if(!d)return;const n=Math.ceil(Math.abs(d)/.4),s=d/n;for(let i=0;i<n;i++){const o={x:P.x,y:P.y,z:P.z};o[ax]+=s;if(boxHit(o.x,o.y,o.z)){
         if(ax!=="y"&&g0&&!P.fly&&!boxHit(o.x,o.y+.51,o.z)&&!boxHit(P.x,P.y+.51,P.z)){P.y+=.51;P[ax]=o[ax];continue;}
@@ -1233,6 +1261,10 @@ function mobMesh(kind){const g=new THREE.Group();const mats=[];const M=c=>{const
     box(g,.8,.06,.8,0x6a8a3a,0,2.06,0);box(g,.42,.26,.42,0x6a8a3a,0,2.2,0);box(g,.5,.7,.36,0x8a5a2a,0,1.3,.36);box(g,.3,.24,.2,0xd8c080,0,1.75,.42);for(const s of [-1,1])arms.push(limb(.18,.7,.2,0x2a6a8a,s*.38,1.55,0));}
   else if(kind==="wailer"){box(g,1.7,1.3,1.7,0xece6f2,0,1.55,0);box(g,1.5,.3,1.5,0xdcd4e8,0,2.3,0);box(g,.34,.1,.02,M(0x3a2a4a),-.4,1.7,-.86);box(g,.34,.1,.02,M(0x3a2a4a),.4,1.7,-.86);box(g,.3,.3,.02,M(0x5a1a2a),0,1.3,-.86);
     const rods=new THREE.Group();rods.position.set(0,.9,0);g.add(rods);for(let i=0;i<9;i++){const a=i*.698,r=.55;const tg=new THREE.Group();tg.position.set(Math.cos(a)*r,0,Math.sin(a)*r);rods.add(tg);box(tg,.12,.9,.12,0xd8d0e6,0,-.45,0);}g.userData.rods=rods;}
+  else if(kind==="cloud"){box(g,1.7,1.3,1.7,0xf6f9ff,0,1.55,0);box(g,1.5,.3,1.5,0xe2ecfa,0,2.3,0);box(g,.3,.07,.02,0x334466,-.4,1.72,-.86);box(g,.3,.07,.02,0x334466,.4,1.72,-.86);
+    box(g,.24,.1,.02,0xff9ab0,-.6,1.48,-.86);box(g,.24,.1,.02,0xff9ab0,.6,1.48,-.86);box(g,.3,.06,.02,0x334466,0,1.4,-.86);box(g,.06,.06,.02,0x334466,-.18,1.44,-.86);box(g,.06,.06,.02,0x334466,.18,1.44,-.86);
+    const rods=new THREE.Group();rods.position.set(0,.9,0);g.add(rods);for(let i=0;i<9;i++){const a=i*.698,r=.55;const tg=new THREE.Group();tg.position.set(Math.cos(a)*r,0,Math.sin(a)*r);rods.add(tg);box(tg,.12,.7,.12,0xcfe4ff,0,-.35,0);}g.userData.rods=rods;
+    const sad=new THREE.Group();g.add(sad);box(sad,1.76,.1,.3,0x6a4020,0,2.47,0);box(sad,.3,.1,1.76,0x6a4020,0,2.47,0);box(sad,.9,.14,.9,0x8a2a2a,0,2.53,0);box(sad,1.76,.12,.12,0x6a4020,0,1.95,-.86);box(sad,.36,.24,.05,0x60c8f0,-.4,1.97,-.89);box(sad,.36,.24,.05,0x60c8f0,.4,1.97,-.89);sad.visible=false;g.userData.saddle=sad;}
   else if(kind==="starshell"){box(g,1,.5,1,0x8a5aa8,0,.25,0);box(g,.42,.42,.42,M(0xf0e070),0,.55,0);const hd=new THREE.Group();hd.position.set(0,.75,0);g.add(hd);box(hd,1.02,.5,1.02,0x9a6ab8,0,0,0);g.userData.head=hd;}
   else if(kind==="snuffler"){for(const [x,z] of [[-.4,-.55],[.4,-.55],[-.4,0],[.4,0],[-.4,.55],[.4,.55]])legs.push(limb(.22,.5,.22,0x6a3a2a,x,.5,z));box(g,1.2,.9,1.7,0xa84a32,0,.95,0);box(g,1.24,.25,1.6,0x5a8a3a,0,1.45,0);
     const hd=new THREE.Group();hd.position.set(0,1.0,-.85);g.add(hd);box(hd,.7,.6,.6,0xb85a3a,0,0,-.3);box(hd,.5,.25,.35,0x7a3a2a,0,-.2,-.7);box(hd,.08,.08,.02,M(0x111111),-.22,.12,-.61);box(hd,.08,.08,.02,M(0x111111),.22,.12,-.61);box(hd,.7,.12,.5,0x5a8a3a,0,.32,-.3);g.userData.head=hd;}
@@ -1406,7 +1438,7 @@ function stepMobs(dt,active){spawnT-=dt;if(spawnT<=0&&active){spawnT=1;spawnTick
     let wx=0,wz=0;m.cool-=dt;m.t-=dt;m.sayT-=dt;if(m.sayT<=0){m.sayT=8+Math.random()*20;if(dist<16)K.say();}
     const hunt=!K.boss&&!K.animal&&!K.neutral&&!ME.dead&&!(ME.fx&&ME.fx.invis>0&&dist>2.5)&&survival()&&dist<(m.kind==="spider"?16:22)&&Math.abs(P.y-p.y)<8&&(dist<6||!day||m.kind!=="spider");
     if(m.baby>0){m.baby-=dt;if(m.baby<=0){m.g.scale.setScalar(1);m.hp=K.hp;}}
-    const sp=loveStep(m,dt)||leashStep(m)||hornStep(m,dt)||frogHunt(m,dt)||raidStep(m,dist)||(K.wailer?wailBrain(m,dt,dx,dz,dist):K.gore?goreBrain(m,dt,dx,dz,dist):K.starshell?starshellBrain(m,dt,dx,dz,dist):K.snuffler?snuffBrain(m,dt,dx,dz,dist):K.spine?spineBrain(m,dt,dx,dz,dist):K.still?stillBrain(m,dt,dx,dz,dist):K.gust?gustBrain(m,dt,dx,dz,dist):K.shellback?shellBrain(m,dt,dx,dz,dist):K.gloom?gloomBrain(m,dt,dx,dz,dist):K.listener?listenerBrain(m,dt,dx,dz,dist):K.strider?striderBrain(m,dt):K.imp?impBrain(m,dt,dx,dz,dist):(K.wolf||K.pet)?wolfBrain(m,dt,dx,dz,dist):K.witch?witchBrain(m,dt,dx,dz,dist):K.neutral?neutralBrain(m,dt,dx,dz,dist):K.bat?batBrain(m,dt):m.kind==="dolphin"?dolphinBrain(m,dt,dx,dz,dist):K.swim?fishBrain(m,dt):null);
+    const sp=loveStep(m,dt)||leashStep(m)||hornStep(m,dt)||frogHunt(m,dt)||raidStep(m,dist)||(K.cloud?cloudBrain(m,dt,dx,dz,dist):K.wailer?wailBrain(m,dt,dx,dz,dist):K.gore?goreBrain(m,dt,dx,dz,dist):K.starshell?starshellBrain(m,dt,dx,dz,dist):K.snuffler?snuffBrain(m,dt,dx,dz,dist):K.spine?spineBrain(m,dt,dx,dz,dist):K.still?stillBrain(m,dt,dx,dz,dist):K.gust?gustBrain(m,dt,dx,dz,dist):K.shellback?shellBrain(m,dt,dx,dz,dist):K.gloom?gloomBrain(m,dt,dx,dz,dist):K.listener?listenerBrain(m,dt,dx,dz,dist):K.strider?striderBrain(m,dt):K.imp?impBrain(m,dt,dx,dz,dist):(K.wolf||K.pet)?wolfBrain(m,dt,dx,dz,dist):K.witch?witchBrain(m,dt,dx,dz,dist):K.neutral?neutralBrain(m,dt,dx,dz,dist):K.bat?batBrain(m,dt):m.kind==="dolphin"?dolphinBrain(m,dt,dx,dz,dist):K.swim?fishBrain(m,dt):null);
     if(!MOBS.includes(m))continue;
     if(m.kind==="soggy"&&m.trident&&!ME.dead&&survival()&&dist>4&&dist<14&&m.cool<=0){const from=new THREE.Vector3(p.x,p.y+1.6,p.z),me=new THREE.Vector3(P.x,P.y+1.2,P.z);if(canSee(from,me)){m.cool=3.5;throwIt("strid",from,me,null,m);}}
     if(K.fly&&!K.imp&&!K.bat&&!K.gloom&&!K.gust&&!(m.angry>0)){const flap=Math.sin(performance.now()/(m.tamed&&m.sit?400:60))*.8;m.g.userData.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*flap);
@@ -1820,9 +1852,9 @@ function lightPortal(x,y,z){if(get(x,y,z))return false;
   return false;}
 function portalOut(x,y,z){const list=[[x,y,z]];set(x,y,z,0);for(let i=0;i<list.length&&i<60;i++){const [a,b,c]=list[i];for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(get(a+dx,b+dy,c+dz)===ID.PORTAL){set(a+dx,b+dy,c+dz,0);list.push([a+dx,b+dy,c+dz]);}}pop(400,.5,.3);}
 const portalHere=()=>{for(const dy of [.3,1.3,-.2]){const b=get(Math.floor(P.x),Math.floor(P.y+dy),Math.floor(P.z));if(b===ID.PORTAL||b===ID.SKYPORTAL)return b;}return 0;};const inPortal=()=>!!portalHere();
-function petData(m){return {kind:m.kind,x:+m.g.position.x.toFixed(2),y:+m.g.position.y.toFixed(2),z:+m.g.position.z.toFixed(2),hp:m.hp,sit:!!m.sit,saddled:!!m.saddled,...(m.armor>0?{armor:m.armor}:{}),...(m.name?{name:m.name}:{}),...(m.keep&&!m.tamed?{keep:1}:{}),...(m.post?{post:m.post}:{})};}
+function petData(m){return {kind:m.kind,x:+m.g.position.x.toFixed(2),y:+m.g.position.y.toFixed(2),z:+m.g.position.z.toFixed(2),hp:m.hp,sit:!!m.sit,saddled:!!m.saddled,...(m.armor>0?{armor:m.armor}:{}),...(m.name?{name:m.name}:{}),...(m.keep&&!m.tamed?{keep:1}:{}),...(m.post?{post:m.post}:{}),...(m.grow!=null?{grow:m.grow}:{})};}
 function addPet(w){if(!w||!Number.isFinite(w.x)||!KINDS[w.kind])return null;const m=addMob(w.kind,w.x,w.y+.05,w.z);m.tamed=true;m.sit=!!w.sit;m.hp=Math.max(1,+w.hp||m.K.hp);m.saddled=!!w.saddled;
-  if(m.g.userData.collar)m.g.userData.collar.visible=true;if(m.g.userData.saddle)m.g.userData.saddle.visible=m.saddled;if(m.K.wolf&&+w.armor>0)wolfArmor(m,Math.min(64,+w.armor));if(w.keep){m.tamed=false;m.keep=true;if(m.g.userData.collar)m.g.userData.collar.visible=false;}if(w.name){m.name=String(w.name).slice(0,20);nameSprite(m);}if(Array.isArray(w.post)&&w.post.length===3)m.post=w.post.map(Number);return m;}
+  if(m.g.userData.collar)m.g.userData.collar.visible=true;if(m.g.userData.saddle)m.g.userData.saddle.visible=m.saddled;if(m.K.wolf&&+w.armor>0)wolfArmor(m,Math.min(64,+w.armor));if(w.keep){m.tamed=false;m.keep=true;if(m.g.userData.collar)m.g.userData.collar.visible=false;}if(w.name){m.name=String(w.name).slice(0,20);nameSprite(m);}if(Array.isArray(w.post)&&w.post.length===3)m.post=w.post.map(Number);if(m.K.cloud){m.grow=Math.max(0,Math.min(5,+w.grow||0));m.g.scale.setScalar(.35+.13*m.grow);}return m;}
 function dimStuff(){return {pets:MOBS.filter(m=>m.tamed||m.keep).map(petData),boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2),bal:b.balloon?1:0})),carts:CARTS.map(cartData)};}
 function loadDimStuff(st){if(!st)return;(st.pets||[]).forEach(addPet);(st.boats||[]).forEach(b=>{if(Number.isFinite(b.x))addBoat(b.x,b.y,b.z,b.yaw,b.bal);});(st.carts||[]).forEach(loadCart);}
 function clearLoaded(){P.glide=false;TRIDS.slice().forEach(tridBack);if(P.ride)P.ride=null;MOBS.slice().forEach(removeMob);BOATS.slice().forEach(removeBoat);CARTS.slice().forEach(removeCart);VILLAGERS.forEach(o=>{scene.remove(o.g);o.v.people=null;});VILLAGERS.length=0;
@@ -1863,11 +1895,11 @@ function stepBoats(dt){for(const b of BOATS){if(b.balloon){balloonStep(b,dt);con
     const nx=p.x-Math.sin(b.yaw)*b.v*dt,nz=p.z-Math.cos(b.yaw)*b.v*dt;if(!aabbHit(nx-.6,p.y+.25,nz-.6,nx+.6,p.y+.8,nz+.6)){p.x=nx;p.z=nz;}else b.v=0;
     b.g.rotation.y=b.yaw;b.row+=dt*Math.abs(b.v)*1.6;b.g.userData.oars.forEach((o,i)=>{o.rotation.x=.3+Math.sin(b.row+(i?0:Math.PI))*.5*(ridden&&Math.abs(b.v)>.3?1:0);});
     if(p.y<-10)removeBoat(b);}}
-function mount(r){if(ME.dead)return;P.ride=r;P.fly=false;P.vx=P.vy=P.vz=0;ME.peak=null;mouseL=false;toast(r.b&&r.b.balloon?"🎈 W A S D to drift · Space to rise · C to sink · Shift to get out":r.c?"W pushes the cart along · gold rails speed you up · Shift gets out 🛤️":r.b?"Row with W A S D · Shift to get out ⛵":"Ride with W A S D · Space to jump · Shift to get off 🐴",2400);}
+function mount(r){if(ME.dead)return;P.ride=r;P.fly=false;P.vx=P.vy=P.vz=0;ME.peak=null;mouseL=false;toast(r.m&&r.m.K.cloud?"☁️ W A S D to fly · Space to rise · C to sink · Shift to hop off":r.b&&r.b.balloon?"🎈 W A S D to drift · Space to rise · C to sink · Shift to get out":r.c?"W pushes the cart along · gold rails speed you up · Shift gets out 🛤️":r.b?"Row with W A S D · Shift to get out ⛵":"Ride with W A S D · Space to jump · Shift to get off 🐴",2400);}
 function dismount(){const r=P.ride;if(!r)return;P.ride=null;const q=(r.m?r.m.g:r.b?r.b.g:r.c.g).position;const tries=[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3],[0,0]];
   for(const [a,c] of tries){const x=q.x+a,z=q.z+c;for(let y=Math.floor(q.y)+(a||c?0:1);y<q.y+3;y++)if(!boxHit(x,y,z)){P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;ME.peak=null;return;}}P.y=q.y+1.8;}
 function rideStep(dt){const r=P.ride;
-  if(r.m){const m=r.m;if(!MOBS.includes(m)){P.ride=null;return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;const l=Math.hypot(mx,mz)||1;
+  if(r.m){const m=r.m;if(!MOBS.includes(m)){P.ride=null;return;}if(m.K.cloud){cloudRide(m,dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;const l=Math.hypot(mx,mz)||1;
     const sp=m.K.strider?5:m.K.camel?7.5:10;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);if(keys.Space&&m.ground){m.vy=m.K.camel?9:11;m.ground=false;}mobMove(m,dt,mx,mz);
     const p=m.g.position;P.x=p.x;P.z=p.z;P.y=p.y+(m.K.strider?1.6:m.K.camel?1.55:.95);}
   else if(r.c){if(!CARTS.includes(r.c)){P.ride=null;return;}const p=r.c.g.position;P.x=p.x;P.z=p.z;P.y=p.y-.05;}
@@ -2568,10 +2600,10 @@ function starBoxes(col){if(col)return [[.3,0,.3,.7,.45,.7]];const T=TL["fallen_s
 function trophyBoxes(x,y,z,col,B){if(col)return [[.25,0,.25,.75,.5,.75]];const f=(META[pk(x,y,z)]||{}).f||0,[dx,dz]=FENCEDIR[(f+2)%4],o=[[.25,0,.25,.75,.5,.75,B.t[0],1]],F=B.t[1];
   o.push(dz>0?[.25,0,.75,.75,.5,.77,F,1]:dz<0?[.25,0,.23,.75,.5,.25,F,1]:dx>0?[.75,0,.25,.77,.5,.75,F,1]:[.23,0,.25,.25,.5,.75,F,1]);return o;}
 const isTrophy=b=>BL[b]&&BL[b].shape==="trophy";
-function v25Place(id,x,y,z){if(isTrophy(id)){META[pk(x,y,z)]={f:dirOfYaw()};dirtyB(x,z);}}
-function v25Break(t,k){const b=t.b;if(b===ID.ZIPLINEPOST){const M=META[k];if(M&&M.zl){const k2=pk(...M.zl);if(META[k2])delete META[k2].zl;}delete META[k];if(ZIPL[k]){scene.remove(ZIPL[k]);delete ZIPL[k];}zipDraw();}
+function v25Place(id,x,y,z){v26Place(id,x,y,z);if(isTrophy(id)){META[pk(x,y,z)]={f:dirOfYaw()};dirtyB(x,z);}}
+function v25Break(t,k){v26Break(t,k);const b=t.b;if(b===ID.ZIPLINEPOST){const M=META[k];if(M&&M.zl){const k2=pk(...M.zl);if(META[k2])delete META[k2].zl;}delete META[k];if(ZIPL[k]){scene.remove(ZIPL[k]);delete ZIPL[k];}zipDraw();}
   if(b===ID.MYSTERYBOX){setTimeout(()=>openMystery(t.x,t.y,t.z),0);}if(b===ID.FALLENSTAR||isTrophy(b))delete META[k];}
-function v25Use(t,k){const b=t.b,id=heldId(),st=SL[SEL];
+function v25Use(t,k){if(v26Use(t,k))return true;const b=t.b,id=heldId(),st=SL[SEL];
   if(b===ID.ZIPLINEPOST){if(id===ID.STRING){if(!ME.zipA||ME.zipA.k===k||get(...ME.zipA.p)!==ID.ZIPLINEPOST){ME.zipA={k,p:[t.x,t.y,t.z]};toast("Now right-click another zip line post (up to 40 blocks away) to stretch the line.",2600);return true;}
       const [a,c,e]=ME.zipA.p,d=Math.hypot(a-t.x,c-t.y,e-t.z);if(d>40){toast(`That's ${Math.round(d)} blocks — a zip line can reach 40.`,1800);return true;}
       META[k]={p:[t.x,t.y,t.z],zl:[a,c,e]};META[ME.zipA.k]={p:[a,c,e],zl:[t.x,t.y,t.z]};ME.zipA=null;takeHeld(1);zipDraw();pop(1500,.2,.2);toast("🪢 Zip line ready! Right-click a post to ride it.",2200);saveSoon();return true;}
@@ -2579,10 +2611,116 @@ function v25Use(t,k){const b=t.b,id=heldId(),st=SL[SEL];
   if(b===ID.MYSTERYBOX){openMystery(t.x,t.y,t.z);swing=1;return true;}
   if(b===ID.HOMESTONE&&(id===ID.COMPASS||id===ID.HOMESTONECOMPASS)){const nc={id:ID.HOMESTONECOMPASS,n:1,hs:[t.x,t.y,t.z,DIM]};if(id===ID.COMPASS){takeHeld(1);if(!SL[SEL])SL[SEL]=nc;else addTo(SL,ALLI,nc);}else SL[SEL]=Object.assign({},st,{hs:nc.hs});hud();tone(600,900,.3,"triangle",.05);toast("🧭 Your compass now points to this Homestone.",2000);saveSoon();return true;}
   return false;}
-function v25Held(){const id=heldId();if(id===ID.STORMJAR){useJar();return true;}if(id===ID.GNOMEFINDER){ringFinder();return true;}return false;}
+function v25Held(){if(v26Held())return true;const id=heldId();if(id===ID.STORMJAR){useJar();return true;}if(id===ID.GNOMEFINDER){ringFinder();return true;}return false;}
 let v25T=1,starT=20;
-function v25Tick(dt){streakTick(dt);if(ME.jarT>0)ME.jarT-=dt;starT-=dt;if(starT<=0){starT=20;starFall();}v25T-=dt;if(v25T>0)return;v25T=2;zipDraw();
+function v25Tick(dt){v26Tick(dt);streakTick(dt);if(ME.jarT>0)ME.jarT-=dt;starT-=dt;if(starT<=0){starT=20;starFall();}v25T-=dt;if(v25T>0)return;v25T=2;zipDraw();
   if(!isNight()){const pre=WPRE[DIM];for(const k in META){const M=META[k];if(!M||!M.fs||!M.p)continue;if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const [x,y,z]=M.p;if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;if(get(x,y,z)===ID.FALLENSTAR){set(x,y,z,0);burstColor(x+.5,y+.5,z+.5,0xfff080,8);}delete META[k];}}}
+// ---- 2026-12-04 v26: our own ideas (rainbow boots, sleds, cabin kits, kites) and, like the block game, paintings, flower pots and a gentle Cloud wailer to raise and ride ----
+// rainbow boots: walk straight out over a gap and a rainbow step appears under your feet. It fades after a few seconds. Hold C to drop down.
+let rbY=null;const RBQ=[];
+function rainbowTick(dt){
+  for(let i=RBQ.length-1;i>=0;i--){const q=RBQ[i];q.t-=dt;if(q.t<=0){RBQ.splice(i,1);if(get(q.x,q.y,q.z)===ID.RAINBOWSTEP){set(q.x,q.y,q.z,0);burstColor(q.x+.5,q.y+.8,q.z+.5,0xffffff,3);}delete META[pk(q.x,q.y,q.z)];}}
+  if(P.ground){rbY=P.y;if(keys.KeyC&&ARM[3]&&ARM[3].id===ID.RAINBOWBOOTS){const x=Math.floor(P.x),y=Math.floor(P.y-.1),z=Math.floor(P.z);if(get(x,y,z)===ID.RAINBOWSTEP){set(x,y,z,0);delete META[pk(x,y,z)];rbY=null;}}return;}
+  const on=ARM[3]&&ARM[3].id===ID.RAINBOWBOOTS&&!P.fly&&!P.ride&&!ME.zip&&!ME.dead&&!P.inWater&&!P.ladder&&!P.glide&&!ME.grap;
+  if(!on||keys.KeyC||rbY===null||P.vy>0||Math.abs(rbY-Math.round(rbY))>.02)return;
+  if(P.y<rbY-.7){rbY=null;return;}if(P.y>rbY+.02)return;   // only catch you at the height you were walking at
+  const x=Math.floor(P.x),y=Math.round(rbY)-1,z=Math.floor(P.z);if(get(x,y,z))return;
+  set(x,y,z,ID.RAINBOWSTEP);META[pk(x,y,z)]={rb:Date.now()+6000,p:[x,y,z]};RBQ.push({x,y,z,t:6});P.y=rbY;P.vy=0;P.ground=true;ME.peak=null;tone(900+Math.random()*500,1400,.12,"sine",.025);}
+// sleds: right-click to sit on one. Point where you want to go — slopes and snow make you go fast, W gives a push, Shift gets off.
+let sledM=null;
+function sledMesh(){const g=new THREE.Group(),b=(w,h,d,c,x,y,z)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));k.position.set(x,y,z);g.add(k);};
+  b(.7,.08,1.3,0xc0302a,0,.2,0);b(.7,.22,.08,0xa02822,0,.33,.62);for(const s of [-.3,.3]){b(.06,.06,1.4,0xcccccc,s,.03,-.05);b(.06,.1,.2,0xcccccc,s,.09,-.76);for(const z of [-.35,.35])b(.06,.16,.06,0xcccccc,s,.11,z);}scene.add(g);return g;}
+function startSled(){if(ME.sled){stopSled();return;}if(!P.ground||P.inWater||P.fly||P.ride){toast("Stand on the ground (snow is best) to sit on your sled.",1600);return;}
+  ME.sled={s:0};if(!sledM)sledM=sledMesh();sledM.visible=true;swing=1;pop(900,.15,.2);toast("🛷 Point where you want to go · hills and snow make you fast · W pushes · Shift gets off",3200);}
+function stopSled(){ME.sled=null;if(sledM)sledM.visible=false;}
+const SLICK=new Set();
+function sledVel(dt,fw){const S=ME.sled;if(!SLICK.size)[ID.SNOW,ID.SNOWBLOCK,ID.ICE,ID.PACKEDICE,ID.BLUEICE].forEach(i=>i&&SLICK.add(i));
+  S.s=Math.min(S.s,Math.hypot(P.vx,P.vz)+.6);   // bumping into something slows you down
+  const slick=SLICK.has(get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z)));
+  if(P.ground){S.s-=(slick?.45:3.2)*dt;if(fw>0&&S.s<(slick?7:4.5))S.s+=5*dt;if(fw<0)S.s-=7*dt;}else if(P.vy<0)S.s+=10*dt;   // going down a step speeds you up
+  S.s=Math.max(0,Math.min(18,S.s));P.vx=-Math.sin(P.yaw)*S.s;P.vz=-Math.cos(P.yaw)*S.s;}
+function sledTick(dt){if(!ME.sled)return;if(keys.ShiftLeft||keys.ShiftRight||P.inWater||P.fly||P.ride||ME.zip||ME.dead||P.ladder){stopSled();return;}
+  sledM.position.set(P.x,P.y,P.z);sledM.rotation.y=P.yaw;if(ME.sled.s>9&&P.ground&&Math.random()<dt*12)burstColor(P.x,P.y+.1,P.z,0xffffff,1);if(!P.ground)ME.peak=ME.peak===null?null:Math.min(ME.peak,P.y+2);}
+// cabin kit: right-click the ground and a little cabin pops up in front of you, with a bed, a chest, a crafting table and a furnace inside
+function buildCabin(t){if(t.n[1]!==1){toast("Point at the top of the ground to build your cabin.",1600);return;}
+  const f=dirOfYaw(),[fx,fz]=FENCEDIR[f],[rx,rz]=FENCEDIR[(f+1)%4],y0=t.y+1,W=(u,w)=>[t.x+rx*u+fx*w,t.z+rz*u+fz*w];
+  if(y0+6>=CH-1||y0<3){toast("There's no room to build a cabin here.",1500);return;}
+  for(let u=-3;u<=3;u++)for(let w=1;w<=7;w++)for(let y=y0-1;y<=y0+5;y++){const [x,z]=W(u,w),k=pk(x,y,z),b=get(x,y,z);
+    if(CHESTS[k]||(b&&(BL[b].hard===Infinity||BL[b].portal))||META[k]&&!META[k].rb){toast("Something precious is in the way — try a clearer spot.",1800);return;}}
+  const S=(u,w,y,id)=>{const [x,z]=W(u,w);set(x,y,z,id);};
+  for(let u=-3;u<=3;u++)for(let w=1;w<=7;w++){const [x,z]=W(u,w);for(let y=y0-2;y>y0-7&&y>0;y--){const b=get(x,y,z);if(b&&!BL[b].water&&!BL[b].plant&&!BL[b].leaf)break;set(x,y,z,ID.COBBLESTONE);}
+    const edge=Math.abs(u)===3||w===1||w===7,corner=Math.abs(u)===3&&(w===1||w===7);S(u,w,y0-1,ID.PLANKS);for(let y=y0;y<=y0+3;y++)S(u,w,y,corner?ID.LOG:edge?ID.PLANKS:0);
+    S(u,w,y0+4,ID.PLANKS);S(u,w,y0+5,Math.abs(u)<=2&&w>=2&&w<=6?ID.PLANKS:0);}
+  for(const [u,w] of [[-3,4],[3,4],[-2,1],[2,1]])for(const y of [y0+1,y0+2])S(u,w,y,ID.GLASS);
+  const e=(f+2)%4;S(0,1,y0,DOORV[0][e][0]);S(0,1,y0+1,DOORV[1][e][0]);
+  S(-2,6,y0,ID.BED);S(2,6,y0,ID.CRAFTINGTABLE);S(2,5,y0,ID.CHEST);S(2,4,y0,ID.FURNACE);S(-2,2,y0,ID.TORCH);S(2,2,y0,ID.TORCH);
+  S(-2,4,y0,ID.FLOWERPOT);{const [x,z]=W(-2,4);META[pk(x,y0,z)]={pl:ID.REDFLOWER};}
+  {const [x,z]=W(0,6);S(0,6,y0+2,ID.PAINTING);META[pk(x,y0+2,z)]={f:e,pic:Math.floor(Math.random()*8)};}
+  for(let u=-3;u<=3;u++)for(let w=1;w<=7;w++){const [x,z]=W(u,w);dirtyB(x,z);}
+  takeHeld(1);swing=1;const [cx,cz]=W(0,4);burstColor(cx+.5,y0+3,cz+.5,0xffe0a0,30);pop(400,.5,.35);tone(500,900,.3,"triangle",.06);toast("🏡 Your cabin is ready! There's a bed, a chest, a crafting table and a furnace inside.",3000);saveSoon();}
+// kites: hold one outside and it flies up on its string. It slows your fall, and in rainy wind holding Space in the air lifts you up a little.
+let kiteG=null,kiteL=null;
+function kiteMesh(){const g=new THREE.Group(),b=(w,h,c,x,y,rz,z)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,.04),new THREE.MeshBasicMaterial({color:c}));k.position.set(x,y,z||0);k.rotation.z=rz||0;g.add(k);return k;};
+  b(1.1,1.1,0xff4fa0,0,0,Math.PI/4);b(.55,.55,0x30c8e8,0,.39,Math.PI/4,.03);b(.55,.55,0x30c8e8,0,-.39,Math.PI/4,.03);
+  const tail=[];for(let i=0;i<6;i++)tail.push(b(.24,.12,[0xffe040,0x40d060,0xff8030,0x8060ff,0xffffff,0xff4060][i],0,-1-i*.36));g.userData.tail=tail;scene.add(g);
+  const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));kiteL=new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xf4f4f4}));kiteL.frustumCulled=false;scene.add(kiteL);return g;}
+const kiteHeld=()=>playing&&heldId()===ID.KITE&&!DIM&&!ME.dead&&!bagOpen();
+function kiteTick(dt){if(!kiteHeld()){if(kiteG)kiteG.visible=kiteL.visible=false;return;}if(!kiteG){kiteG=kiteMesh();kiteG.position.set(P.x,P.y+3,P.z);}kiteG.visible=kiteL.visible=true;if(P.ground)ME.kgY=P.y;
+  const t=performance.now()/1000,w=RAIN.on?1.4:1,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),sw=Math.sin(t*.6)*2.5*w,want=new THREE.Vector3(P.x+fx*7*w+fz*sw*-1,P.y+8+3*w+Math.sin(t*.9)*1.2,P.z+fz*7*w+fx*sw);
+  kiteG.position.lerp(want,Math.min(1,dt*2));kiteG.lookAt(P.x,P.y+1.5,P.z);kiteG.rotation.z+=Math.sin(t*1.7)*.25;kiteG.userData.tail.forEach((k,i)=>k.position.x=Math.sin(t*4+i*.8)*.1*i);
+  const a=kiteL.geometry.attributes.position.array;a[0]=P.x+fx*.4-fz*.35;a[1]=P.y+1.1;a[2]=P.z+fz*.4+fx*.35;a[3]=kiteG.position.x;a[4]=kiteG.position.y-.6;a[5]=kiteG.position.z;kiteL.geometry.attributes.position.needsUpdate=true;}
+function kiteFall(dt){if(!kiteHeld()||P.fly||P.inWater||P.ground||P.ride)return;if(RAIN.on&&keys.Space&&P.y<(ME.kgY===undefined?P.y:ME.kgY)+10)P.vy=Math.min(4,P.vy+16*dt);if(P.vy<-3)P.vy=-3;if(P.vy<=-2.9)ME.peak=null;}
+// paintings: hang one on a wall (or lay it on the floor as a rug). Right-click it to change the picture — there are 8.
+function paintBoxes(x,y,z,col){const M=META[pk(x,y,z)]||{f:2},d=DIR6[M.f===undefined?2:M.f],box=(lo,hi,th0,th1)=>{const b=[lo,lo,lo,hi,hi,hi];for(let a=0;a<3;a++)if(d[a]){b[a]=d[a]>0?th0:1-th1;b[a+3]=d[a]>0?th1:1-th0;}return b;};
+  const o=[[...box(0,1,0,.0625),TL["paint"+(((M.pic|0)%8+8)%8)],1]];if(col)return [o[0].slice(0,6)];return o;}
+// flower pots: right-click with a flower, sapling, mushroom or cactus to plant it. Right-click again to take it back.
+function potBoxes(x,y,z,col){const S=TL["pot_side"],o=[[.3125,0,.3125,.6875,.3125,.6875,S]];if(col)return [[.3125,0,.3125,.6875,.375,.6875]];
+  o.push([.3125,.3125,.3125,.6875,.375,.375,S],[.3125,.3125,.625,.6875,.375,.6875,S],[.3125,.3125,.375,.375,.375,.625,S],[.625,.3125,.375,.6875,.375,.625,S],[.375,.3125,.375,.625,.34,.625,TL["pot_soil"]]);
+  const pl=(META[pk(x,y,z)]||{}).pl;if(pl&&BL[pl]&&BL[pl].t){const T_=BL[pl].t[1];o.push([.2,.34,.497,.8,.94,.503,T_,1],[.497,.34,.2,.503,.94,.8,T_,1]);}return o;}
+const potOk=id=>id&&BL[id]&&BL[id].t&&(id===ID.CACTUS||BL[id].plant&&!BL[id].hide&&!BL[id].glow&&!BL[id].item&&!BL[id].water);
+// Cloud wailers: a Sleepy wailer (from Wailers, or the peddler) wakes up when it sits next to water. Feed the pup snowballs to grow it,
+// put a harness on it, and fly it: W A S D, Space to rise, C to sink, Shift to hop off (you float down gently).
+KINDS.cloud={name:"Cloud wailer",hp:30,hw:.9,h:2.2,speed:2,animal:true,fly:true,cloud:true,drop:[],say:()=>{tone(660,880,.6,"sine",.05);tone(990,1100,.5,"triangle",.02);}};
+KINDS.wailer.drop.push(["SLEEPYWAILER",1,1,.15]);PEDGOODS.push(["EMERALD",8,"SLEEPYWAILER",1]);
+function cloudBrain(m,dt,dx,dz,dist){const p=m.g.position,t=performance.now()/1000,U=m.g.userData;m.seed2=m.seed2||Math.random()*9;if(U.rods)U.rods.children.forEach((c,i)=>c.rotation.x=Math.sin(t*1.5+i)*.25);
+  const g=Math.min(5,m.grow||0);cloudScale(m,dt);
+  if(m.sit||ME.dead){m.wy=Math.sin(t*.6+m.seed2)*.3;return [0,0];}
+  if(dist>40||Math.abs(P.y-p.y)>20){p.set(P.x+1.5,P.y+3,P.z+1.5);m.vx=m.vz=m.vy=0;}
+  m.wy=(P.y+(g>=5?3.6:2.2)+Math.sin(t*.8+m.seed2)*.4-p.y)*1.2;if(dist<4){m.yaw=Math.atan2(-dx,-dz);return [Math.sin(t*.3+m.seed2)*.3,Math.cos(t*.35)*.3];}
+  const l=dist||1,s=Math.min(6,1+dist*.3);return [dx/l*s,dz/l*s];}
+function cloudScale(m,dt){const sc=.35+.13*Math.min(5,m.grow||0);if(Math.abs(m.g.scale.x-sc)>.002)m.g.scale.setScalar(m.g.scale.x+(sc-m.g.scale.x)*Math.min(1,dt*2));}
+function cloudRide(m,dt){cloudScale(m,dt);const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0),sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;const l=Math.hypot(mx,mz)||1;
+  mx=mx/l*7*(fw||st?1:0);mz=mz/l*7*(fw||st?1:0);const p=m.g.position;m.wy=keys.Space?4.5:keys.KeyC?-4.5:0;if(p.y>CH-6&&m.wy>0)m.wy=0;mobMove(m,dt,mx,mz);if(!MOBS.includes(m)){P.ride=null;return;}
+  P.x=p.x;P.z=p.z;P.y=p.y+2.55;P.vx=P.vy=P.vz=0;P.ground=true;P.inWater=false;ME.peak=null;}
+function cloudUse(m){const id=heldId(),p=m.g.position,g=m.grow||0;swing=1;
+  if(id===ID.SNOWBALL&&count(id)>0){if(g>=5){toast("☁️ It's all grown up! Put a harness on it to ride it.",1800);return true;}takeHeld(1);m.grow=g+1;burstColor(p.x,p.y+1.6*m.g.scale.x,p.z,0xffffff,10);m.K.say();
+    toast(m.grow>=5?"☁️ Your Cloud wailer is all grown up! Put a harness on it, then right-click to ride.":`☁️ Yum! It grew a little (${m.grow} of 5 snowballs).`,2400);saveSoon();return true;}
+  if(id===ID.HARNESS){if(g<5){toast("It's still a pup — feed it snowballs until it's grown.",1800);return true;}if(m.saddled){toast("It already has a harness on.",1200);return true;}
+    takeHeld(1);m.saddled=true;m.g.userData.saddle.visible=true;pop(500,.15,.3);toast("☁️ Harness on! Right-click it to climb aboard.",2000);saveSoon();return true;}
+  if(g>=5&&m.saddled){m.sit=false;mount({m});return true;}if(g>=5){toast("Put a harness on it to ride it (craft one from leather, glass and wool).",2000);return true;}
+  m.sit=!m.sit;m.K.say();toast(m.sit?"Your Cloud wailer pup will wait here.":"Your Cloud wailer pup will follow you. Feed it snowballs to help it grow!",1800);saveSoon();return true;}
+function hatchCheck(k,M){const [x,y,z]=M.p;if(get(x,y,z)!==ID.SLEEPYWAILER){delete META[k];return;}let wet=false;for(const d of DIR6)if(BL[get(x+d[0],y+d[1],z+d[2])].water)wet=true;if(!wet)return;
+  M.we-=2;burstColor(x+.5,y+1.1,z+.5,0xbfe4ff,3);if(M.we>0)return;set(x,y,z,0);delete META[k];const m=addMob("cloud",x+.5,y,z+.5);m.tamed=true;m.grow=0;m.g.scale.setScalar(.35);m.K.say();burstColor(x+.5,y+.5,z+.5,0xffffff,24);
+  if(Math.hypot(x-P.x,z-P.z)<48)toast("☁️ The Sleepy wailer woke up! Feed your Cloud wailer pup snowballs to help it grow.",3200);saveSoon();}
+// hooks
+function v26Use(t,k){const b=t.b,id=heldId();
+  if(id===ID.CABINKIT){buildCabin(t);return true;}
+  if(b===ID.PAINTING){const M=META[k]||(META[k]={f:2});M.pic=((M.pic|0)+1)%8;dirtyB(t.x,t.z);swing=1;pop(1500,.08,.15);saveSoon();return true;}
+  if(b===ID.FLOWERPOT){const M=META[k]||(META[k]={});if(M.pl){if(survival())give(M.pl,1);delete M.pl;dirtyB(t.x,t.z);swing=1;saveSoon();return true;}
+    if(potOk(id)){M.pl=id;takeHeld(1);dirtyB(t.x,t.z);swing=1;pop(700,.1,.2);saveSoon();return true;}if(id&&!BL[id].item&&!BL[id].plant)return false;toast("Plant a flower, sapling, mushroom or cactus in the pot.",1600);return true;}
+  return false;}
+function v26Held(){const id=heldId(),mh=mobAim();if(mh&&mh.m.kind==="cloud"&&(!target||mh.t<target.t))return cloudUse(mh.m);if(id===ID.SLED){startSled();return true;}return false;}
+function v26Place(id,x,y,z){const k=pk(x,y,z);
+  if(id===ID.PAINTING){const f=DIR6.findIndex(d=>d[0]===target.n[0]&&d[1]===target.n[1]&&d[2]===target.n[2]);META[k]={f:f<0?2:f,pic:Math.floor(Math.random()*8)};dirtyB(x,z);}
+  if(id===ID.SLEEPYWAILER){META[k]={we:40,p:[x,y,z]};let wet=false;for(const d of DIR6)if(BL[get(x+d[0],y+d[1],z+d[2])].water)wet=true;
+    toast(wet?"💧 The Sleepy wailer feels the water — it will wake up in under a minute.":"The Sleepy wailer is dry. Put water next to it to wake it up.",2600);}}
+function v26Break(t,k){const b=t.b,M=META[k];if(b===ID.FLOWERPOT&&M&&M.pl&&survival())give(M.pl,1);if(b===ID.PAINTING||b===ID.FLOWERPOT||b===ID.SLEEPYWAILER||b===ID.RAINBOWSTEP)delete META[k];}
+let v26T=1,wasCloud=false;
+function v26Tick(dt){rainbowTick(dt);sledTick(dt);kiteTick(dt);
+  const onCloud=!!(P.ride&&P.ride.m&&P.ride.m.K.cloud);if(wasCloud&&!onCloud&&!ME.dead){ME.fx=ME.fx||{};ME.fx.slowfall=Math.max(ME.fx.slowfall||0,6);fxHud();}wasCloud=onCloud;
+  v26T-=dt;if(v26T>0)return;v26T=2;const now=Date.now(),pre=WPRE[DIM];
+  for(const k in META){const M=META[k];if(!M||!M.p||!(M.rb||M.we))continue;if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const [x,y,z]=M.p;if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;
+    if(M.rb){if(now>M.rb&&!RBQ.some(q=>q.x===x&&q.y===y&&q.z===z)){if(get(x,y,z)===ID.RAINBOWSTEP)set(x,y,z,0);delete META[k];}}else hatchCheck(k,M);}}
 const LIT=[];let tntMats=null;
 function tntMaterials(){if(tntMats)return tntMats;const m=n=>{const c=document.createElement("canvas");c.width=c.height=16;const t=TL[n];c.getContext("2d").drawImage(AT,(t%AC_)*T,Math.floor(t/AC_)*T,T,T,0,0,16,16);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=tx.minFilter=THREE.NearestFilter;if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:tx});};
@@ -2687,6 +2825,8 @@ RECIPES.push(RP([" I","I "],{I:ID.IRONINGOT},"SHEARS"),RP(["CCC","RRQ","CCC"],{C
   RP(["S","C","S"],{S:ID.SHELLSCUTE,C:ID.CHEST},"SHELLBOX"),RP(["SSS"," S ","SBS"],{S:ID.STICK,B:ID.STONESLAB},"ARMOURSTAND"),RP(["SSS","SLS","SSS"],{S:ID.STICK,L:ID.LEATHER},"ITEMFRAME"),RP([" C ","CGC"," R "],{C:ID.COPPERBLOCK,G:ID.GLOWSTONE,R:ID.REDSTONEDUST},"COPPERBULB",4),RP(["HH","HH"],{H:ID.HONEYBOTTLE},"HONEYBLOCK"),
   RP(["C","T"],{C:ID.CARVEDPUMPKIN,T:ID.TORCH},"PUMPKINLANTERN"),RP(["PP","PP"],{P:ID.POPPEDSKYFRUIT},"SKYBRICKS",4),RP(["H","C","H"],{H:ID.STARSHELLHUSK,C:ID.CHEST},"SHELLBOX"),
   RP(["S","H"],{S:ID.STRING,H:ID.HONEYCOMB},"CANDLE"),RP(["  I"," S ","T  "],{I:ID.IRONINGOT,S:ID.STICK,T:ID.STRING},"GRAPPLINGHOOK"),RP(["SSS","III"],{S:ID.SLIMEBALL,I:ID.IRONINGOT},"BOUNCEPAD",2),RP(["PPP","PAP"," S "],{P:PL(),A:ID.PAPER,S:ID.STICK},"TASKBOARD"),RP(["WWW","SCS","PPP"],{W:WOOLS(),S:ID.STRING,C:ID.CAMPFIRE,P:PL()},"HOTAIRBALLOON"),RP(["S","P","P"],{S:ID.STRING,P:[ID.LOG,ID.BIRCHLOG,ID.SPRUCELOG,ID.JUNGLELOG,ID.ACACIALOG,ID.CHERRYLOG]},"ZIPLINEPOST",2),RP([" G ","GCG"," G "],{G:ID.GOLDINGOT,C:ID.CHEST},"MYSTERYBOX"),RSL([ID.GLASSBOTTLE,ID.SNOWBALL,ID.GUNPOWDER],"STORMJAR"),RP(["C","M","G"],{C:ID.COPPERINGOT,M:ID.MOSS,G:ID.GOLDINGOT},"GNOMEFINDER"),RP(["DDD","DGD","DDD"],{D:ID.STARDUST,G:ID.GLASS},"STARLANTERN",2),RP(["SSS","SCS","SSS"],{S:ID.STONEBRICKS,C:ID.COMPASS},"HOMESTONE"),...["RED","BLUE","YELLOW","GREEN"].map(c=>RP(["WWW","WWW"," S "],{W:ID[c+"WOOL"],S:ID.STICK},c+"BANNER")));
+RECIPES.push(RP(["SBS"],{S:ID.STARDUST,B:ID.LEATHERBOOTS},"RAINBOWBOOTS"),RP(["S S","PPP"],{S:ID.STICK,P:PL()},"SLED"),RP(["LLL","PCP","PPP"],{L:[ID.LOG,ID.BIRCHLOG,ID.SPRUCELOG,ID.JUNGLELOG,ID.ACACIALOG,ID.CHERRYLOG],C:ID.CHEST,P:PL()},"CABINKIT"),
+  RP(["SPS"," T "],{S:ID.STICK,P:ID.PAPER,T:ID.STRING},"KITE"),RP(["SSS","SWS","SSS"],{S:ID.STICK,W:WOOLS()},"PAINTING"),RP(["C C"," C "],{C:ID.CLAY},"FLOWERPOT"),RP(["LLL","GWG"],{L:ID.LEATHER,G:ID.GLASS,W:WOOLS()},"HARNESS"));
 const fits=(k,id)=>Array.isArray(k)?k.includes(id):k===id;
 function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const s=CRAFT[y*w+x];g.push(s?s.id:0);}
   let x0=9,x1=-1,y0=9,y1=-1;for(let y=0;y<w;y++)for(let x=0;x<w;x++)if(g[y*w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}if(x1<0)return null;
@@ -2946,6 +3086,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
