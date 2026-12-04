@@ -165,10 +165,10 @@ function applyWeather() {
   }
   rainPoints.visible = weather.rain || weather.snow;
   rainPoints.material.color.set(weather.snow ? 0xffffff : 0xaaccee);
-  rainPoints.material.size = weather.snow ? 0.26 : 0.14;
+  rainPoints.material.size = weather.snow ? 0.42 : 0.14;
   rainPoints.material.opacity = weather.snow ? 0.95 : 0.55;
   // snow settles on the grass and round the pitch; the lines are swept clear; the orange winter ball comes out
-  if (typeof pitch !== 'undefined') pitch.material.emissive.set(weather.snow ? 0x3c4446 : 0x000000);
+  if (typeof pitch !== 'undefined') pitch.material.emissive.set(weather.snow ? 0x6e7a7c : 0x000000);
   if (typeof apron !== 'undefined') apron.material.color.set(weather.snow ? 0xe6edf0 : 0x1f5222);
   if (typeof ballMesh !== 'undefined') ballMesh.material.color.set(weather.snow ? 0xff7a18 : 0xffffff);
   floodHeads.forEach(function (h) { h.material.color.set(weather.night ? 0xfff8d0 : 0x37474f); });

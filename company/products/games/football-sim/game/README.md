@@ -1,5 +1,10 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.18
+- Rainbow flick: press Z (phones: the purple FLICK button) with the ball. He flicks it up off his back heel, over his head and over the defender in front, and runs on to it. Defenders in front are left standing when it works; computer wingers try it too.
+- Snow matches: sometimes it snows — snowflakes drift down, the pitch is white over, and the orange winter ball comes out. The snow holds the ball up (it slows quicker and bounces less), so pass a bit firmer.
+- Goal-line technology: when a ball is cleared or saved with almost all of it over the line, the watch says "⌚ NO GOAL" and how many centimetres were still on the line; a slow ball that just creeps over is confirmed as a goal.
+
 ### Added in v2.17
 - Volleys and bicycle kicks: hold K (phones: SHOOT) as a cross or high ball reaches your player. Waist-high balls are volleyed first time; head-high balls get an overhead bicycle kick — he jumps, scissors his legs over his head, lands on his back and gets up. Computer strikers (and your team-mates) try them too.
 - VAR: a very tight offside (under a metre) is sometimes missed by the linesman. If that move ends in a goal, play stops for a VAR CHECK: a high camera shows the red attacker line and the blue last-defender line, then the goal is either ruled out (free kick to the defenders) or it stands.
