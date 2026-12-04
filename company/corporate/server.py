@@ -132,7 +132,7 @@ PORTFOLIO = {
                 "desc": "A cartoon getaway driver: pick up bandits, outrun the police and reach the hideout. Gadgets, trains, street races, day and night, 14 cars to buy and customise, and a big town with docks, desert and bridges.",
                 "link": "/play/siren/", "link_label": "Play"},
             "lantern-keep": {"name": "Lantern Keep", "emoji": "🏰",
-                "desc": "A strategy tower defense: 8 towers with 3 upgrade paths each, 9 kinds of enemies including flyers, shields, healers and bosses, 4 maps with split roads and two gates, and powers like meteor and freeze. Earn 3 stars on every map.",
+                "desc": "A strategy tower defense: pick a hero, 10 towers with 3 upgrade paths each, damage types and tower combos, research and blessings, 13 kinds of enemies including diggers, hidden ones and siege rams, 8 maps (night, snow, river, castle siege), endless mode and challenges.",
                 "link": "/play/keep/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
