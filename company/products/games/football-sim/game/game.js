@@ -145,6 +145,9 @@ function rollWeather() {
   weather.rain = Math.random() < 0.28;
   weather.snow = !weather.rain && (Math.random() < 0.14 || /[?&]snow/.test(location.search));   // v2.17 snow: orange ball
   weather.night = Math.random() < 0.35;
+  // v2.19 wind: about one match in three is windy; it pushes balls in the air
+  var wa = Math.random() * Math.PI * 2, ws = Math.random() < 0.35 ? 2.5 + Math.random() * 4.5 : 0;
+  weather.wind = { x: Math.cos(wa) * ws, z: Math.sin(wa) * ws, s: ws };
   var g = Math.random();
   weather.grass = g < 0.25 ? 'short' : g < 0.85 ? 'normal' : 'long';
   applyWeather();
@@ -164,6 +167,7 @@ function applyWeather() {
     sun.color.set(weather.rain || weather.snow ? 0xe8eef5 : 0xfff3e0);
   }
   rainPoints.visible = weather.rain || weather.snow;
+  if (typeof updateWindHud === 'function') updateWindHud();
   rainPoints.material.color.set(weather.snow ? 0xffffff : 0xaaccee);
   rainPoints.material.size = weather.snow ? 0.42 : 0.14;
   rainPoints.material.opacity = weather.snow ? 0.95 : 0.55;
@@ -180,6 +184,7 @@ function weatherLabel() {
   bits.push(weather.night ? '🌙 Night' : '☀ Day');
   if (weather.rain) bits.push('🌧 Rain');
   if (weather.snow) bits.push('❄ Snow — orange ball, heavy pitch');
+  if (weather.wind && weather.wind.s > 0) bits.push('🌬 Windy — ' + Math.round(weather.wind.s * 3.6) + ' km/h');
   if (weather.grass === 'short') bits.push('🌱 fresh short cut — quick surface');
   if (weather.grass === 'long') bits.push('🌿 long grass — slow surface');
   return bits.join(' · ');
@@ -1832,7 +1837,8 @@ var FORMATIONS = {
     { x: 0.22, z: -0.18, role: 'FW' }, { x: 0.22, z: 0.18, role: 'FW' }
   ]
 };
-var MENTALITIES = ['defensive', 'balanced', 'attacking'];
+var MENTALITIES = ['bus', 'defensive', 'balanced', 'attacking', 'allout'];
+var MENT_LABEL = { bus: '🚌 PARK THE BUS', defensive: '🛡 DEFENSIVE', balanced: '⚖ BALANCED', attacking: '⚔ ATTACKING', allout: '🔥 ALL-OUT ATTACK' };
 
 // ---------- Player generation ----------
 var SURNAMES = ['Okafor', 'Reyes', 'Lindqvist', 'Baptiste', 'Kovac', 'Moreau', 'Tanaka', 'Silva', 'Vance', 'Adeyemi',
@@ -2262,6 +2268,8 @@ Team.prototype.formationPoint = function (player, ballPos) {
   if (player.role !== 'GK') {
     if (this.mentality === 'attacking') x += this.attackDir * 5;
     if (this.mentality === 'defensive') x -= this.attackDir * 5;
+    if (this.mentality === 'allout') x += this.attackDir * (player.role === 'DF' ? 12 : 10);      // v2.19 everyone forward, full-backs too
+    if (this.mentality === 'bus') { x -= this.attackDir * (player.role === 'FW' ? 9 : 13); z *= 0.75; }   // ten men behind the ball, narrow
   }
   var TT = tacticOf(this);
   if (TT && player.role !== 'GK') { x += this.attackDir * TT.line; z *= TT.wide; }
@@ -2396,6 +2404,7 @@ function setupMatch() {
     home.build(save.squad, save.formation);
   }
   away = new Team(oppDef, -1, false);
+  setTimeout(updateTacticChip, 0);
   away.tactic = clubTactic(oppDef.name);
   var oppSquad = genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
   assignNumbers(oppSquad);
@@ -3703,7 +3712,7 @@ function renderTacticsTab() {
   });
   html += '<h3>MENTALITY</h3>';
   MENTALITIES.forEach(function (m) {
-    html += '<span class="btn big' + (save.mentality === m ? ' selected' : '') + '" data-act="mentality" data-f="' + m + '">' + m.toUpperCase() + '</span>';
+    html += '<span class="btn big' + (save.mentality === m ? ' selected' : '') + '" data-act="mentality" data-f="' + m + '">' + MENT_LABEL[m] + '</span>';
   });
   html += '<h3>DIFFICULTY</h3>';
   DIFF_NAMES.forEach(function (n, i) {
@@ -4039,6 +4048,7 @@ el.menuPanel.addEventListener('click', function (e) {
   } else if (act === 'mentality') {
     save.mentality = t.getAttribute('data-f');
     if (home) home.mentality = save.mentality;
+    updateTacticChip();
     persist();
     renderMenu();
   }
@@ -4206,6 +4216,74 @@ function beginFreeze(seconds, after, mainHTML, sub) {
   if (mainHTML) showMessage(mainHTML, sub, seconds);
 }
 
+// ---------- v2.19 sparks: fireworks over the stands, flames behind a striker who is on fire ----------
+var SPARK_N = 1400;
+var sparks = (function () {
+  var geo = new THREE.BufferGeometry();
+  var pos = new Float32Array(SPARK_N * 3), col = new Float32Array(SPARK_N * 3);
+  for (var i = 0; i < SPARK_N; i++) pos[i * 3 + 1] = -100;
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  var pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.5, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  pts.frustumCulled = false;
+  scene.add(pts);
+  pts.userData = { vel: new Float32Array(SPARK_N * 3), life: new Float32Array(SPARK_N), base: new Float32Array(SPARK_N * 3), grav: new Float32Array(SPARK_N), next: 0 };
+  return pts;
+})();
+function spark(x, y, z, vx, vy, vz, life, c, grav) {
+  var u = sparks.userData, i = u.next; u.next = (i + 1) % SPARK_N;
+  var P = sparks.geometry.attributes.position.array;
+  P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+  u.vel[i * 3] = vx; u.vel[i * 3 + 1] = vy; u.vel[i * 3 + 2] = vz;
+  u.life[i] = life; u.grav[i] = grav === undefined ? -6 : grav;
+  u.base[i * 3] = c.r; u.base[i * 3 + 1] = c.g; u.base[i * 3 + 2] = c.b;
+}
+var FW_COLS = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff, 0xe040fb, 0xffffff, 0xff9100];
+function fireworkBurst(x, y, z, colHex) {
+  var c = new THREE.Color(colHex || FW_COLS[(Math.random() * FW_COLS.length) | 0]);
+  for (var k = 0; k < 110; k++) {
+    var th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), sp = 9 + Math.random() * 3;
+    spark(x, y, z, sp * Math.sin(ph) * Math.cos(th), sp * Math.cos(ph), sp * Math.sin(ph) * Math.sin(th), 1.6 + Math.random() * 0.6, c, -5);
+  }
+  if (typeof crowdReact === 'function' && Math.random() < 0.3) crowdReact('cheer', 0.3);
+}
+var fireworkShow = null;
+function startFireworks(seconds, team) {
+  fireworkShow = { t: seconds, next: 0, cols: team && team.def && team.def.color !== undefined ? [team.def.color, 0xffffff, 0xffd740] : null };
+}
+function updateSparks(dt) {
+  if (fireworkShow) {
+    fireworkShow.t -= dt; fireworkShow.next -= dt;
+    if (fireworkShow.next <= 0) {
+      fireworkShow.next = 0.25 + Math.random() * 0.45;
+      var side = Math.random() < 0.7 ? -1 : 1;          // mostly over the far stand, where the camera looks
+      var cols = fireworkShow.cols;
+      fireworkBurst(rand(-HALF_L, HALF_L), rand(24, 36), side * (HALF_W + rand(14, 24)), cols ? cols[(Math.random() * cols.length) | 0] : null);
+    }
+    if (fireworkShow.t <= 0) fireworkShow = null;
+  }
+  // a striker who is on fire leaves flames behind him
+  if (teams.length) teams.forEach(function (t) { t.players.forEach(function (p) {
+    if (!p.onFire || p.sentOff || !p.mesh || !p.mesh.visible) return;
+    var n = (p.vel.lengthSq() > 4 ? 3 : 1);
+    for (var k = 0; k < n; k++) spark(p.pos.x + rand(-0.25, 0.25), rand(0.05, 0.4), p.pos.z + rand(-0.25, 0.25), -p.vel.x * 0.15 + rand(-0.3, 0.3), rand(1.2, 2.6), -p.vel.z * 0.15 + rand(-0.3, 0.3), rand(0.35, 0.6), Math.random() < 0.5 ? FIRE_A : FIRE_B, 0.5);
+  }); });
+  var u = sparks.userData, P = sparks.geometry.attributes.position.array, C = sparks.geometry.attributes.color.array, any = false;
+  for (var i = 0; i < SPARK_N; i++) {
+    if (u.life[i] <= 0) continue;
+    any = true;
+    u.life[i] -= dt;
+    if (u.life[i] <= 0) { P[i * 3 + 1] = -100; C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0; continue; }
+    u.vel[i * 3 + 1] += u.grav[i] * dt;
+    u.vel[i * 3] *= 1 - 0.9 * dt; u.vel[i * 3 + 1] *= 1 - 0.9 * dt; u.vel[i * 3 + 2] *= 1 - 0.9 * dt;
+    P[i * 3] += u.vel[i * 3] * dt; P[i * 3 + 1] += u.vel[i * 3 + 1] * dt; P[i * 3 + 2] += u.vel[i * 3 + 2] * dt;
+    var f = Math.min(1, u.life[i] * 1.5);
+    C[i * 3] = u.base[i * 3] * f; C[i * 3 + 1] = u.base[i * 3 + 1] * f; C[i * 3 + 2] = u.base[i * 3 + 2] * f;
+  }
+  if (any || fireworkShow) { sparks.geometry.attributes.position.needsUpdate = true; sparks.geometry.attributes.color.needsUpdate = true; }
+}
+var FIRE_A = new THREE.Color(0xff6d00), FIRE_B = new THREE.Color(0xffc400);
+
 // ---------- v2.17 VAR ----------
 // whoever touches the ball next decides what VAR remembers about the last pass
 function varTouch(p) {
@@ -4285,6 +4363,18 @@ function scoreGoal(scoringTeam, scorer) {
   if (scorer) {
     match.scorerCounts = match.scorerCounts || {};
     match.scorerCounts[scorer.name] = (match.scorerCounts[scorer.name] || 0) + 1;
+    var nG = match.scorerCounts[scorer.name];
+    if (nG === 2 && !scorer.onFire) {
+      // v2.19 two goals: he is ON FIRE — flames at his feet and sharper finishing for the rest of the match
+      scorer.onFire = true;
+      scorer.shootSkill = clamp((scorer.shootSkill || 0.6) + 0.12, 0, 0.99);
+      setTimeout(function () { say(pickT([scorer.name + ' is ON FIRE!', 'Two for ' + scorer.name + ' — he is on fire today!', 'You cannot stop ' + scorer.name + ' — he is red hot!']), 2, 'excited'); }, 2600);
+    }
+    if (nG === 3) {
+      match.hatTrick = scorer.name;
+      setTimeout(function () { showMessage('⚽⚽⚽ HAT-TRICK!', scorer.name + ' — he takes the match ball home!', 2.6); say('HAT-TRICK! ' + scorer.name + ' has three! The match ball is his!', 3, 'excited'); exciteCrowd(1.0); }, 2700);
+      if (window.__fsDebug) window.__fsDebug.hatTricks = (window.__fsDebug.hatTricks || 0) + 1;
+    }
     scorer.matchRating = clamp((scorer.matchRating || 6) + 1.0, 4, 10);
     // assist: the previous teammate to touch it
     if (ball.prevKicker && ball.prevKicker !== scorer && ball.prevKicker.team === scoringTeam) {
@@ -4300,6 +4390,7 @@ function scoreGoal(scoringTeam, scorer) {
     startReplay();
   }
   sayGoal(scorer ? scorer.name : null, scoringTeam.name, scoringTeam);
+  if (weather.night && scoringTeam.isUser) startFireworks(4, scoringTeam);
   var scorerTxt = scorer ? scorer.name + ' scores for ' + scoringTeam.name + '!' : scoringTeam.name + ' score!';
   beginFreeze(scorer ? 7.6 : 5.4, 'kickoff-' + (scoringTeam === home ? 'away' : 'home'));
   showMessage('GOAL!', scorerTxt + (scorer && scoringTeam.isUser ? (touchMode ?
@@ -4923,6 +5014,11 @@ function updateBall(dt) {
   if (weather.grass === 'short') groundDrag *= 0.8;
   else if (weather.grass === 'long') groundDrag *= 1.35;
   var drag = ball.pos.y > BALL_R + 0.02 ? 0.15 : groundDrag;
+  if (weather.wind && weather.wind.s > 0 && !ball.carrier && ball.pos.y > 0.4 && !match.shootout) {
+    var wk = 0.09 * Math.min(1, (ball.pos.y - 0.4) / 2);       // higher balls feel more of it
+    ball.vel.x += (weather.wind.x - ball.vel.x * 0.05) * wk * dt * 2;
+    ball.vel.z += (weather.wind.z - ball.vel.z * 0.05) * wk * dt * 2;
+  }
   ball.vel.x -= ball.vel.x * drag * dt;
   ball.vel.z -= ball.vel.z * drag * dt;
   ball.pos.addScaledVector(ball.vel, dt);
@@ -5913,7 +6009,7 @@ function assignPressers() {
     var hasBall = ball.carrier && ball.carrier.team === t;
     if (hasBall) return;
     if (ball.restartProtect > 0 && ball.carrier) return;
-    var count = t.mentality === 'attacking' ? 3 : t.mentality === 'defensive' ? 1 : 2;
+    var count = t.mentality === 'allout' ? 4 : t.mentality === 'attacking' ? 3 : (t.mentality === 'defensive' || t.mentality === 'bus') ? 1 : 2;
     if (!t.isUser) {
       if (save.difficulty >= 4) count++;
       if (save.difficulty <= 1) count = Math.max(1, count - 1);
@@ -7087,7 +7183,7 @@ function finishMatch() {
   match.state = 'fulltime';
   whistle(3);
   exciteCrowd(0.8);
-  if (home.score > away.score) { crowdReact('cheer', 0.8); setTimeout(function () { crowdReact('applause', 1); }, 2500); }
+  if (home.score > away.score) { crowdReact('cheer', 0.8); setTimeout(function () { crowdReact('applause', 1); }, 2500); startFireworks(9, home); }
   else if (home.score < away.score) crowdReact('boo', 0.7);
   else crowdReact('applause', 0.9);
   say('There is the final whistle! It finishes ' + home.name + ' ' + home.score + ', ' + away.name + ' ' + away.score + '.', 3,
@@ -7465,8 +7561,48 @@ function updateMatch(dt) {
   }
 }
 
+// ---------- v2.19 quick tactics (B or tap the chip): change the team's mentality mid-match, like FIFA's d-pad ----------
+function updateWindHud() {
+  var w = document.getElementById('wind-chip');
+  if (!w) return;
+  if (!weather.wind || !weather.wind.s) { w.style.display = 'none'; return; }
+  w.style.display = '';
+  // the broadcast camera looks across the pitch: +x is screen right, +z is toward the viewer (down the screen)
+  var ang = Math.atan2(weather.wind.z, weather.wind.x) * 180 / Math.PI;
+  w.innerHTML = '🌬 <span style="display:inline-block;transform:rotate(' + ang.toFixed(0) + 'deg)">➜</span> ' + Math.round(weather.wind.s * 3.6) + ' km/h';
+}
+function updateTacticChip() {
+  var c = document.getElementById('tactic-chip');
+  if (c && home) c.textContent = MENT_LABEL[home.mentality] || MENT_LABEL.balanced;
+}
+function cycleTactic() {
+  if (!home) return;
+  var i = MENTALITIES.indexOf(home.mentality); if (i < 0) i = 2;
+  home.mentality = MENTALITIES[(i + 1) % MENTALITIES.length];
+  if (save) { save.mentality = home.mentality; }
+  updateTacticChip();
+  flashPowerLabel('TACTIC: ' + MENT_LABEL[home.mentality], '#80d8ff');
+  if (match.state === 'play' && Math.random() < 0.7) say(({ bus: 'They are parking the bus! Everybody back.', defensive: 'The manager tells them to sit deeper.', balanced: 'Back to a balanced shape.', attacking: 'The manager waves them forward — attack!', allout: 'ALL-OUT ATTACK! Even the full-backs are bombing forward!' })[home.mentality], 2, false);
+}
+// the computer manager reacts to the score late on
+function aiManager() {
+  if (!away || !home || match.state !== 'play' || match.shootout) return;
+  var minute = (match.half === 1 ? 0 : 45) + 45 * clamp(match.clock / HALF_REAL_SECONDS, 0, 1.2);
+  var want = 'balanced', diff = away.score - home.score;
+  if (minute > 70 && diff < 0) want = diff <= -2 || minute > 82 ? 'allout' : 'attacking';
+  else if (minute > 75 && diff === 1) want = 'bus';
+  else if (minute > 60 && diff >= 2) want = 'defensive';
+  if (minute < 60) return;
+  if (away.mentality !== want) {
+    away.mentality = want;
+    if (want !== 'balanced') say(want === 'bus' ? away.name + ' have shut up shop — they are parking the bus!' : want === 'allout' ? away.name + ' throw everyone forward!' : away.name + ' push more men forward.', 2, false);
+    if (want !== 'balanced') flashPowerLabel(away.short + ': ' + MENT_LABEL[want], '#ffab91');
+  }
+}
+
 // ---------- HUD ----------
 function updateHUD(dt) {
+  if (match.state === 'play') aiManager();
   el.clock.textContent = displayClock() + (match.half === 2 ? '  2H' : '  1H') +
     (match.fixture && match.fixture.type === 'cup' ? ' 🏆' : '');
   if (controlledPlayer) {
@@ -7517,6 +7653,7 @@ function updateHUD(dt) {
     showMessage('📹 ' + CAMERA_NAMES[save.camera].toUpperCase(), 'camera changed (V to cycle)', 1.5);
   }
   if (justPressed['KeyT'] && !menuOpen) { hideStatsPanel(); toggleLeaguePanel(); }
+  if (justPressed['KeyB'] && !menuOpen && teams.length) cycleTactic();
   if (justPressed['KeyM']) { if (menuOpen) closeMenu(); else openMenu(); }
   if (justPressed['Escape'] && menuOpen) closeMenu();
   if ((justPressed['KeyP'] || justPressed['Escape']) && !menuOpen && (match.state === 'play' || match.paused)) togglePause();
@@ -7538,7 +7675,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -7626,6 +7763,7 @@ function frame(now) {
   updateCommentary(dt);
   updateMinimap();
   updateRain(dt);
+  updateSparks(dt);
 
   var frozen = match.state !== 'play';
   if (!match.paused && !menuOpen) {

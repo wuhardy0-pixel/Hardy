@@ -43,6 +43,13 @@ window.hwMute={set,get off(){return off;}};})();</script>
     padding: 10px 16px; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.5);
   }
   #menu-button:hover { background: rgba(40,55,85,.95); }
+  #tactic-chip, #wind-chip {
+    position: absolute; top: 74px; left: 22px; pointer-events: auto; cursor: pointer;
+    background: linear-gradient(135deg, rgba(10,14,24,.88), rgba(20,28,46,.88));
+    color: #80d8ff; font-weight: 800; font-size: 12px; letter-spacing: 1px;
+    padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(128,216,255,.35); user-select: none;
+  }
+  #wind-chip { left: auto; right: auto; top: 74px; margin-left: 0; left: 210px; color: #e0f2f1; cursor: default; pointer-events: none; border-color: rgba(255,255,255,.2); }
   #pause-button {
     position: absolute; top: 18px; right: 150px; pointer-events: auto; cursor: pointer;
     background: linear-gradient(135deg, rgba(10,14,24,.92), rgba(20,28,46,.92));
@@ -302,6 +309,8 @@ window.hwMute={set,get off(){return off;}};})();</script>
   </div>
 
   <div id="pause-button" onclick="togglePause()">⏸ PAUSE (P)</div>
+  <div id="tactic-chip" onclick="cycleTactic()" title="Change tactics (B)">⚖ BALANCED</div>
+  <div id="wind-chip" style="display:none"></div>
   <div id="menu-button">☰ TEAM &nbsp;(M)</div>
   <div id="pause-overlay"><div class="box">
     <h2>PAUSED</h2>
@@ -389,6 +398,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
     <b>E (hold)</b> Curl shot · no ball: Jockey<br>
     <b>X (hold)</b> Team-mate presses<br>
     <b>G (hold)</b> Keeper rushes out<br>
+    <b>B</b> Quick tactics: Park the bus → Defensive → Balanced → Attacking → All-out attack (or tap the chip under the score)<br>
     <b>Z</b> Rainbow flick (over your head and the defender's)<br>
     <b>K (hold) as a cross arrives</b> Volley (waist high) or bicycle kick (head high)<br>
     <b>L</b> Through ball &nbsp; <b>Q</b> Skill move<br>
