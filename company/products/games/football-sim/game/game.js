@@ -5787,9 +5787,9 @@ function chipShot(p, aimDir) {
   var aimZ = clamp((aimDir && aimDir.lengthSq() > 0 ? aimDir.z : 0) * 2.2 + rand(-1, 1) * (1.1 - p.shootSkill) * 1.6, -GOAL_W / 2 + 0.7, GOAL_W / 2 - 0.7);
   var to = new THREE.Vector3(goalX - p.pos.x, 0, aimZ - p.pos.z);
   var d = to.length();
-  var lift = clamp(4.4 + d * 0.11, 4.6, 8.6);
+  var lift = clamp(6.8 + d * 0.1, 7.4, 10.5);            // high enough to clear a keeper who has come out
   var T = 2 * lift / 9.81;
-  var power = clamp((d - 0.8) / T * (hasTrait(p, 'Chip Master') ? 1.0 : 1.0 + rand(-0.06, 0.08)), 7, 22);
+  var power = clamp((d + 0.6) / T * 1.12 * (hasTrait(p, 'Chip Master') ? 1.0 : 1.0 + rand(-0.06, 0.07)), 7, 22);
   if (teams.length && match.state === 'play') {
     var st = statsFor(p.team); st.shots++;
     st.xg = Math.round(((st.xg || 0) + clamp(0.3 - d * 0.008, 0.03, 0.35)) * 100) / 100;

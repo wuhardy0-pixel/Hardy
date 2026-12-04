@@ -2743,7 +2743,7 @@ function v26Tick(dt){v27Tick(dt);rainbowTick(dt);sledTick(dt);kiteTick(dt);
 const DET={t:0,hit:null,beep:0};
 function detScan(){const X=Math.floor(P.x),Y=Math.floor(P.y),Z=Math.floor(P.z),T1=[ID.DIAMONDORE,ID.EMERALDORE,ID.RUBYORE],T2=[ID.GOLDORE,ID.LAPISORE,ID.REDSTONEORE],T3=[ID.IRONORE,ID.COPPERORE];let best=null,bd=1e9;
   for(let x=X-8;x<=X+8;x++)for(let z=Z-8;z<=Z+8;z++)for(let y=Math.max(1,Y-12);y<=Math.min(CH-1,Y+4);y++){const b=get(x,y,z);let tier=T1.includes(b)?1:T2.includes(b)?2:T3.includes(b)?3:(b===ID.CHEST&&TREASURES[pk(x,y,z)])?0:-1;if(tier<0)continue;
-    const d=Math.hypot(x+.5-P.x,y+.5-P.y-1,z+.5-P.z)+tier*1.5;if(d<bd){bd=d;best={x,y,z,tier,d:Math.hypot(x+.5-P.x,y+.5-P.y-1,z+.5-P.z)};}}return best;}
+    const d=Math.hypot(x+.5-P.x,y+.5-P.y-1,z+.5-P.z)+tier*3;if(d<bd){bd=d;best={x,y,z,tier,d:Math.hypot(x+.5-P.x,y+.5-P.y-1,z+.5-P.z)};}}return best;}
 function detText(){if(DIM===2)return "📡 Nothing buried up here.";const h=DET.hit;if(!h)return "📡 Quiet… nothing buried within 8 blocks. Try somewhere else!";
   const what=["🏴‍☠️ Buried treasure","💎 Something very shiny","✨ Something shiny","🔩 Some metal"][h.tier],dy=Math.round(h.y-P.y),dx=h.x+.5-P.x,dz=h.z+.5-P.z;let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));
   const k=((Math.round(-rel/(Math.PI/4))%8)+8)%8,flat=Math.hypot(dx,dz);return `📡 Beep! ${what} — ${flat<1.5?"right below you":"↑↗→↘↓↙←↖"[k]+" "+Math.round(flat)+" blocks"}${dy<0?", "+(-dy)+" down":dy>0?", "+dy+" up":""}`;}
