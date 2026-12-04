@@ -6929,6 +6929,15 @@ function keeperDistribute(p) {
 }
 function aiKeeper(p, dt) {
   if (p.panT > 0) { p.panT -= dt; p.vel.multiplyScalar(1 - 2.5 * dt); p.pos.addScaledVector(p.vel, dt); return; }
+  // v2.23 a chip over his head: he can only backpedal, eyes on the ball — and he can't reach one still above 2.3 m
+  if (ball.chip && !ball.carrier && ball.lastKicker && ball.lastKicker.team !== p.team && Math.abs(p.pos.x + p.team.attackDir * HALF_L) > 1.2 &&
+      Math.sign(ball.vel.x) === -p.team.attackDir) {
+    var back = Math.min(1, Math.abs(p.pos.x + p.team.attackDir * HALF_L));
+    p.vel.set(-p.team.attackDir * (2.4 + p.defSkill / 100) * back, 0, clamp(ball.pos.z - p.pos.z, -1, 1) * 1.5);
+    p.pos.addScaledVector(p.vel, dt);
+    if (!p.anim) setAnim(p, 'stumble', 0.3, 1);
+    return;
+  }
   var ownGoalX = -p.team.attackDir * HALF_L;
   var desired = new THREE.Vector3();
   var tz = clamp(ball.pos.z * 0.25, -3.2, 3.2);
