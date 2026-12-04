@@ -35,10 +35,17 @@ pick up a raccoon bandit at the 🟡 yellow light, the police come after you (�
 - **📅 Daily challenges:** 3 a day picked from 15, new every date, with cash rewards; shown in the 🏆 panel.
 - **Weather:** fog (police see much less) and snow (white ground and trees, slippery; the Mudlark rally car keeps its grip) as well as rain. 5 new achievements (21 total).
 
+## 2026-12-03 controls
+- **🎮 Controls panel** (🎮 button on the title screen and in the top bar, or K; Esc closes): every action grouped as Driving / Gadgets / Other with key-cap pictures. Click a key, press a new one; two keys per action; saved in the browser (`sirenrun.keys`); "Reset to default". If the key was already used, a yellow warning says which action lost it (and if that action now has no key). H stays the horn, so the panel is on K.
+- **Game controller** (standard layout): left stick steers (up/down drive/brake), RT or A drive, LT brake, B or RB drift, X nitro, Y look back, LB horn, D-pad gadgets 1–4, Back reset, Start starts the game / opens the panel, stick clicks = radio / progress. A "Controller connected" toast pops up, and the panel lists the buttons.
+- **First-time hint card** with the main controls (keyboard or phone version) the first time you press Drive.
+- **Phones:** choose ◀ ▶ buttons or a 🕹️ left/right joystick in the panel (saved).
+- Letters and digits are read by keyboard position, so Shift (nitro) + 1 still fires gadget 1.
+
 ## How to play it on this Mac
 Double-click `index.html` (it opens in the browser straight from the file — no server needed). Or from this folder: `python3 -m http.server 8765` and open http://localhost:8765/.
 
-Keys: ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · 1–4 gadgets · N radio · B look back · R reset · G garage · P progress · H horn · M mute. Phones/tablets get on-screen buttons.
+Keys (all can be changed in 🎮 Controls): ↑/W drive · ↓/S brake & reverse · ←→ steer · Space drift · Shift nitro · 1–4 gadgets · N radio · B look back · R reset · G garage · P progress · H horn · M mute · K controls. Game controllers work too. Phones/tablets get on-screen buttons.
 
 Looks: Cozy (sunny pastel clay town) and Space (neon night town), picked from the same `hw_theme` setting as hardywu.com; the 🚀/☕ button switches live.
 

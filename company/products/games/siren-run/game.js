@@ -622,20 +622,91 @@ function spawnTraffic(){for(let k=0;k<TRAFFIC_N;k++){const kind=pickTKind(),ts=T
     if(kind==='taxi'){cz=0xffd84a;sp=0xffd000;}if(kind==='bus'){const a=Math.random()<.5;cz=a?0xff9a6b:0x7fc8ff;sp=a?0xff4fd8:0x22e4ff;}if(kind==='icecream'){cz=0xffc8e0;sp=0xff8ad8;}
     const t=newVehicle({type:'traffic',kind,mass:ts.mass||1.1,r:ts.r||2.2,kx:0,kz:0,stun:0,speed:(ts.speed||11)+rnd(-1,2),blockT:0,mesh:makeCar(kind,cz,sp)});traffic.push(t);placeOnEdge(t);}}
 
-// ---------------- input ----------------
+// ---------------- input (2026-12-03: rebindable keys, game controller, phone joystick) ----------------
 const key={};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();key[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
-  audioInit();if(k==='r'&&state==='play')resetCar();if(k==='g'&&state==='play')openGarage();if(k==='m')toggleMute();if(k==='h'&&state==='play'&&!e.repeat)honk();
-  const gi=['1','2','3','4'].indexOf(k);if(gi>=0&&state==='play'&&!e.repeat)useGadget(GKEYS.find(g=>GADGETS[g].key===k));
-  if(k==='p'&&!e.repeat){if(state==='prog')closeProg();else openProg();}
-  if(k==='n'&&!e.repeat)setRadio(radio+1);});
-addEventListener('keyup',e=>{key[e.key.toLowerCase()]=false;});
-const touch={};
+const ACTIONS=[
+ ['🚗 Driving',[['up','Drive',['arrowup','w']],['down','Brake / reverse',['arrowdown','s']],['left','Steer left',['arrowleft','a']],['right','Steer right',['arrowright','d']],
+   ['drift','Drift (handbrake)',[' ']],['nitro','Nitro',['shift']],['look','Look back',['b']],['reset','Put the car back on the road',['r']],['horn','Horn',['h']]]],
+ ['🧰 Gadgets',[['g1','Gadget 1 — oil slick',['1']],['g2','Gadget 2 — smoke screen',['2']],['g3','Gadget 3 — spike drop',['3']],['g4','Gadget 4 — EMP pulse',['4']]]],
+ ['⚙️ Other',[['garage','Garage',['g']],['prog','Progress & achievements',['p']],['radio','Next radio station',['n']],['mute','Sound on / off',['m']],['controls','This controls panel',['k']]]]];
+const ACT={};for(const [,list] of ACTIONS)for(const [id,label,def] of list)ACT[id]={label,def};
+function defaultBinds(){const b={};for(const id in ACT)b[id]=[...ACT[id].def];return b;}
+let binds=defaultBinds();
+try{const s=JSON.parse(localStorage.getItem('sirenrun.keys')||'null');if(s&&typeof s==='object')for(const id in ACT)if(Array.isArray(s[id]))binds[id]=s[id].filter(k=>typeof k==='string'&&k).slice(0,2);}catch(e){}
+function saveBinds(){try{localStorage.setItem('sirenrun.keys',JSON.stringify(binds));}catch(e){}}
+const held=a=>binds[a].some(k=>key[k]);
+function actionFor(k){for(const id in binds)if(binds[id].includes(k))return id;return null;}
+const KEYNAME={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift',control:'Ctrl',alt:'Alt',meta:'⌘',enter:'Enter',tab:'Tab',backspace:'⌫',escape:'Esc',capslock:'Caps'};
+const keyName=k=>KEYNAME[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1));
+// letters and digits by their place on the keyboard, so Shift (nitro) + 1 still fires gadget 1
+function normKey(e){const c=e.code||'';if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Key'))return c.slice(3).toLowerCase();return (e.key||'').toLowerCase();}
+let rebinding=null,ctrlWarn='';
+addEventListener('keydown',e=>{const k=normKey(e);if(!k)return;
+  if(rebinding){e.preventDefault();finishRebind(k);return;}
+  key[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)||binds.drift.includes(k))e.preventDefault();
+  audioInit();if(e.repeat)return;
+  if(k==='escape'){if(state==='ctrl')closeCtrl();else if(state==='prog')closeProg();return;}
+  doAction(actionFor(k));});
+addEventListener('keyup',e=>{const k=normKey(e);if(k)key[k]=false;});
+addEventListener('blur',()=>{for(const k in key)key[k]=false;});
+function doAction(a){if(!a)return;
+  if(a==='reset'){if(state==='play')resetCar();}else if(a==='garage'){if(state==='play')openGarage();}else if(a==='mute')toggleMute();else if(a==='horn'){if(state==='play')honk();}
+  else if(/^g[1-4]$/.test(a)){if(state==='play')useGadget(GKEYS[+a[1]-1]);}
+  else if(a==='prog'){if(state==='prog')closeProg();else openProg();}else if(a==='radio')setRadio(radio+1);
+  else if(a==='controls'){if(state==='ctrl')closeCtrl();else openCtrl();}}
+// ---- phone: buttons or a left/right joystick ----
+const touch={axis:0};
+let touchLayout='buttons';try{if(localStorage.getItem('sirenrun.touch')==='stick')touchLayout='stick';}catch(e){}
+function setTouchLayout(v){touchLayout=v;document.body.classList.toggle('joy',v==='stick');try{localStorage.setItem('sirenrun.touch',v);}catch(e){}touch.left=touch.right=false;touch.axis=0;if(state==='ctrl')renderCtrl();}
+document.body.classList.toggle('joy',touchLayout==='stick');
 [['tL','left'],['tR','right'],['tGas','gas'],['tBrk','brake'],['tNos','nitro'],['tDrift','drift']].forEach(([id,f])=>{const el=$(id);
   const on=e=>{e.preventDefault();touch[f]=true;el.classList.add('on');audioInit();},off=e=>{e.preventDefault();touch[f]=false;el.classList.remove('on');};
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);});
-function playerInput(){return{gas:key['arrowup']||key['w']||touch.gas,brake:key['arrowdown']||key['s']||touch.brake,
-  steer:((key['arrowright']||key['d']||touch.right)?1:0)-((key['arrowleft']||key['a']||touch.left)?1:0),drift:key[' ']||touch.drift,nitro:key['shift']||touch.nitro};}
+{const st=$('tStick'),knob=$('tKnob');let pid=null;
+ const move=e=>{const r=st.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),R=r.width/2-18;const v=clamp(dx/R,-1,1);touch.axis=Math.abs(v)<.12?0:v;knob.style.transform=`translateX(${clamp(dx,-R,R)}px)`;};
+ st.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;try{st.setPointerCapture(pid);}catch(_){}st.classList.add('on');audioInit();move(e);});
+ st.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e);});
+ const end=e=>{if(e.pointerId!==pid)return;pid=null;touch.axis=0;knob.style.transform='';st.classList.remove('on');};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);}
+// ---- game controller (standard layout: Xbox / PlayStation / Switch Pro…) ----
+let pad=null,padId='',padPrev=[];
+const PAD_HELP=[['Left stick','Steer (push up / down to drive / brake)'],['RT / R2  or  A / ✕','Drive'],['LT / L2','Brake / reverse'],['B / ◯  or  RB / R1','Drift'],['X / ▢','Nitro'],['Y / △','Look back'],
+  ['LB / L1','Horn'],['D-pad ↑ → ↓ ←','Gadgets 1 – 4'],['Back / Select','Put the car back on the road'],['Start / Options','Start the game · controls panel'],['Left stick click','Next radio station'],['Right stick click','Progress']];
+function pollPad(){let gp=null;try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const p of l||[])if(p&&p.connected!==false){gp=p;break;}}catch(e){}
+  if(!gp){if(pad){pad=null;padId='';toast('🎮','Controller disconnected','');if(state==='ctrl')renderCtrl();}return;}
+  if(!pad||padId!==gp.id){padId=gp.id||'Controller';toast('🎮','Controller connected',padId.slice(0,44));if(state==='ctrl')renderCtrl();}
+  const b=i=>{const x=gp.buttons&&gp.buttons[i];if(x==null)return 0;return typeof x==='object'?(x.value||(x.pressed?1:0)):+x;},ax=gp.axes||[],sy=ax[1]||0;
+  pad={steer:ax[0]||0,gas:b(7)>.2||b(0)>.5||sy<-.6,brake:b(6)>.2||sy>.6,drift:b(1)>.5||b(5)>.5,nitro:b(2)>.5,look:b(3)>.5};
+  const edge=(i,f)=>{const on=b(i)>.5;if(on&&!padPrev[i])f();padPrev[i]=on;};
+  edge(4,()=>doAction('horn'));edge(8,()=>doAction('reset'));edge(10,()=>doAction('radio'));edge(11,()=>doAction('prog'));
+  edge(9,()=>{if(state==='title'){$('playBtn').onclick();}else if(state==='hint')closeHint();else doAction('controls');});
+  edge(12,()=>doAction('g1'));edge(15,()=>doAction('g2'));edge(13,()=>doAction('g3'));edge(14,()=>doAction('g4'));}
+function playerInput(){const g=pad;let steer=((held('right')||touch.right)?1:0)-((held('left')||touch.left)?1:0);
+  if(touch.axis)steer=touch.axis;if(g&&Math.abs(g.steer)>.18)steer=clamp(g.steer,-1,1);
+  return{gas:held('up')||touch.gas||!!(g&&g.gas),brake:held('down')||touch.brake||!!(g&&g.brake),steer,drift:held('drift')||touch.drift||!!(g&&g.drift),nitro:held('nitro')||touch.nitro||!!(g&&g.nitro)};}
+// ---- the controls panel ----
+let ctrlPrev='play';
+function openCtrl(){if(state==='ctrl')return;ctrlPrev=state;if(state==='play'||state==='title'||state==='hint')state='ctrl';else return;ctrlWarn='';renderCtrl();$('ctrl').classList.add('on');}
+function closeCtrl(){rebinding=null;$('ctrl').classList.remove('on');state=ctrlPrev==='ctrl'?'play':ctrlPrev;camInit=false;renderKeysLine();}
+function renderCtrl(){const cap=(a,i)=>{const k=binds[a][i],L=rebinding&&rebinding.a===a&&rebinding.i===i;return `<button class="cap ${L?'listen':''} ${k?'':'empty'}" data-a="${a}" data-i="${i}" title="Click, then press a new key">${L?'press a key…':k?keyName(k):'+'}</button>`;};
+  $('cKeys').innerHTML=ACTIONS.map(([g,list])=>`<div class="cgrp"><div class="lbl">${g}</div>${list.map(([id,label])=>`<div class="crow"><span>${label}</span><span class="caps">${cap(id,0)}${cap(id,1)}</span></div>`).join('')}</div>`).join('');
+  [...document.querySelectorAll('#cKeys .cap')].forEach(b=>b.onclick=()=>{rebinding={a:b.dataset.a,i:+b.dataset.i};ctrlWarn='';renderCtrl();});
+  $('cWarn').textContent=ctrlWarn;$('cWarn').style.display=ctrlWarn?'block':'none';
+  $('cPadState').textContent=pad?`🎮 Connected: ${padId.slice(0,50)}`:'🎮 No controller found — plug one in (or connect it by Bluetooth) and press any button on it.';
+  $('cPad').innerHTML=PAD_HELP.map(([b,t])=>`<div class="crow"><span>${t}</span><span class="caps"><span class="cap pad">${b}</span></span></div>`).join('');
+  [...document.querySelectorAll('#cLayout button')].forEach(b=>b.classList.toggle('on',b.dataset.l===touchLayout));}
+function finishRebind(k){const {a,i}=rebinding;rebinding=null;if(k==='escape'){renderCtrl();return;}
+  ctrlWarn='';for(const id in binds){if(id===a)continue;const j=binds[id].indexOf(k);if(j>=0){binds[id].splice(j,1);
+    ctrlWarn=`⚠️ "${keyName(k)}" was already used for "${ACT[id].label}". It now does "${ACT[a].label}" instead`+(binds[id].length?'.':` — and "${ACT[id].label}" has no key now, so pick one for it.`);}}
+  const cur=binds[a].slice();cur[i]=k;binds[a]=[...new Set(cur.filter(Boolean))].slice(0,2);saveBinds();renderCtrl();tone(880,.06,'square',.04);}
+function resetBinds(){binds=defaultBinds();saveBinds();ctrlWarn='Keys are back to the defaults.';renderCtrl();}
+function renderKeysLine(){const k=a=>binds[a].length?binds[a].map(x=>`<kbd>${keyName(x)}</kbd>`).join(''):'<kbd>—</kbd>';
+  $('keysLine').innerHTML=`${k('up')} drive · ${k('down')} brake · ${k('left')}${k('right')} steer · ${k('drift')} drift · ${k('nitro')} nitro · ${k('g1')}–${k('g4')} gadgets · ${k('look')} look back · ${k('reset')} reset · ${k('garage')} garage · ${k('radio')} radio · ${k('prog')} progress · ${k('controls')} all controls`;}
+// ---- first-time hint card ----
+function showHint(){const k=a=>binds[a].length?binds[a].map(x=>`<kbd>${keyName(x)}</kbd>`).join(' '):'—';
+  $('hintBody').innerHTML=isTouch?`<div class="hrow"><b>${touchLayout==='stick'?'🕹️ Joystick':'◀ ▶'}</b><span>steer</span></div><div class="hrow"><b>⛽</b><span>drive</span></div><div class="hrow"><b>🛑</b><span>brake / reverse</span></div><div class="hrow"><b>DRIFT</b><span>slide round corners</span></div><div class="hrow"><b>⚡</b><span>nitro boost</span></div><div class="hrow"><b>🎮</b><span>all controls &amp; joystick layout</span></div>`
+   :`<div class="hrow"><b>${k('up')} ${k('down')}</b><span>drive · brake</span></div><div class="hrow"><b>${k('left')} ${k('right')}</b><span>steer</span></div><div class="hrow"><b>${k('drift')}</b><span>drift</span></div><div class="hrow"><b>${k('nitro')}</b><span>nitro boost</span></div><div class="hrow"><b>${k('g1')}–${k('g4')}</b><span>gadgets (buy them in the garage)</span></div><div class="hrow"><b>${k('controls')}</b><span>all controls · change keys · game controller</span></div>`;
+  state='hint';$('hint').classList.add('on');}
+function closeHint(){$('hint').classList.remove('on');try{localStorage.setItem('sirenrun.hint','1');}catch(e){}if(state==='hint'){state='play';camInit=false;}}
 
 // ---------------- sound (made on the fly) ----------------
 let AC=null,master=null,eng=null,siren=null,screech=null,whoosh=null,muted=false;
@@ -1449,7 +1520,7 @@ function stepProps(dt){
 
 // ---------------- main update ----------------
 function update(dt){
-  clock+=dt;const inp=playerInput();lookBack=!!key['b'];
+  clock+=dt;const inp=playerInput();lookBack=held('look')||!!(pad&&pad.look);
   const P=player;let s=P.spec;if(k9cd>0)k9cd-=dt;
   if((rain>.05||snow>.05)&&!s.rainGrip)s=Object.assign({},s,{grip:s.grip*(1-.25*rain)*(1-.32*snow)});
   if(hooked)s=Object.assign({},s,{max:s.max*.45,acc:s.acc*.6});
@@ -1699,7 +1770,7 @@ function drawFrame(dt){
   renderer.render(scene,camera);
 }
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;if(!(dt>0))dt=.016;
+function loop(now){requestAnimationFrame(loop);pollPad();let dt=Math.min(.05,(now-last)/1000);last=now;if(!(dt>0))dt=.016;
   if(state==='play'||state==='title')updateDay(dt);
   if(state==='play'){const n=Math.ceil(dt/.017);for(let i=0;i<n;i++)update(dt/n);}else clock+=dt;
   drawFrame(dt);}
@@ -1743,17 +1814,18 @@ function setTheme(v){THEME=v;document.documentElement.dataset.theme=v;const dom=
   try{document.cookie='hw_theme='+v+';path=/;max-age=31536000;SameSite=Lax'+dom;localStorage.setItem('hw-theme',v);}catch(e){}
   for(const t of themed)apply1(t);neonGroup.visible=v==='space';applyLights();buildMapBase();paintThemeBtn();if(state==='garage')renderGarage();}
 $('themeBtn').onclick=()=>setTheme(THEME==='cozy'?'space':'cozy');
-$('playBtn').onclick=()=>{audioInit();$('title').classList.remove('on');state='play';if(!job)newJob();camInit=false;};
+$('playBtn').onclick=()=>{audioInit();if(state==='ctrl')closeCtrl();$('title').classList.remove('on');state='play';if(!job)newJob();camInit=false;let seen=false;try{seen=localStorage.getItem('sirenrun.hint')==='1';}catch(e){}if(!seen)showHint();};
 $('garageBtn').onclick=()=>{audioInit();openGarage();};$('garageBtn2').onclick=()=>{audioInit();openGarage();};
 $('gClose').onclick=closeGarage;$('bOk').onclick=afterBust;$('bGarage').onclick=()=>{afterBust();openGarage();};
 
 buildPlayer(false);neonGroup.visible=THEME==='space';applyLights();buildMapBase();paintThemeBtn();renderGadgetBar();
-$('progBtn').onclick=()=>{audioInit();openProg();};$('radioBtn').onclick=()=>{audioInit();setRadio(radio+1);};$('radio').onclick=()=>{audioInit();setRadio(radio+1);};$('progBtn2').onclick=()=>{audioInit();openProg();};$('pClose').onclick=closeProg;
+$('progBtn').onclick=()=>{audioInit();openProg();};$('ctrlBtn').onclick=$('ctrlBtn2').onclick=()=>{audioInit();openCtrl();};$('cClose').onclick=closeCtrl;$('cReset').onclick=resetBinds;$('hintOk').onclick=()=>{audioInit();closeHint();};$('hintCtrl').onclick=()=>{closeHint();openCtrl();};
+[...document.querySelectorAll('#cLayout button')].forEach(b=>b.onclick=()=>setTouchLayout(b.dataset.l));renderKeysLine();addEventListener('gamepadconnected',()=>pollPad());$('radioBtn').onclick=()=>{audioInit();setRadio(radio+1);};$('radio').onclick=()=>{audioInit();setRadio(radio+1);};$('progBtn2').onclick=()=>{audioInit();openProg();};$('pClose').onclick=closeProg;
 spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',3]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
 for(let k=0;k<2;k++){const c=spawnCopNear(100,300,'patrol');if(c)c.mode='wander';}
 // test hooks (used by the automatic tests)
 window.__sr={get state(){return state;},get player(){return player;},get job(){return job;},get cops(){return cops;},get heat(){return heat;},set heat(v){heat=v;},save:()=>save,
-  start(){$('playBtn').onclick();},teleport(x,z,h){Object.assign(player,{x,z,h:h||0,vx:0,vz:0});camInit=false;},forcePickup(){const q=curSpot();if(q){this.teleport(q.px,q.pz,0);}},
+  start(){try{localStorage.setItem('sirenrun.hint','1');}catch(e){}$('playBtn').onclick();},input:()=>playerInput(),get binds(){return binds;},get pad(){return pad;},openCtrl,closeCtrl,resetBinds,setTouchLayout,get touch(){return touch;},showHint,closeHint,teleport(x,z,h){Object.assign(player,{x,z,h:h||0,vx:0,vz:0});camInit=false;},forcePickup(){const q=curSpot();if(q){this.teleport(q.px,q.pz,0);}},
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},
   newJob(t){forceType=t||null;job=null;newJob(t);forceType=null;},spawnCop(type,d){return spawnCopNear(d||40,(d||40)+60,type);},placeRoadblock,placeSpikes,lightState,coverAt,
