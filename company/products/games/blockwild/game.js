@@ -371,6 +371,16 @@ tile("gnome_face",each((px,r,x,y)=>px(x,y,(y===6&&(x===4||x===11))?hsl(0,0,10):(
 tile("gnome_beard",each((px,r,x,y)=>px(x,y,J(0,0,94,5,r))));
 tile("gnome_moss",each((px,r,x,y)=>px(x,y,J(100,45,38,10,r))));
 tile("gnome_icon",px=>{for(let y=0;y<6;y++){const w=Math.round(y*.7)+1;for(let x=8-w;x<8+w;x++)px(x,y+1,hsl(355,75,48));}for(let y=7;y<10;y++)for(let x=5;x<11;x++)px(x,y,hsl(25,55,76));px(6,8,hsl(0,0,10));px(9,8,hsl(0,0,10));for(let y=10;y<15;y++)for(let x=4;x<12;x++)px(x,y,(x>5&&x<10&&y<13)?hsl(0,0,94):hsl(215,55,42));px(4,14,hsl(100,45,38));px(11,14,hsl(100,45,38));});
+// 2026-12-03 v24 (Barbara: "keep adding your own ideas and ones from the game you are copying"): hot-air balloons, magic beans and beanstalks, the wandering peddler, thornberry bushes, toadcows
+tile("balloon_item",px=>{for(let y=1;y<10;y++)for(let x=2;x<14;x++){const d=Math.hypot((x-7.5)/5.5,(y-5)/4.6);if(d<1)px(x,y,[hsl(0,70,52),hsl(45,90,58),hsl(210,60,50)][Math.floor((x-2)/4)%3]);}for(const x of [5,10])for(let y=9;y<12;y++)px(x,y,hsl(30,20,70));for(let y=12;y<15;y++)for(let x=5;x<11;x++)px(x,y,(x+y)%2?hsl(30,45,36):hsl(30,45,46));});
+tile("magic_bean",px=>{for(let y=4;y<13;y++)for(let x=4;x<12;x++){const d=Math.hypot((x-7.5)/3.6,(y-8.5)/4.4);if(d<1)px(x,y,d<.4?hsl(150,80,72):hsl(140,70,d<.75?48:36));}px(6,6,hsl(60,100,90));px(10,4,hsl(60,100,85));px(3,10,hsl(60,100,85));});
+tile("bean_sprout",px=>{for(let y=9;y<16;y++)px(8,y,hsl(120,55,40));for(let k=0;k<3;k++){px(7-k,10-k,hsl(115,60,50));px(9+k,11-k,hsl(115,60,50));}px(8,8,hsl(140,70,60));});
+tile("beanstalk",px=>{for(let y=0;y<16;y++){const o=Math.round(Math.sin(y/16*6.283)*2);for(let x=6;x<10;x++)px(x+o,y,hsl(118,50,x===6?46:x===9?28:38));}for(const [x,y] of [[3,4],[12,11]])for(let k=0;k<3;k++)px(x+(x<8?k:-k),y+k%2,hsl(110,60,48));});
+tile("bean_leaf",each((px,r,x,y)=>px(x,y,(x===y||x===15-y)?hsl(110,45,30):J(112,55,42,8,r))));
+tile("cloud",each((px,r,x,y)=>px(x,y,J(210,30,95,3,r))));
+tile("thorn_bush",px=>{for(let y=3;y<16;y++)for(let x=1;x<15;x++){if(Math.hypot(x-7.5,(y-9)*1.1)>7)continue;const v=(x*7+y*13)%11;px(x,y,v<2?hsl(30,35,30):v<3?hsl(40,20,70):hsl(150,30,v<6?24:32));}});
+tile("thorn_ripe",px=>{for(let y=3;y<16;y++)for(let x=1;x<15;x++){if(Math.hypot(x-7.5,(y-9)*1.1)>7)continue;const v=(x*7+y*13)%11;px(x,y,v<2?hsl(30,35,30):v<3?hsl(40,20,70):hsl(150,30,v<6?24:32));}for(const [x,y] of [[4,6],[10,5],[7,10],[12,11],[3,12],[9,13]]){px(x,y,hsl(300,60,42));px(x+1,y,hsl(300,60,50));px(x,y+1,hsl(300,60,36));}});
+tile("thornberries",px=>{for(const [cx,cy] of [[6,7],[10,9],[6,11]])for(let y=cy-2;y<=cy+2;y++)for(let x=cx-2;x<=cx+2;x++)if(Math.hypot(x-cx,y-cy)<2.3)px(x,y,hsl(300,60,x<cx?56:42));px(8,3,hsl(120,40,36));px(9,4,hsl(120,40,36));});
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -518,6 +528,9 @@ BL.push({n:"Candle",tex:["candle_wax","candle_icon","candle_wax"],hard:.1,see:tr
  {n:"Bog lamp",tex:"bog_lamp",hard:.3,glow:true,light:true},{n:"Wailer tear",tex:"wailer_tear",item:true},{n:"Ram horn",tex:"ram_horn",item:true,stack:1});
 BL.push({n:"Grappling hook",tex:"grapple",item:true,tool:"hook",tier:1,dur:150,stack:1},{n:"Bounce pad",tex:["bounce_top","bounce_side","bounce_side"],hard:1},{n:"Task board",tex:["oak_planks","task_board","oak_planks"],hard:1},
  {n:"Moss gnome",tex:["gnome_hat","gnome_icon","gnome_coat"],hard:.4,see:true,shape:"gnome"});
+BL.push({n:"Hot air balloon",tex:"balloon_item",item:true,stack:1},{n:"Magic bean",tex:"magic_bean",item:true,stack:16},{n:"Bean sprout",tex:"bean_sprout",hard:0,plant:true,hide:true,drop:"Magic bean"},
+ {n:"Beanstalk",tex:"beanstalk",hard:.6,plant:true,climb:true,drop:null},{n:"Bean leaf",tex:"bean_leaf",hard:.3,drop:null},{n:"Cloud",tex:"cloud",hard:.2,drop:null},
+ {n:"Thornberry bush",tex:"thorn_bush",hard:.2,plant:true,drop:"Thornberries"},{n:"Thornberry bush ripe",tex:"thorn_ripe",hard:.2,plant:true,hide:true,drop:"Thornberries",dropN:2},{n:"Thornberries",tex:"thornberries",item:true,food:2});
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -746,7 +759,7 @@ function moreStructures2(X0,Z0,put,chest){
     put(cx,y,cz+1,ID.TRAPDOOR);for(let yy=y-11;yy<y;yy++){put(cx,yy,cz+1,LADDERV[2]);put(cx,yy,cz+2,ID.STONEBRICKS);}
     for(let dx=-4;dx<=4;dx++)for(let dz=-3;dz<=5;dz++)for(let yy=y-12;yy<=y-8;yy++){if(dx===0&&dz===1&&yy>y-12)continue;if(dx===0&&dz===2&&yy>y-12)continue;const wall=Math.abs(dx)===4||dz===-3||dz===5||yy===y-12||yy===y-8;put(cx+dx,yy,cz+dz,wall?ID.STONEBRICKS:0);}
     chest(cx+3,y-11,cz+4,"igloo");put(cx-3,y-11,cz+4,ID.BREWINGSTAND);put(cx-3,y-11,cz-2,ID.LANTERN);put(cx+3,y-11,cz-2,ID.LANTERN);}}
-function moreStructures(X0,Z0,put,chest){moreStructures2(X0,Z0,put,chest);vaultGen(X0,Z0,put,chest);seaTempleGen(X0,Z0,put);gnomeGen(X0,Z0,put);
+function moreStructures(X0,Z0,put,chest){moreStructures2(X0,Z0,put,chest);vaultGen(X0,Z0,put,chest);seaTempleGen(X0,Z0,put);gnomeGen(X0,Z0,put);thornGen(X0,Z0,put);
   for(let rx=Math.floor((X0-8)/64);rx<=Math.floor((X0+CS+8)/64);rx++)for(let rz=Math.floor((Z0-8)/64);rz<=Math.floor((Z0+CS+8)/64);rz++){const dn=dunIn(rx,rz);if(!dn)continue;const {cx,cz,y,kind}=dn;
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)for(let yy=y-1;yy<=y+4;yy++){const wall=Math.abs(dx)===4||Math.abs(dz)===4||yy===y-1||yy===y+4,r=h3(cx+dx,yy,cz+dz);put(cx+dx,yy,cz+dz,wall?((yy===y-1&&r<.6)||r<.3?ID.MOSSYCOBBLESTONE:ID.COBBLESTONE):0);}
     if(put(cx,y,cz,ID.MONSTERCAGE))CAGES[pk(cx,y,cz)]={x:cx,y,z:cz,kind,t:2};
@@ -1008,7 +1021,7 @@ function aabbHit(x0,y0,z0,x1,y1,z1){for(let bx=Math.floor(x0);bx<=Math.floor(x1)
     if(!BL[b].shape){if(by>=Math.floor(y0))return true;continue;}
     for(const q of boxesOf(b,bx,by,bz,true))if(bx+q[0]<x1&&bx+q[3]>x0&&by+q[1]<y1&&by+q[4]>y0&&bz+q[2]<z1&&bz+q[5]>z0)return true;}return false;}
 const boxHit=(x,y,z)=>aabbHit(x-HW,y,z-HW,x+HW,y+PH-.001,z+HW);
-const onLadder=()=>{for(const dy of [.1,1]){const s=BL[get(Math.floor(P.x),Math.floor(P.y+dy),Math.floor(P.z))].shape;if(s==="ladder")return 1;if(s==="scaffold")return 2;}return 0;};
+const onLadder=()=>{for(const dy of [.1,1]){const B_=BL[get(Math.floor(P.x),Math.floor(P.y+dy),Math.floor(P.z))],s=B_.shape;if(s==="ladder"||B_.climb)return 1;if(s==="scaffold")return 2;}return 0;};
 function spawn(){let x=.5,z=.5;
   // start next to a village when there is one nearby
   let best=null;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const v=villageIn(a,b);if(v&&(!best||Math.hypot(v.cx,v.cz)<Math.hypot(best.cx,best.cz)))best=v;}
@@ -1111,6 +1124,8 @@ const KINDS={
  newt:{name:"Glimmer newt",hp:14,hw:.25,h:.35,speed:1.8,animal:true,swim:true,drop:[],say:()=>tone(1400,1700,.08,"sine",.03)},
  fish:{name:"Fish",hp:3,hw:.22,h:.35,speed:1.6,animal:true,swim:true,drop:[["RAWFISH",1,1]],say:()=>pop(3000,.05,.05)},
  gorehorn:{name:"Gorehorn",hp:100,hw:.9,h:2.1,speed:2.2,atk:9,gore:true,drop:[["SADDLE",1,1],["LEATHER",2,4],["EMERALD",1,3]],say:()=>tone(80,60,.9,"sawtooth",.08)},
+ peddler:{name:"Wandering peddler",hp:20,hw:.3,h:1.9,speed:.8,animal:true,peddler:true,drop:[],say:()=>tone(330,300,.2,"triangle",.04)},
+ toadcow:{name:"Toadcow",hp:10,hw:.45,h:1.35,speed:1.1,animal:true,drop:[["RAWBEEF",1,3],["REDMUSHROOM",0,2]],say:()=>tone(150,105,.7,"sawtooth",.07)},
  wailer:{name:"Wailer",hp:10,hw:.9,h:2.2,speed:1.6,fly:true,wailer:true,drop:[["WAILERTEAR",0,1],["GUNPOWDER",0,2]],say:()=>{tone(520,300,1.1,"sine",.05);tone(560,330,1.1,"triangle",.03);}},
  starshell:{name:"Starshell",hp:30,hw:.5,h:1.05,speed:0,starshell:true,drop:[["STARSHELLHUSK",0,1,.6]],say:()=>pop(400,.15,.1)},
  snuffler:{name:"Snuffler",hp:28,hw:.65,h:1.6,speed:.7,animal:true,snuffler:true,drop:[["MOSS",0,1]],say:()=>tone(140,200,.5,"sine",.04)},
@@ -1127,11 +1142,12 @@ function mobMesh(kind){const g=new THREE.Group();const mats=[];const M=c=>{const
   const box=(par,w,h,d,c,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="number"?M(c):c);b.position.set(x,y,z);par.add(b);return b;};
   const limb=(w,h,d,c,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);g.add(p);box(p,w,h,d,c,0,-h/2,0);return p;};
   const legs=[],arms=[];
-  if(kind==="cow"||kind==="pig"||kind==="sheep"){const C=kind==="cow"?{b:0x5a3a24,h:0x4a2e1c,l:0x3a2618}:kind==="pig"?{b:0xf0a8b0,h:0xf0a8b0,l:0xe0909a}:{b:0xf2f0ea,h:0x9a8e7e,l:0x8a7e6e};
+  if(kind==="cow"||kind==="toadcow"||kind==="pig"||kind==="sheep"){const C=kind==="toadcow"?{b:0xa82a22,h:0x9a2620,l:0x7a1e18}:kind==="cow"?{b:0x5a3a24,h:0x4a2e1c,l:0x3a2618}:kind==="pig"?{b:0xf0a8b0,h:0xf0a8b0,l:0xe0909a}:{b:0xf2f0ea,h:0x9a8e7e,l:0x8a7e6e};
     const H=kind==="pig"?.36:.62,bw=kind==="pig"?.8:.92,bl=kind==="pig"?1.05:1.35,bh=kind==="pig"?.6:.72;
     for(const [x,z] of [[-.25,-.4],[.25,-.4],[-.25,.4],[.25,.4]])legs.push(limb(.22,H,.22,C.l,x*(bw/.8),H,z*(bl/1.1)));
     const bod=box(g,bw,bh,bl,C.b,0,H+bh/2,0);if(kind==="sheep")g.userData.wool=bod;const head=box(g,.52,.5,.45,C.h,0,H+bh*.75,-bl/2-.2);
-    if(kind==="cow"){box(g,.36,.3,.06,M(0xffffff),.12,H+bh*.6,.2).rotation.y=0;box(g,.06,.3,.4,M(0xf0f0f0),bw/2+.01,H+bh*.5,.1);box(g,.06,.14,.06,0xd8d0c0,-.22,H+bh+.08,-bl/2-.2);box(g,.06,.14,.06,0xd8d0c0,.22,H+bh+.08,-bl/2-.2);box(g,.3,.16,.06,0xe8b0a0,0,H+bh*.6,-bl/2-.44);}
+    if(kind==="toadcow")for(const [x,z] of [[-.2,-.3],[.22,.1],[-.1,.45],[.1,-.55]]){box(g,.08,.14,.08,0xeee6d8,x,H+bh+.07,z);box(g,.26,.1,.26,0xd02a20,x,H+bh+.18,z);box(g,.06,.02,.06,M(0xffffff),x+.06,H+bh+.24,z-.05);}
+    if(kind==="cow"||kind==="toadcow"){box(g,.36,.3,.06,M(0xffffff),.12,H+bh*.6,.2).rotation.y=0;box(g,.06,.3,.4,M(0xf0f0f0),bw/2+.01,H+bh*.5,.1);box(g,.06,.14,.06,0xd8d0c0,-.22,H+bh+.08,-bl/2-.2);box(g,.06,.14,.06,0xd8d0c0,.22,H+bh+.08,-bl/2-.2);box(g,.3,.16,.06,0xe8b0a0,0,H+bh*.6,-bl/2-.44);}
     if(kind==="pig")box(g,.26,.18,.08,0xe08890,0,H+bh*.65,-bl/2-.46);
     if(kind==="sheep")box(g,.58,.36,.3,0xf6f4ee,0,H+bh*.95,-bl/2-.12);
     box(g,.07,.07,.02,0x111111,-.14,H+bh*.85,-bl/2-.43);box(g,.07,.07,.02,0x111111,.14,H+bh*.85,-bl/2-.43);}
@@ -1190,6 +1206,8 @@ function mobMesh(kind){const g=new THREE.Group();const mats=[];const M=c=>{const
   else if(kind==="gorehorn"){for(const [x,z] of [[-.5,-.7],[.5,-.7],[-.5,.7],[.5,.7]])legs.push(limb(.36,.85,.36,0x4a4038,x,.85,z));box(g,1.5,1.2,2.3,0x6a5e52,0,1.45,0);box(g,1.3,.4,1.9,0x55493e,0,2.1,.1);
     const hd=new THREE.Group();hd.position.set(0,1.5,-1.25);g.add(hd);box(hd,.9,.85,.8,0x5a4e44,0,0,-.2);box(hd,.6,.4,.3,0x3a322c,0,-.25,-.7);box(hd,.1,.1,.02,M(0xff4020),-.28,.15,-.61);box(hd,.1,.1,.02,M(0xff4020),.28,.15,-.61);
     for(const sd of [-1,1]){box(hd,.16,.16,.6,0xe8e0cc,sd*.55,.35,-.3).rotation.x=-.5;box(hd,.14,.14,.4,0xe8e0cc,sd*.6,.6,-.65).rotation.x=-1.1;}g.userData.head=hd;}
+  else if(kind==="peddler"){legs.push(limb(.24,.78,.24,0x3a3a5a,-.13,.78,0),limb(.24,.78,.24,0x3a3a5a,.13,.78,0));box(g,.56,.8,.32,0x2a6a8a,0,1.18,0);box(g,.6,.12,.34,0x8a5a2a,0,.86,0);box(g,.46,.46,.46,0xd8a880,0,1.82,0);box(g,.08,.08,.02,M(0x222222),-.1,1.86,-.24);box(g,.08,.08,.02,M(0x222222),.1,1.86,-.24);box(g,.3,.12,.04,0x6a4a30,0,1.68,-.24);
+    box(g,.8,.06,.8,0x6a8a3a,0,2.06,0);box(g,.42,.26,.42,0x6a8a3a,0,2.2,0);box(g,.5,.7,.36,0x8a5a2a,0,1.3,.36);box(g,.3,.24,.2,0xd8c080,0,1.75,.42);for(const s of [-1,1])arms.push(limb(.18,.7,.2,0x2a6a8a,s*.38,1.55,0));}
   else if(kind==="wailer"){box(g,1.7,1.3,1.7,0xece6f2,0,1.55,0);box(g,1.5,.3,1.5,0xdcd4e8,0,2.3,0);box(g,.34,.1,.02,M(0x3a2a4a),-.4,1.7,-.86);box(g,.34,.1,.02,M(0x3a2a4a),.4,1.7,-.86);box(g,.3,.3,.02,M(0x5a1a2a),0,1.3,-.86);
     const rods=new THREE.Group();rods.position.set(0,.9,0);g.add(rods);for(let i=0;i<9;i++){const a=i*.698,r=.55;const tg=new THREE.Group();tg.position.set(Math.cos(a)*r,0,Math.sin(a)*r);rods.add(tg);box(tg,.12,.9,.12,0xd8d0e6,0,-.45,0);}g.userData.rods=rods;}
   else if(kind==="starshell"){box(g,1,.5,1,0x8a5aa8,0,.25,0);box(g,.42,.42,.42,M(0xf0e070),0,.55,0);const hd=new THREE.Group();hd.position.set(0,.75,0);g.add(hd);box(hd,1.02,.5,1.02,0x9a6ab8,0,0,0);g.userData.head=hd;}
@@ -1782,8 +1800,8 @@ const portalHere=()=>{for(const dy of [.3,1.3,-.2]){const b=get(Math.floor(P.x),
 function petData(m){return {kind:m.kind,x:+m.g.position.x.toFixed(2),y:+m.g.position.y.toFixed(2),z:+m.g.position.z.toFixed(2),hp:m.hp,sit:!!m.sit,saddled:!!m.saddled,...(m.armor>0?{armor:m.armor}:{}),...(m.name?{name:m.name}:{}),...(m.keep&&!m.tamed?{keep:1}:{}),...(m.post?{post:m.post}:{})};}
 function addPet(w){if(!w||!Number.isFinite(w.x)||!KINDS[w.kind])return null;const m=addMob(w.kind,w.x,w.y+.05,w.z);m.tamed=true;m.sit=!!w.sit;m.hp=Math.max(1,+w.hp||m.K.hp);m.saddled=!!w.saddled;
   if(m.g.userData.collar)m.g.userData.collar.visible=true;if(m.g.userData.saddle)m.g.userData.saddle.visible=m.saddled;if(m.K.wolf&&+w.armor>0)wolfArmor(m,Math.min(64,+w.armor));if(w.keep){m.tamed=false;m.keep=true;if(m.g.userData.collar)m.g.userData.collar.visible=false;}if(w.name){m.name=String(w.name).slice(0,20);nameSprite(m);}if(Array.isArray(w.post)&&w.post.length===3)m.post=w.post.map(Number);return m;}
-function dimStuff(){return {pets:MOBS.filter(m=>m.tamed||m.keep).map(petData),boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2)})),carts:CARTS.map(cartData)};}
-function loadDimStuff(st){if(!st)return;(st.pets||[]).forEach(addPet);(st.boats||[]).forEach(b=>{if(Number.isFinite(b.x))addBoat(b.x,b.y,b.z,b.yaw);});(st.carts||[]).forEach(loadCart);}
+function dimStuff(){return {pets:MOBS.filter(m=>m.tamed||m.keep).map(petData),boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2),bal:b.balloon?1:0})),carts:CARTS.map(cartData)};}
+function loadDimStuff(st){if(!st)return;(st.pets||[]).forEach(addPet);(st.boats||[]).forEach(b=>{if(Number.isFinite(b.x))addBoat(b.x,b.y,b.z,b.yaw,b.bal);});(st.carts||[]).forEach(loadCart);}
 function clearLoaded(){P.glide=false;TRIDS.slice().forEach(tridBack);if(P.ride)P.ride=null;MOBS.slice().forEach(removeMob);BOATS.slice().forEach(removeBoat);CARTS.slice().forEach(removeCart);VILLAGERS.forEach(o=>{scene.remove(o.g);o.v.people=null;});VILLAGERS.length=0;
   ARROWS.forEach(a=>scene.remove(a.m));ARROWS.length=0;FIRE.forEach(f=>scene.remove(f.m));FIRE.length=0;THROWN.forEach(t=>scene.remove(t.m));THROWN.length=0;LIT.forEach(L=>scene.remove(L.mesh));LIT.length=0;BOB=null;bobM.visible=lineL.visible=false;stopMusic();
   CHUNKS.forEach(c=>{for(const k of ["mesh","water"])if(c[k]){scene.remove(c[k]);c[k].geometry.dispose();}});CHUNKS.clear();}
@@ -1808,13 +1826,13 @@ function boatMesh(){const g=new THREE.Group();const bx=(w,h,d,m,x,y,z)=>{const b
   bx(1.2,.1,1.8,boatMat,0,.05,0);bx(.1,.42,1.8,boatDark,-.6,.26,0);bx(.1,.42,1.8,boatDark,.6,.26,0);bx(1.3,.42,.1,boatDark,0,.26,-.9);bx(1.3,.42,.1,boatDark,0,.26,.9);bx(1.1,.06,.3,boatMat,0,.3,.2);
   const oar=s=>{const o=new THREE.Group();o.position.set(s*.66,.4,0);g.add(o);const st=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,1),boatDark);st.position.z=0;o.add(st);const bl=new THREE.Mesh(new THREE.BoxGeometry(.04,.22,.3),boatMat);bl.position.z=.5;o.add(bl);o.rotation.set(.3,s*.4,s*.6);return o;};
   g.userData.oars=[oar(-1),oar(1)];scene.add(g);return g;}
-function addBoat(x,y,z,yaw){const b={g:boatMesh(),v:0,vy:0,yaw:yaw||0,hp:3,row:0};b.g.position.set(x,y,z);b.g.rotation.y=b.yaw;BOATS.push(b);return b;}
+function addBoat(x,y,z,yaw,bal){const b={balloon:!!bal,g:bal?balloonMesh():boatMesh(),v:0,vy:0,yaw:yaw||0,hp:3,row:0};b.g.position.set(x,y,z);b.g.rotation.y=b.yaw;BOATS.push(b);return b;}
 function removeBoat(b){scene.remove(b.g);const i=BOATS.indexOf(b);if(i>=0)BOATS.splice(i,1);if(P.ride&&P.ride.b===b)P.ride=null;}
-function hitBoat(b){b.hp--;burstColor(b.g.position.x,b.g.position.y+.3,b.g.position.z,0xb08850,6);pop(500,.1,.3);if(b.hp<=0){removeBoat(b);if(survival())give(ID.BOAT,1);saveSoon();}}
+function hitBoat(b){b.hp--;burstColor(b.g.position.x,b.g.position.y+.3,b.g.position.z,0xb08850,6);pop(500,.1,.3);if(b.hp<=0){removeBoat(b);if(survival())give(b.balloon?ID.HOTAIRBALLOON:ID.BOAT,1);saveSoon();}}
 function waterTop(x,y,z){for(let k=Math.floor(y)+1;k>=Math.floor(y)-2;k--)if(get(Math.floor(x),k,Math.floor(z))===ID.WATER&&get(Math.floor(x),k+1,Math.floor(z))!==ID.WATER)return k+.82;return null;}
 function placeBoat(){const f=aim(true);if(!f)return;let x=f.x+.5,z=f.z+.5,y;if(BL[f.b].water)y=f.y+.82;else{x+=f.n[0];z+=f.n[2];y=f.y+f.n[1];}
   if(aabbHit(x-.45,y+.3,z-.45,x+.45,y+.8,z+.45))return;addBoat(x,y,z,P.yaw);takeHeld(1);pop(500,.15,.3);swing=1;saveSoon();}
-function stepBoats(dt){for(const b of BOATS){const p=b.g.position,ridden=P.ride&&P.ride.b===b,top=waterTop(p.x,p.y,p.z),afloat=top!==null&&Math.abs(top-p.y)<1.2;
+function stepBoats(dt){for(const b of BOATS){if(b.balloon){balloonStep(b,dt);continue;}const p=b.g.position,ridden=P.ride&&P.ride.b===b,top=waterTop(p.x,p.y,p.z),afloat=top!==null&&Math.abs(top-p.y)<1.2;
     let want=0;if(ridden){const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(fw||st){const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);const mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;
         let ty=Math.atan2(-mx,-mz),dd=ty-b.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));b.yaw+=dd*Math.min(1,dt*3);want=(afloat?8:1.2)*Math.max(.3,Math.cos(dd));}}
     b.v+=(want-b.v)*Math.min(1,dt*(want?1.6:afloat?.7:4));
@@ -1822,7 +1840,7 @@ function stepBoats(dt){for(const b of BOATS){const p=b.g.position,ridden=P.ride&
     const nx=p.x-Math.sin(b.yaw)*b.v*dt,nz=p.z-Math.cos(b.yaw)*b.v*dt;if(!aabbHit(nx-.6,p.y+.25,nz-.6,nx+.6,p.y+.8,nz+.6)){p.x=nx;p.z=nz;}else b.v=0;
     b.g.rotation.y=b.yaw;b.row+=dt*Math.abs(b.v)*1.6;b.g.userData.oars.forEach((o,i)=>{o.rotation.x=.3+Math.sin(b.row+(i?0:Math.PI))*.5*(ridden&&Math.abs(b.v)>.3?1:0);});
     if(p.y<-10)removeBoat(b);}}
-function mount(r){if(ME.dead)return;P.ride=r;P.fly=false;P.vx=P.vy=P.vz=0;ME.peak=null;mouseL=false;toast(r.c?"W pushes the cart along · gold rails speed you up · Shift gets out 🛤️":r.b?"Row with W A S D · Shift to get out ⛵":"Ride with W A S D · Space to jump · Shift to get off 🐴",2400);}
+function mount(r){if(ME.dead)return;P.ride=r;P.fly=false;P.vx=P.vy=P.vz=0;ME.peak=null;mouseL=false;toast(r.b&&r.b.balloon?"🎈 W A S D to drift · Space to rise · C to sink · Shift to get out":r.c?"W pushes the cart along · gold rails speed you up · Shift gets out 🛤️":r.b?"Row with W A S D · Shift to get out ⛵":"Ride with W A S D · Space to jump · Shift to get off 🐴",2400);}
 function dismount(){const r=P.ride;if(!r)return;P.ride=null;const q=(r.m?r.m.g:r.b?r.b.g:r.c.g).position;const tries=[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3],[0,0]];
   for(const [a,c] of tries){const x=q.x+a,z=q.z+c;for(let y=Math.floor(q.y)+(a||c?0:1);y<q.y+3;y++)if(!boxHit(x,y,z)){P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;ME.peak=null;return;}}P.y=q.y+1.8;}
 function rideStep(dt){const r=P.ride;
@@ -1830,7 +1848,7 @@ function rideStep(dt){const r=P.ride;
     const sp=m.K.strider?5:m.K.camel?7.5:10;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);if(keys.Space&&m.ground){m.vy=m.K.camel?9:11;m.ground=false;}mobMove(m,dt,mx,mz);
     const p=m.g.position;P.x=p.x;P.z=p.z;P.y=p.y+(m.K.strider?1.6:m.K.camel?1.55:.95);}
   else if(r.c){if(!CARTS.includes(r.c)){P.ride=null;return;}const p=r.c.g.position;P.x=p.x;P.z=p.z;P.y=p.y-.05;}
-  else{const p=r.b.g.position;P.x=p.x;P.z=p.z;P.y=p.y-.2;}
+  else{const p=r.b.g.position;P.x=p.x;P.z=p.z;P.y=p.y+(r.b.balloon?.12:-.2);}
   P.vx=P.vy=P.vz=0;P.ground=true;P.inWater=false;ME.peak=null;}
 // Fishing: right-click to cast. When the float bobs under, right-click again quickly to reel in a fish — or something else!
 let BOB=null;const bobM=new THREE.Mesh(new THREE.BoxGeometry(.14,.18,.14),new THREE.MeshBasicMaterial({color:0xe03030}));bobM.add(new THREE.Mesh(new THREE.BoxGeometry(.15,.06,.15),new THREE.MeshBasicMaterial({color:0xffffff})));bobM.visible=false;scene.add(bobM);
@@ -2145,7 +2163,7 @@ function shellBrain(m,dt,dx,dz,dist){const U=m.g.userData,run=keys.ShiftLeft||ke
 function wolfArmor(m,v){m.armor=v;const U=m.g.userData;if(!U.armorMk){const mt=new THREE.MeshBasicMaterial({color:0xb06a54});mt.userData.c=new THREE.Color(0xb06a54);U.mats.push(mt);
     const b=new THREE.Mesh(new THREE.BoxGeometry(.48,.3,.72),mt);b.position.set(0,.74,0);m.g.add(b);U.armorMk=b;}U.armorMk.visible=v>0;}
 function v18Dmg(m,dmg){if(m.K.starshell&&!m.open)dmg=Math.ceil(dmg/3);if(m.roll>0)dmg=Math.ceil(dmg/2);if(m.armor>0&&dmg>0){m.armor-=dmg;dmg=0;pop(1400,.05,.2);if(m.armor<=0){wolfArmor(m,0);toast("Your wolf's armour broke! Make a new one from 5 shell scutes.",2600);pop(3000,.25,.3);}saveSoon();}return dmg;}
-function v18Creature(m,id){if(!m.K)return false;const p=m.g.position;
+function v18Creature(m,id){if(v24Creature(m,id))return true;if(!m.K)return false;const p=m.g.position;
   if(m.kind==="shellback"&&id===ID.BRUSH){swing=1;if(m.roll>0){toast("It's curled up! Creep up to it (hold C) and brush it gently.",2200);return true;}
     if((m.brushAt||0)>Date.now()){toast("This Shellback has no loose scutes right now — try again later.",1800);return true;}m.brushAt=Date.now()+120000;give(ID.SHELLSCUTE,1);if(MODE==="creative")addTo(SL,ALLI,{id:ID.SHELLSCUTE,n:1});
     wearHeld();burstColor(p.x,p.y+.5,p.z,0xb06a54,10);pop(3000,.06,.1);toast("You brushed off a shell scute! 5 make armour for your wolf.",2200);return true;}
@@ -2331,7 +2349,7 @@ function candleBoxes(x,y,z,col,B){if(col)return [[.3,0,.3,.7,.42,.7]];const n=Ma
 function bannerBoxes(x,y,z,col,B){if(col)return [[.42,0,.42,.58,1,.58]];const f=(META[pk(x,y,z)]||{}).f||0,X=f%2===0,O=TL["oak_planks"],C=B.t[1];
   return [[.46,0,.46,.54,1.9,.54,O,1],X?[.06,1.82,.4,.94,1.9,.6,O,1]:[.4,1.82,.06,.6,1.9,.94,O,1],X?[.1,.28,.4,.9,1.82,.44,C,1]:[.4,.28,.1,.44,1.82,.9,C,1]];}
 const isCandle=b=>b===ID.CANDLE||b===ID.CANDLELIT,isBanner=b=>BL[b]&&BL[b].shape==="banner";
-function v22Place(id,x,y,z){const k=pk(x,y,z);if(isBanner(id)){META[k]={f:dirOfYaw()};dirtyB(x,z);}if(isCandle(id))META[k]={c:1};}
+function v22Place(id,x,y,z){v24Place(id,x,y,z);const k=pk(x,y,z);if(isBanner(id)){META[k]={f:dirOfYaw()};dirtyB(x,z);}if(isCandle(id))META[k]={c:1};}
 function v22Break(t,k){v23Break(t,k);if(isCandle(t.b)){const n=(META[k]||{}).c||1;if(survival()&&n>1)give(ID.CANDLE,n-1);delete META[k];}if(isBanner(t.b))delete META[k];}
 function v22Use(t,k){if(v23Use(t,k))return true;const b=t.b,id=heldId();
   if(isCandle(b)&&id===ID.CANDLE){const M=META[k]||(META[k]={c:1});if((M.c||1)>=4){toast("Four candles fit on one block.",1400);return true;}M.c=(M.c||1)+1;takeHeld(1);dirtyB(t.x,t.z);pop(1300,.05,.2);swing=1;saveSoon();return true;}
@@ -2407,11 +2425,75 @@ function gnomeGen(X0,Z0,put){for(let rx=Math.floor(X0/96);rx<=Math.floor((X0+CS)
 function gnomeBoxes(x,y,z,col){if(col)return [[.3,0,.3,.7,.9,.7]];const T=n=>TL["gnome_"+n];return [[.25,0,.25,.75,.08,.75,T("moss")],[.32,.08,.32,.68,.48,.68,T("coat")],[.34,.48,.34,.66,.72,.66,T("face")],[.34,.34,.28,.66,.58,.34,T("beard")],[.3,.72,.3,.7,.82,.7,T("hat")],[.37,.82,.37,.63,.94,.63,T("hat")],[.44,.94,.44,.56,1.04,.56,T("hat")]];}
 function gnomeFound(x,y,z){if(DIM)return;const g=gnomeIn(Math.floor(x/96),Math.floor(z/96));if(!g||g.x!==x||g.z!==z)return;const G=META.gnomes||(META.gnomes={seen:[]}),key=x+","+z;if(G.seen.includes(key))return;G.seen.push(key);const n=G.seen.length;
   give(ID.EMERALD,2);addXp(10,P.x,P.y+1,P.z);if(n%5===0){give(ID.DIAMOND,2);toast(`🍄 Gnome number ${n}! Every fifth gnome brings 2 diamonds. 💎`,3200);}else toast(`🍄 You found a hidden Moss gnome! (${n} found — +2 emeralds; every 5th gives diamonds)`,3000);tone(800,1200,.25,"triangle",.06);setTimeout(()=>tone(1000,1500,.25,"triangle",.05),160);saveSoon();}
-function v23Use(t,k){if(t.b===ID.TASKBOARD){openWin("board",k);renderWin();pop(400,.1,.2);return true;}
+function v23Use(t,k){if(v24Use(t,k))return true;if(t.b===ID.TASKBOARD){openWin("board",k);renderWin();pop(400,.1,.2);return true;}
   if(t.b===ID.MOSSGNOME){set(t.x,t.y,t.z,0);give(ID.MOSSGNOME,1);if(MODE==="creative")addTo(SL,ALLI,{id:ID.MOSSGNOME,n:1});gnomeFound(t.x,t.y,t.z);swing=1;pop(900,.1,.2);return true;}return false;}
 function v23Break(t,k){if(t.b===ID.MOSSGNOME)gnomeFound(t.x,t.y,t.z);if(t.b===ID.TASKBOARD)delete META[k];}
-function v23Held(){if(heldId()===ID.GRAPPLINGHOOK){shootHook();return true;}return false;}
-function v23Tick(dt){padTick();hookDraw();}
+function v23Held(){if(v24Held())return true;if(heldId()===ID.GRAPPLINGHOOK){shootHook();return true;}return false;}
+function v23Tick(dt){v24Tick(dt);padTick();hookDraw();}
+// ---- 2026-12-03 v24 (Barbara: "keep adding your own ideas and ones from the game you are copying"): our own hot-air balloon and magic beanstalks;
+// the wandering peddler (visits by day with rare goods), thornberry bushes (prickly, tasty), toadcows (red mushroom cows of the swamps) ----
+// hot-air balloon: right-click the ground to set it down, right-click it to climb in. W A S D drift, Space rises, C sinks, Shift gets out.
+function balloonMesh(){const g=new THREE.Group(),bx=(w,h,d,c,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));b.position.set(x,y,z);g.add(b);return b;};
+  bx(1.2,.08,1.2,0x7a5a32,0,.04,0);for(const [x,z,w,d] of [[0,-.58,1.2,.06],[0,.58,1.2,.06],[-.58,0,.06,1.2],[.58,0,.06,1.2]])bx(w,.6,d,0xa07a46,x,.34,z);
+  for(const [x,z] of [[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])bx(.03,2.7,.03,0x8a7a60,x,1.95,z);
+  const cols=[0xd8382c,0xf0c030,0x3a78c8,0xf0f0e8];for(let i=0;i<6;i++){const a=i/6*Math.PI;const s=bx(.9,2.6,2.9,cols[i%4],0,4.8,0);s.rotation.y=a;}
+  bx(2.2,.5,2.2,0xd8382c,0,6.2,0);bx(1.2,.5,1.2,0xd8382c,0,3.4,0);bx(.3,.3,.3,0x333333,0,3.05,0);const fl=bx(.18,.35,.18,0xffa020,0,2.8,0);g.userData.flame=fl;scene.add(g);return g;}
+function placeBalloon(){const f=aim(false);if(!f){toast("Point at the ground to set the balloon down.",1400);return;}const x=f.x+.5+f.n[0],z=f.z+.5+f.n[2],y=f.y+f.n[1];
+  if(aabbHit(x-.55,y+.1,z-.55,x+.55,y+6.4,z+.55)){toast("Not enough room here for a balloon.",1400);return;}const b=addBoat(x,y,z,P.yaw,true);takeHeld(1);pop(500,.15,.3);swing=1;saveSoon();return b;}
+function balloonStep(b,dt){const p=b.g.position,ridden=P.ride&&P.ride.b===b;let hx=0,hz=0,vy;
+  if(ridden){const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);hx=(-sx*fw+cz*st)*4.5;hz=(-cz*fw-sx*st)*4.5;vy=keys.Space?3.2:keys.KeyC?-3.2:0;}
+  else vy=-1.6;b.vx=(b.vx||0)+(hx-(b.vx||0))*Math.min(1,dt*1.2);b.vz=(b.vz||0)+(hz-(b.vz||0))*Math.min(1,dt*1.2);b.vy+=(vy-b.vy)*Math.min(1,dt*2);
+  if(p.y+b.vy*dt>CH-7&&b.vy>0)b.vy=0;const hit=(x,y,z)=>aabbHit(x-.6,y+.05,z-.6,x+.6,y+.7,z+.6)||aabbHit(x-1.2,y+3.1,z-1.2,x+1.2,y+6.4,z+1.2);
+  const ny=p.y+b.vy*dt;if(!hit(p.x,ny,p.z))p.y=ny;else b.vy=0;const nx=p.x+b.vx*dt,nz=p.z+b.vz*dt;if(!hit(nx,p.y,p.z))p.x=nx;else b.vx=0;if(!hit(p.x,p.y,nz))p.z=nz;else b.vz=0;
+  if(ridden){let dd=P.yaw-b.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));b.yaw+=dd*Math.min(1,dt*1.5);}b.g.rotation.y=b.yaw;b.v=0;
+  const fl=b.g.userData.flame;if(fl){const on=ridden&&b.vy>.5;fl.visible=on||ridden;fl.scale.y=on?1.6+Math.sin(performance.now()/60)*.4:.6;}if(ridden&&b.vy>.5&&Math.random()<dt*4)pop(180,.25,.05);
+  if(p.y<-10)removeBoat(b);}
+// magic beans: plant one on grass or dirt; in about a minute (or with bone meal) a giant beanstalk shoots up to a cloud with treasure on top. Climb it with W or Space.
+const BEANQ=[];
+function growStalk(x,y,z){const top=Math.min(CH-6,y+44);if(top-y<12){toast("Not enough sky here for a beanstalk to grow.",1800);return false;}const ops=[];let yy=y,dir=0;
+  for(;yy<=top;yy++){const b=get(x,yy,z);if(yy>y&&b&&!BL[b].plant&&!BL[b].leaf)break;ops.push([x,yy,z,ID.BEANSTALK]);if(yy>y+3&&(yy-y)%5===0){const [dx,dz]=FENCEDIR[dir%4];dir++;for(const [a,c] of [[dx,dz],[dx*2,dz*2],[dx+dz,dz+dx],[dx*2+dz,dz*2+dx]])ops.push([x+a,yy,z+c,ID.BEANLEAF,"soft"]);}}
+  const ty=yy-1;if(ty-y<12){toast("Something is in the way above — the beanstalk needs open sky.",1800);return false;}
+  for(let a=-5;a<=5;a++)for(let c=-5;c<=5;c++){const d=Math.hypot(a,c)+h2(x+a,z+c)*1.2;if(d<5.6&&(a||c))ops.push([x+a,ty,z+c,ID.CLOUD,"soft"]);if(d<3.6&&(a||c)&&h2(x+a*3,z-c*5)<.5)ops.push([x+a,ty+1,z+c,ID.CLOUD,"soft"]);}
+  ops.push([x+3,ty+1,z,ID.CHEST,"chest"]);BEANQ.push({ops,i:0});tone(200,800,2.5,"sine",.06);toast("🌱 The magic bean is growing into a giant beanstalk! Climb it with W or Space.",3000);return true;}
+function beanTick(dt){for(let q=BEANQ.length-1;q>=0;q--){const B=BEANQ[q];for(let n=0;n<Math.ceil(dt*90)&&B.i<B.ops.length;n++,B.i++){const [x,y,z,id,mode]=B.ops[B.i];const cur=get(x,y,z);
+      if(mode&&cur&&!BL[cur].plant)continue;if(Math.floor(P.x)===x&&Math.floor(P.z)===z&&id!==ID.BEANSTALK&&y>=Math.floor(P.y)&&y<P.y+1.8)continue;set(x,y,z,id);if(id===ID.BEANSTALK&&Math.random()<.3)burstColor(x+.5,y+.5,z+.5,0x60c040,3);
+      if(mode==="chest"){const L=new Array(27).fill(null),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));[[ID.GOLDINGOT,R(3,7)],[ID.DIAMOND,R(1,3)],[ID.EMERALD,R(4,9)],[ID.MAGICBEAN,1],[ID.CLOUD,R(8,16)],...[Math.random()<.4?[ID.GLIDER,1]:[ID.FIREWORKROCKET,4]]].forEach((s,i)=>{if(s[0])L[i*4]={id:s[0],n:s[1]};});CHESTS[pk(x,y,z)]=L;}}
+    if(B.i>=B.ops.length){BEANQ.splice(q,1);tone(600,1200,.5,"triangle",.06);saveSoon();}}}
+// thornberry bushes grow in snowy and forest lands: walking through them pricks you; ripe ones give berries (they ripen again in a couple of minutes)
+function thornGen(X0,Z0,put){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+CS;z++){if(h2(x*3+11,z*5-2)>.005)continue;const bio=biome(x,z);if(bio!=="snow"&&bio!=="forest")continue;const h=heightAt(x,z);if(h<=SEA)continue;put(x,h+1,z,ID.THORNBERRYBUSHRIPE,"soft");}}
+function ripenLater(x,y,z){META[pk(x,y,z)]={tb:Date.now()+90000+Math.random()*60000,p:[x,y,z]};}
+// the wandering peddler: by day, now and then, a traveller comes by for 5 minutes with things that are hard to find
+const PEDGOODS=[["EMERALD",3,"MAGICBEAN",1],["EMERALD",2,"TORCHBLOOMSEED",1],["EMERALD",2,"JARPOD",1],["EMERALD",1,"GLOWBERRIES",4],["EMERALD",4,"SPONGE",1],["EMERALD",3,"NAMETAG",1],["EMERALD",2,"LEAD",2],["EMERALD",5,"TREASUREMAP",1],
+  ["EMERALD",2,"BOUNCEPAD",2],["EMERALD",3,"SEASHARD",4],["EMERALD",1,"THORNBERRIES",6],["EMERALD",2,"BOGLAMP",2],["EMERALD",6,"SNUFFLEREGG",1],["EMERALD",4,"MUSICDISC",1],["EMERALD",2,"AMETHYSTSHARD",4],["MOSSGNOME",1,"EMERALD",5],["EMERALD",8,"HOTAIRBALLOON",1]];
+function pedSpawn(){if(DIM||isNight()||MOBS.some(m=>m.kind==="peddler")||Math.random()>.12)return;for(let k=0;k<12;k++){const a=Math.random()*6.283,r=14+Math.random()*10,x=Math.floor(P.x+Math.cos(a)*r),z=Math.floor(P.z+Math.sin(a)*r),t=topAt(x,z);
+    if(!t||BL[t.b].water||BL[t.b].leaf||solid(get(x,t.y+1,z))||solid(get(x,t.y+2,z)))continue;addPed(x+.5,t.y+1,z+.5);toast("🎒 A wandering peddler has come by! Right-click them to see their goods — they leave in 5 minutes.",3600);return;}}
+function addPed(x,y,z){const m=addMob("peddler",x,y,z);m.life=300;const pick=[],n=PEDGOODS.length;let s=Math.floor(Math.random()*n);while(pick.length<5){const j=s%n;if(!pick.includes(j))pick.push(j);s+=1+Math.floor(Math.random()*4);}if(!pick.includes(0)&&Math.random()<.6)pick[4]=0;m.goods=pick.map(j=>PEDGOODS[j].slice());return m;}
+function pedHtml(){const m=WIN.ped;if(!m||!MOBS.includes(m))return `<div class="lbl">The peddler has gone.</div>`;return `<div class="lbl">Wandering peddler — leaves in ${Math.ceil(m.life/60)} min</div><div class="trade">${m.goods.map(([a,an,b,bn],i)=>{const ok=MODE==="creative"||count(ID[a])>=an;
+    return `<div class="trow ${ok?"":"no"}" data-pt="${i}"><span><img src="${iconOf(ID[a])}"><b>${an}</b></span><span class="tarr">➜</span><span><img src="${iconOf(ID[b])}"><b>${bn>1?bn:""}</b></span><em>${BL[ID[b]].n}</em></div>`;}).join("")}</div>`;}
+function doPed(i){const m=WIN&&WIN.ped;if(!m||!MOBS.includes(m))return;const [a,an,b,bn]=m.goods[i];if(!takeItems(ID[a],an)){toast(`You need ${an} ${BL[ID[a]].n.toLowerCase()}.`,1600);return;}give(ID[b],bn);if(MODE==="creative")addTo(SL,ALLI,{id:ID[b],n:bn});tone(600,900,.15,"triangle",.05);addXp(3,P.x,P.y+1,P.z);saveSoon();}
+function v24Creature(m,id){if(m.kind==="peddler"){openWin("ptrade");WIN.ped=m;renderWin();m.K.say();return true;}
+  if(m.kind==="toadcow"){if(id===ID.BOWL){takeHeld(1);give(ID.MUSHROOMSTEW,1);if(MODE==="creative")addTo(SL,ALLI,{id:ID.MUSHROOMSTEW,n:1});tone(400,300,.25,"sine",.05);toast("You filled the bowl with mushroom stew from the toadcow. 🍄",1800);return true;}
+    if(id===ID.SHEARS){const p=m.g.position.clone(),y=m.yaw;removeMob(m);const c=addMob("cow",p.x,p.y,p.z);c.yaw=y;give(ID.REDMUSHROOM,5);wearHeld();burstColor(p.x,p.y+1,p.z,0xc02020,14);pop(1800,.1,.25);toast("You sheared the mushrooms off — it's a plain cow now.",1800);return true;}}
+  return false;}
+function v24Place(id,x,y,z){if(id===ID.THORNBERRYBUSH)ripenLater(x,y,z);}
+function v24Use(t,k){const b=t.b,id=heldId(),onTop=t.n[1]===1&&[ID.GRASS,ID.DIRT,ID.FARMLAND,ID.MOSS,ID.MUD,ID.SNOW].includes(b)&&!get(t.x,t.y+1,t.z);
+  if(id===ID.MAGICBEAN&&onTop&&b!==ID.SNOW){set(t.x,t.y+1,t.z,ID.BEANSPROUT);META[pk(t.x,t.y+1,t.z)]={bean:Date.now()+60000,p:[t.x,t.y+1,t.z]};takeHeld(1);swing=1;pop(1500,.05,.2);toast("You planted the magic bean. Wait about a minute (or use bone meal) — and stand back!",2600);return true;}
+  if(b===ID.BEANSPROUT&&id===ID.BONEMEAL){takeHeld(1);delete META[k];set(t.x,t.y,t.z,0);if(!growStalk(t.x,t.y,t.z))set(t.x,t.y,t.z,ID.BEANSPROUT);swing=1;return true;}
+  if(id===ID.THORNBERRIES&&onTop){set(t.x,t.y+1,t.z,ID.THORNBERRYBUSH);ripenLater(t.x,t.y+1,t.z);takeHeld(1);swing=1;pop(1400,.05,.2);return true;}
+  if(b===ID.THORNBERRYBUSHRIPE){set(t.x,t.y,t.z,ID.THORNBERRYBUSH);ripenLater(t.x,t.y,t.z);give(ID.THORNBERRIES,2+Math.floor(Math.random()*2));if(MODE==="creative")addTo(SL,ALLI,{id:ID.THORNBERRIES,n:2});pop(1400,.1,.2);swing=1;return true;}
+  if(b===ID.THORNBERRYBUSH&&id===ID.BONEMEAL){set(t.x,t.y,t.z,ID.THORNBERRYBUSHRIPE);delete META[k];takeHeld(1);burstColor(t.x+.5,t.y+.5,t.z+.5,0x80ff80,8);swing=1;return true;}
+  return false;}
+function v24Held(){const id=heldId();if(id===ID.HOTAIRBALLOON&&count(id)>0){placeBalloon();return true;}return false;}
+let v24T=0,pedT=20,thornT=0;
+function v24Tick(dt){beanTick(dt);
+  for(const m of MOBS)if(m.kind==="peddler"){m.life-=dt;if(m.life<=0){if(Math.hypot(m.g.position.x-P.x,m.g.position.z-P.z)<30)toast("The wandering peddler waved goodbye and went on their way. 👋",2400);burstColor(m.g.position.x,m.g.position.y+1,m.g.position.z,0xffffff,12);if(WIN&&WIN.ped===m)closeWin();removeMob(m);break;}}
+  const feet=get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z));if((feet===ID.THORNBERRYBUSH||feet===ID.THORNBERRYBUSHRIPE)&&!P.fly&&!P.ride){P.vx*=.8;P.vz*=.8;thornT-=dt;if(thornT<=0&&Math.hypot(P.vx,P.vz)>.6){thornT=1;hurtMe(1,undefined,undefined,"Thornberry bushes are prickly!");}}else thornT=0;
+  pedT-=dt;if(pedT<=0){pedT=30;pedSpawn();}
+  v24T-=dt;if(v24T>0)return;v24T=2;const now=Date.now(),pre=WPRE[DIM];
+  for(const k in META){const M=META[k];if(!M||!M.p||(!M.tb&&!M.bean))continue;if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const [x,y,z]=M.p;if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;const b=get(x,y,z);
+    if(M.tb){if(b!==ID.THORNBERRYBUSH){delete META[k];continue;}if(now>=M.tb){set(x,y,z,ID.THORNBERRYBUSHRIPE);delete META[k];}}
+    else if(M.bean){if(b!==ID.BEANSPROUT){delete META[k];continue;}if(now>=M.bean){delete META[k];set(x,y,z,0);if(!growStalk(x,y,z)){set(x,y,z,ID.BEANSPROUT);META[k]={bean:now+60000,p:[x,y,z]};}}}}
+  if(!DIM)for(const m of MOBS)if(m.kind==="cow"&&!m.tcChk){m.tcChk=1;const p=m.g.position;if(biome(Math.floor(p.x),Math.floor(p.z))==="swamp"&&Math.random()<.4&&!m.tamed&&!m.keep){const q=p.clone(),y=m.yaw;removeMob(m);const c=addMob("toadcow",q.x,q.y,q.z);c.yaw=y;c.tcChk=1;break;}}}
 const LIT=[];let tntMats=null;
 function tntMaterials(){if(tntMats)return tntMats;const m=n=>{const c=document.createElement("canvas");c.width=c.height=16;const t=TL[n];c.getContext("2d").drawImage(AT,(t%AC_)*T,Math.floor(t/AC_)*T,T,T,0,0,16,16);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=tx.minFilter=THREE.NearestFilter;if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:tx});};
@@ -2515,7 +2597,7 @@ RECIPES.push(RP([" I","I "],{I:ID.IRONINGOT},"SHEARS"),RP(["CCC","RRQ","CCC"],{C
   RP(["P P"," P "],{P:PL()},"BOWL",4),RSL([ID.REDMUSHROOM,ID.BROWNMUSHROOM,ID.BOWL],"MUSHROOMSTEW"),RP(["RR","RR"],{R:ID.RESINCLUMP},"RESINBRICKS"),
   RP(["S","C","S"],{S:ID.SHELLSCUTE,C:ID.CHEST},"SHELLBOX"),RP(["SSS"," S ","SBS"],{S:ID.STICK,B:ID.STONESLAB},"ARMOURSTAND"),RP(["SSS","SLS","SSS"],{S:ID.STICK,L:ID.LEATHER},"ITEMFRAME"),RP([" C ","CGC"," R "],{C:ID.COPPERBLOCK,G:ID.GLOWSTONE,R:ID.REDSTONEDUST},"COPPERBULB",4),RP(["HH","HH"],{H:ID.HONEYBOTTLE},"HONEYBLOCK"),
   RP(["C","T"],{C:ID.CARVEDPUMPKIN,T:ID.TORCH},"PUMPKINLANTERN"),RP(["PP","PP"],{P:ID.POPPEDSKYFRUIT},"SKYBRICKS",4),RP(["H","C","H"],{H:ID.STARSHELLHUSK,C:ID.CHEST},"SHELLBOX"),
-  RP(["S","H"],{S:ID.STRING,H:ID.HONEYCOMB},"CANDLE"),RP(["  I"," S ","T  "],{I:ID.IRONINGOT,S:ID.STICK,T:ID.STRING},"GRAPPLINGHOOK"),RP(["SSS","III"],{S:ID.SLIMEBALL,I:ID.IRONINGOT},"BOUNCEPAD",2),RP(["PPP","PAP"," S "],{P:PL(),A:ID.PAPER,S:ID.STICK},"TASKBOARD"),...["RED","BLUE","YELLOW","GREEN"].map(c=>RP(["WWW","WWW"," S "],{W:ID[c+"WOOL"],S:ID.STICK},c+"BANNER")));
+  RP(["S","H"],{S:ID.STRING,H:ID.HONEYCOMB},"CANDLE"),RP(["  I"," S ","T  "],{I:ID.IRONINGOT,S:ID.STICK,T:ID.STRING},"GRAPPLINGHOOK"),RP(["SSS","III"],{S:ID.SLIMEBALL,I:ID.IRONINGOT},"BOUNCEPAD",2),RP(["PPP","PAP"," S "],{P:PL(),A:ID.PAPER,S:ID.STICK},"TASKBOARD"),RP(["WWW","SCS","PPP"],{W:WOOLS(),S:ID.STRING,C:ID.CAMPFIRE,P:PL()},"HOTAIRBALLOON"),...["RED","BLUE","YELLOW","GREEN"].map(c=>RP(["WWW","WWW"," S "],{W:ID[c+"WOOL"],S:ID.STICK},c+"BANNER")));
 const fits=(k,id)=>Array.isArray(k)?k.includes(id):k===id;
 function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const s=CRAFT[y*w+x];g.push(s?s.id:0);}
   let x0=9,x1=-1,y0=9,y1=-1;for(let y=0;y<w;y++)for(let x=0;x<w;x++)if(g[y*w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}if(x1<0)return null;
@@ -2580,6 +2662,7 @@ function renderWin(){if(!WIN)return;const T=WIN.type;let h=`<div class="mcwin ${
   else if(T==="enchant"){h+=enchantHtml()+invPart();}
   else if(T==="brew"){h+=brewHtml()+invPart();}
   else if(T==="board"){h+=boardHtml()+invPart();}
+  else if(T==="ptrade"){h+=pedHtml()+invPart();}
   else if(T==="anvil"){h+=anvilHtml()+invPart();}
   else if(T==="smith"){h+=smithHtml()+invPart();}
   else if(T==="disp"){h+=dispHtml()+invPart();}
@@ -2637,7 +2720,7 @@ $("#bag").addEventListener("mousemove",e=>{mx=e.clientX;my=e.clientY;const el=$(
   const t=e.target.closest(".sl"),tip=$("#tip");let name="";if(t){const c=t.dataset.c,i=+t.dataset.i;if(t.dataset.rb){const r=RECIPES[+t.dataset.rb];name=`${BL[r.out].n} — ${r.p?r.p.map(row=>row.split("").map(ch=>ch===" "?"·":BL[[].concat(r.k[ch])[0]].n.split(" ")[0][0]).join("")).join(" / ")+"  ("+[...new Set(Object.values(r.k).map(k=>BL[[].concat(k)[0]].n))].join(", ")+")":r.s.map(id=>BL[id].n).join(" + ")}`;}
     else if(c==="cr")name=BL[i].n;else if(c==="res"){const r=craftResult();name=r?BL[r.id].n:"";}else if(c==="smr"){const r=smithResult();name=r?BL[r.id].n:"";}else if(c==="anr"){const r=anvilResult();name=r?BL[r.st.id].n+(r.st.e?` — ✨ ${enchNames(r.st)}`:""):"";}else if(c==="del")name="Throw away";else{const a=arrOf(c),st=a&&a[i];if(st){name=BL[st.id].n;if(BL[st.id].food)name+=` (food +${BL[st.id].food/2} 🍗)`;if(BL[st.id].armor)name+=` (+${BL[st.id].armor.pts} armour)`;if(st.e)name+=` — ✨ ${enchNames(st)}`;if(st.l)name+=" (loaded 🏹)";if(st.c)name+=` — ${st.c.filter(Boolean).length} stacks inside`;}}}
   if(name&&!CUR){tip.textContent=name;tip.style.left=(mx+14)+"px";tip.style.top=(my-30)+"px";tip.classList.remove("hidden");}else tip.classList.add("hidden");});
-$("#bag").addEventListener("mousedown",e=>{if(!WIN)return;const en=e.target.closest("[data-en]");if(en){doEnchant(+en.dataset.en);renderWin();return;}const scb=e.target.closest("[data-sc]");if(scb){cutStone(+scb.dataset.sc);renderWin();return;}const tr=e.target.closest("[data-tr]");if(tr){doTrade(+tr.dataset.tr);renderWin();return;}const bd=e.target.closest("[data-bd]");if(bd){doBoard(+bd.dataset.bd);renderWin();return;}const rb=e.target.closest("[data-rb]");if(rb){bookFill(+rb.dataset.rb);return;}
+$("#bag").addEventListener("mousedown",e=>{if(!WIN)return;const en=e.target.closest("[data-en]");if(en){doEnchant(+en.dataset.en);renderWin();return;}const scb=e.target.closest("[data-sc]");if(scb){cutStone(+scb.dataset.sc);renderWin();return;}const tr=e.target.closest("[data-tr]");if(tr){doTrade(+tr.dataset.tr);renderWin();return;}const bd=e.target.closest("[data-bd]");if(bd){doBoard(+bd.dataset.bd);renderWin();return;}const pt=e.target.closest("[data-pt]");if(pt){doPed(+pt.dataset.pt);renderWin();return;}const rb=e.target.closest("[data-rb]");if(rb){bookFill(+rb.dataset.rb);return;}
   if(e.target.id==="bookBtn"){bookOn=!bookOn;renderWin();return;}if(e.target.id==="crSearch")return;
   const t=e.target.closest(".sl");if(!t){if(!e.target.closest(".mcwin,.bookp")&&CUR){CUR=null;renderWin();}return;}e.preventDefault();slotClick(t.dataset.c,+t.dataset.i,e.button,e.shiftKey);renderWin();if(WIN&&WIN.type==="inv")hud();});
 // a picture of you in the inventory, wearing what you wear
@@ -2695,7 +2778,7 @@ $("#resume").onclick=()=>lock();
 
 // ---------------- saving (on this device) ----------------
 let saveT=0;const saveSoon=()=>{saveT=saveT||setTimeout(save,2500);};
-function save(){saveT=0;if(!playing)return;try{localStorage.setItem("blockwild.world",JSON.stringify({seed:SEED,mode:MODE,edits:EDITS,slots:SL,arm:ARM,furn:FURN,clock,v:4,me:{hp:ME.hp,food:ME.food,awake:ME.awake||0,spawn:ME.spawn,death:ME.death||null},chests:CHESTS,grow:GROW,rain:{on:RAIN.on,t:Math.round(RAIN.t)},gen:2,keep:KEEP?[...KEEP]:null,dim:DIM,wyrm:{dead:WYRM.dead},rs:RS,meta:META,treasures:TREASURES,xp:{x:ME.xp||0,l:ME.lvl||0},fx:ME.fx||{},signs:Object.fromEntries(Object.entries(SIGNS).map(([k,v])=>[k,{f:v.f,text:v.text}])),brew:BREW,disp:DISP,hop:HOP,beacons:BEACONS,caps:CAPS,rods:RODS,portals:PORTALS,stash:STASH,carts:CARTS.map(cartData),pets:MOBS.filter(m=>m.tamed||m.keep).map(petData),start:START,boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2)})),
+function save(){saveT=0;if(!playing)return;try{localStorage.setItem("blockwild.world",JSON.stringify({seed:SEED,mode:MODE,edits:EDITS,slots:SL,arm:ARM,furn:FURN,clock,v:4,me:{hp:ME.hp,food:ME.food,awake:ME.awake||0,spawn:ME.spawn,death:ME.death||null},chests:CHESTS,grow:GROW,rain:{on:RAIN.on,t:Math.round(RAIN.t)},gen:2,keep:KEEP?[...KEEP]:null,dim:DIM,wyrm:{dead:WYRM.dead},rs:RS,meta:META,treasures:TREASURES,xp:{x:ME.xp||0,l:ME.lvl||0},fx:ME.fx||{},signs:Object.fromEntries(Object.entries(SIGNS).map(([k,v])=>[k,{f:v.f,text:v.text}])),brew:BREW,disp:DISP,hop:HOP,beacons:BEACONS,caps:CAPS,rods:RODS,portals:PORTALS,stash:STASH,carts:CARTS.map(cartData),pets:MOBS.filter(m=>m.tamed||m.keep).map(petData),start:START,boats:BOATS.map(b=>({x:+b.g.position.x.toFixed(2),y:+b.g.position.y.toFixed(2),z:+b.g.position.z.toFixed(2),yaw:+b.yaw.toFixed(2),bal:b.balloon?1:0})),
     horses:[],wolves:[].map(m=>({x:+m.g.position.x.toFixed(2),y:+m.g.position.y.toFixed(2),z:+m.g.position.z.toFixed(2),hp:m.hp,sit:!!m.sit})),p:{x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(3),pitch:+P.pitch.toFixed(3),fly:P.fly}}));}catch(e){$("#held").textContent="Your world is too big to save on this device!";}}
 addEventListener("beforeunload",save);setInterval(save,15000);
 function loadSaved(){try{return JSON.parse(localStorage.getItem("blockwild.world")||"null");}catch(e){return null;}}
@@ -2714,7 +2797,7 @@ function start(saved,mode){clearWorld();KEEP=null;DIM=0;for(const k in RS)delete
     for(const k in saved.chests||{}){const c=saved.chests[k];if(Array.isArray(c))CHESTS[k]=c.slice(0,27).map(okSt);else{const a=new Array(27).fill(null);for(const id in c)if(c[id]>0&&BL[id])addTo(a,Array.from({length:27},(_,i)=>i),{id:+id,n:c[id]});CHESTS[k]=a;}}
     for(const k in saved.furn||{}){const f=saved.furn[k];if(f&&Array.isArray(f.s))FURN[k]={s:f.s.slice(0,3).map(okSt),burn:+f.burn||0,burnMax:+f.burnMax||1,cook:+f.cook||0,...(f.kind==="smoke"||f.kind==="blast"?{kind:f.kind}:{})};}if(Array.isArray(saved.grow))GROW.push(...saved.grow);if(saved.me){ME.hp=Math.max(1,+saved.me.hp||20);ME.food=+saved.me.food>=0?+saved.me.food:20;if(saved.me.death&&Number.isFinite(saved.me.death.x))ME.death=saved.me.death;ME.spawn=saved.me.spawn||null;ME.awake=+saved.me.awake||0;}
     clock=+saved.clock||.3;if(saved.start&&Number.isFinite(saved.start.x))START=saved.start;if(saved.rain){RAIN.on=!!saved.rain.on;RAIN.t=+saved.rain.t||300;RAIN.k=RAIN.on?1:0;}const p=saved.p||{};spawn();if(!saved.start)START={x:Math.floor(P.x),z:Math.floor(P.z)};if(Number.isFinite(p.x)){Object.assign(P,{x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,pitch:p.pitch||0,fly:!!p.fly&&MODE==="creative"});for(let k=0;k<40&&boxHit(P.x,P.y,P.z);k++)P.y++;}
-    if(Array.isArray(saved.boats))saved.boats.forEach(b=>{if(Number.isFinite(b.x))addBoat(b.x,b.y,b.z,b.yaw);});
+    if(Array.isArray(saved.boats))saved.boats.forEach(b=>{if(Number.isFinite(b.x))addBoat(b.x,b.y,b.z,b.yaw,b.bal);});
     if(saved.portals&&saved.portals[0])Object.assign(PORTALS,{0:saved.portals[0]||[],1:saved.portals[1]||[]});if(saved.stash)STASH={0:saved.stash[0]||null,1:saved.stash[1]||null,2:saved.stash[2]||null};if(saved.wyrm)WYRM.dead=!!saved.wyrm.dead;
     Object.assign(RS,saved.rs||{});Object.assign(CAPS,saved.caps&&typeof saved.caps==="object"?saved.caps:{});Object.assign(META,saved.meta||{});Object.assign(TREASURES,saved.treasures||{});
     if(saved.xp){ME.xp=+saved.xp.x||0;ME.lvl=+saved.xp.l||0;}if(saved.fx&&typeof saved.fx==="object")ME.fx=saved.fx;if(Array.isArray(saved.rods))RODS.push(...saved.rods);
@@ -2774,6 +2857,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
