@@ -430,6 +430,17 @@ const CORAL=(h,s,l)=>each((px,r,x,y)=>{const n=((x*7+y*13)^(x*y))%9;px(x,y,n<1?h
 tile("coral_red",CORAL(355,75,52));tile("coral_blue",CORAL(215,75,52));tile("coral_pink",CORAL(315,65,66));tile("coral_yellow",CORAL(48,90,55));
 tile("sea_pickle",each((px,r,x,y)=>px(x,y,(x+y)%5===0?hsl(95,60,70):J(90,55,40,8,r))));
 tile("chain",px=>{for(let y=0;y<16;y++){const s=y%8;if(s<4){px(6,y,hsl(220,10,32));px(9,y,hsl(220,10,32));if(s===0||s===3){px(7,y,hsl(220,10,45));px(8,y,hsl(220,10,45));}}else{px(7,y,hsl(220,10,52));px(8,y,hsl(220,10,40));}}});
+// 2026-12-04 v28 (Barbara: "keep adding your own ideas and more minecraft and push"): jetpack, warp pads, ice skates, target blocks, big dripleaves, wildflowers + leaf litter
+tile("jetpack",px=>{for(const o of [2,9])for(let y=2;y<12;y++)for(let x=o;x<o+5;x++)px(x,y,(x===o||y===2)?hsl(0,0,70):hsl(0,0,(x+y)%3?52:58));for(let x=7;x<9;x++)for(let y=4;y<9;y++)px(x,y,hsl(28,50,32));for(const o of [3,10])for(let y=12;y<16;y++)for(let x=o;x<o+3;x++)px(x,y,hsl(y<14?35:15,100,y<14?60:50));});
+tile("warp_top",each((px,r,x,y)=>{const d=Math.hypot(x-7.5,y-7.5);px(x,y,(x===0||y===0||x===15||y===15)?hsl(270,30,22):d<2?hsl(185,100,80):d<3.2?hsl(270,70,45):d<4.6?hsl(185,90,62):d<5.8?hsl(270,60,38):J(270,35,30,6,r));}));
+tile("warp_side",each((px,r,x,y)=>px(x,y,y>11?hsl(185,90,60):J(270,35,28,6,r))));
+tile("ice_skates",px=>{for(const o of [1,8])for(let y=2;y<11;y++)for(let x=o;x<(y>7?o+7:o+4);x++)px(x,y,y===2?hsl(0,0,96):hsl(205,40,(x+y)%3?78:70));for(const o of [1,8]){for(let x=o;x<o+7;x++)px(x,13,hsl(0,0,80));px(o,12,hsl(0,0,80));px(o+3,11,hsl(0,0,60));px(o+5,11,hsl(0,0,60));px(o+3,12,hsl(0,0,60));px(o+5,12,hsl(0,0,60));}});
+tile("target_side",each((px,r,x,y)=>{const d=Math.hypot(x-7.5,y-7.5);px(x,y,d<1.6?hsl(0,80,48):d<3.3?hsl(40,30,90):d<5?hsl(0,80,48):d<6.6?hsl(40,30,90):J(50,40,62,8,r));}));
+tile("target_top",each((px,r,x,y)=>px(x,y,J(50,45,60,10,r))));
+tile("drip_leaf",each((px,r,x,y)=>px(x,y,(x===7||x===8)||((x-y+16)%6===0&&Math.abs(x-7.5)>1)?hsl(95,55,36):J(100,55,46,8,r))));
+tile("drip_stem",each((px,r,x,y)=>px(x,y,J(100,45,34,8,r))));
+tile("wildflowers",px=>{const C=[[50,95,60],[0,0,96],[280,60,70],[50,95,60],[330,70,72]];for(let k=0;k<11;k++){const x=1+((k*7)%14),y=1+((k*11)%14),c=C[k%5];px(x,y,hsl(...c));px(x+1,y,hsl(...c));px(x,y+1,hsl(...c));px(x+1,y+1,hsl(c[0],c[1],c[2]-15));px(x+1,y+2,hsl(110,50,35));}});
+tile("leaf_litter",px=>{for(let k=0;k<16;k++){const x=(k*5)%14,y=(k*9+3)%14,h=[25,35,15,40][k%4];px(x,y,hsl(h,60,38));px(x+1,y,hsl(h,60,44));px(x,y+1,hsl(h,55,32));px(x+1,y+1,hsl(h,60,40));}});
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -592,6 +603,9 @@ BL.push({n:"Treasure detector",tex:"detector",item:true,stack:1},{n:"Paintbrush"
  {n:"Lily pad",tex:["lily_pad","lily_icon","lily_pad"],hard:0,see:true,shape:"lily",stack:64},
  {n:"Red coral",tex:"coral_red",hard:.8},{n:"Blue coral",tex:"coral_blue",hard:.8},{n:"Pink coral",tex:"coral_pink",hard:.8},{n:"Yellow coral",tex:"coral_yellow",hard:.8},
  {n:"Sea pickle",tex:"sea_pickle",hard:0,see:true,shape:"pickle",glow:true,light:true},{n:"Chain",tex:"chain",hard:1,see:true,shape:"chain"});
+BL.push({n:"Jetpack",tex:"jetpack",item:true,stack:1,armor:{slot:1,tier:1,pts:1}},{n:"Warp pad",tex:["warp_top","warp_side","warp_side"],hard:2,see:true,shape:"warp",glow:true,light:true},{n:"Ice skates",tex:"ice_skates",item:true,stack:1,armor:{slot:3,tier:1,pts:1}},
+ {n:"Target",tex:["target_top","target_side","target_top"],hard:.6},{n:"Big dripleaf",tex:["drip_leaf","drip_leaf","drip_stem"],hard:.2,see:true,shape:"drip"},{n:"Big dripleaf tilted",tex:["drip_leaf","drip_leaf","drip_stem"],hard:.2,see:true,shape:"drip",tilt:true,hide:true,drop:"Big dripleaf"},
+ {n:"Wildflowers",tex:"wildflowers",hard:0,see:true,shape:"flat"},{n:"Leaf litter",tex:"leaf_litter",hard:0,see:true,shape:"flat"});
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -643,6 +657,9 @@ function boxesOf(id,x,y,z,col){const B=BL[id];switch(B.shape){
   case "lily":return lilyBoxes(col);
   case "pickle":return pickleBoxes(col);
   case "chain":return chainBoxes(col);
+  case "drip":return dripBoxes(col,B);
+  case "flat":return flatBoxes(col,B);
+  case "warp":return warpBoxes(col);
   case "bell":{if(col)return [[.25,0,.25,.75,1,.75]];const F=TL["blast_top"];return [[0,0,.4375,.125,1,.5625,F],[.875,0,.4375,1,1,.5625,F],[0,.8125,.4375,1,.9375,.5625,F],[.3125,.3125,.3125,.6875,.8125,.6875],[.25,.25,.25,.75,.375,.75]];}
   case "grind":{if(col)return [[.125,0,.125,.875,.875,.875]];return [[.125,0,.375,.25,.55,.625],[.75,0,.375,.875,.55,.625],[.25,.2,.125,.75,.875,.875]];}
   case "cutter":{if(col)return [[0,0,0,1,.5625,1]];return [[0,0,0,1,.5625,1],[.15,.5625,.47,.85,.85,.53,TL["iron_block"]]];}
@@ -827,7 +844,7 @@ function moreStructures2(X0,Z0,put,chest){
     put(cx,y,cz+1,ID.TRAPDOOR);for(let yy=y-11;yy<y;yy++){put(cx,yy,cz+1,LADDERV[2]);put(cx,yy,cz+2,ID.STONEBRICKS);}
     for(let dx=-4;dx<=4;dx++)for(let dz=-3;dz<=5;dz++)for(let yy=y-12;yy<=y-8;yy++){if(dx===0&&dz===1&&yy>y-12)continue;if(dx===0&&dz===2&&yy>y-12)continue;const wall=Math.abs(dx)===4||dz===-3||dz===5||yy===y-12||yy===y-8;put(cx+dx,yy,cz+dz,wall?ID.STONEBRICKS:0);}
     chest(cx+3,y-11,cz+4,"igloo");put(cx-3,y-11,cz+4,ID.BREWINGSTAND);put(cx-3,y-11,cz-2,ID.LANTERN);put(cx+3,y-11,cz-2,ID.LANTERN);}}
-function moreStructures(X0,Z0,put,chest){moreStructures2(X0,Z0,put,chest);vaultGen(X0,Z0,put,chest);seaTempleGen(X0,Z0,put);gnomeGen(X0,Z0,put);thornGen(X0,Z0,put);lilyGen(X0,Z0,put);reefGen(X0,Z0,put);
+function moreStructures(X0,Z0,put,chest){moreStructures2(X0,Z0,put,chest);vaultGen(X0,Z0,put,chest);seaTempleGen(X0,Z0,put);gnomeGen(X0,Z0,put);thornGen(X0,Z0,put);lilyGen(X0,Z0,put);reefGen(X0,Z0,put);v28Gen(X0,Z0,put);
   for(let rx=Math.floor((X0-8)/64);rx<=Math.floor((X0+CS+8)/64);rx++)for(let rz=Math.floor((Z0-8)/64);rz<=Math.floor((Z0+CS+8)/64);rz++){const dn=dunIn(rx,rz);if(!dn)continue;const {cx,cz,y,kind}=dn;
     for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)for(let yy=y-1;yy<=y+4;yy++){const wall=Math.abs(dx)===4||Math.abs(dz)===4||yy===y-1||yy===y+4,r=h3(cx+dx,yy,cz+dz);put(cx+dx,yy,cz+dz,wall?((yy===y-1&&r<.6)||r<.3?ID.MOSSYCOBBLESTONE:ID.COBBLESTONE):0);}
     if(put(cx,y,cz,ID.MONSTERCAGE))CAGES[pk(cx,y,cz)]={x:cx,y,z:cz,kind,t:2};
@@ -1096,14 +1113,14 @@ function spawn(){let x=.5,z=.5;
   if(best){x=best.cx+.5;z=best.cz-5.5;}else for(let k=0;k<200;k++){const h=heightAt(Math.floor(x),Math.floor(z));if(h>SEA+1)break;x+=17;z+=11;}
   P.x=x;P.z=z;P.y=heightAt(Math.floor(x),Math.floor(z))+1.01;while(boxHit(P.x,P.y,P.z))P.y++;P.vx=P.vy=P.vz=0;P.yaw=best?Math.PI:0;}
 function step(dt){if(P.ride){rideStep(dt);return;}if(ME.zip){zipStep(dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
-  const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(under===ID.HONEYBLOCK&&!P.fly?.4:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(P.inWater&&!P.fly?.55:1)*(keys.KeyC&&!P.fly?.35:1);
+  const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(under===ID.HONEYBLOCK&&!P.fly?.4:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(skating(under)?2.1:1)*(P.inWater&&!P.fly?.55:1)*(keys.KeyC&&!P.fly?.35:1);
   const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=(-sx*fw+cz*st),mz=(-cz*fw-sx*st);const l=Math.hypot(mx,mz)||1;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);
-  if(ME.sled)sledVel(dt,fw);else{const k=P.ground||P.fly?1:.35;P.vx+=(mx-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz-P.vz)*Math.min(1,dt*10*k);}
+  if(ME.sled)sledVel(dt,fw);else{const k=(P.ground||P.fly?1:.35)*(skating(under)?.3:1);P.vx+=(mx-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz-P.vz)*Math.min(1,dt*10*k);}
   const head=get(Math.floor(P.x),Math.floor(P.y+EYE),Math.floor(P.z)),feet=get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z));P.inWater=BL[feet].water||BL[head].water;
   if(P.fly){P.vy=((keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0))*9;}
   else if(P.inWater){P.vy=Math.max(-3,P.vy-9*dt);if(keys.Space)P.vy=Math.min(4,P.vy+22*dt);}
   else if(ME.fx&&ME.fx.levit>0&&!(ME.fx.slowfall>0)){P.vy+=(2.8-P.vy)*Math.min(1,dt*4);}else{P.vy-=28*dt;if(keys.Space&&P.ground){P.vy=(ME.fx&&ME.fx.leap>0?11.5:8.6)*(under===ID.HONEYBLOCK?.6:1);P.ground=false;}}
-  grapPull(dt);
+  grapPull(dt);jetThrust(dt);
   // ladders: hold W or Space to climb, Shift to hold on, otherwise slide down slowly
   P.ladder=!P.fly&&onLadder();if(P.ladder===2){if(keys.Space)P.vy=4;else if(keys.KeyC)P.vy=-2.6;else P.vy=Math.max(0,P.vy);}else if(P.ladder){if(keys.KeyW||keys.Space)P.vy=3.4;else if(keys.ShiftLeft||keys.ShiftRight)P.vy=0;else P.vy=Math.max(P.vy,-2.4);}
   if(P.glide){if(P.ground||P.inWater||P.fly||!(ARM[1]&&ARM[1].id===ID.GLIDER))P.glide=false;else glideStep(dt);}
@@ -1485,7 +1502,7 @@ function stepMobs(dt,active){spawnT-=dt;if(spawnT<=0&&active){spawnT=1;spawnTick
     if(!P.ride&&dist<K.hw+.32&&P.y<p.y+K.h&&P.y+PH>p.y){const l=dist||1;P.x=p.x+dx/l*(K.hw+.32);P.z=p.z+dz/l*(K.hw+.32);}}
   for(let i=ARROWS.length-1;i>=0;i--){const a=ARROWS[i];a.t-=dt;if(!a.stuck){a.v.y-=12*dt;const p=a.m.position;if(a.mine)p.addScaledVector(a.v,dt);else{const n=Math.max(1,Math.ceil(a.v.length()*dt/.3));for(let q=0;q<n;q++){p.addScaledVector(a.v,dt/n);if(Math.abs(p.x-P.x)<.4&&Math.abs(p.z-P.z)<.4&&p.y>P.y&&p.y<P.y+PH)break;}}a.m.lookAt(p.clone().add(a.v));
       {const hb=get(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));if(hb===ID.STARCRYSTAL&&a.mine){breakIt({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z),b:hb});a.t=0;}}
-      const ab=get(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));if(solid(ab)&&!/plate|carpet|wire|rail|button|lever|rep/.test(BL[ab].shape||"")){a.stuck=true;a.t=Math.min(a.t,a.mine?6:2);}
+      const ab=get(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));if(solid(ab)&&!/plate|carpet|wire|rail|button|lever|rep/.test(BL[ab].shape||"")){a.stuck=true;a.t=Math.min(a.t,a.mine?6:2);if(a.mine&&ab===ID.TARGET)targetHit(a,p);}
       else if(a.mine||(a.trap&&!(Math.abs(p.x-P.x)<.4&&Math.abs(p.z-P.z)<.4&&p.y>P.y&&p.y<P.y+PH))){for(const m of MOBS){const q=m.g.position;if(Math.abs(p.x-q.x)<m.K.hw+.15&&Math.abs(p.z-q.z)<m.K.hw+.15&&p.y>q.y&&p.y<q.y+m.K.h+.1){if(a.flame)m.fireT=4;hitMob(m,a.dmg,a.v.x,a.v.z);pop(700,.1,.3);a.t=0;break;}}}
       else if(Math.abs(p.x-P.x)<.4&&Math.abs(p.z-P.z)<.4&&p.y>P.y&&p.y<P.y+PH){hurtMe(a.trap?3:a.bolt?4:2,a.v.x,a.v.z,a.trap?"A dispenser arrow got you.":a.bolt?"A Bandit's crossbow bolt got you.":"A Bone archer's arrow got you.");a.t=0;}}
     if(a.t<=0){scene.remove(a.m);ARROWS.splice(i,1);}}}
@@ -2731,7 +2748,7 @@ function v26Place(id,x,y,z){const k=pk(x,y,z);
   if(id===ID.PAINTING){const f=DIR6.findIndex(d=>d[0]===target.n[0]&&d[1]===target.n[1]&&d[2]===target.n[2]);META[k]={f:f<0?2:f,pic:Math.floor(Math.random()*8)};dirtyB(x,z);}
   if(id===ID.SLEEPYWAILER){META[k]={we:40,p:[x,y,z]};let wet=false;for(const d of DIR6)if(BL[get(x+d[0],y+d[1],z+d[2])].water)wet=true;
     toast(wet?"💧 The Sleepy wailer feels the water — it will wake up in under a minute.":"The Sleepy wailer is dry. Put water next to it to wake it up.",2600);}}
-function v26Break(t,k){const b=t.b,M=META[k];if(b===ID.FLOWERPOT&&M&&M.pl&&survival())give(M.pl,1);if(b===ID.PAINTING||b===ID.FLOWERPOT||b===ID.SLEEPYWAILER||b===ID.RAINBOWSTEP)delete META[k];}
+function v26Break(t,k){v28Break(t,k);const b=t.b,M=META[k];if(b===ID.FLOWERPOT&&M&&M.pl&&survival())give(M.pl,1);if(b===ID.PAINTING||b===ID.FLOWERPOT||b===ID.SLEEPYWAILER||b===ID.RAINBOWSTEP)delete META[k];}
 let v26T=1,wasCloud=false;
 function v26Tick(dt){v27Tick(dt);rainbowTick(dt);sledTick(dt);kiteTick(dt);
   const onCloud=!!(P.ride&&P.ride.m&&P.ride.m.K.cloud);if(wasCloud&&!onCloud&&!ME.dead){ME.fx=ME.fx||{};ME.fx.slowfall=Math.max(ME.fx.slowfall||0,6);fxHud();}wasCloud=onCloud;
@@ -2776,9 +2793,48 @@ function lilyBoxes(col){if(col)return [[0,0,0,1,.06,1]];return [[0,0,0,1,.06,1,T
 function pickleBoxes(col){if(col)return [[.3,0,.3,.7,.4,.7]];return [[.3,0,.3,.5,.42,.5],[.55,0,.35,.72,.32,.52],[.38,0,.56,.56,.28,.74]];}
 function chainBoxes(col){if(col)return [[.4,0,.4,.6,1,.6]];const T_=TL["chain"];return [[.38,0,.497,.62,1,.503,T_,1],[.497,0,.38,.503,1,.62,T_,1]];}
 // hooks
-function v27Use(t,k){const id=heldId();if(id===ID.PAINTBRUSH)return brushUse(t);return false;}
+function v27Use(t,k){if(v28Use(t,k))return true;const id=heldId();if(id===ID.PAINTBRUSH)return brushUse(t);return false;}
 function v27Held(){const id=heldId();if(id===ID.BUBBLEWAND){blowBubbles();return true;}if(id===ID.LILYPAD&&count(id)>0)return lilyPlace();if(id===ID.TREASUREDETECTOR){DET.t=0;tone(800,1600,.15,"sine",.04);return true;}return false;}
-function v27Tick(dt){detTick(dt);bubTick(dt);}
+function v27Tick(dt){v28Tick(dt);detTick(dt);bubTick(dt);}
+// ---- 2026-12-04 v28: our own ideas (jetpack, warp pads, ice skates) and, like the block game, target blocks, big dripleaves, wildflowers and leaf litter ----
+// jetpack: wear it like a chestplate, jump, then hold Space to fly up. It burns 1 coal every 8 seconds of flying.
+let jetFx=0;
+function jetThrust(dt){if(!(ARM[1]&&ARM[1].id===ID.JETPACK)||!keys.Space||P.ground||P.inWater||P.fly||P.ride||ME.dead)return;
+  if(MODE!=="creative"&&!(ME.jet>0)){const i=ALLI.find(i=>SL[i]&&SL[i].id===ID.COAL);if(i===undefined){if(!ME.jetMsg){ME.jetMsg=1;toast("⛽ Your jetpack needs coal to fly.",1800);}return;}SL[i].n--;if(!SL[i].n)SL[i]=null;hud();ME.jet=8;ME.jetMsg=0;}
+  if(MODE!=="creative")ME.jet-=dt;P.vy=Math.min(6.5,P.vy+34*dt);ME.peak=null;jetFx-=dt;if(jetFx<=0){jetFx=.05;burstColor(P.x-Math.sin(P.yaw)*-.35,P.y+.5,P.z-Math.cos(P.yaw)*-.35,Math.random()<.5?0xffa020:0xff5010,1);if(Math.random()<.3)pop(400,.08,.08);}}
+// warp pads: hold an amethyst shard and right-click two pads to link them. Stand on a linked pad for a moment and — whoosh — you're at the other one.
+function warpUse(t,k){const id=heldId();if(id===ID.AMETHYSTSHARD){if(!ME.warpA||ME.warpA.k===k||get(...ME.warpA.p)!==ID.WARPPAD){ME.warpA={k,p:[t.x,t.y,t.z],d:DIM};toast("Now right-click another warp pad to link the two.",2200);return true;}
+    if(ME.warpA.d!==DIM){toast("Warp pads only link inside the same world.",1600);ME.warpA=null;return true;}const a=ME.warpA.p;META[k]={wp:a.slice()};META[ME.warpA.k]={wp:[t.x,t.y,t.z]};ME.warpA=null;takeHeld(1);burstColor(t.x+.5,t.y+.6,t.z+.5,0xb070ff,14);tone(500,1500,.4,"sine",.05);toast("✨ Warp pads linked! Stand on one to travel to the other.",2400);saveSoon();return true;}
+  const M=META[k];toast(M&&M.wp?`This pad goes to ${M.wp[0]}, ${M.wp[1]}, ${M.wp[2]}. Stand on it to warp!`:"Hold an amethyst shard and right-click two warp pads to link them.",2200);return true;}
+function warpTick(dt){if(ME.warpCD>0)ME.warpCD-=dt;if(ME.warpHold>0){ME.warpHold-=dt;const w=ME.warpTo;if(!CHUNKS.has(ck(Math.floor(w[0]/CS),Math.floor(w[2]/CS)))){P.x=w[0]+.5;P.y=w[1]+.3;P.z=w[2]+.5;P.vx=P.vy=P.vz=0;ME.warpHold=Math.max(ME.warpHold,.2);}}
+  const x=Math.floor(P.x),y=Math.floor(P.y-.1),z=Math.floor(P.z);if(!P.ground||P.ride||get(x,y,z)!==ID.WARPPAD||ME.warpCD>0){ME.warpT=0;return;}const M=META[pk(x,y,z)];if(!M||!M.wp)return;
+  ME.warpT=(ME.warpT||0)+dt;if(Math.random()<dt*20)burstColor(P.x+(Math.random()-.5),P.y+Math.random()*2,P.z+(Math.random()-.5),0xb070ff,1);if(ME.warpT<1)return;
+  const [a,b,c]=M.wp;if(CHUNKS.has(ck(Math.floor(a/CS),Math.floor(c/CS)))&&get(a,b,c)!==ID.WARPPAD){toast("The other warp pad is gone!",1600);delete M.wp;ME.warpT=0;return;}
+  burstColor(P.x,P.y+1,P.z,0xb070ff,16);P.x=a+.5;P.y=b+.3;P.z=c+.5;P.vx=P.vy=P.vz=0;ME.peak=null;ME.warpT=0;ME.warpCD=3;ME.warpHold=4;ME.warpTo=[a,b,c];burstColor(P.x,P.y+1,P.z,0xb070ff,16);tone(1600,300,.5,"sine",.06);pop(900,.3,.2);}
+// target blocks: shoot one with an arrow — the closer to the middle, the more points
+function targetHit(a,p){const v=a.v.clone().normalize(),q=p.clone().addScaledVector(v,-.05),bx=Math.floor(p.x),by=Math.floor(p.y),bz=Math.floor(p.z);
+  const ax=Math.abs(v.x)>Math.abs(v.y)&&Math.abs(v.x)>Math.abs(v.z)?"x":Math.abs(v.y)>Math.abs(v.z)?"y":"z",o=["x","y","z"].filter(c=>c!==ax),c={x:bx+.5,y:by+.5,z:bz+.5},d=Math.hypot(q[o[0]]-c[o[0]],q[o[1]]-c[o[1]]);
+  const pts=d<.12?10:d<.25?5:d<.4?2:1;ME.tscore=(ME.tscore||0)+pts;if(pts===10){burstColor(c.x,c.y,c.z,0xffd030,18);tone(880,1760,.3,"triangle",.06);setTimeout(()=>tone(1320,1760,.25,"triangle",.05),150);}else tone(500+pts*80,500+pts*80,.12,"square",.04);
+  toast(`🎯 ${pts===10?"Bullseye! ":""}${pts} point${pts>1?"s":""} · total ${ME.tscore}`,1800);}
+// big dripleaf: you can stand on its leaf — but after a moment it tips over and drops you!
+const DRIPQ=[];
+function dripTick(dt){for(let i=DRIPQ.length-1;i>=0;i--){const q=DRIPQ[i];q.t-=dt;if(q.t<=0){DRIPQ.splice(i,1);if(get(q.x,q.y,q.z)===ID.BIGDRIPLEAFTILTED){if(Math.floor(P.x)===q.x&&Math.floor(P.z)===q.z&&P.y>q.y-.2&&P.y<q.y+1){q.t=.5;DRIPQ.push(q);continue;}set(q.x,q.y,q.z,ID.BIGDRIPLEAF);}delete META[pk(q.x,q.y,q.z)];}}
+  const x=Math.floor(P.x),y=Math.floor(P.y-.1),z=Math.floor(P.z);if(!P.ground||get(x,y,z)!==ID.BIGDRIPLEAF){ME.dripT=0;return;}ME.dripT=(ME.dripT||0)+dt;if(ME.dripT<.9)return;ME.dripT=0;
+  set(x,y,z,ID.BIGDRIPLEAFTILTED);META[pk(x,y,z)]={dl:Date.now()+3000,p:[x,y,z]};DRIPQ.push({x,y,z,t:3});pop(700,.15,.25);tone(300,150,.2,"triangle",.04);}
+function dripBoxes(col,B){if(B.tilt){if(col)return [];return [[.44,0,.44,.56,.7,.56,TL["drip_stem"]],[.15,.55,.15,.85,.6,.85,TL["drip_leaf"],1]];}if(col)return [[0,.875,0,1,1,1]];return [[.44,0,.44,.56,.875,.56,TL["drip_stem"]],[0,.875,0,1,.94,1,TL["drip_leaf"],1]];}
+function flatBoxes(col,B){if(col)return [];return [[0,0,0,1,.03,1,B.t[0],1]];}
+function warpBoxes(col){return [[0,0,0,1,.25,1]];}
+// world: dripleaves in shallow swamp water, wildflowers in meadows and forests, leaf litter under forest trees
+function v28Gen(X0,Z0,put){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+CS;z++){const r=h2(x*13+5,z*3-11);if(r>.03)continue;const bio=biome(x,z),h=heightAt(x,z);
+    if(bio==="swamp"&&h<SEA&&h>=SEA-3){if(r<.02)put(x,SEA,z,ID.BIGDRIPLEAF);continue;}if(h<=SEA)continue;
+    if(bio==="plains"||bio==="cherry")put(x,h+1,z,ID.WILDFLOWERS,"soft");else if(bio==="forest")put(x,h+1,z,r<.012?ID.WILDFLOWERS:ID.LEAFLITTER,"soft");}}
+// hooks
+function v28Use(t,k){if(t.b===ID.WARPPAD)return warpUse(t,k);return false;}
+function v28Break(t,k){if(t.b===ID.WARPPAD){const M=META[k];if(M&&M.wp){const k2=pk(...M.wp);if(META[k2])delete META[k2].wp;}delete META[k];}if(t.b===ID.BIGDRIPLEAFTILTED)delete META[k];}
+let v28T=3;
+function v28Tick(dt){warpTick(dt);dripTick(dt);v28T-=dt;if(v28T>0)return;v28T=3;const now=Date.now(),pre=WPRE[DIM];
+  for(const k in META){const M=META[k];if(!M||!M.dl||!M.p)continue;if((/^[ns]/.test(k)?k[0]:"")!==pre)continue;const [x,y,z]=M.p;if(now<M.dl||DRIPQ.some(q=>q.x===x&&q.y===y&&q.z===z))continue;if(!CHUNKS.has(ck(Math.floor(x/CS),Math.floor(z/CS))))continue;if(get(x,y,z)===ID.BIGDRIPLEAFTILTED)set(x,y,z,ID.BIGDRIPLEAF);delete META[k];}}
+const skating=u=>!P.fly&&ARM[3]&&ARM[3].id===ID.ICESKATES&&(u===ID.ICE||u===ID.SNOWBLOCK);
 const LIT=[];let tntMats=null;
 function tntMaterials(){if(tntMats)return tntMats;const m=n=>{const c=document.createElement("canvas");c.width=c.height=16;const t=TL[n];c.getContext("2d").drawImage(AT,(t%AC_)*T,Math.floor(t/AC_)*T,T,T,0,0,16,16);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=tx.minFilter=THREE.NearestFilter;if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:tx});};
@@ -2886,6 +2942,8 @@ RECIPES.push(RP([" I","I "],{I:ID.IRONINGOT},"SHEARS"),RP(["CCC","RRQ","CCC"],{C
 RECIPES.push(RP(["SBS"],{S:ID.STARDUST,B:ID.LEATHERBOOTS},"RAINBOWBOOTS"),RP(["S S","PPP"],{S:ID.STICK,P:PL()},"SLED"),RP(["LLL","PCP","PPP"],{L:[ID.LOG,ID.BIRCHLOG,ID.SPRUCELOG,ID.JUNGLELOG,ID.ACACIALOG,ID.CHERRYLOG],C:ID.CHEST,P:PL()},"CABINKIT"),
   RP(["SPS"," T "],{S:ID.STICK,P:ID.PAPER,T:ID.STRING},"KITE"),RP(["SSS","SWS","SSS"],{S:ID.STICK,W:WOOLS()},"PAINTING"),RP(["C C"," C "],{C:ID.CLAY},"FLOWERPOT"),RP(["LLL","GWG"],{L:ID.LEATHER,G:ID.GLASS,W:WOOLS()},"HARNESS"));
 RECIPES.push(RP(["I I","IRI"," G "],{I:ID.IRONINGOT,R:ID.REDSTONEDUST,G:ID.GOLDINGOT},"TREASUREDETECTOR"),RP(["F","S"],{F:ID.FEATHER,S:ID.STICK},"PAINTBRUSH"),RP(["  B"," S ","S  "],{B:ID.SLIMEBALL,S:ID.STICK},"BUBBLEWAND"),RP(["I","I","I"],{I:ID.IRONINGOT},"CHAIN",3));
+RECIPES.push(RP(["IGI","I I","P P"],{I:ID.IRONINGOT,G:ID.GOLDINGOT,P:ID.GUNPOWDER},"JETPACK"),RP(["AAA","SOS"],{A:ID.AMETHYSTSHARD,S:ID.STONE,O:ID.OBSIDIAN},"WARPPAD",2),RP(["L L","I I"],{L:ID.LEATHER,I:ID.IRONINGOT},"ICESKATES"),RP([" R ","RWR"," R "],{R:ID.REDSTONEDUST,W:ID.WHITEWOOL},"TARGET"));
+PEDGOODS.push(["EMERALD",2,"BIGDRIPLEAF",2],["EMERALD",1,"WILDFLOWERS",4]);
 PEDGOODS.push(["EMERALD",1,"LILYPAD",4],["EMERALD",2,"SEAPICKLE",2]);
 const fits=(k,id)=>Array.isArray(k)?k.includes(id):k===id;
 function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const s=CRAFT[y*w+x];g.push(s?s.id:0);}
@@ -3146,6 +3204,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,TUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
