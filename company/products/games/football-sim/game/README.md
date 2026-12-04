@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.23
+- Chip shot: press O (phones: the purple CHIP button) with the ball. He scoops it high over the keeper. Brilliant when the keeper has come off his line (he can only backpedal); easy for him to catch if he is standing on his line. Computer strikers chip your keeper when he comes out too.
+- Diving header: when a low cross (knee to waist high) is just out of reach, hold K and your striker throws himself at it head first. Computer strikers and your team-mates do it too.
+- Goalscorers under the score: like the TV graphic, each team's scorers and minutes show under the scoreboard (⚽ Kovac 23', 67').
+- Photographers (own idea): photographers in orange, yellow and blue bibs crouch behind each goal line and turn their long lenses to follow the ball. Their flashes pop when someone shoots at their end, and go off like a strobe after a goal.
+
 ### Added in v2.22
 - Timed finishing: after you let go of K, he swings his leg back for a moment. Tap K again just as the boot comes through (a green "⏱ NOW!" shows the moment) for a 🟢 TIMED FINISH — the sweetest, most accurate strike. Tap too early and it is 🔴 MISTIMED. Don't tap at all and it is a normal shot.
 - Nutmeg: with a defender square in front of you, press Q and push toward him. The ball goes through his legs, he is stuck to the spot for a second and you run round him. Computer dribblers try it on you too.
