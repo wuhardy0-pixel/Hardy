@@ -44,6 +44,8 @@ window.hwMute={set,get off(){return off;}};})();</script>
   }
   #menu-button:hover { background: rgba(40,55,85,.95); }
   #momentum { position: absolute; top: 64px; left: 22px; width: 300px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; pointer-events: none; }
+  #scorers { position: absolute; top: 108px; left: 22px; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.6; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8); pointer-events: none; max-width: 60vw; }
+  #scorers .sc-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
   #momentum-fill { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; }
   #momentum-mid { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 2px; background: rgba(255,255,255,.6); }
   #led-board { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #111; border: 4px solid #333; border-radius: 8px;
@@ -297,6 +299,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
   #tb-curl { right: 208px; bottom: 112px; width: 58px; height: 58px; font-size: 11px; background: rgba(0,172,193,.45); }
   #tb-fake { right: 208px; bottom: 40px; width: 58px; height: 58px; font-size: 11px; background: rgba(255,179,0,.45); }
   #tb-power { right: 276px; bottom: 40px; width: 58px; height: 58px; font-size: 10px; background: rgba(255,87,34,.55); }
+  #tb-chip { right: 276px; bottom: 112px; width: 58px; height: 58px; font-size: 11px; background: rgba(124,77,255,.5); }
   #tb-flick { right: 208px; bottom: 184px; width: 58px; height: 58px; font-size: 11px; background: rgba(171,71,188,.5); }
   #tb-rush { right: 30px; bottom: 236px; width: 64px; height: 64px; font-size: 10px; background: rgba(255,112,67,.5); }
   #tb-jockey { right: 208px; bottom: 40px; width: 58px; height: 58px; font-size: 11px; background: rgba(0,172,193,.45); }
@@ -325,6 +328,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
 
   <div id="pause-button" onclick="togglePause()">⏸ PAUSE (P)</div>
   <div id="momentum"><div id="momentum-fill"></div><div id="momentum-mid"></div></div>
+  <div id="scorers" style="display:none"></div>
   <div id="led-board" style="display:none"></div>
   <div id="talk-picker"></div>
   <div id="tactic-chip" onclick="cycleTactic()" title="Change tactics (B)">⚖ BALANCED</div>
@@ -368,6 +372,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
       <div class="tbtn" id="tb-fake" data-key="KeyF">FAKE</div>
       <div class="tbtn" id="tb-flick" data-key="KeyZ">FLICK</div>
       <div class="tbtn" id="tb-power" data-key="KeyU">POWER</div>
+      <div class="tbtn" id="tb-chip" data-key="KeyO">CHIP</div>
     </div>
     <div id="touch-defense">
       <div class="tbtn" id="tb-slide" data-key="KeyJ">SLIDE</div>
@@ -421,6 +426,8 @@ window.hwMute={set,get off(){return off;}};})();</script>
     <b>G (hold)</b> Keeper rushes out<br>
     <b>Half time</b> Team talk: 1 Stay calm · 2 Fire them up · 3 Tactics board<br>
     <b>B</b> Quick tactics: Park the bus → Defensive → Balanced → Attacking → All-out attack (or tap the chip under the score)<br>
+    <b>O</b> Chip shot (over the keeper when he comes out)<br>
+    <b>K (hold) as a low cross arrives</b> Diving header<br>
     <b>U</b> Power shot (slow wind-up, then a rocket)<br>
     <b>E on a penalty</b> Panenka — chip it down the middle<br>
     <b>Z</b> Rainbow flick (over your head and the defender's)<br>

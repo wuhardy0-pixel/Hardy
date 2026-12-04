@@ -192,6 +192,59 @@ function weatherLabel() {
   if (weather.grass === 'long') bits.push('🌿 long grass — slow surface');
   return bits.join(' · ');
 }
+// v2.23 PITCH-SIDE PHOTOGRAPHERS (own idea): crouched behind the goal lines in hi-vis bibs, following the ball;
+// their flashes pop when someone shoots at their end, and go off like a strobe after a goal
+var photogs = [], photogSeenKick = 0;
+function buildPhotographers() {
+  var jacket = new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.9 });
+  var bibs = [0xff6d00, 0xc6ff00, 0x40c4ff];
+  var skin = [0xf1c27d, 0x8d5524, 0xe0ac69, 0xc68642, 0xffdbac];
+  var black = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+  var flashMat = new THREE.SpriteMaterial({ map: SPARK_TEX, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  [-1, 1].forEach(function (sx) {
+    [-15.5, -13, -10.5, -8, 8, 10.5, 13, 15.5].forEach(function (z, i) {
+      var g = new THREE.Group();
+      var legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.5), jacket); legs.position.set(0, 0.17, -0.05); g.add(legs);
+      var body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.3), jacket); body.position.set(0, 0.58, -0.1); body.rotation.x = 0.25; g.add(body);
+      var bib = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.32), new THREE.MeshStandardMaterial({ color: bibs[i % 3], roughness: 0.7, emissive: bibs[i % 3], emissiveIntensity: 0.15 }));
+      bib.position.set(0, 0.62, -0.08); bib.rotation.x = 0.25; g.add(bib);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: skin[(i * 3 + (sx > 0 ? 1 : 0)) % 5], roughness: 0.8 }));
+      head.position.set(0, 0.96, 0.02); g.add(head);
+      var cam = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 0.14), black); cam.position.set(0, 0.95, 0.17); g.add(cam);
+      var lens = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, i % 3 === 0 ? 0.5 : 0.24, 10), black);
+      lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.95, i % 3 === 0 ? 0.48 : 0.36); g.add(lens);
+      var fl = new THREE.Sprite(flashMat.clone()); fl.position.set(0, 1.06, 0.2); fl.scale.set(1.3, 1.3, 1); fl.visible = false; g.add(fl);
+      g.position.set(sx * (HALF_L + 2.9 + (i % 2) * 0.5), 0, z);
+      g.castShadow = false;
+      scene.add(g);
+      photogs.push({ g: g, sx: sx, fl: fl, q: [], ft: 0 });
+    });
+  });
+}
+function photogBurst(sx, n, secs) {
+  photogs.forEach(function (ph) {
+    if (ph.sx !== sx) return;
+    var k = Math.max(1, Math.round(n / 8 * rand(0.6, 1.4)));
+    for (var i = 0; i < k; i++) ph.q.push(rand(0, secs));
+  });
+}
+function updatePhotographers(dt) {
+  if (!photogs.length) { if (typeof SPARK_TEX === 'undefined') return; buildPhotographers(); }
+  if (ball.kickN && ball.kickN !== photogSeenKick) {
+    photogSeenKick = ball.kickN;
+    var sxK = Math.sign(ball.vel.x);
+    if (ball.wasShot && Math.abs(ball.pos.x) > HALF_L - 34 && Math.sign(ball.pos.x) === sxK) photogBurst(sxK, 5, 0.9);
+  }
+  photogs.forEach(function (ph) {
+    // swing the lens toward the ball
+    var want = Math.atan2(ball.pos.x - ph.g.position.x, ball.pos.z - ph.g.position.z);
+    var dy = want - ph.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    ph.g.rotation.y += dy * Math.min(1, dt * 4);
+    for (var i = ph.q.length - 1; i >= 0; i--) { ph.q[i] -= dt; if (ph.q[i] <= 0) { ph.q.splice(i, 1); ph.ft = 0.07; } }
+    if (ph.ft > 0) { ph.ft -= dt; ph.fl.visible = true; ph.fl.material.opacity = 1; } else ph.fl.visible = false;
+  });
+}
+
 // v2.22 THUNDERSTORM (own idea): lightning forks across the sky, the stadium flashes white, thunder rolls in after
 var storm = { t: 6, flash: 0, base: 0, el: null, bolt: null, n: 0 };
 function boltTexture() {
@@ -4274,6 +4327,32 @@ function hideStatsPanel() { el.statsPanel.style.display = 'none'; var rp = docum
 var pendingRestart = null;
 var pendingSendOff = null;
 
+// v2.23 the goalscorers under the score, like the TV graphic: ⚽ Kovac 23', 67'
+function minuteLabel() {
+  var c = displayClock();
+  if (c.indexOf('+') >= 0) return c;
+  return (parseInt(c, 10) + 1) + "'";
+}
+function updateScorers() {
+  var box = document.getElementById('scorers');
+  if (!box) return;
+  var log = match.goalLog || [];
+  if (!log.length || !teams.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  var html = '';
+  [home, away].forEach(function (t) {
+    var by = {}, order = [];
+    log.forEach(function (g) {
+      if (g.team !== t) return;
+      var k = g.name ? g.name + (g.og ? ' (OG)' : '') : t.short;
+      if (!by[k]) { by[k] = []; order.push(k); }
+      by[k].push(g.min);
+    });
+    if (!order.length) return;
+    html += '<div><span class="sc-sw" style="background:' + '#' + t.def.color.toString(16).padStart(6, '0') + '"></span>⚽ ' +
+      order.map(function (k) { return k + ' ' + by[k].join(', '); }).join(' · ') + '</div>';
+  });
+  box.innerHTML = html; box.style.display = 'block';
+}
 function displayClock() {
   var base = match.half === 1 ? 0 : 45;
   if (match.clock > HALF_REAL_SECONDS) {
@@ -4474,6 +4553,9 @@ function scoreGoal(scoringTeam, scorer) {
     return;
   }
   scoringTeam.score++;
+  (match.goalLog = match.goalLog || []).push({ team: scoringTeam, name: scorer ? scorer.name : null, og: !!(scorer && scorer.team !== scoringTeam), min: minuteLabel() });
+  updateScorers();
+  photogBurst(scoringTeam.attackDir, 26, 4.5);
   el.scoreHome.textContent = home.score;
   el.scoreAway.textContent = away.score;
   exciteCrowd(scoringTeam.isUser ? 1.0 : 0.75, scoringTeam === home ? 'home' : 'away'); flashBoards(scoringTeam);
@@ -5500,7 +5582,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.throwIn = false;
   player.inHands = false;
   ball.carrier = null;
-  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false; ball.chip = false; ball.diveTry = false;
+  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false; ball.chip = false; ball.diveTry = false; ball.kickN = (ball.kickN || 0) + 1;
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
   ball.lastKicker = player;
@@ -7841,6 +7923,7 @@ function startNextMatch() {
   showCelebMenu(false);
   match.stats = freshStats();
   match.scorerCounts = {};
+  match.goalLog = []; updateScorers();
   sayParts([
     { t: 'Good ' + (weather.night ? 'evening' : 'afternoon') + ', and welcome to Meridian Park' +
          (weather.rain ? ', where the rain is sweeping across the pitch' : weather.snow ? ', in the snow — the orange ball is out today' : (weather.night ? ', under the floodlights' : '')) + '.', e: 'calm' },
@@ -8230,7 +8313,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -8322,6 +8405,7 @@ function frame(now) {
   updateSparks(dt);
   if (teams.length) updateDog(dt);
   updateStorm(dt);
+  updatePhotographers(dt);
 
   var frozen = match.state !== 'play';
   if (!match.paused && !menuOpen) {
