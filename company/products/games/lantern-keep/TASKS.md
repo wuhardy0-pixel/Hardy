@@ -20,3 +20,40 @@
     - Phone landscape and portrait: tap to build, no sideways scroll. No page errors.
   - **Not tested:** real phones, sound on speakers, whether it feels fun and fair for a person, and maps 3–4 played by hand.
 - 2026-12-03 Barbara: "there is no cover pages". Painted Gemini covers (Cozy meadow castle / Space neon station, both titled LANTERN KEEP) replace the drawn title scenes, on the start screen and the Games page; the text title under the cover is hidden since the picture says it.
+- 2026-12-03 Barbara: "make more stuff to lantern keep and also more strategy". Round 2, built in a copy, tested, then swapped in.
+  - **Strategy:**
+    - Heroes you place and move: 3 to pick, each with a 3-branch skill tree that earns a point per win.
+    - Terrain: high ground +range, water only for certain towers, forests block line of sight, rocks.
+    - Pads-only maps.
+    - Damage types (physical, magic, fire, frost) against enemy weaknesses and resistances, shown in the wave preview.
+    - Synergies: Shatter, Melt, Steam, Overwatch, Rally.
+    - Research tree bought with stars, and 2–3 blessings before each map.
+    - Interest on unspent gold.
+    - Enemies choose the weaker road at forks, with the split shown in the preview.
+  - **More stuff:**
+    - 4 new maps: a night map, a snow map with pads only, a river map with boats, and a castle siege. 8 maps in total.
+    - 2 new towers: barracks with soldiers that block, and a Beacon that pulses, reveals and lights.
+    - 4 new enemies: digger, hidden fox/phantom, flying carrier that drops walkers, and a siege ram that smashes towers.
+    - Mid-map mini boss (half health, 5 lives).
+    - Endless mode with a leaderboard in the browser.
+    - Challenges: No Upgrades, Iron Keep, Six Towers. Each badge is worth +1 star.
+    - 18 achievements, and Easy, Normal and Hard.
+    - Older saves carry over.
+  - **Art:** 6 Gemini hero portraits (gemini-2.5-flash-image), cut out. New towers, enemies, soldiers and terrain are drawn in code.
+  - **Tested headless:**
+    - All 8 grids match their roads.
+    - A scripted builder wins every map on Normal. On maps 4+ it uses powers and the research a player would have by then (lives left: 20/20/20/16/20/8/3–4/18). Without powers or research it wins maps 1–3.
+    - 40 feature checks pass, covering:
+      - saves: old save carried over, setup screen, blessings applied
+      - terrain: water, forest, high ground, line of sight
+      - damage types and synergies
+      - hero: moving and blocking; soldiers blocking
+      - enemies: road choice and preview split, stealth and beacon, digger, carrier drops, ram
+      - night range, castle pads, interest
+      - challenges and difficulty
+      - a win giving stars, a hero point, an achievement and unlocks
+      - research and hero skills from the menus, the skill working in game
+      - endless and the leaderboard, everything kept after reload
+      - both looks, phone landscape (tap to build, move the hero, no sideways scroll)
+    - No page errors.
+  - **Not tested:** real phones and sound; whether a person finds maps 6–8 fair (the river map was close for the bot); Hard and Easy balance beyond the numbers.
