@@ -4404,6 +4404,7 @@ function scoreGoal(scoringTeam, scorer) {
     startReplay();
   }
   sayGoal(scorer ? scorer.name : null, scoringTeam.name, scoringTeam);
+  momentumKick(scoringTeam, 0.35);
   if (weather.night && scoringTeam.isUser) startFireworks(4, scoringTeam);
   var scorerTxt = scorer ? scorer.name + ' scores for ' + scoringTeam.name + '!' : scoringTeam.name + ' score!';
   beginFreeze(scorer ? 7.6 : 5.4, 'kickoff-' + (scoringTeam === home ? 'away' : 'home'));
@@ -5511,6 +5512,7 @@ function doShot(player, aimDir, charge, kind, perfect) {
   kickBall(player, to, power, lift, errSk);
   ball.wasShot = true;
   ball.shotPerfect = !!perfect;
+  momentumKick(player.team, 0.08);
   exciteCrowd(0.35);
 }
 
@@ -6841,6 +6843,13 @@ function updateCamera(dt) {
     return;
   }
   var desired, look;
+  if (match.dog) {
+    var dg = match.dog.pos;
+    camera.position.lerp(new THREE.Vector3(dg.x, 9, clamp(dg.z + 17, -HALF_W, HALF_W + 20)), clamp(2.5 * dt, 0, 1));
+    camTarget.lerp(new THREE.Vector3(dg.x, 0.5, dg.z), clamp(4 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
   if (match.var && match.state === 'freeze') {
     // v2.17 VAR camera: high, side-on, square to the offside line
     var vv = match.var.vp, vz = clamp(vv.spot.z, -HALF_W + 6, HALF_W - 6);
@@ -7487,6 +7496,7 @@ function startNextMatch() {
   match.injury = null;
   match.subsUsed = 0;
   match.stoppages = 0; match.varPending = null; match.var = null;
+  momentum = 0; match.dog = null; match.dogDone = false; match.dogAt = undefined; if (dogMesh) { dogMesh.visible = false; stewardMesh.visible = false; }
   match.injSet = false;
   match.injReal = 0;
   match.celebrate = null;
@@ -7515,7 +7525,7 @@ function updateMatch(dt) {
       match.injSet = true;
       var injMin = clamp(1 + Math.floor(match.stoppages / 3), 1, 5);
       match.injReal = injMin * (HALF_REAL_SECONDS / 45);
-      showMessage('+' + injMin + ' MIN', 'added time', 2);
+      showLedBoard(injMin);
       say('The board goes up: ' + injMin + ' added minute' + (injMin === 1 ? '' : 's') + '.', 2, 'tense', ['addedtime']);
     }
     if (match.clock >= HALF_REAL_SECONDS + match.injReal) {
@@ -7524,7 +7534,8 @@ function updateMatch(dt) {
         whistle(2);
         say('That is half time. ' + home.name + ' ' + home.score + ', ' + away.name + ' ' + away.score + '.', 3, 'calm', ['halftime']);
         renderStatsPanel('HALF TIME');
-        showMessage('HALF TIME', home.name + ' ' + home.score + ' – ' + away.score + ' ' + away.name + '   (any key to continue)', 9999);
+        showMessage('HALF TIME', home.name + ' ' + home.score + ' – ' + away.score + ' ' + away.name + (touchMode ? '   ·  pick a team talk' : '   ·  team talk: press 1, 2 or 3 (any other key: no talk)'), 9999);
+        showTalkMenu(true);
       } else {
         finishMatch();
       }
@@ -7545,7 +7556,12 @@ function updateMatch(dt) {
       else if (match.afterFreeze === 'kickoff-away') { resetToFormation(away); beginFreeze(1.2, 'play', '', ''); }
     }
   } else if (match.state === 'halftime') {
+    var tk = talkPick || (justPressed['Digit1'] ? 'calm' : justPressed['Digit2'] ? 'fire' : justPressed['Digit3'] ? 'tactical' : null);
+    talkPick = null;
+    if (tk) { applyTeamTalk(home, tk); justPressed['__talk'] = true; }
     if (Object.keys(justPressed).length > 0 && !menuOpen) {
+      showTalkMenu(false);
+      applyTeamTalk(away, ['calm', 'fire', 'tactical'][(Math.random() * 3) | 0], true);   // the other manager has his say too
       match.half = 2;
       match.clock = 0;
       match.injSet = false;
@@ -7585,6 +7601,14 @@ function updateWindHud() {
   var ang = Math.atan2(weather.wind.z, weather.wind.x) * 180 / Math.PI;
   w.innerHTML = '💨 wind <span style="display:inline-block;transform:rotate(' + ang.toFixed(0) + 'deg)">➜</span> ' + Math.round(weather.wind.s * 3.6) + ' km/h';
 }
+// v2.20 the fourth official's LED board
+function showLedBoard(n) {
+  var b = document.getElementById('led-board');
+  if (!b) { showMessage('+' + n + ' MIN', 'added time', 2); return; }
+  b.innerHTML = '<div class="led-top">ADDED TIME</div><div class="led-num">+' + n + '</div>';
+  b.style.display = 'block'; b.classList.remove('led-in'); void b.offsetWidth; b.classList.add('led-in');
+  clearTimeout(showLedBoard.t); showLedBoard.t = setTimeout(function () { b.style.display = 'none'; }, 4200);
+}
 function updateTacticChip() {
   var c = document.getElementById('tactic-chip');
   if (c && home) c.textContent = MENT_LABEL[home.mentality] || MENT_LABEL.balanced;
@@ -7614,8 +7638,172 @@ function aiManager() {
   }
 }
 
+// ---------- v2.20 half-time team talk (career-mode style) ----------
+var TALKS = [['1', 'calm', '😌 Stay calm', 'fresher legs for the second half'], ['2', 'fire', '🔥 Fire them up', 'quicker and harder in the tackle'], ['3', 'tactical', '📋 Tactics board', 'sharper passing']];
+var talkPick = null;
+function showTalkMenu(on) {
+  var m = document.getElementById('talk-picker');
+  if (!m) return;
+  if (on && !m.childElementCount) {
+    TALKS.forEach(function (c) {
+      var bt = document.createElement('div');
+      bt.className = 'cbtn';
+      bt.innerHTML = (touchMode ? '' : '<b>' + c[0] + '</b> ') + c[2] + '<span>' + c[3] + '</span>';
+      var pick = function (e) { e.preventDefault(); e.stopPropagation(); talkPick = c[1]; };
+      bt.addEventListener('touchstart', pick, { passive: false });
+      bt.addEventListener('mousedown', pick);
+      m.appendChild(bt);
+    });
+  }
+  m.style.display = on ? 'flex' : 'none';
+}
+function applyTeamTalk(team, kind, quiet) {
+  if (!team || team.talk) return;
+  team.talk = kind;
+  team.players.forEach(function (p) {
+    if (kind === 'calm') { p.drain *= 0.72; p.stamina = Math.min(100, p.stamina + 25); p.calmTalk = true; }
+    if (kind === 'fire') { p.maxSpeed *= 1.04; p.defSkill = clamp(p.defSkill + 6, 30, 99); p.fired = true; }
+    if (kind === 'tactical') { p.passSkill = clamp(p.passSkill + 0.08, 0.2, 1); }
+  });
+  if (!quiet) {
+    var line = { calm: 'The manager keeps it calm in the dressing room. Fresh legs for the second half.', fire: 'You can hear the hairdryer from here! They come out fired up.', tactical: 'Out comes the tactics board — they look sharper on the ball.' }[kind];
+    flashPowerLabel('TEAM TALK: ' + TALKS.filter(function (t) { return t[1] === kind; })[0][2], '#ffd54f');
+    setTimeout(function () { say(line, 3, false); }, 1600);
+  }
+}
+
+// ---------- v2.20 momentum: which side is on top (territory + possession + shots), shown under the score ----------
+var momentum = 0;
+function updateMomentum(dt) {
+  if (!teams.length || match.state !== 'play') return;
+  var c = ball.carrier || ball.lastKicker;
+  if (c) {
+    var sgn = c.team === home ? 1 : -1, adv = ball.pos.x * c.team.attackDir;   // how far up the pitch they have it
+    momentum += sgn * dt * (0.012 + (adv > 15 ? 0.05 : adv > 0 ? 0.02 : 0)) * (ball.carrier ? 1 : 0.5);
+  }
+  momentum *= 1 - 0.06 * dt;
+  momentum = clamp(momentum, -1, 1);
+  var bar = document.getElementById('momentum-fill');
+  if (bar) {
+    var w = Math.abs(momentum) * 50;
+    bar.style.width = w + '%';
+    bar.style.left = momentum >= 0 ? '50%' : (50 - w) + '%';
+    bar.style.background = momentum >= 0 ? '#' + ((home.def.color || 0xe53935).toString(16).padStart(6, '0')) : '#' + ((away.def.color || 0x1e88e5).toString(16).padStart(6, '0'));
+  }
+  // the home crowd roars when you are on top
+  if (momentum > 0.65 && !match.momRoar) { match.momRoar = true; exciteCrowd(0.45, 'home'); say(pickT(['The crowd are roaring them on!', 'Wave after wave of pressure now!', 'The momentum is all one way.']), 2, false); }
+  if (momentum < 0.3) match.momRoar = false;
+  if (momentum < -0.7 && !match.momWorry) { match.momWorry = true; say(pickT([away.name + ' are piling on the pressure.', 'Hardy need to hold on here — it is all ' + away.name + '.']), 2, false); }
+  if (momentum > -0.4) match.momWorry = false;
+}
+function momentumKick(team, amt) { if (team) momentum = clamp(momentum + (team === home ? amt : -amt), -1, 1); }
+
+// ---------- v2.20 a dog runs onto the pitch (own idea) ----------
+var dogMesh = null, stewardMesh = null;
+function buildDog() {
+  var g = new THREE.Group();
+  var fur = new THREE.MeshStandardMaterial({ color: 0xb5651d, roughness: 0.9 }), dark = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.9 }), white = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.9 });
+  var body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.75), fur); body.position.y = 0.48; g.add(body);
+  var chest = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.2), white); chest.position.set(0, 0.42, 0.32); g.add(chest);
+  var head = new THREE.Group(); head.position.set(0, 0.7, 0.42); g.add(head);
+  head.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.26), fur));
+  var snout = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.18), white); snout.position.set(0, -0.05, 0.19); head.add(snout);
+  var nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.04), dark); nose.position.set(0, -0.01, 0.29); head.add(nose);
+  [-1, 1].forEach(function (sd) {
+    var ear = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.1), dark); ear.position.set(sd * 0.12, 0.1, -0.04); ear.rotation.z = sd * 0.35; head.add(ear);
+    var eye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), dark); eye.position.set(sd * 0.07, 0.04, 0.13); head.add(eye);
+  });
+  var tongue = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.08), new THREE.MeshStandardMaterial({ color: 0xe57373 })); tongue.position.set(0, -0.12, 0.26); head.add(tongue);
+  g.legs = [];
+  [[-0.11, 0.27], [0.11, 0.27], [-0.11, -0.28], [0.11, -0.28]].forEach(function (lp) {
+    var leg = new THREE.Group(); leg.position.set(lp[0], 0.36, lp[1]);
+    var m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.08), fur); m.position.y = -0.18; leg.add(m);
+    g.add(leg); g.legs.push(leg);
+  });
+  var tail = new THREE.Group(); tail.position.set(0, 0.58, -0.37); g.add(tail);
+  var tm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.3), fur); tm.position.z = -0.14; tm.rotation.x = 0.5; tail.add(tm);
+  g.tail = tail; g.head = head;
+  g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+  g.visible = false; scene.add(g);
+  return g;
+}
+function buildSteward() {
+  var g = new THREE.Group();
+  var vest = new THREE.MeshStandardMaterial({ color: 0xd4ff00, roughness: 0.6 }), trou = new THREE.MeshStandardMaterial({ color: 0x263238 }), skin = new THREE.MeshStandardMaterial({ color: 0xc68642 });
+  var torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.28), vest); torso.position.y = 1.22; g.add(torso);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skin); head.position.y = 1.68; g.add(head);
+  g.legs = [];
+  [-0.12, 0.12].forEach(function (x) {
+    var leg = new THREE.Group(); leg.position.set(x, 0.9, 0);
+    var m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.9, 0.16), trou); m.position.y = -0.45; leg.add(m); g.add(leg); g.legs.push(leg);
+  });
+  g.arms = [];
+  [-0.3, 0.3].forEach(function (x) {
+    var arm = new THREE.Group(); arm.position.set(x, 1.5, 0);
+    var m = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.6, 0.11), vest); m.position.y = -0.3; arm.add(m); g.add(arm); g.arms.push(arm);
+  });
+  g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+  g.visible = false; scene.add(g);
+  return g;
+}
+function startDog() {
+  if (!dogMesh) { dogMesh = buildDog(); stewardMesh = buildSteward(); }
+  var side = -1, x0 = rand(-25, 25);
+  var pts = [new THREE.Vector3(x0, 0, side * (HALF_W + 4))];
+  for (var i = 0; i < 6; i++) pts.push(new THREE.Vector3(clamp(x0 + rand(-14, 14), -40, 40), 0, rand(-HALF_W + 6, HALF_W - 8)));
+  pts.push(new THREE.Vector3(pts[pts.length - 1].x + rand(-6, 6), 0, HALF_W + 5));
+  match.dog = { t: 0, pts: pts, seg: 0, pos: pts[0].clone(), st: pts[0].clone().add(new THREE.Vector3(rand(-3, 3), 0, -3)), dir: new THREE.Vector3(0, 0, 1) };
+  match.dogDone = true;
+  dogMesh.visible = true; stewardMesh.visible = true;
+  var team = ball.carrier ? ball.carrier.team : (ball.lastTouchTeam || home);
+  var spot = new THREE.Vector3(clamp(ball.pos.x, -24, 24), 0, clamp(ball.pos.z, -HALF_W + 3, HALF_W - 3));
+  queueRestart(team, spot, 'DROP BALL', team.name + ' get it back', 'freekick', 11, '🐶 DOG ON THE PITCH!', 'Play is stopped — the steward is on his way');
+  say(pickT(['Oh, hold on — there is a dog on the pitch!', 'We have a pitch invader… and it has four legs!', 'A dog has got onto the pitch! The steward is giving chase!']), 3, 'excited');
+  crowdReact('cheer', 0.7); exciteCrowd(0.6);
+  if (window.__fsDebug) window.__fsDebug.dogs = (window.__fsDebug.dogs || 0) + 1;
+}
+function updateDog(dt) {
+  var d = match.dog;
+  if (!d) {
+    // about one match in four, somewhere between the 15th and 80th minute, in open play
+    if (!match.dogDone && match.state === 'play' && teams.length && !trainingMode && !match.shootout && match.dogAt === undefined) match.dogAt = Math.random() < 0.25 ? rand(15, 80) : -1;
+    if (!match.dogDone && match.dogAt > 0 && match.state === 'play' && !match.shootout && !ball.wasShot) {
+      var minute = (match.half === 1 ? 0 : 45) + 45 * clamp(match.clock / HALF_REAL_SECONDS, 0, 1);
+      if (minute >= match.dogAt && Math.abs(ball.pos.x) < 30) startDog();
+    }
+    return;
+  }
+  d.t += dt;
+  var tgt = d.pts[Math.min(d.seg + 1, d.pts.length - 1)];
+  var to = tgt.clone().sub(d.pos); to.y = 0;
+  var dist = to.length(), sp = d.seg >= d.pts.length - 2 ? 8 : 6.5;
+  if (dist < 0.6) { if (d.seg < d.pts.length - 2) d.seg++; }
+  else { to.multiplyScalar(1 / dist); d.dir.lerp(to, clamp(6 * dt, 0, 1)).normalize(); d.pos.addScaledVector(d.dir, sp * dt); }
+  // the steward chases (a little slower, so he never quite catches him)
+  var ts = d.pos.clone().sub(d.st); ts.y = 0; var tl = ts.length();
+  if (tl > 1.6) d.st.addScaledVector(ts.multiplyScalar(1 / tl), 5.4 * dt);
+  var ph = d.t * 16;
+  dogMesh.position.set(d.pos.x, 0.04 * Math.abs(Math.sin(ph)), d.pos.z);
+  dogMesh.rotation.y = Math.atan2(d.dir.x, d.dir.z);
+  dogMesh.legs.forEach(function (l, i) { l.rotation.x = Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.6 : 0)) * 0.7; });
+  dogMesh.tail.rotation.y = Math.sin(d.t * 22) * 0.6;
+  dogMesh.head.rotation.x = Math.sin(ph) * 0.08;
+  stewardMesh.position.set(d.st.x, 0.05 * Math.abs(Math.sin(d.t * 11)), d.st.z);
+  stewardMesh.rotation.y = Math.atan2(ts.x || 0.001, ts.z || 0.001);
+  stewardMesh.legs.forEach(function (l, i) { l.rotation.x = Math.sin(d.t * 11 + i * Math.PI) * 0.8; });
+  stewardMesh.arms.forEach(function (a, i) { a.rotation.x = -Math.sin(d.t * 11 + i * Math.PI) * 0.8 - 0.4; });
+  // everyone stops to watch
+  if (match.state === 'freeze' && pendingRestart && d.pos.z < HALF_W + 2) match.freezeTimer = Math.max(match.freezeTimer, 1.2);
+  if (d.t > 3 && !d.said && d.t < 4) { d.said = true; say(pickT(['He is too quick for the steward!', 'Look at him go — what a turn of pace!', 'The players are loving this.']), 2, false); }
+  if (Math.abs(d.pos.z) > HALF_W + 4 && d.seg >= d.pts.length - 2) {
+    dogMesh.visible = false; stewardMesh.visible = false; match.dog = null;
+    say('And he is off! The dog has left the pitch to a huge cheer.', 2, false); crowdReact('applause', 0.8);
+  }
+}
+
 // ---------- HUD ----------
 function updateHUD(dt) {
+  updateMomentum(dt);
   if (match.state === 'play') aiManager();
   el.clock.textContent = displayClock() + (match.half === 2 ? '  2H' : '  1H') +
     (match.fixture && match.fixture.type === 'cup' ? ' 🏆' : '');
@@ -7689,7 +7877,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -7778,6 +7966,7 @@ function frame(now) {
   updateMinimap();
   updateRain(dt);
   updateSparks(dt);
+  if (teams.length) updateDog(dt);
 
   var frozen = match.state !== 'play';
   if (!match.paused && !menuOpen) {

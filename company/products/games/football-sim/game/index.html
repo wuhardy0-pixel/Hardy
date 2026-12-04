@@ -43,6 +43,20 @@ window.hwMute={set,get off(){return off;}};})();</script>
     padding: 10px 16px; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.5);
   }
   #menu-button:hover { background: rgba(40,55,85,.95); }
+  #momentum { position: absolute; top: 64px; left: 22px; width: 300px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; pointer-events: none; }
+  #momentum-fill { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; }
+  #momentum-mid { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 2px; background: rgba(255,255,255,.6); }
+  #led-board { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #111; border: 4px solid #333; border-radius: 8px;
+    padding: 6px 26px 8px; text-align: center; box-shadow: 0 6px 22px rgba(0,0,0,.6); pointer-events: none; z-index: 25; font-family: 'Courier New', monospace; }
+  #led-board .led-top { color: #ff5252; font-size: 12px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 0 6px #ff1744; }
+  #led-board .led-num { color: #76ff03; font-size: 54px; font-weight: 900; line-height: 1; letter-spacing: 4px; text-shadow: 0 0 10px #64dd17, 0 0 22px #64dd17; }
+  #led-board.led-in { animation: ledIn .5s ease-out; }
+  @keyframes ledIn { from { transform: translateX(-50%) translateY(-30px) scale(.7); opacity: 0; } to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; } }
+  #talk-picker { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: none; justify-content: center; gap: 10px; width: min(760px, 94vw); pointer-events: auto; z-index: 40; flex-wrap: wrap; }
+  #talk-picker .cbtn { background: rgba(10,14,24,.92); color: #ffd54f; border: 1px solid rgba(255,213,79,.6); border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 800; cursor: pointer; user-select: none; -webkit-user-select: none; text-align: center; }
+  #talk-picker .cbtn b { color: #fff; margin-right: 4px; }
+  #talk-picker .cbtn span { display: block; color: #cfd8dc; font-size: 11px; font-weight: 600; margin-top: 3px; }
+  #talk-picker .cbtn:hover { background: rgba(255,213,79,.25); }
   #tactic-chip, #wind-chip {
     position: absolute; top: 74px; left: 22px; pointer-events: auto; cursor: pointer;
     background: linear-gradient(135deg, rgba(10,14,24,.88), rgba(20,28,46,.88));
@@ -309,6 +323,9 @@ window.hwMute={set,get off(){return off;}};})();</script>
   </div>
 
   <div id="pause-button" onclick="togglePause()">⏸ PAUSE (P)</div>
+  <div id="momentum"><div id="momentum-fill"></div><div id="momentum-mid"></div></div>
+  <div id="led-board" style="display:none"></div>
+  <div id="talk-picker"></div>
   <div id="tactic-chip" onclick="cycleTactic()" title="Change tactics (B)">⚖ BALANCED</div>
   <div id="wind-chip" style="display:none"></div>
   <div id="menu-button">☰ TEAM &nbsp;(M)</div>
@@ -398,6 +415,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
     <b>E (hold)</b> Curl shot · no ball: Jockey<br>
     <b>X (hold)</b> Team-mate presses<br>
     <b>G (hold)</b> Keeper rushes out<br>
+    <b>Half time</b> Team talk: 1 Stay calm · 2 Fire them up · 3 Tactics board<br>
     <b>B</b> Quick tactics: Park the bus → Defensive → Balanced → Attacking → All-out attack (or tap the chip under the score)<br>
     <b>Z</b> Rainbow flick (over your head and the defender's)<br>
     <b>K (hold) as a cross arrives</b> Volley (waist high) or bicycle kick (head high)<br>
