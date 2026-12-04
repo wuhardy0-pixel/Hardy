@@ -88,3 +88,41 @@
       - both looks, phone landscape (world map, setup, planning, tap to build, start from the plan)
     - No page errors.
   - **Not tested:** real phones and sound; how a person feels about the difficulty, especially Twin Keeps, Snowdrift and Castle, which were close for the scripted player; Hard and Easy beyond the numbers.
+- 2026-12-04 Barbara: "add more strategy" (round 4). Built in a copy, tested, then swapped in.
+  - **Added:**
+    - Versus against 3 computer rivals.
+    - A roguelite Expedition with relics, rewards and events.
+    - 15 puzzles calibrated from known solutions.
+    - A power grid with generators, sappers and rams.
+    - Fog and scouting, Lookouts and a hidden path.
+    - 3 phase bosses and weather per wave.
+    - Legendary forms for all towers.
+    - A stats screen after every map.
+    - One-time tips, and less overlapping on phones.
+    - A new map (13 in total). Saves move v3 → v4.
+  - **Fixes found in testing:**
+    - Generator health was never set.
+    - Weather never rolled anything but clear.
+    - Expedition stages could start with a mini boss and climbed too fast. Now: gentler steps, more gold per stage, +3 lives per map, bosses only at maps 4 and 8, a Beacon guaranteed before hidden enemies, Castle left out.
+  - **Balance:**
+    - The power grid moved off Castle and Twin Keeps (too much on top of the hardest maps).
+    - The EMP boss moved off the pads-only maps.
+    - Snowdrift and Castle got more starting gold.
+  - **Tested headless:**
+    - Scripted campaign wins on all 13 maps with weather on (Castle 5 lives, Snowdrift 7, Twin Keeps 4/4).
+    - Versus: doing nothing loses, and a strong player beats all 3 rivals.
+    - Expedition: at least 2 of 3 seeded 8-map runs completed.
+    - Puzzles: all 15 solved by their known solutions with no leaks, and all 15 lost with an empty board.
+    - 34 round-4 checks pass, covering:
+      - saves: v3 → v4 migration, kept after reload
+      - puzzle pieces and stars, the stats screen
+      - Versus send panel and income
+      - expedition rewards and carry-over
+      - power, sappers, wrecked generators
+      - fog, scouting, hidden path
+      - all 3 boss mechanics
+      - weather effects and variety
+      - legendary forms
+      - both looks, phone landscape
+    - The round-3 suite (47 checks) still passes. No page errors.
+  - **Not tested:** real phones and sound; Versus and Expedition feel and fairness for a person (the rival's defence is simulated as numbers); Hard and Easy in the new modes.

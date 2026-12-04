@@ -25,10 +25,16 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
   - drawing and the in-game HUD
   - the `window.__lk` test hooks
 - `js/meta.js`: everything between maps:
-  - saving (`lk.save.v3`; older `v2` and `v1` saves are carried over)
+  - saving (`lk.save.v4`; older `v3`, `v2` and `v1` saves are carried over)
   - the world map and before-map setup (tower loadout, hero, blessings, mode, help toggles)
   - research, hero skills, achievements, endless leaderboard, guide
   - the look switch and title cover
+- `js/modes.js`: round 4 extra modes:
+  - Versus with the rival AI
+  - Expedition: run, rewards, events
+  - Puzzles
+  - the after-map stats screen
+  - one-time tips (`save.tips`)
 - `art/`:
   - `cover_<look>.jpg`: painted Gemini covers
   - `hero_<knight|mage|ranger>_<look>.png`: Gemini hero portraits, also used as the hero on the map
@@ -148,3 +154,37 @@ The automated tests use Playwright on a copy served with `python3 -m http.server
   - uncovered road and idle gold
   - what leaked
   - a caravan in trouble, unclaimed shrines, and a short maze
+
+## Round 4: modes and depth (2026-12-04)
+
+New systems explain themselves with a short tip the first time they appear. These tips are saved, so each shows only once.
+
+- **⚔️ Versus** (map screen): you and a computer rival each defend and send enemies at each other.
+  - Sends cost gold now but add income every wave.
+  - 3 rivals:
+    - 🐗 Rusher: sends early.
+    - 🐢 Turtle: defends, then sends big late waves.
+    - 🦊 Greedy: grows its income, then floods you.
+  - 20 waves; the first keep to fall loses, otherwise more lives wins.
+  - The rival's defence is worked out as numbers (it has no board of its own). It shows as ❤️ and income in the top bar, with a ⚔️ Send panel and a log.
+- **🧭 Expedition:** 8 short maps of 5 waves each.
+  - Lives carry over, with +3 after each map.
+  - After each map pick 1 of 3 rewards: a relic with a trade-off, a new tower, or an upgrade.
+  - Every other map brings a road event: merchant, cursed shrine, mercenaries or a healing spring.
+  - Bosses come at maps 4 and 8.
+  - If the next map has hidden enemies and you have no Beacon, a Beacon is always one of the rewards.
+  - The run is saved between visits.
+- **🧩 Puzzles:** 15 hand-made puzzles with fixed gold and set pieces, one fight each. Stars for winning, using par towers or fewer, and no leaks.
+  - Each puzzle has a known solution (`sol` in `data.js`). Its enemy health was set to 85% of the most that solution can hold.
+- **⚡ Power grid** (River Run, Misty Marsh):
+  - Snipers, Lanterns and Beacons need a Windmill/Reactor within reach, which powers 3 towers.
+  - Sappers and rams damage generators, and a wrecked generator cuts power.
+- **🌫️ Fog** (Canyon Gate, Misty Marsh): waves stay hidden until the entrances are scouted by a 👁️ Lookout, the hero, or towers. Misty Marsh hides a side path that scouting reveals.
+- **👑 Phase bosses:**
+  - Turtle Titan / Bulwark: a front shield, so hit it from behind; it charges below 40%.
+  - Thunder Owl / EMP Titan: shuts down towers near it, so spread out.
+  - Slime King / Hydra Core: splits at 2/3 and 1/3 health.
+- **🌦️ Weather** per wave: rain, cold snap, gale, fog or heatwave. It shows in the preview, the planning pause and the top bar.
+- **🌟 Legendary forms:** at level 3, pay 450 to pick one of 2 forms per tower, each with its own mechanic. Examples: Gatling / Ballista, Volcano / Cluster, Glacier / Blizzard Eye, Eagle Eye / Assassin, Knight Hall / Ranger Lodge.
+- **📊 Stats** after every map: damage by tower (with damage per gold), lives lost by wave, and gold earned and spent.
+- **New map:** Misty Marsh / Nebula Fog, with fog, a power grid and a hidden path. That makes 13 maps.

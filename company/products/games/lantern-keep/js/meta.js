@@ -2,16 +2,17 @@
 // research, hero skill trees, achievements, endless leaderboard, the guide, and the look switch.
 "use strict";
 const META = (() => {
-  const KEY = "lk.save.v3";
+  const KEY = "lk.save.v4";
   const fresh = () => ({ v: 3, stars: Array(MAPS.length).fill(0), unlocked: 1, wins: 0, hint: 0, spent: 0,
     research: { arch: 0, alch: 0, arca: 0, logi: 0 }, hero: "knight", heroes: { knight: { won: 0, sk: [0, 0, 0] }, mage: { won: 0, sk: [0, 0, 0] }, ranger: { won: 0, sk: [0, 0, 0] } },
     badges: {}, ach: {}, totals: { kills: 0, built: 0, bosses: 0, powers: 0 }, diff: "normal", board: [], lastName: "", blessings: [],
-    settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {}, sel: 0 });
+    settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {}, sel: 0, tips: {}, puzzles: {}, exp: null, expBest: 0, expWins: 0, vs: {} });
   let save = fresh();
   try {
-    const s3 = JSON.parse(localStorage.getItem(KEY) || "null"), s2 = JSON.parse(localStorage.getItem("lk.save.v2") || "null"), s1 = JSON.parse(localStorage.getItem("lk.save.v1") || "null");
-    if (s3 && s3.v === 3) save = Object.assign(fresh(), s3);
-    else if (s2 && s2.v === 2) save = Object.assign(fresh(), s2, { v: 3, settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {} });
+    const s4 = JSON.parse(localStorage.getItem(KEY) || "null"), s3 = JSON.parse(localStorage.getItem("lk.save.v3") || "null"), s2 = JSON.parse(localStorage.getItem("lk.save.v2") || "null"), s1 = JSON.parse(localStorage.getItem("lk.save.v1") || "null");
+    if (s4 && s4.v === 4) save = Object.assign(fresh(), s4);
+    else if (s3 && s3.v === 3) save = Object.assign(fresh(), s3, { v: 4 });
+    else if (s2 && s2.v === 2) save = Object.assign(fresh(), s2, { v: 4, settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {} });
     else if (s1 && Array.isArray(s1.stars)) { s1.stars.forEach((v, i) => save.stars[i] = v || 0); save.wins = s1.wins || 0; save.hint = s1.hint || 0; }
     while (save.stars.length < MAPS.length) save.stars.push(0);
     save.settings = Object.assign({ plan: true, advisor: true }, save.settings || {}); save.world = Object.assign({ threat: {}, fallen: {} }, save.world || {});
@@ -180,6 +181,7 @@ const META = (() => {
       <h3>Money</h3><ul><li>Every wave you get 3% interest on gold you didn't spend (up to 30). 🐷 Banks raise the rate and the limit.</li><li>🌾 Farms only grow on fertile spots — there are just a few per map.</li><li>Selling pays 90% in the wave you built, then 10% less each wave (down to 50%).</li><li>🏦 Loans: gold now, paid back with 30% extra over 4 waves.</li><li>Calling a wave early pays a bonus.</li></ul>
       <h3>Placement</h3><ul><li>📦 Supply: towers near a depot or your keep fire 12% faster.</li><li>🤝 Mixed neighbours: each different damage type right next to a tower gives it +5% (max +15%).</li><li>🎖️ Veterans: towers rank up after 8, 25 and 60 knock-outs — pick a perk each time.</li><li>🧱 Open fields: walls and towers make the path; the dotted line shows the way, the yellow one shows the new way before you build.</li></ul>
       <h3>Between waves</h3><ul><li>🧭 Planning pause: see every enemy coming, which road, when — then set aims, place 🪤 traps and 🚧 barricades.</li><li>👑 Commanders speed up, shield or armour the enemies near them — aim at them first.</li><li>⚠️ If most of your damage is one type, the enemy sends more that resist it.</li><li>🦉 The advisor points out holes in your defence.</li></ul>
+      <h3>Round 4</h3><ul><li>🌦️ Weather changes per wave (see the planning pause).</li><li>⚡ Power maps: Snipers, Lanterns and Beacons need a generator nearby; sappers and rams attack generators.</li><li>🌫️ Fog maps: scout with Lookouts or your hero to see waves and hidden paths.</li><li>👑 Phase bosses: read their phases in the preview.</li><li>🌟 Max-level towers can take one of two legendary forms.</li><li>📊 After each map, open the stats to see what worked.</li></ul>
       <h3>World map</h3><p>Win a region to open its neighbours. Regions you leave undefended gain 🔥 threat (+10% enemy health each). Losing makes a region fall 💀 and its neighbours harder until you win it back.</p>
       <h3>Towers</h3><ul class="gl">${ttl}</ul><h3>Enemies</h3><ul class="gl">${en}</ul>`, "wide");
   }
@@ -218,6 +220,7 @@ const META = (() => {
 
   $("playBtn").onclick = () => { ac(); buildMaps(); show("maps"); };
   $("backBtn").onclick = () => show("title");
+  $("vsModeBtn").onclick = () => openVersus(); $("expModeBtn").onclick = () => startExpedition(); $("puzModeBtn").onclick = () => openPuzzles();
   $("researchBtn").onclick = openResearch; $("heroesBtn").onclick = openHeroes; $("achBtn").onclick = openAchs; $("boardBtn").onclick = openBoard; $("guideBtn2").onclick = openGuide;
   addEventListener("load", () => { paintTheme(); buildMaps(); });
   paintTheme(); buildMaps();

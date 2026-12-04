@@ -255,7 +255,7 @@ const MAPS = [
     paths: [[[-1, 3], [6, 3], [6, 1], [13, 1], [13, 5], [20, 5]], [[-1, 3], [6, 3], [6, 7], [13, 7], [13, 5], [20, 5]]],
     grid: ["ff....ff.....ff.....", "......########......", ".hh...#......#...ff.", "#######..ff..#......", "......#..ff..#..hh..", ".ww...#......#######",
            ".ww...#..hh..#......", "......########...ff.", "..ff..........ff....", "......hh............", "ff........ff......ff"] },
-  { cozy: "Snowdrift Pass", lvl: 4, ore: [[3, 9], [13, 9]], depot: [[12, 4]], side: ["few", "nopower"], space: "Cryo Pass", waves: 16, gold: 460, snow: true, slots: true, say: "Build pads only. Snow slows everyone; frost towers reach further.",
+  { cozy: "Snowdrift Pass", lvl: 4, ore: [[3, 9], [13, 9]], depot: [[12, 4]], side: ["few", "nopower"], space: "Cryo Pass", waves: 16, gold: 520, snow: true, slots: true, say: "Build pads only. Snow slows everyone; frost towers reach further.",
     paths: [[[-1, 8], [4, 8], [4, 2], [9, 2], [9, 8], [14, 8], [14, 2], [20, 2]], [[9, -1], [9, 2], [9, 8], [14, 8], [14, 2], [20, 2]]],
     grid: ["...ff....#.....ff...", ".....s...#.s.....s..", "....######....######", "..s.#.s..#.s..#.s...", "....#....#....#.....", ".S..#.S..#.S..#.S...",
            "....#....#....#..ff.", "..s.#.s..#.s..#.s...", "#####....######.....", "...s....s....s...s..", "ff........ff.....ff."] },
@@ -263,7 +263,7 @@ const MAPS = [
     paths: [[[-1, 2], [8, 2], [8, 9], [15, 9], [15, 3], [20, 3]], [[-1, 6], [20, 6]]],
     grid: ["ff......ff.......ff.", "...hh..........hh...", "#########......hh...", "..ff....#......#####", "........#..hh..#....", ".ww.ww..#.ww...#.ww.",
            "####################", ".ww..ww.#..ww..#ww..", "........#..hh..#....", "..ff....########..ff", "....hh........ff...."] },
-  { cozy: "Castle Siege", lvl: 7, ore: [[2, 2], [9, 9]], depot: [[13, 8]], side: ["noloan", "hero"], space: "Citadel Siege", waves: 18, gold: 520, slots: true, castle: true, say: "Defend the walls from pads. Rams smash towers!",
+  { cozy: "Castle Siege", lvl: 7, ore: [[2, 2], [9, 9]], depot: [[13, 8]], side: ["noloan", "hero"], space: "Citadel Siege", waves: 18, gold: 600, slots: true, castle: true, say: "Defend the walls from pads. Rams smash towers!",
     paths: [[[-1, 1], [5, 1], [5, 4], [12, 4], [12, 6], [20, 6]], [[-1, 9], [5, 9], [5, 7], [12, 7], [12, 6], [20, 6]]],
     grid: ["......s.....s...rrrr", "######..s.......rSSr", "..s..#.s..s.s...rrrr", ".....#.........s.SSr", "..s..########...rrrr", "s.........s.#.s..SSr",
            "....s.......########", "..s..########...rSSr", ".....#..s..s..s.rrrr", "######...s......rSSr", "..s......s...s..rrrr"] },
@@ -272,7 +272,7 @@ const MAPS = [
     entries: [[0, 5]], exit: [19, 5], paths: [],
     grid: ["....................", "..r.......o.....r...", "....................", "......r.......r.....", "....o...............", "e..................k",
            "....................", ".....r.......r......", "........d..o........", "..r.............r...", "...................."] },
-  { cozy: "Twin Keeps", space: "Twin Stations", lvl: 4, waves: 15, gold: 420, obj: "keeps", side: ["bothkeeps", "nosell"], say: "Two keeps to guard — if either falls, you lose.",
+  { cozy: "Twin Keeps", space: "Twin Stations", lvl: 4, waves: 15, gold: 460, obj: "keeps", side: ["bothkeeps", "nosell"], say: "Two keeps to guard — if either falls, you lose.",
     paths: [[[-1, 5], [5, 5], [5, 2], [20, 2]], [[-1, 5], [5, 5], [5, 8], [20, 8]], [[12, -1], [12, 2], [20, 2]]],
     grid: ["...ff.......#....ff.", ".o..........#.......", ".....###############", "..hh.#..ww..d...hh..", "..hh.#..ww......o...", "######......ff......",
            ".....#..hh......ff..", "..o..#..hh..d.......", ".....###############", "...ff........o..ff..", "...................."] },
@@ -411,3 +411,140 @@ const ACHIEVEMENTS = [
   { id: "caravan", icon: "🛻", name: "Safe Passage", say: "Bring the caravan home" },
   { id: "shrine", icon: "⛩️", name: "Pilgrim", say: "Claim all 3 shrines" },
 ];
+
+// ======================= round 4 =======================
+// ---- new buildables: lookout (scouting) and generator (power grid) ----
+TOWERS.lookout = { cozy: "Lookout Post", space: "Radar Mast", cost: 50, role: "Clears the fog far around it so you can see what's coming. Doesn't shoot.", dt: null,
+  base: { scout: true, range: 260, kind: "lookout" },
+  branches: [
+    { name: "Far Sight", desc: "Sees further", levels: [{ cost: 40, say: "+25% sight", m: s => { s.range *= 1.25; } }, { cost: 70, say: "+25% more", m: s => { s.range *= 1.25; } }, { cost: 110, say: "Reveals hidden enemies in sight", m: s => { s.detect = true; } }] },
+    { name: "Spotter", desc: "Helps towers aim", levels: [{ cost: 60, say: "Towers near it +8% range", m: s => { s.spot = 0.08; } }, { cost: 100, say: "+12%", m: s => { s.spot = 0.12; } }, { cost: 160, say: "+16%", m: s => { s.spot = 0.16; } }] } ] };
+TOWERS.generator = { cozy: "Windmill", space: "Reactor", cost: 60, role: "Powers up to 3 Snipers, Lanterns or Beacons near it (on power maps). Rams and sappers attack it!", dt: null,
+  base: { gen: true, range: 170, cap: 3, ghp: 320, kind: "generator" },
+  branches: [
+    { name: "Capacity", desc: "Powers more towers", levels: [{ cost: 60, say: "Powers 4", m: s => { s.cap = 4; } }, { cost: 100, say: "Powers 5", m: s => { s.cap = 5; } }, { cost: 160, say: "Powers 7", m: s => { s.cap = 7; } }] },
+    { name: "Bunker", desc: "Harder to wreck", levels: [{ cost: 50, say: "+60% health", m: s => { s.ghp *= 1.6; } }, { cost: 90, say: "+60% more", m: s => { s.ghp *= 1.6; } }, { cost: 140, say: "Repairs itself", m: s => { s.grepair = 12; } }] },
+    { name: "Long Lines", desc: "Reaches further", levels: [{ cost: 50, say: "+25% reach", m: s => { s.range *= 1.25; } }, { cost: 90, say: "+25% more", m: s => { s.range *= 1.25; } }, { cost: 140, say: "+25% more", m: s => { s.range *= 1.25; } }] } ] };
+TOWER_ORDER.push("lookout", "generator");
+const POWERED = ["owl", "zap", "beacon"];
+// ---- legendary forms: after level 3, pick one of two ----
+const LEGEND_COST = 450;
+const LEGENDS = {
+  bolt: [{ name: "Gatling", say: "Fires twice as fast, a bit weaker", m: s => { s.rate *= 0.45; s.dmg *= 0.75; } }, { name: "Ballista", say: "Huge bolts that pass through 4 enemies", m: s => { s.dmg *= 2.2; s.rate *= 1.6; s.through = 4; } }],
+  boom: [{ name: "Volcano", say: "Blasts leave enemies burning hard", m: s => { s.burn = Math.max(s.burn || 0, 35); s.splash *= 1.2; } }, { name: "Cluster", say: "Each blast throws 3 smaller blasts", m: s => { s.cluster = true; } }],
+  frost: [{ name: "Glacier", say: "Every 6 s freezes everything in range", m: s => { s.glacier = 6; } }, { name: "Blizzard Eye", say: "Everything in range is always slowed 40%", m: s => { s.chill = 0.6; } }],
+  sky: [{ name: "Hornet Nest", say: "Twice as many missiles", m: s => { s.multi *= 2; } }, { name: "Skyfall", say: "Hurts every flyer in range 45/s", m: s => { s.airAura = 45; } }],
+  drum: [{ name: "War Banner", say: "+25% more damage, wider", m: s => { s.buffD += 0.25; s.range *= 1.3; } }, { name: "Metronome", say: "Towers near it shoot 15% faster and ignore weather", m: s => { s.buffS += 0.15; s.calm = true; } }],
+  farm: [{ name: "Golden Orchard", say: "Double harvest", m: s => { s.income *= 2; } }, { name: "Market", say: "+5% interest on your gold (max 60)", m: s => { s.interest = (s.interest || 0) + 0.05; s.intCap = Math.max(s.intCap || 40, 60); } }],
+  owl: [{ name: "Eagle Eye", say: "Can hit anything on the whole map", m: s => { s.range = 2000; } }, { name: "Assassin", say: "Knocks out non-bosses under 50%; 30% crits", m: s => { s.execute = 0.5; s.crit = Math.max(s.crit || 0, 0.3); } }],
+  zap: [{ name: "Storm Spire", say: "+5 jumps and a hurting aura", m: s => { s.chain += 5; s.aura = Math.max(s.aura || 0, 25); } }, { name: "Overload", say: "Every hit stuns 0.6 s; 4× vs shields", m: s => { s.stun = [1, 0.6]; s.shieldX = 4; } }],
+  barracks: [{ name: "Knight Hall", say: "Soldiers twice as tough, take half damage", m: s => { s.shp *= 2; s.sarmor = 0.5; } }, { name: "Ranger Lodge", say: "Soldiers shoot from range, even at flyers", m: s => { s.sranged = true; } }],
+  beacon: [{ name: "Lighthouse", say: "Much wider; towers in its light +25% range", m: s => { s.range *= 1.6; s.lightBuff = 0.25; } }, { name: "Singularity", say: "Pulses pull enemies back and slow them a lot", m: s => { s.knock = 35; s.slow = { f: 0.4, t: 1.5 }; } }],
+  bank: [{ name: "Treasury", say: "Interest limit +100", m: s => { s.icap += 100; } }, { name: "Investor", say: "+60 gold every wave", m: s => { s.div = (s.div || 0) + 60; } }],
+};
+// ---- new enemies: sapper + 3 phase bosses ----
+Object.assign(ENEMIES, {
+  sapper:   { cozy: "Sapper Mole", space: "Saboteur Drone", hp: 75, spd: 70, gold: 10, lives: 1, size: 40, cost: 6, sapper: true, atk: 4, weak: ["phys"] },
+  bossShield: { cozy: "Turtle Titan", space: "Bulwark", hp: 2600, spd: 24, gold: 160, lives: 10, size: 100, cost: 120, armor: 3, boss: true, front: true, img: "boss",
+    phases: "Front shield blocks 80% — hit it from behind (towers it has already passed). Below 40% the shield breaks and it charges." },
+  bossEmp: { cozy: "Thunder Owl", space: "EMP Titan", hp: 2400, spd: 25, gold: 160, lives: 10, size: 96, cost: 120, armor: 2, boss: true, emp: true, img: "boss",
+    phases: "Every 9 s it shuts down towers near it for 3 s — spread your towers out. Below 50% it pulses every 6 s." },
+  bossSplit: { cozy: "Slime King", space: "Hydra Core", hp: 2200, spd: 25, gold: 160, lives: 10, size: 96, cost: 120, boss: true, splitter: true, img: "split",
+    phases: "At 2/3 and 1/3 health it splits off two big spawn — be ready for three fights." },
+  spawnling: { cozy: "Slime Prince", space: "Hydra Bud", hp: 600, spd: 34, gold: 30, lives: 3, size: 66, cost: 30, img: "split", res: ["phys"] },
+});
+GAP.sapper = 0.8;
+ENEMIES.boss.phases = "Calls little helpers every few seconds.";
+// per-map final boss, power grid, fog
+Object.assign(MAPS[3], { bossType: "bossEmp", fog: true });
+Object.assign(MAPS[5], { bossType: "bossSplit" });
+Object.assign(MAPS[6], { bossType: "bossSplit", power: true });
+Object.assign(MAPS[7], {});
+Object.assign(MAPS[9], { bossType: "bossSplit" });
+Object.assign(MAPS[11], { bossType: "bossShield" });
+MAPS.push({ cozy: "Misty Marsh", space: "Nebula Fog", lvl: 4.5, waves: 15, gold: 440, fog: true, power: true, hiddenPath: 2, bossType: "bossShield", side: ["clean5", "nosell"],
+  say: "Thick fog and a power grid. Scout to see the waves and find the hidden side path; keep your generators safe.",
+  paths: [[[-1, 2], [6, 2], [6, 6], [13, 6], [13, 2], [20, 2]], [[-1, 8], [9, 8], [9, 6], [13, 6], [13, 2], [20, 2]], [[4, 11], [4, 9], [9, 9], [9, 8], [9, 6], [13, 6], [13, 2], [20, 2]]],
+  ore: [[1, 5], [17, 8]], depot: [[16, 5]],
+  grid: ["..ff....ww....ff....", "..ff....ww..........", "#######......#######", "......#..hh..#......", ".hh...#..hh..#..ww..", ".hh...#......#..ww..",
+         "......########......", "..ww.....#..........", "##########.ff...hh..", "....######.ff...hh..", "....#..............."] });
+for (const [x, y] of MAPS[12].ore) { const r = MAPS[12].grid[y]; MAPS[12].grid[y] = r.slice(0, x) + "o" + r.slice(x + 1); }
+for (const [x, y] of MAPS[12].depot) { const r = MAPS[12].grid[y]; MAPS[12].grid[y] = r.slice(0, x) + "d" + r.slice(x + 1); }
+WORLD.pos[12] = [69, 93]; WORLD.edges.push([5, 12], [12, 11]);
+// final-boss type in waves
+const _waveFor = waveFor;
+waveFor = function (mi, w, total) { const wv = _waveFor(mi, w, total); const bt = MAPS[mi].bossType; if (bt && w === total - 1) for (const g of wv.groups) if (g.t === "boss" && !g.mini) g.t = bt;
+  if (MAPS[mi].power && w >= 3 && w % 2 === 1) wv.groups.push({ t: "sapper", n: 1 + Math.floor(w / 6), p: w % (MAPS[mi].paths.length || 1) });
+  return wv; };
+// ---- weather (per wave) ----
+const WEATHER = {
+  clear: { icon: "☀️", name: "Clear", say: "" },
+  rain:  { icon: "🌧️", name: "Rain", say: "Fire −30%", dmg: { fire: 0.7 } },
+  snap:  { icon: "🥶", name: "Cold snap", say: "Frost +40%, enemies 5% slower", dmg: { frost: 1.4 }, spd: 0.95 },
+  wind:  { icon: "🌬️", name: "Gale", say: "Flyers 40% faster", fly: 1.4 },
+  fog:   { icon: "🌫️", name: "Fog", say: "All towers −15% range", range: 0.85 },
+  heat:  { icon: "🔥", name: "Heatwave", say: "Fire +30%, frost −30%", dmg: { fire: 1.3, frost: 0.7 } },
+};
+function weatherFor(mi, w) { if (w < 2) return "clear"; const x = Math.sin(mi * 127.1 + w * 311.7) * 43758.5453, r = x - Math.floor(x); if (r < 0.55) return "clear"; return ["rain", "snap", "wind", "fog", "heat"][Math.floor((r - 0.55) / 0.45 * 5) % 5]; }
+// ---- expedition (roguelite run) ----
+const RELICS = {
+  glass: { icon: "🔮", name: "Glass Cannon", say: "Towers +25% damage, but −5 lives now" },
+  miser: { icon: "👛", name: "Miser's Purse", say: "+30% gold from knock-outs, towers cost 15% more" },
+  trigger: { icon: "⚡", name: "Hair Trigger", say: "Towers 15% faster, −10% range" },
+  stone: { icon: "🪨", name: "Stone Heart", say: "+6 lives now, −15% gold from knock-outs" },
+  frostH: { icon: "❄️", name: "Frozen Heart", say: "Frost +40%, fire −25%" },
+  ember: { icon: "🔥", name: "Ember Crown", say: "Fire +40%, frost −25%" },
+  goose: { icon: "🪿", name: "Golden Goose", say: "+120 gold at the start of each map, no interest" },
+  lens: { icon: "🔭", name: "Long Lens", say: "+15% range, −10% damage" },
+  thorn: { icon: "🌵", name: "Thorn Gate", say: "1 in 4 leaks costs no life; enemies 8% faster" },
+  magnet: { icon: "🧲", name: "Coin Magnet", say: "+2 gold per knock-out, powers recharge 40% slower" },
+};
+const EXP_LEN = 8, EXP_POOL = [0, 1, 2, 3, 4, 5, 6, 12];
+const EXP_UPGRADES = {
+  sharp: { icon: "🗡️", name: "Sharper Ammo", say: "All towers +10% damage (stacks)" },
+  purse: { icon: "💰", name: "Bigger Purse", say: "+60 starting gold on every map (stacks)" },
+  vets: { icon: "🎖️", name: "Veteran Crews", say: "New towers start at rank 1 with a perk" },
+  medic: { icon: "❤️", name: "Field Medic", say: "+4 lives now" },
+};
+const EXP_EVENTS = {
+  merchant: { icon: "🧳", name: "Travelling merchant", say: "Buy a relic for 120 coins." },
+  cursed: { icon: "🗿", name: "Cursed shrine", say: "Take a strong relic for free — but the next 2 maps' enemies have +20% health." },
+  mercs: { icon: "🛡️", name: "Mercenaries", say: "Pay 80 coins: +3 traps and +2 barricades on the next map." },
+  spring: { icon: "⛲", name: "Healing spring", say: "+3 lives, free." },
+};
+// ---- versus (against a computer rival) ----
+const SENDS = [
+  { t: "grunt", cost: 12, inc: 1 }, { t: "runner", cost: 15, inc: 1 }, { t: "flyer", cost: 24, inc: 2 }, { t: "armor", cost: 36, inc: 3 }, { t: "healer", cost: 30, inc: 2 }, { t: "boss", cost: 320, inc: 25 },
+];
+const AIS = {
+  rusher: { icon: "🐗", name: "Rusher", say: "Sends lots of enemies early, builds a thin defence." },
+  turtle: { icon: "🐢", name: "Turtle", say: "Builds a big defence, then sends huge late waves." },
+  greedy: { icon: "🦊", name: "Greedy", say: "Grows its income first, then floods you." },
+};
+const VS_WAVES = 20;
+// ---- puzzles: fixed gold, fixed pieces, one fixed fight. "sol" is a known solution (used by the tests). ----
+const PUZZLES = [
+  { id: 1, name: "First Steps", map: 0, pieces: { bolt: 2 }, wave: [["grunt", 10]], par: 2, hp: 0.8, say: "Two slingers. Ten dust bunnies. Hold the road.", sol: [["bolt", 6, 4], ["bolt", 9, 5]] },
+  { id: 2, name: "Wings", map: 0, pieces: { bolt: 1, sky: 1 }, wave: [["flyer", 7], ["grunt", 4]], par: 2, hp: 0.6, say: "Flyers go straight for the keep.", sol: [["sky", 13, 5], ["bolt", 6, 4]] },
+  { id: 3, name: "Hard Shell", map: 0, pieces: { zap: 1, bolt: 1 }, wave: [["armor", 5]], par: 2, hp: 0.66, say: "Beetles shrug off arrows. Magic melts them.", sol: [["zap", 6, 4], ["bolt", 9, 5]] },
+  { id: 4, name: "Shield Wall", map: 1, pieces: { zap: 1, bolt: 2 }, wave: [["shield", 7]], par: 3, hp: 1.7, say: "Lightning cracks shields.", sol: [["zap", 8, 4], ["bolt", 6, 6], ["bolt", 12, 6]] },
+  { id: 5, name: "Medic!", map: 0, pieces: { owl: 1, bolt: 2 }, wave: [["grunt", 10], ["healer", 4]], par: 3, hp: 1.4, say: "Knock out the healers first — set the aim.", sol: [["owl", 9, 5, "commander"], ["bolt", 6, 4], ["bolt", 11, 7]] },
+  { id: 6, name: "Fork", map: 2, pieces: { frost: 1, bolt: 2, boom: 1 }, wave: [["runner", 14]], par: 4, hp: 2.29, say: "Runners choose the weaker road.", sol: [["frost", 3, 4], ["bolt", 3, 6], ["boom", 2, 4], ["bolt", 12, 4]] },
+  { id: 7, name: "Ghosts", map: 4, pieces: { beacon: 1, bolt: 2 }, wave: [["stealth", 6]], par: 3, hp: 0.99, say: "You can't hit what you can't see.", sol: [["beacon", 5, 4], ["bolt", 7, 4], ["bolt", 5, 2]] },
+  { id: 8, name: "Jelly Jam", map: 0, pieces: { boom: 2 }, wave: [["split", 6]], par: 2, hp: 0.96, say: "They split when popped. Fire works best.", sol: [["boom", 6, 4], ["boom", 9, 5]] },
+  { id: 9, name: "Maze Runner", map: 8, pieces: { wall: 12, bolt: 3 }, wave: [["grunt", 14]], par: 3, hp: 0.8, say: "Twelve walls, three slingers. Squeeze them through a gap.", sol: [["wall", 9, 0], ["wall", 9, 1], ["wall", 9, 2], ["wall", 9, 3], ["wall", 9, 4], ["wall", 9, 5], ["wall", 9, 6], ["wall", 9, 7], ["wall", 9, 8], ["wall", 9, 9], ["bolt", 8, 7], ["bolt", 10, 7], ["bolt", 10, 9]] },
+  { id: 10, name: "Commander", map: 1, pieces: { owl: 1, boom: 1, bolt: 1 }, wave: [["drummer", 2], ["grunt", 14]], par: 3, hp: 1.65, say: "The drummer makes everyone faster.", sol: [["owl", 8, 4, "commander"], ["boom", 8, 6], ["bolt", 12, 6]] },
+  { id: 11, name: "Speedsters", map: 0, pieces: { frost: 1, bolt: 2 }, wave: [["runner", 16]], par: 3, hp: 1.04, say: "Too fast to catch — unless they're cold.", sol: [["frost", 6, 4], ["bolt", 6, 6], ["bolt", 9, 5]] },
+  { id: 12, name: "Diggers", map: 0, pieces: { frost: 1, boom: 1, bolt: 1 }, wave: [["burrow", 6]], par: 3, hp: 0.68, say: "They hide underground — slow them so they surface near you.", sol: [["frost", 6, 4], ["boom", 9, 5], ["bolt", 6, 6]] },
+  { id: 13, name: "Big Badger", map: 0, pieces: { bolt: 3, frost: 1 }, wave: [["boss", 1]], par: 4, hp: 0.51, up: true, gold: 400, say: "One boss. Upgrades allowed.", sol: [["bolt", 6, 4, 1], ["bolt", 9, 5, 1], ["frost", 6, 6], ["bolt", 11, 7, 1]] },
+  { id: 14, name: "Mixed Bag", map: 1, pieces: { bolt: 2, sky: 1, zap: 1 }, wave: [["grunt", 8], ["flyer", 4], ["armor", 3]], par: 4, hp: 1.31, say: "A bit of everything.", sol: [["zap", 8, 4], ["bolt", 6, 6], ["sky", 9, 8], ["bolt", 12, 6]] },
+  { id: 15, name: "Grand Defence", map: 3, pieces: { bolt: 3, boom: 2, frost: 1, sky: 1, zap: 1 }, wave: [["grunt", 12], ["armor", 4], ["flyer", 6], ["shield", 4], ["boss", 1]], par: 8, hp: 0.66, up: true, gold: 300, say: "Everything you've learned.", sol: [["frost", 8, 5], ["zap", 10, 5], ["boom", 8, 6], ["boom", 10, 6], ["bolt", 7, 3], ["bolt", 10, 3], ["sky", 15, 9], ["bolt", 13, 8]] },
+];
+ACHIEVEMENTS.push(
+  { id: "vsWin", icon: "⚔️", name: "Rivalry", say: "Beat a computer rival in Versus" },
+  { id: "vsAll", icon: "🏅", name: "Unbeatable", say: "Beat all 3 rival personalities" },
+  { id: "expWin", icon: "🧭", name: "Expedition Leader", say: "Finish an expedition" },
+  { id: "puz5", icon: "🧩", name: "Puzzler", say: "Solve 5 puzzles" },
+  { id: "puzAll", icon: "🧠", name: "Mastermind", say: "Solve all 15 puzzles" },
+  { id: "legend", icon: "🌟", name: "Legendary", say: "Raise a tower to a legendary form" },
+  { id: "bossPh", icon: "🐢", name: "Titan Slayer", say: "Defeat a phase boss" });

@@ -96,6 +96,14 @@ const ART = (() => {
         if (S) { rr(c, X - 30, B - 44, 60, 40, 6, "#c9d2e8", "#1d2a5e", 3); c.save(); glow(c, CY, 10); c.fillStyle = CY; c.fillRect(X - 24, B - 30, 48, 4); c.restore(); }
         else { for (const [dx, dy, r] of [[-18, -24, 18], [0, -34, 20], [18, -24, 18], [-8, -16, 16], [10, -16, 16]]) blob(c, X + dx, B + dy, r, r * 0.9, "#4c8f3a", "#6fb556", "#2f6b22"); c.fillStyle = "#e05a6a"; for (const [dx, dy] of [[-14, -36], [8, -44], [20, -22]]) { c.beginPath(); c.arc(X + dx, B + dy, 3, 0, 6.283); c.fill(); } }
         break;
+      case "lookout":
+        if (S) { c.strokeStyle = "#c9d6f0"; c.lineWidth = 5; c.beginPath(); c.moveTo(X - 14, B - 4); c.lineTo(X, B - 80); c.lineTo(X + 14, B - 4); c.stroke(); c.save(); glow(c, CY, 16); c.strokeStyle = CY; c.lineWidth = 3; c.beginPath(); c.arc(X, B - 84, 16, -2.6, -0.5); c.stroke(); c.beginPath(); c.arc(X, B - 84, 26, -2.4, -0.7); c.stroke(); c.restore(); blob(c, X, B - 82, 7, 7, MG, "#ffd6f7", "#a0208a"); }
+        else { c.strokeStyle = "#8c5a2e"; c.lineWidth = 5; c.beginPath(); c.moveTo(X - 18, B - 4); c.lineTo(X - 10, B - 70); c.moveTo(X + 18, B - 4); c.lineTo(X + 10, B - 70); c.moveTo(X - 15, B - 30); c.lineTo(X + 15, B - 30); c.stroke(); rr(c, X - 18, B - 86, 36, 18, 4, "#b07a48", "#6b4122", 2); c.fillStyle = "#c0392b"; c.beginPath(); c.moveTo(X - 22, B - 86); c.lineTo(X, B - 104); c.lineTo(X + 22, B - 86); c.fill(); blob(c, X, B - 78, 6, 6, "#e9d2b0", "#fff2dc", "#c9a880"); eyes(c, X, B - 79, 2.2); }
+        break;
+      case "generator":
+        if (S) { rr(c, X - 26, B - 50, 52, 46, 12, "#e6ecf8", "#1d2a5e", 3); c.save(); glow(c, "#ffd34d", 20); blob(c, X, B - 30, 14, 14, "#ffd34d", "#fff6c0", "#d49a10"); c.restore(); c.strokeStyle = "#1d2a5e"; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 4, B - 40); c.lineTo(X + 4, B - 30); c.lineTo(X - 4, B - 30); c.lineTo(X + 4, B - 20); c.stroke(); }
+        else { body(c, X, B - 6, 26, 62, "#f4ecd8", "#c9b8a0", "#fffaf0"); c.save(); c.translate(X, B - 70); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); rr(c, -4, -42, 8, 38, 3, "#c0392b", "#7a1f14", 1); } c.restore(); blob(c, X, B - 70, 6, 6, "#6b4122", "#8c5a2e", "#3a2a1a"); rr(c, X - 6, B - 26, 12, 20, 5, "#6b4122"); }
+        break;
     }
     return c.canvas;
   }
@@ -181,6 +189,10 @@ const ART = (() => {
         if (S) { c.strokeStyle = "#1d2a5e"; c.lineWidth = 7; for (const d of [-22, -6, 10, 26]) { c.beginPath(); c.moveTo(X + d, F - 26); c.lineTo(X + d * 1.2, F - 2); c.stroke(); } rr(c, X - 36, F - 66, 72, 42, 12, "#c0c8dc", "#1d2a5e", 3); rr(c, X - 26, F - 82, 52, 18, 6, "#1d2a5e"); star(c, X, F - 90, 9, 5, "#ffd34d"); c.save(); glow(c, "#ff4fd8", 10); rr(c, X + 4, F - 78, 14, 8, 3, "#ff4fd8"); c.restore(); }
         else { c.strokeStyle = "#2b2233"; c.lineWidth = 5; for (const d of [-20, -4, 12]) { c.beginPath(); c.moveTo(X + d, F - 20); c.lineTo(X + d - 8, F - 2); c.stroke(); } blob(c, X - 4, F - 36, 40, 30, "#8a8a94", "#c4c4cc", "#4a4a54"); c.strokeStyle = "#ffd34d"; c.lineWidth = 3; c.beginPath(); c.moveTo(X - 4, F - 66); c.lineTo(X - 4, F - 6); c.stroke(); blob(c, X + 36, F - 30, 14, 12, "#2b2233", "#4b3f56", "#15101c"); eyes(c, X + 38, F - 34, 4, 0.4); star(c, X + 36, F - 50, 8, 5, "#ffd34d"); c.fillStyle = "#e0453a"; c.beginPath(); c.moveTo(X - 30, F - 60); c.lineTo(X - 30, F - 90); c.lineTo(X - 10, F - 82); c.lineTo(X - 30, F - 74); c.fill(); c.strokeStyle = "#6b4122"; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 30, F - 56); c.lineTo(X - 30, F - 92); c.stroke(); }
         break;
+      case "sapper":
+        if (S) { feet("#1d2a5e", 10); bot(20, "#ffcf9a", "#ff4fd8"); c.save(); glow(c, "#ff8a3d", 12); c.fillStyle = "#ff8a3d"; c.beginPath(); c.arc(X - 18, F - 50, 8, 0, 6.283); c.fill(); c.restore(); }
+        else { feet("#4a3a4a", 10); blob(c, X, F - 26, 22, 20, "#7a6a5a", "#a08a78", "#4e3e30"); eyes(c, X + 8, F - 32, 3.5); c.fillStyle = "#e0453a"; rr(c, X - 30, F - 44, 16, 22, 4, "#e0453a", "#8e1f14", 2); c.strokeStyle = "#3a2a1a"; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 22, F - 44); c.quadraticCurveTo(X - 18, F - 56, X - 10, F - 54); c.stroke(); c.save(); glow(c, "#ffd34d", 10); c.fillStyle = "#ffd34d"; c.beginPath(); c.arc(X - 10, F - 54, 3, 0, 6.283); c.fill(); c.restore(); }
+        break;
     }
     return c.canvas;
   }
@@ -192,13 +204,13 @@ const ART = (() => {
            { base: ["#3f6a5a", "#2a4a40"], dots: ["#4f7f6a", "#22403a"], deco: "glow" }, { base: ["#f4f8fc", "#dde9f2"], dots: ["#ffffff", "#cddff0"], deco: "pine" },
            { base: ["#a3d17e", "#8cbf68"], dots: ["#bde39a", "#7cae58"], deco: "flower" }, { base: ["#b9b0a0", "#9e9484"], dots: ["#c9c0b0", "#8a8070"], deco: "cobble" },
            { base: ["#a9d88a", "#8cc470"], dots: ["#c4e8a6", "#7cb460"], deco: "flower" }, { base: ["#9fd07e", "#87bf68"], dots: ["#b9e39a", "#7fb85e"], deco: "flower" },
-           { base: ["#d9c08a", "#c4a870"], dots: ["#e8d4a6", "#b09460"], deco: "leaf" }, { base: ["#8fbf9a", "#76a884"], dots: ["#a6d4b0", "#5e8f6c"], deco: "reed" }],
+           { base: ["#d9c08a", "#c4a870"], dots: ["#e8d4a6", "#b09460"], deco: "leaf" }, { base: ["#8fbf9a", "#76a884"], dots: ["#a6d4b0", "#5e8f6c"], deco: "reed" }, { base: ["#a8c4a0", "#8aa884"], dots: ["#c0d8b8", "#6e8c68"], deco: "reed" }],
     space: [{ base: ["#121c44", "#0b1230"], dots: ["#1c2a5c", "#0a1028"], deco: "panel" }, { base: ["#4a4f5e", "#373b48"], dots: ["#5d6274", "#2e313c"], deco: "crater" },
             { base: ["#1d4f74", "#123756"], dots: ["#2a6a96", "#0e2c46"], deco: "crystal" }, { base: ["#2a1450", "#1a0c36"], dots: ["#3c1f6e", "#140828"], deco: "nebula" },
             { base: ["#1a1d26", "#0c0e14"], dots: ["#262a36", "#08090e"], deco: "crater" }, { base: ["#2a5a80", "#1a3d5c"], dots: ["#3a72a0", "#14324c"], deco: "crystal" },
             { base: ["#141f4a", "#0b1230"], dots: ["#1c2a5c", "#0a1028"], deco: "panel" }, { base: ["#2e3550", "#1c2238"], dots: ["#3a4466", "#161b2e"], deco: "panel" },
             { base: ["#141f4a", "#0b1230"], dots: ["#1c2a5c", "#0a1028"], deco: "panel" }, { base: ["#22264a", "#141634"], dots: ["#2e335c", "#0e1026"], deco: "crater" },
-            { base: ["#3a2a1a", "#241a10"], dots: ["#4a3a2a", "#1a120a"], deco: "crater" }, { base: ["#1d3f4a", "#102a33"], dots: ["#2a5260", "#0a1e26"], deco: "crystal" }],
+            { base: ["#3a2a1a", "#241a10"], dots: ["#4a3a2a", "#1a120a"], deco: "crater" }, { base: ["#1d3f4a", "#102a33"], dots: ["#2a5260", "#0a1e26"], deco: "crystal" }, { base: ["#2a1d4a", "#180f33"], dots: ["#3a2a60", "#100a26"], deco: "nebula" }],
   };
   function roadSet(mi) {
     const road = new Set();
