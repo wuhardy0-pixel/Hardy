@@ -1,5 +1,13 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.26 — FIFA-style penalties
+- Penalty camera: for every penalty (in a match or a shoot-out) the camera drops in behind the taker, looking at the goal.
+- Aim target: a yellow target sits on the goal. Move it with WASD / the stick — left, right, high, low. It wobbles with the taker's nerves (better finishers are steadier; the sudden-death kicks wobble more). Hold K and let go in the green: the target turns green, the shot is cleaner and the wobble is halved. Too much power (red) and it flies high — maybe over the bar. Aim outside the post and it goes wide.
+- Run-up: he steps back and runs up to the ball before striking it.
+- The keeper bounces on his line to put the taker off, then dives as the ball is struck. Corners and high shots are hardest to save; straight down the middle beats a keeper who dives.
+- YOU are the keeper on their penalties: as he shoots, hold A or D (phones: the stick left / right) to dive that way, add W to dive high, or hold nothing to stay in the middle. Guess right and you have a real chance of saving it.
+- E on a penalty is still the Panenka.
+
 ### Added in v2.25
 - Penalty shoot-out mode: a ⚽ PENALTIES button on the start screen. Play a full shoot-out against today's opponent any time — five kicks each, then sudden death. You take your team's kicks (W / S to pick a side of the goal, hold K and let go in the green, E for a Panenka) and your keeper faces theirs. When it ends, press K (phones: SHOOT) for another; it counts how many you have won. Nothing is saved to the league or cup; ✕ EXIT PENALTIES goes back to your career.
 - Penalties aimed fully to one side now go for the corner inside the post (they used to fly wide too often); the green zone and the taker's finishing decide how close to the post.
