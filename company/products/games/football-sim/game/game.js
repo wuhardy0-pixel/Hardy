@@ -5826,6 +5826,11 @@ function doShot(player, aimDir, charge, kind, perfect, timed) {
   // full-power rockets are harder to place accurately
   var aimZ = clamp((aimDir.lengthSq() > 0 ? aimDir.z : 0) * 3.2 + rand(-1, 1) * (1.15 - player.shootSkill) * (1 + charge * 0.7),
     -GOAL_W / 2 + 0.4, GOAL_W / 2 - 0.4);
+  var isPen = ball.penTaker === player && ball.carrier === player;
+  if (isPen) {
+    // v2.25 penalties: full aim goes for the corner, inside the post — the green zone and his finishing decide how close
+    aimZ = clamp((aimDir.lengthSq() > 0 ? aimDir.z : 0) * 2.75 + rand(-1, 1) * (1.05 - player.shootSkill) * (perfect ? 0.4 : 1) * (0.6 + charge * 0.8), -GOAL_W / 2 + 0.45, GOAL_W / 2 - 0.45);
+  }
   var to = new THREE.Vector3(goalX - player.pos.x, 0, aimZ - player.pos.z);
   var d = to.length();
   var power = clamp((15 + d * 0.35 + player.data.shoot * 0.04) * (0.72 + 0.55 * charge), 12, 33);
@@ -5837,6 +5842,7 @@ function doShot(player, aimDir, charge, kind, perfect, timed) {
   if (hasTrait(player, 'Power Shot')) power *= 1.12;
   if (hasTrait(player, 'Finesse')) errSk = clamp(errSk + 0.14, 0, 1);
   if (perfect) { errSk = clamp(errSk + 0.22, 0, 1); power *= 1.04; }
+  if (isPen) { errSk = clamp(errSk + 0.3, 0, 0.97); lift = clamp(lift, 0.6, 2.4); }
   // v2.22 TIMED FINISH: a second tap of K just as the boot meets the ball
   if (timed === 'green') { errSk = clamp(errSk + 0.28, 0, 1); power *= 1.04; perfect = true; }
   else if (timed === 'red') { errSk = clamp(errSk - 0.2, 0, 1); }
