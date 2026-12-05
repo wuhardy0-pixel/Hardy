@@ -2939,7 +2939,7 @@ function netUse(){swing=1;const o=new THREE.Vector3(P.x,P.y+EYE,P.z),d=new THREE
   if(MODE!=="creative"){const i=ALLI.find(i=>SL[i]&&SL[i].id===ID.GLASSBOTTLE);if(i===undefined){toast("🦋 Caught! But you need an empty glass bottle to keep it — it flew off.",2000);best.v.y+=3;return true;}SL[i].n--;if(!SL[i].n)SL[i]=null;}
   BUTTS.splice(BUTTS.indexOf(best),1);scene.remove(best.g);give(ID.BUTTERFLYJAR,1);if(MODE==="creative")addTo(SL,ALLI,{id:ID.BUTTERFLYJAR,n:1});tone(1200,2000,.2,"sine",.05);toast("🦋 You caught a butterfly! Put the jar somewhere nice.",2000);hud();return true;}
 // kelp grows in tall wavy strands on the sea floor; break it to get kelp (the whole strand above comes too) and the water fills back in. Cook kelp into dried kelp.
-function kelpBreak(t){const {x,z}=t;let n=0;for(let y=t.y+1;get(x,y,z)===ID.KELP;y++){set(x,y,z,ID.WATER);n++;}if(survival()&&n)give(ID.KELP,n);setTimeout(()=>{if(!get(x,t.y,z))set(x,t.y,z,ID.WATER);},0);}
+function kelpBreak(t){const {x,z}=t;let n=0;for(let y=t.y+1;get(x,y,z)===ID.KELP;y++){set(x,y,z,ID.WATER);n++;}if(survival()&&n)give(ID.KELP,n);setTimeout(()=>{for(let y=t.y;y<=SEA;y++){const b=get(x,y,z);if(b&&b!==ID.KELP)break;set(x,y,z,ID.WATER);}},0);}
 function kelpGen(X0,Z0,put){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+CS;z++){const h=heightAt(x,z);if(h>SEA-4||biome(x,z)==="snow")continue;const r=h2(x*5+17,z*11-3);if(r>.05)continue;const top=Math.min(SEA-2,h+2+Math.floor(r*200)%Math.max(1,SEA-h-3));for(let y=h+1;y<=top;y++)put(x,y,z,ID.KELP);}}
 // hooks
 function v30Held(){const id=heldId();if(id===ID.ROPELADDER&&count(id)>0)return ropeLadder();if(id===ID.MAGICMIRROR)return mirrorUse();if(id===ID.BUTTERFLYNET)return netUse();return false;}
