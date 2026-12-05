@@ -51,6 +51,7 @@ const SFX = (() => {
     sting() { tone(520, 0.35, "sawtooth", 0.07, 140); },
     ring() { tone(784, 0.1, "triangle", 0.08); tone(1175, 0.25, "triangle", 0.08, null, 0.1); },
     dolphin() { tone(1800, 0.12, "sine", 0.05, 2600); tone(2400, 0.15, "sine", 0.05, 1600, 0.13); },
+    beat(i) { const sc = [523, 587, 659, 784, 880, 784, 659, 587]; tone(110, 0.14, "sine", 0.12, 45); if (i % 2) noise(0.05, 6000, 9000, 0.04); tone(sc[i % 8] * (i % 16 < 8 ? 1 : 1.122), 0.2, "triangle", 0.05); },
     cheer() { noise(1.8, 400, 3000, 0.18, 0.3); },
     fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.3, "triangle", 0.08, null, i * 0.13)); },
     sad() { [392, 349, 294].forEach((f, i) => tone(f, 0.35, "triangle", 0.06, null, i * 0.22)); },

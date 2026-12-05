@@ -117,3 +117,92 @@ const STATS = {
   sta: { name: "Stamina",   emoji: "❤️", train: "Kickboard Blast", tip: "You tire out more slowly." },
   tec: { name: "Technique", emoji: "🎯", train: "Tempo Drill",   tip: "Bigger PERFECT window and better turns." }
 };
+
+// ---------------- round 2: fun stuff ----------------
+// Animal Cup rivals. pers: turtle = slow start, never tires; tricky = fastest but stops to show off tricks
+const ANIMALS = {
+  otter:   { name: "Ollie the Otter",   emoji: "🦦", cap: 0xff8ab8, pers: "otter",  line: "I was born doing backstroke!", tip: "Super fast on its back." },
+  turtle:  { name: "Shelly the Turtle", emoji: "🐢", cap: 0x5ab04a, pers: "turtle", line: "Slow and steady…", tip: "Starts slow, never gets tired." },
+  penguin: { name: "Pingo the Penguin", emoji: "🐧", cap: 0x2f5fd8, pers: "rocket", line: "Wheee!", tip: "Rockets off the start." },
+  shark:   { name: "Chomp the Shark",   emoji: "🦈", cap: 0xffd23a, pers: "closer", line: "Nom nom… I mean, good luck!", tip: "Gets faster and faster." },
+  dolphin: { name: "Flip the Dolphin",  emoji: "🐬", cap: 0xe8453c, pers: "tricky", line: "Watch this trick!", tip: "The fastest — but stops to show off." }
+};
+const CUP = [
+  { id: "a1", title: "Otter Splash · 50 m Backstroke",  laps: L("back", 2),   star: "otter",   meet: 1 },
+  { id: "a2", title: "Turtle Trek · 100 m Breaststroke", laps: L("breast", 4), star: "turtle",  meet: 2 },
+  { id: "a3", title: "Penguin Dash · 50 m Butterfly",   laps: L("fly", 2),    star: "penguin", meet: 3 },
+  { id: "a4", title: "Shark Sprint · 100 m Freestyle",  laps: L("free", 4),   star: "shark",   meet: 4 },
+  { id: "a5", title: "Dolphin Final · 100 m Medley",    laps: ["fly", "back", "breast", "free"], star: "dolphin", meet: 5 }
+];
+// Wild Race pickups and hazards
+const WILD = {
+  fin:      { emoji: "🦈", name: "Shark Fin",   good: true,  tip: "Zoom! Extra speed for 3 seconds" },
+  shield:   { emoji: "🫧", name: "Bubble Shield", good: true, tip: "Bounces off the next thing that hits you" },
+  wave:     { emoji: "🏄", name: "Wave Rider",  good: true,  tip: "Surf a wave for 3 seconds" },
+  duck:     { emoji: "🦆", name: "Rubber Duck", good: false },
+  ball:     { emoji: "🏐", name: "Beach Ball",  good: false },
+  flamingo: { emoji: "🦩", name: "Flamingo Float", good: false }
+};
+// more locker items (secret ones are won, not bought)
+SHOP.suit.push(
+  { id: "duck",   name: "Rubber Ducky", cost: 180, c1: 0xffd83a, c2: 0xff8a1a, pat: "duckSuit", silly: true },
+  { id: "sharky", name: "Shark Attack", cost: 220, c1: 0x7a8a9a, c2: 0xffffff, pat: "sharkSuit", silly: true, spd: 0.02 },
+  { id: "astro",  name: "Astronaut",    cost: 260, c1: 0xf4f4f8, c2: 0x2f5fd8, pat: "astro", silly: true, sta: 0.02 },
+  { id: "pizza",  name: "Pizza Party",  cost: 150, c1: 0xffc84a, c2: 0xd8402a, pat: "pizza", silly: true });
+SHOP.cap.push({ id: "gold", name: "Champion Gold", cost: 0, secret: "Win the Grand Final", c1: 0xf2c43a, c2: 0xfff0a0, pat: "dots", sta: 0.1, spd: 0.02 });
+SHOP.gog.push({ id: "rocket", name: "Rocket Goggles", cost: 0, secret: "Land a 3½ somersault dive", c1: 0xff5a3a, c2: 0xd8202a, tec: 0.15 });
+SHOP.pet = [
+  { id: "none",   name: "No pet",        cost: 0 },
+  { id: "duck",   name: "Ducky",         cost: 60 },
+  { id: "octo",   name: "Inky the Octopus", cost: 140 },
+  { id: "star",   name: "Twinkle Starfish", cost: 160 },
+  { id: "turtle", name: "Baby Shelly",   cost: 0, secret: "Win the Animal Cup" }
+];
+SHOP_CATS.push(["pet", "🐾 Pets"]);
+const ACHS = [
+  { id: "first_win", name: "First Gold", tip: "Win any race", coins: 30 },
+  { id: "all_strokes", name: "Four-Stroke Star", tip: "Win a race in every stroke", coins: 80 },
+  { id: "flow", name: "In the Flow", tip: "Fill the FLOW bar to the top", coins: 30 },
+  { id: "lightning", name: "Lightning Start", tip: "React to the beep in under 0.15 s", coins: 40 },
+  { id: "turns3", name: "Flip Master", tip: "3 perfect turns in one race", coins: 40 },
+  { id: "shells_all", name: "Shell Collector", tip: "Collect every shell on an ocean course", coins: 60 },
+  { id: "dolphin3", name: "Dolphin Friend", tip: "Get 3 dolphin boosts in one ocean swim", coins: 50 },
+  { id: "wild_win", name: "Party Animal", tip: "Win a Wild Race", coins: 50 },
+  { id: "no_bonk", name: "Untouchable", tip: "Win a Wild Race without one bonk", coins: 80 },
+  { id: "beat_dolphin", name: "Faster than Flip", tip: "Beat Flip the Dolphin", coins: 60 },
+  { id: "cup", name: "Animal Cup Champion", tip: "Win the Dolphin Final (unlocks a secret pet)", coins: 150 },
+  { id: "rip", name: "Rip Entry", tip: "A perfect, splash-free dive", coins: 40 },
+  { id: "belly", name: "Ouch!", tip: "???", real: "Do a belly flop", coins: 20, secret: true },
+  { id: "cannon", name: "Cannonball!", tip: "Make a monster cannonball splash", coins: 30 },
+  { id: "triple", name: "Triple Flipper", tip: "???", real: "Land 3½ somersaults (unlocks secret goggles)", coins: 100, secret: true },
+  { id: "synchro", name: "Show Stopper", tip: "Get 3 stars in a Synchro Show", coins: 60 },
+  { id: "photo", name: "Photo Finish", tip: "Win by less than 0.2 s", coins: 50 },
+  { id: "chest", name: "Lucky Day", tip: "Open a daily treasure chest", coins: 30 },
+  { id: "silly", name: "Fashion Splash", tip: "Wear a silly swimsuit", coins: 20 },
+  { id: "champion", name: "Grand Champion", tip: "???", real: "Win the Grand Final (unlocks a secret cap)", coins: 200, secret: true }
+];
+const DAILY = [
+  { id: "win_free", text: "Win a freestyle race", ev: "win", stroke: "free" },
+  { id: "win_back", text: "Win a backstroke race", ev: "win", stroke: "back" },
+  { id: "win_breast", text: "Win a breaststroke race", ev: "win", stroke: "breast" },
+  { id: "win_fly", text: "Win a butterfly race", ev: "win", stroke: "fly" },
+  { id: "perfect40", text: "Get 40 PERFECT strokes in one race", ev: "perfects", n: 40 },
+  { id: "shells8", text: "Collect 8 shells in one ocean swim", ev: "shells", n: 8 },
+  { id: "dive60", text: "Score 60+ on one dive", ev: "dive", n: 60 },
+  { id: "synchro2", text: "Get 2+ stars in a Synchro Show", ev: "synchro", n: 2 },
+  { id: "wild3", text: "Finish top 3 in a Wild Race", ev: "wild", n: 3 },
+  { id: "animal", text: "Beat the star animal in an Animal Cup race", ev: "animal" },
+  { id: "train2", text: "Do 2 training sessions", ev: "train", n: 2, count: true },
+  { id: "cannon", text: "Do a cannonball", ev: "cannon" }
+];
+const DIVES = {
+  d3:     { name: "Springboard 3 m", emoji: "🤸", H: 3.2, rivals: ["zara", "dex", "sunny"], avg: 42, tip: "Bounce, tuck for flips, open up head-first." },
+  d10:    { name: "Platform 10 m",   emoji: "🏢", H: 10, rivals: ["nori", "luca", "zara"], avg: 62, tip: "Higher = more time for flips. Don't belly flop!" },
+  dsplash:{ name: "Cannonball Splash Contest", emoji: "💥", H: 5, rivals: ["benny", "otto", "marlo"], avg: 21, splash: true, tip: "The BIGGEST splash wins. Stay tucked into the water!" }
+};
+const JUDGES = [{ id: "crab", name: "Judge Crab", mood: -0.7 }, { id: "gull", name: "Judge Gull", mood: 0 }, { id: "walrus", name: "Judge Walrus", mood: 0.6 }];
+const SYNCHRO = {
+  sunny:  { name: "Sunny Splash",   emoji: "☀️", beat: 0.62, n: 24, keys: ["L", "R", "B"] },
+  star:   { name: "Starfish Spin",  emoji: "⭐", beat: 0.52, n: 32, keys: ["L", "R", "B", "A"] },
+  galaxy: { name: "Galaxy Twirl",   emoji: "🌌", beat: 0.45, n: 40, keys: ["L", "R", "B", "A", "D"] }
+};

@@ -439,5 +439,215 @@
   "aspect": "16:9",
   "ref": "cover_space",
   "made": true
+ },
+ {
+  "name": "a_dolphin",
+  "prompt": "Game character, side view, swimming to the right: a cheerful bottlenose dolphin racer wearing a tiny red swim cap and goggles. Full body. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "a_turtle",
+  "prompt": "Game character, side view, swimming to the right: a calm green sea turtle racer wearing little swimming goggles, wise smile. Full body. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "a_penguin",
+  "prompt": "Game character, side view, swimming to the right: a speedy little penguin racer with a blue swim cap and goggles, excited. Full body. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "a_shark",
+  "prompt": "Game character, side view, swimming to the right: a friendly grinning cartoon shark racer with a yellow swim cap, not scary. Full body. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "a_otter",
+  "prompt": "Game character, side view, swimming to the right: a playful sea otter racer floating on its back holding a pebble, wearing a pink swim cap. Full body. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "j_crab",
+  "prompt": "Character portrait, head and shoulders: a funny red crab diving judge holding up a score card, wearing a tiny bow tie. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "j_gull",
+  "prompt": "Character portrait, head and shoulders: a funny seagull diving judge with a clipboard and reading glasses. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "j_walrus",
+  "prompt": "Character portrait, head and shoulders: a funny big walrus diving judge with a whistle and a sun hat. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_fin",
+  "prompt": "Game icon: a glossy blue shark fin power-up with speed lines, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_shield",
+  "prompt": "Game icon: a shiny transparent soap-bubble shield power-up with rainbow sheen, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_wave",
+  "prompt": "Game icon: a curling blue ocean wave power-up with a tiny surfboard, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_duck",
+  "prompt": "Game icon: a big yellow rubber duck bath toy, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_ball",
+  "prompt": "Game icon: a colourful striped inflatable beach ball, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_flamingo",
+  "prompt": "Game icon: a pink inflatable flamingo pool float, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_cannon",
+  "prompt": "Game icon: a cartoon kid doing a cannonball jump, hugging knees, mid-air, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_chest",
+  "prompt": "Game icon: a wooden treasure chest overflowing with gold coins and pearls, lid open, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_wheel",
+  "prompt": "Game icon: a colourful prize spinning wheel with 8 segments and a pointer, no text, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s2_badge",
+  "prompt": "Game icon: a shiny gold achievement star badge with a blue ribbon, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_pet_duck",
+  "prompt": "Game icon: a tiny cute rubber duckling pet with goggles, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_pet_turtle",
+  "prompt": "Game icon: a tiny cute baby sea turtle pet, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_pet_octo",
+  "prompt": "Game icon: a tiny cute purple baby octopus pet waving, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_pet_star",
+  "prompt": "Game icon: a tiny cute glowing starfish pet with a smile, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_suit_duck",
+  "prompt": "Game icon: a funny yellow swimsuit that looks like a rubber duck with a beak on the front, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_suit_sharky",
+  "prompt": "Game icon: a funny grey swimsuit with a shark mouth and a fin on the back, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_suit_astro",
+  "prompt": "Game icon: a white astronaut-style swimsuit with NASA-like patches but no letters, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_suit_pizza",
+  "prompt": "Game icon: a funny swimsuit printed with pizza slices and pepperoni, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_cap_gold",
+  "prompt": "Game icon: a shiny solid gold champion swim cap with a little crown emblem, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "i_gog_rocket",
+  "prompt": "Game icon: a pair of red rocket-shaped racing goggles with tiny flames, floating, shown at a slight angle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "bg_dive",
+  "prompt": "Wide background illustration, 16:9, no people, no text: a sunny outdoor diving pool with a tall diving tower with 3 m and 10 m platforms, a springboard, deep blue water, a crowd in stands and palm trees. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges.",
+  "aspect": "16:9",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "bg_synchro",
+  "prompt": "Wide background illustration, 16:9, no people, no text: a glamorous evening synchronized swimming show pool with spotlights, sparkles, a stage with curtains and a cheering crowd. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges.",
+  "aspect": "16:9",
+  "ref": "cover_cozy",
+  "made": true
  }
 ]

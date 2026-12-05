@@ -118,6 +118,35 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #resBig img{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 10px #0003)}
   #resWrap{margin:0 0 0 auto;max-width:min(600px,62vw)}
   .diffs{display:inline-flex;gap:4px}.diffs button{padding:4px 10px;font-size:14px}.diffs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .bgDive{background-color:#bfe9ff;background-image:linear-gradient(#ffffff44,#ffffff44),url(art/bg_dive.jpg)} .bgSyn{background-color:#1a1050;background-image:linear-gradient(#0a082044,#0a082044),url(art/bg_synchro.jpg)}
+  .daily{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin-bottom:8px;font-weight:700;font-size:14px}
+  .dch{color:var(--soft)} .dch.ok{color:var(--good)}
+  .achGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .ach{padding:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}.ach img{width:54px;height:54px}.ach small{color:var(--soft);font-weight:600}
+  .ach.lock img{filter:grayscale(1) opacity(.4)}
+  #diveMeter{display:none;left:24px;top:50%;transform:translateY(-50%);width:42px;height:220px;padding:0;overflow:hidden;background:linear-gradient(0deg,#e0574a,#ffd23a 55%,#2fae6a 88%)}
+  body.diving #diveMeter{display:block} #diveMeter span{position:absolute;bottom:-26px;left:0;right:0;text-align:center;font-weight:900;font-size:12px}
+  #diveBar{position:absolute;left:-4px;right:-4px;height:8px;background:#fff;border:2px solid #1f3358;border-radius:4px;margin-bottom:-4px}
+  body.diving #hBL,body.diving #hTR,body.diving #rhythm,body.diving #turnCue,body.synchroMode #hBL,body.synchroMode #hTR,body.synchroMode #turnCue{display:none!important}
+  #judges{position:fixed;z-index:8;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,92vw);padding:10px 12px;display:none;font-weight:800}
+  #judges.on{display:block} .jrow{display:flex;gap:10px;justify-content:center}.jcard{display:flex;flex-direction:column;align-items:center;font-size:12px;animation:pop .4s}
+  .jcard .por{width:58px;height:58px} .jcard b{font-size:26px;background:#fff;color:#1f3358;border-radius:8px;padding:0 10px;margin-top:-8px;border:2px solid #1f3358}
+  .jtot{text-align:center;margin:6px 0;font-size:14px} .jtable div{display:flex;gap:8px;font-size:13px;padding:2px 6px}.jtable div span:first-child{flex:1}.jtable .me{color:var(--accent)}
+  @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+  #photoFx{position:fixed;inset:0;z-index:7;pointer-events:none;display:none;border:14px solid #111;box-shadow:inset 0 0 0 3px #fff;filter:none}
+  #photoFx.on{display:block} #photoFx span{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#111;color:#fff;font-weight:900;padding:4px 14px;border-radius:8px;letter-spacing:2px}
+  #photoFlash{position:fixed;left:0;right:0;top:40%;text-align:center;z-index:9;pointer-events:none;font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 0 #1f3c7a;opacity:0}
+  #photoFlash.on{animation:flash 2.4s} @keyframes flash{0%{opacity:0;background:#fff}8%{opacity:1;background:#fff8}20%{background:none}85%{opacity:1}100%{opacity:0}}
+  #achToast{position:fixed;right:14px;bottom:14px;z-index:62;display:flex;gap:10px;align-items:center;padding:8px 14px 8px 8px;transform:translateY(160%);transition:transform .35s;max-width:340px}
+  #achToast.on{transform:none} #achToast img{width:48px;height:48px} #achToast small{display:block;color:var(--soft);font-weight:700;font-size:12px}
+  .emo{position:fixed;z-index:9;transform:translate(-50%,-100%);font-size:34px;pointer-events:none;filter:drop-shadow(0 3px 2px #0004);background:#fff;border-radius:50%;width:54px;height:54px;display:grid;place-items:center}
+  #wheelBox{position:relative;width:220px;height:220px;margin:6px auto}
+  #wheel{width:220px;height:220px;border-radius:50%;border:6px solid #fff;box-shadow:0 4px 12px #0003;background:conic-gradient(#ffd23a 0 45deg,#ff8ab8 0 90deg,#5ad06a 0 135deg,#3ab0ff 0 180deg,#ff8a2a 0 225deg,#9a5ae0 0 270deg,#22b8b0 0 315deg,#e8453c 0 360deg)}
+  #wheelPin{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:28px;color:#1f3358}
+  #wheelPrizes{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:12px;font-weight:800}#wheelPrizes span{padding:2px 8px;border-radius:8px;color:#fff;text-shadow:0 1px 0 #0005}
+  .cfd{position:absolute;top:-10px;width:10px;height:14px;animation:fall 2s linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+  body.touch.racing.wildMode #tDuck,body.touch.racing.diving #tDuck,body.touch.racing.synchroMode #tDuck{display:grid}
+  body.touch.racing #tDuck{display:none} body.diving #tDuck::after{content:""}
   /* locker */
   #locker{background-color:transparent}
   #lockerPanel{position:absolute;right:16px;top:64px;bottom:16px;width:min(440px,56vw);overflow:auto;padding:12px}
@@ -142,6 +171,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .ctab{width:100%;border-collapse:collapse;font-size:14px}.ctab td{padding:5px 6px;border-bottom:1px solid var(--edge)}.ctab td:first-child{font-weight:800;white-space:nowrap}
   #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;padding:8px 16px;font-weight:800;display:none}
   @media (max-width:760px),(max-height:500px){
+    #wheelBox,#wheel{width:140px;height:140px} #spinOv img{display:none} #spinOv h2{font-size:20px;margin:0} #spinOv .card{padding:10px}
     .tiles{grid-template-columns:repeat(3,1fr);gap:8px}.tile{min-height:86px;padding:8px}.tile .e{font-size:24px}.tile b{font-size:15px}.tile span:not(.e){display:none}
     .trains{grid-template-columns:1fr 1fr 1fr}.evs{grid-template-columns:1fr 1fr}
     h2{font-size:22px}
@@ -164,6 +194,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="topbar"><h2 style="margin:0">🌊 Splash Dash</h2><span class="sp"></span>
     <div class="panel coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div>
     <button class="themeBtn" title="Switch look">🚀</button><button class="soundBtn" title="Sound">🔊</button><button class="ctrlBtn" title="Controls">🎮</button></div>
+  <div class="panel daily" id="dailyBox"></div>
   <div class="stats panel" id="statRow" style="padding:8px;margin-bottom:8px"></div>
   <div class="row panel" style="padding:6px 10px;margin-bottom:12px;font-weight:800">Difficulty <span class="diffs" id="menuDiff"></span><span style="color:var(--soft);font-weight:700;font-size:13px" id="diffTip"></span></div>
   <div class="tiles">
@@ -172,7 +203,12 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     <button class="tile panel" data-go="oceanSel"><span class="e">🌊</span><b>Ocean Swim</b><span>Swim through rings, dodge jellyfish, ride with dolphins.</span></button>
     <button class="tile panel" data-go="relaySel"><span class="e">🤝</span><b>Relay</b><span>Swim all four legs for your team. Time the take-offs!</span></button>
     <button class="tile panel" data-go="train"><span class="e">💪</span><b>Training</b><span>Mini-games that make you faster, fitter and smoother.</span></button>
-    <button class="tile panel" data-go="locker"><span class="e">🎽</span><b>Locker</b><span>Swimsuits, caps and goggles. Some give little boosts.</span></button>
+    <button class="tile panel" data-go="locker"><span class="e">🎽</span><b>Locker</b><span>Swimsuits, caps, goggles and pets.</span></button>
+    <button class="tile panel" data-go="wild"><span class="e">🎉</span><b>Wild Race</b><span>Power-ups, rubber ducks, cannonballs and tidal waves!</span></button>
+    <button class="tile panel" data-go="cup"><span class="e">🐬</span><b>Animal Cup</b><span>Race a dolphin, turtle, penguin, shark and otter.</span></button>
+    <button class="tile panel" data-go="diveSel"><span class="e">🤸</span><b>Diving</b><span>Flips, twists, belly flops and three funny judges.</span></button>
+    <button class="tile panel" data-go="synSel"><span class="e">💃</span><b>Synchro Show</b><span>A water dance to the beat with your team.</span></button>
+    <button class="tile panel" data-go="ach"><span class="e">🏅</span><b>Achievements</b><span>Badges, coins and secret unlockables.</span></button>
   </div>
 </div></div>
 
@@ -216,6 +252,11 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     <h3 style="margin-top:8px">Hair</h3><div class="skins" id="lHair"></div>
     <p id="lBonus" style="font-weight:700;color:var(--soft)"></p></div></div>
 
+<div id="fun" class="screen bgMenu"><div class="wrap">
+  <div class="topbar"><button class="back">◀ Back</button><h2 style="margin:0" id="funTitle"></h2><span class="sp"></span><div class="panel coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div></div>
+  <div id="funBody"></div>
+</div></div>
+
 <div id="pre" class="screen bgMenu"><div class="wrap"><div class="panel" style="padding:14px">
   <div class="row" style="padding-right:140px"><button class="back">◀ Back</button><div class="sp"><h2 id="preTitle" style="margin:0"></h2><div id="preSub" style="font-weight:700;color:var(--soft)"></div></div><button class="big" id="preGo">Start ▶</button></div>
   <div class="tips" id="preTips"></div>
@@ -245,10 +286,16 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="hud" id="turnCue">↩ TURN!</div>
 </div>
 <div id="msg"></div><div id="sub"></div>
+<div class="hud panel" id="diveMeter"><div id="diveBar"></div><span>JUMP</span></div>
+<div class="panel" id="judges"></div>
+<div id="photoFx"><span>📸 PHOTO FINISH</span></div><div id="photoFlash"></div>
+<div class="panel" id="achToast"></div>
 <div class="tb" id="tL" style="left:16px;bottom:18px;width:92px;height:92px">✋L</div>
 <div class="tb" id="tR" style="right:16px;bottom:18px;width:92px;height:92px">R✋</div>
 <div class="tb" id="tB" style="left:120px;bottom:30px;width:66px;height:66px;font-size:26px">🫧</div>
 <div class="tb" id="tAct" style="right:120px;bottom:30px;width:72px;height:72px;font-size:15px">↩ GO</div>
+<div class="tb" id="tDuck" style="left:120px;bottom:110px;width:66px;height:66px;font-size:15px">⬇ DUCK</div>
+<div class="tb" id="tEmo" style="right:96px;bottom:130px;width:50px;height:50px;font-size:24px">😄</div>
 <div class="tb" id="tSpr" style="right:22px;bottom:122px;width:60px;height:60px;font-size:24px">⚡</div>
 
 <!-- overlays -->
@@ -256,12 +303,16 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="ov" id="ctrl"><div class="card panel"><div class="row"><h2 style="margin:0">🎮 Controls</h2><span class="sp"></span><button id="ctrlClose">✕</button></div><div id="ctrlBody"></div></div></div>
 <div class="ov" id="pause"><div class="card panel" style="text-align:center"><h2>Paused</h2><div class="row" style="justify-content:center"><button class="big" id="pResume">▶ Resume</button><button id="pRestart">↻ Restart</button><button id="pQuit">🏠 Quit</button></div></div></div>
 <div class="panel" id="toast"></div>
+<div class="ov" id="spinOv"><div class="card panel" style="text-align:center"><h2>🎁 Treasure Chest!</h2><img src="art/s2_chest.webp" alt="" style="width:110px;height:110px;object-fit:contain" onerror="this.replaceWith('🎁')">
+  <div id="wheelBox"><div id="wheel"></div><div id="wheelPin">▼</div></div><div id="wheelPrizes"></div>
+  <h3 id="spinRes"></h3><div class="row" style="justify-content:center"><button class="big" id="spinGo">🎡 SPIN!</button><button class="big" id="spinOk">Yay! ✔</button></div></div></div>
 
 <script src="three.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
+<script src="js/fun.js"></script>
 <script>window.FEEDBACK_GAME="Splash Dash";window.FEEDBACK_POS={right:"112px",top:"10px"};</script>
 <script src="/track.js" defer></script>
 </body></html>

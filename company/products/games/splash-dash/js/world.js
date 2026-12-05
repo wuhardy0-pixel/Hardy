@@ -264,6 +264,10 @@ function patternTex(c1, c2, pat) {
     else if (pat === "scales") for (let y = 0; y < 64; y += 8) for (let x = (y / 8 % 2) * 4; x < 64; x += 8) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI); g.fill(); }
     else if (pat === "cracks") { g.strokeStyle = h(c2); g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); let x = Math.random() * 64, y = 0; g.moveTo(x, y); while (y < 64) { x += (Math.random() - 0.5) * 14; y += 8; g.lineTo(x, y); } g.stroke(); } }
     else if (pat === "melon") { g.fillRect(0, 44, w, 20); g.fillStyle = "#222"; for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse((i * 17) % 60 + 4, 10 + (i * 11) % 28, 2, 3, 0, 0, 7); g.fill(); } }
+    else if (pat === "duckSuit") { g.beginPath(); g.moveTo(22, 20); g.lineTo(42, 20); g.lineTo(32, 32); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(24, 12, 5, 0, 7); g.arc(40, 12, 5, 0, 7); g.fill(); g.fillStyle = "#222"; g.beginPath(); g.arc(24, 12, 2.4, 0, 7); g.arc(40, 12, 2.4, 0, 7); g.fill(); }
+    else if (pat === "sharkSuit") { g.fillRect(0, 32, w, 32); g.fillStyle = "#c83a4a"; g.fillRect(8, 36, 48, 12); g.fillStyle = "#fff"; for (let x = 8; x < 56; x += 8) { g.beginPath(); g.moveTo(x, 36); g.lineTo(x + 4, 43); g.lineTo(x + 8, 36); g.fill(); g.beginPath(); g.moveTo(x, 48); g.lineTo(x + 4, 41); g.lineTo(x + 8, 48); g.fill(); } }
+    else if (pat === "astro") { g.fillRect(0, 26, w, 6); g.fillStyle = "#e8453c"; g.fillRect(6, 8, 12, 9); g.fillStyle = "#ffd23a"; g.beginPath(); g.arc(46, 13, 6, 0, 7); g.fill(); g.fillStyle = "#9aa"; g.fillRect(24, 40, 16, 12); }
+    else if (pat === "pizza") { g.fillStyle = "#d8402a"; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc((i * 23) % 56 + 4, (i * 31) % 56 + 4, 5, 0, 7); g.fill(); } g.fillStyle = "#4aa04a"; for (let i = 0; i < 6; i++) g.fillRect((i * 19) % 60, (i * 41) % 60, 4, 2); }
     else if (pat === "duck") { g.fillRect(0, 40, w, 6); g.fillStyle = "#222"; g.beginPath(); g.arc(22, 24, 3, 0, 7); g.arc(42, 24, 3, 0, 7); g.fill(); }
   });
 }
@@ -347,6 +351,7 @@ function makeSwimmer(look) {
 }
 // pose a swimmer. mode: swim | stand | ready | dive | flip | tread | board | wave | celebrate | sad | tuck | straight
 function poseSwimmer(sw, stroke, mode, t, dt, extra = 0) {
+  if (sw.isAnimal) return poseAnimal(sw, stroke, mode, t, dt, extra);
   const b = sw.body, [aL, aR] = sw.arms, [lL, lR] = sw.legs, ph = sw.phase;
   b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); b.scale.set(1, 1, 1); sw.board.visible = false; sw.head.rotation.set(0, 0, 0);
   for (const a of sw.arms) a.rotation.set(0, 0, 0); for (const l of sw.legs) l.rotation.set(0, 0, 0);
@@ -448,3 +453,59 @@ function applyMood() {
   lightPoles.visible = cz && (night || dusk);
 }
 themeReady = true; applyTheme();
+
+// ---------- animal racers: a Gemini picture on a billboard that swims, bobs and flips to face its direction ----------
+const ANIMAL_EMOJI = { otter: "🦦", turtle: "🐢", penguin: "🐧", shark: "🦈", dolphin: "🐬" };
+function emojiTex(e) { return canvasTex(128, 128, (g) => { g.font = "96px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, 64, 70); }); }
+function makeAnimal(kind) {
+  const m = new THREE.SpriteMaterial({ map: emojiTex(ANIMAL_EMOJI[kind] || "🐟"), transparent: true, depthWrite: false });
+  new THREE.TextureLoader().load("art/a_" + kind + ".webp", t => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.needsUpdate = true; }, undefined, () => {});
+  const sp = new THREE.Sprite(m); sp.scale.set(1.6, 1.6, 1); sp.renderOrder = 3;
+  const g = new THREE.Group(); g.add(sp);
+  return { g, sprite: sp, isAnimal: true, phase: 0, kick: 0, board: { visible: false }, trick: 0 };
+}
+const _camRight = new THREE.Vector3();
+function poseAnimal(a, stroke, mode, t, dt, extra) {
+  const sp = a.sprite; _camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  const h = a.g.rotation.y, face = Math.sin(h) * _camRight.x + Math.cos(h) * _camRight.z;
+  const back = stroke === "back" && mode === "swim";
+  sp.scale.x = (face >= 0 ? 1 : -1) * 1.6; sp.material.rotation = 0;
+  if (mode === "stand" || mode === "ready" || mode === "wave" || mode === "celebrate" || mode === "sad") { sp.position.y = 0.85 + (mode === "celebrate" ? Math.abs(Math.sin(t * 6)) * 0.3 : 0); return; }
+  if (mode === "dive") { sp.position.y = 0.3; sp.material.rotation = -0.6 * (face >= 0 ? 1 : -1); return; }
+  if (mode === "flip") { sp.position.y = 0.1; sp.material.rotation = extra * TAU; return; }
+  if (a.trick > 0) { const k = 1 - a.trick / 1.1; sp.position.y = 0.2 + Math.sin(k * Math.PI) * 2.2; sp.material.rotation = k * TAU * (face >= 0 ? -1 : 1); return; }
+  sp.position.y = 0.12 + Math.sin(t * 7 + a.phase) * 0.06; sp.material.rotation = Math.sin(t * 7) * 0.08;
+}
+
+// ---------- diving board + tower ----------
+const diveRig = new THREE.Group(); diveRig.visible = false; pool.add(diveRig);
+const diveParts = {};
+{
+  const board = new THREE.MeshStandardMaterial({ color: 0x3a8ae0, roughness: 0.5 }), con = new THREE.MeshStandardMaterial({ color: 0xe8e2d8, roughness: 0.8 });
+  const sb = new THREE.Group(); diveRig.add(sb); diveParts.d3 = sb;
+  box(0.7, 0.08, 4.4, board, 0, 3.2, -1.2, sb); box(0.9, 3.2, 0.9, con, 0, 1.6, -3.2, sb); box(0.25, 3.0, 0.25, M.dark, 0, 1.6, -1.2, sb);
+  const pf = new THREE.Group(); diveRig.add(pf); diveParts.d10 = pf;
+  box(2.2, 10.2, 2.6, con, 0, 5.1, -3.4, pf); box(2.2, 0.3, 3.6, con, 0, 10, -1.4, pf); box(1.6, 0.3, 3, con, 0, 5, -1.6, pf);
+  const mid = new THREE.Group(); diveRig.add(mid); diveParts.dsplash = mid;
+  box(1.8, 5.1, 2.4, con, 0, 2.55, -3.2, mid); box(1.6, 0.25, 3.4, con, 0, 5, -1.4, mid);
+}
+// ---------- confetti ----------
+const CF_N = 220, cf = { pos: new Float32Array(CF_N * 3), col: new Float32Array(CF_N * 3), vel: new Float32Array(CF_N * 3), life: new Float32Array(CF_N), i: 0 };
+const cfGeo = new THREE.BufferGeometry(); cfGeo.setAttribute("position", new THREE.BufferAttribute(cf.pos, 3)); cfGeo.setAttribute("color", new THREE.BufferAttribute(cf.col, 3));
+const cfPts = new THREE.Points(cfGeo, new THREE.PointsMaterial({ size: 0.14, vertexColors: true })); cfPts.frustumCulled = false; scene.add(cfPts);
+for (let i = 0; i < CF_N; i++) cf.pos[i * 3 + 1] = -999;
+const CF_COLS = [0xff5a5a, 0xffd23a, 0x3ab0ff, 0x5ad06a, 0xff6ad8, 0xffffff].map(c => new THREE.Color(c));
+function confetti(x, y, z, n = 120) {
+  for (let k = 0; k < n; k++) { const i = cf.i = (cf.i + 1) % CF_N, c = CF_COLS[k % CF_COLS.length];
+    cf.pos.set([x + rnd0(1), y, z + rnd0(1)], i * 3); cf.vel.set([rnd0(3), 3 + Math.random() * 4, rnd0(3)], i * 3); cf.col.set([c.r, c.g, c.b], i * 3); cf.life[i] = 2.5 + Math.random(); }
+  cfGeo.attributes.color.needsUpdate = true;
+}
+const rnd0 = s => (Math.random() * 2 - 1) * s;
+function updateConfetti(dt) {
+  for (let i = 0; i < CF_N; i++) { if (cf.life[i] <= 0) continue; cf.life[i] -= dt; cf.vel[i * 3 + 1] -= 4 * dt; cf.vel[i * 3] *= 0.98; cf.vel[i * 3 + 2] *= 0.98;
+    for (let k = 0; k < 3; k++) cf.pos[i * 3 + k] += cf.vel[i * 3 + k] * dt + (k !== 1 ? Math.sin(cf.life[i] * 9 + i) * 0.01 : 0);
+    if (cf.life[i] <= 0) cf.pos[i * 3 + 1] = -999; }
+  cfGeo.attributes.position.needsUpdate = true;
+}
+const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.28, depthWrite: false }));
+shieldMesh.visible = false; shieldMesh.renderOrder = 4; scene.add(shieldMesh);
