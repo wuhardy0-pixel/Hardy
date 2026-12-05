@@ -97,3 +97,8 @@
   - The warning comes first: the air bar flashes, a gasp sound plays and a growing BREATHE! prompt shows.
   - Rhythm: on the beat = full power, close = 0.7, off the beat = 0.35. Strokes faster than the beat are scaled down, so mashing never beats rhythm. Holding ↑ swims at 0.7. A rhythm meter sits under the beat ring, and the tips were updated.
   - Tested (50 free / 100 fly): rhythm 22.1 s vs hold 32.8 s vs mash (too slow to finish). Never breathing costs about 8 s and 3 stops on Easy. The rhythm bot never runs out of air.
+- 2026-12-05 Free camera (`js/camfree.js`) in the house, at meets and in races:
+  - Drag the 3D view with the mouse (either button) or one finger to orbit; scroll or pinch to zoom; Q/R or the gamepad right stick to rotate.
+  - C cycles behind/side/overhead/TV views while walking (races keep their own C camera modes); a ⟲ camera button resets the view.
+  - Walking is relative to the camera. Zoom is remembered per place. Drags that start on buttons or the joystick never move the camera, and props that block the view are hidden as before.
+  - Tested at 1280×720 and phone 844×390.
