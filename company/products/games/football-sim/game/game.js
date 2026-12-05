@@ -4915,6 +4915,18 @@ function executeRestart(r) {
     ball.carrier = taker;
     pushOpponentsAway(r.team, r.spot, r.type === 'corner' ? 6 : 9.15);
     if (r.type === 'freekick') buildWall(taker, r.spot);
+    // v2.24 one down in the last minute: the keeper goes up for the corner
+    if (r.type === 'corner' && !trainingMode && (match.half === 2 || match.half === 4) && match.clock > halfLen() * 0.95 &&
+        r.team.score === otherTeam(r.team).score - 1) {
+      var gkU = r.team.keeper();
+      if (gkU && !gkU.sentOff) {
+        gkU.upFor = true; gkU.upT = 9;
+        gkU.upSpot = new THREE.Vector3(r.team.attackDir * (HALF_L - 6.5), 0, rand(-2.5, 2.5));
+        gkU.pos.set(r.team.attackDir * (HALF_L - 12), 0, rand(-4, 4)); gkU.vel.set(0, 0, 0);
+        setTimeout(function () { showMessage('🧤 THE KEEPER IS UP!', gkU.name + ' has come up for the corner', 1.6); say(pickT(['And the goalkeeper is coming up! Everybody forward!', gkU.name + ' is up for this one — the keeper is in the box!']), 2, 'excited'); exciteCrowd(0.7); }, 300);
+        if (window.__fsDebug) window.__fsDebug.keeperUp = (window.__fsDebug.keeperUp || 0) + 1;
+      }
+    }
     if (!r.team.isUser) taker.setPiece = { t: r.type === 'freekick' ? 1.6 : 1.1, type: r.type };
     else {
       taker.setPieceLock = r.type;
@@ -5449,7 +5461,7 @@ function attackHeader() {
   if (ball.carrier || !ball.isCross || ball.pos.y < 0.95 || ball.pos.y > 2.7 || !ball.lastKicker) return false;
   var team = ball.lastKicker.team, gx = team.attackDir * HALF_L, best = null, bd = 1.4;
   team.players.forEach(function (p) {
-    if (p === ball.lastKicker || p.role === 'GK' || p.sentOff) return;
+    if (p === ball.lastKicker || (p.role === 'GK' && !p.upFor) || p.sentOff) return;
     if (Math.abs(p.pos.x - gx) > BOX_D || Math.abs(p.pos.z) > BOX_W / 2 + 2) return;
     var d = dist2d(p.pos.x, p.pos.z, ball.pos.x, ball.pos.z);
     if (d < bd) { bd = d; best = p; }
@@ -5785,6 +5797,38 @@ function doShot(player, aimDir, charge, kind, perfect, timed) {
   exciteCrowd(0.35);
 }
 
+// v2.24 TRIVELA (I): struck with the outside of the boot — it starts inside the post and swerves away into the corner
+function trivelaShot(p, aimDir) {
+  if (ball.carrier !== p) return;
+  var goalX = p.team.attackDir * HALF_L;
+  // the corner on the side he is aiming at (or the far side of where he stands)
+  var side = aimDir && aimDir.lengthSq() > 0 && Math.abs(aimDir.z) > 0.25 ? Math.sign(aimDir.z) : -(Math.sign(p.pos.z) || 1);
+  var targetZ = side * (GOAL_W / 2 - 0.5);
+  var d0 = dist2d(p.pos.x, p.pos.z, goalX, targetZ);
+  var power = clamp(19 + d0 * 0.22 + p.data.shoot * 0.03, 20, 29);
+  var t = d0 / (power * 0.92);
+  var inward = clamp(1.6 + d0 * 0.07, 1.6, 3.6);
+  var aimZ = targetZ - side * inward;                       // starts aimed inside
+  var to = new THREE.Vector3(goalX - p.pos.x, 0, aimZ - p.pos.z);
+  var lift = clamp(1.0 + d0 * 0.06, 1.0, 3.4);
+  var skill = clamp(p.shootSkill + (hasTrait(p, 'Finesse') ? 0.1 : 0) + (hasTrait(p, 'Technical') ? 0.08 : 0), 0, 1);
+  if (teams.length && match.state === 'play') {
+    var st = statsFor(p.team); st.shots++;
+    st.xg = Math.round(((st.xg || 0) + clamp(0.36 - d0 * 0.011, 0.03, 0.45)) * 100) / 100;
+  }
+  kickBall(p, to, power, lift, skill);
+  setAnim(p, 'kick', 0.62); p.anim.kind = 'shot';
+  if (p.human && p.human.isModel) p.anim.foot = side * p.team.attackDir > 0 ? 'L' : 'R';   // outside of the boot: swerves away from that foot
+  // swerve outward — and a skilled player swerves it more exactly into the corner
+  var sw = inward * rand(0.8, 1.2) * (0.85 + skill * 0.2);
+  ball.curveZ = side * 2 * sw / (t * t);
+  ball.curveT = t * 1.2;
+  ball.wasShot = true; ball.shotPerfect = Math.random() < skill * 0.45;
+  exciteCrowd(0.45);
+  if (p === controlledPlayer) flashPowerLabel('🌪 TRIVELA', '#ffab40');
+  if (teams.length && Math.random() < 0.7) say(pickT(['Outside of the boot from ' + p.name + '!', 'A trivela! Look at the swerve on that!', p.name + ' with the outside of the foot!']), 1, 'excited');
+  if (window.__fsDebug) window.__fsDebug.trivelas = (window.__fsDebug.trivelas || 0) + 1;
+}
 // v2.23 CHIP SHOT (O): a soft scoop over the keeper — deadly when he has come off his line, easy for him if he hasn't
 function chipShot(p, aimDir) {
   if (ball.carrier !== p) return;
@@ -6544,6 +6588,7 @@ function aiDecideCarrier(p, dt) {
   var aiShot = function (far) {
     var gkC = otherTeam(p.team).keeper();
     if (gkC && distGoal > 11 && distGoal < 30 && Math.abs(gkC.pos.x - goalX) > 5.5 && Math.random() < 0.45) { chipShot(p, new THREE.Vector3(0, 0, rand(-0.6, 0.6))); return; }
+    if (distGoal > 15 && distGoal < 30 && Math.random() < (hasTrait(p, 'Technical') || hasTrait(p, 'Finesse') ? 0.18 : 0.07)) { trivelaShot(p, new THREE.Vector3(0, 0, rand(-1, 1))); return; }
     var curl = distGoal > 13 && Math.random() < (hasTrait(p, 'Finesse') ? 0.6 : 0.25);
     // computer strikers sometimes catch it sweetly too (better on harder levels)
     var sweet = !p.team.isUser && Math.random() < p.shootSkill * (0.25 + lvl * 0.05);
@@ -6934,6 +6979,21 @@ function keeperDistribute(p) {
 }
 function aiKeeper(p, dt) {
   if (p.panT > 0) { p.panT -= dt; p.vel.multiplyScalar(1 - 2.5 * dt); p.pos.addScaledVector(p.vel, dt); return; }
+  if (p.upFor) {
+    // up for a late corner: attack the ball in the box, then race back once it is gone
+    p.upT -= dt;
+    var lost = (ball.carrier && ball.carrier.team !== p.team) || ball.pos.x * p.team.attackDir < HALF_L - 30 || p.upT <= 0;
+    if (lost || match.state !== 'play' && match.state !== 'freeze') {
+      p.upFor = false;
+      if (match.state === 'play' && Math.random() < 0.7) say(p.name + ' has to sprint back to his goal!', 1, 'tense');
+    } else if (!ball.carrier || ball.carrier.team !== p.team || ball.carrier === p) {
+      var tgtU = ball.isCross ? new THREE.Vector3(ball.pos.x, 0, ball.pos.z) : p.upSpot;
+      var toU = new THREE.Vector3(tgtU.x - p.pos.x, 0, tgtU.z - p.pos.z);
+      movePlayer(p, toU.length() > 0.4 ? toU.normalize() : new THREE.Vector3(), true, dt);
+      if (ball.carrier === p) kickBall(p, new THREE.Vector3(p.team.attackDir * (HALF_L - p.pos.x * p.team.attackDir), 0, -p.pos.z), 22, 1.2, p.skill);
+      return;
+    }
+  }
   // v2.23 a chip over his head: he can only backpedal, eyes on the ball — and he can't reach one still above 2.3 m
   if (ball.chip && !ball.carrier && ball.lastKicker && ball.lastKicker.team !== p.team && Math.abs(p.pos.x + p.team.attackDir * HALF_L) > 1.2 &&
       Math.sign(ball.vel.x) === -p.team.attackDir) {
@@ -7188,6 +7248,7 @@ function updateUser(dt) {
     }
     if (justPressed['KeyL']) { cancelCharge(); passCharging = null; doPass(p, dir, true); }
     else if (justPressed['KeyQ'] && p.trickCd <= 0 && !p.setPieceLock) { doTrick(p, dir); }
+    else if (justPressed['KeyI']) { cancelCharge(); passCharging = null; trivelaShot(p, dir.lengthSq() > 0 ? dir : (p.aimMem || dir)); return; }
     else if (justPressed['KeyO']) { cancelCharge(); passCharging = null; chipShot(p, dir.lengthSq() > 0 ? dir : p.facing); return; }
     else if (justPressed['KeyZ'] && p.trickCd <= 0 && !p.setPieceLock) { cancelCharge(); passCharging = null; if (rainbowFlick(p)) return; }
     else if (passCharging !== p) {
