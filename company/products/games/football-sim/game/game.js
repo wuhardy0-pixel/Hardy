@@ -5992,9 +5992,6 @@ function updatePk(dt) {
       pkRet.mat.color.setHex(ch >= PERFECT_LO && ch <= PERFECT_HI ? 0x7ed957 : ch > PERFECT_HI ? 0xff7043 : 0xffd54f);
       var sc = 1 + Math.sin(pk.t * 6) * 0.06; pkRet.g.scale.set(sc, sc, sc);
     } else pkRet.g.visible = false;
-    // the keeper bounces on his line, arms out, trying to put him off
-    var gk = pk.gk;
-    if (gk && !(gk.panT > 0)) { gk.pos.set(pk.ad * (HALF_L - 0.4), 0, Math.sin(pk.t * 2.4) * 0.45); gk.vel.set(0, 0, 0); gk.facing.set(-pk.ad, 0, 0); }
   } else if (pk.phase === 'runup') {
     pk.rt += dt;
     var u = Math.min(1, pk.rt / 0.6), p = pk.taker;
@@ -6005,6 +6002,7 @@ function updatePk(dt) {
     if (u >= 1) pkStrike(p);
   } else if (pk.phase === 'flight') {
     pk.ft += dt;
+    if (!pk.skip && !pk.saved && pk.ft < 1.2) { ball.saveTried = true; if (pk.gk) pk.gk.panT = Math.max(pk.gk.panT || 0, 0.15); }
     if (!pk.skip && pk.save && !pk.saved && ball.pos.x * pk.ad >= HALF_L - 0.75 && !ball.carrier) {
       pk.saved = true;
       var gkS = pk.gk;
@@ -7209,6 +7207,12 @@ function keeperDistribute(p) {
   }
 }
 function aiKeeper(p, dt) {
+  if (match.pk && match.pk.gk === p && (match.pk.phase === 'aim' || match.pk.phase === 'runup')) {
+    // v2.26 facing a penalty: he stays on his line, bouncing side to side to put the taker off — he goes when it is struck
+    var pkK = match.pk;
+    p.pos.set(pkK.ad * (HALF_L - 0.4), 0, Math.sin(pkK.t * 2.4) * 0.45); p.vel.set(0, 0, 0); p.facing.set(-pkK.ad, 0, 0);
+    return;
+  }
   if (p.panT > 0) { p.panT -= dt; p.vel.multiplyScalar(1 - 2.5 * dt); p.pos.addScaledVector(p.vel, dt); return; }
   if (p.upFor) {
     // up for a late corner: attack the ball in the box, then race back once it is gone
