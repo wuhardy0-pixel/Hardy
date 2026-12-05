@@ -323,7 +323,7 @@ function suitTex(su, skin) {
   });
 }
 const LASHES = new Set(["pippa", "zara", "nori", "ivy", "sunny", "mia", "ava", "maya", "luna", "amara"]);
-function makeSwimmer(look) {
+function makeCodeSwimmer(look) {
   const sw = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), eyes: [], seed: Math.random() * 10 }; sw.g.add(sw.body);
   sw.skinMat = toon(0xf6d2b0); sw.suitMat = toon(0xffffff); sw.capMat = toon(0xffffff); sw.hairMat = toon(0x5a3a22); sw.capRimMat = toon(0xffffff);
   sw.rimMat = toon(0x2a6ad8); sw.lensMat = new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.38, depthWrite: false, roughness: 0.05, metalness: 0.35 });
@@ -394,6 +394,7 @@ function makeSwimmer(look) {
 // pose a swimmer. mode: swim | stand | ready | dive | flip | tread | board | wave | celebrate | sad | tuck | straight
 function poseSwimmer(sw, stroke, mode, t, dt, extra = 0) {
   if (sw.isAnimal) return poseAnimal(sw, stroke, mode, t, dt, extra);
+  if (sw.isRig) return poseRig(sw, stroke, mode, t, dt, extra);
   const b = sw.body, [aL, aR] = sw.arms, [lL, lR] = sw.legs, ph = sw.phase;
   b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); b.scale.set(1, 1, 1); sw.board.visible = false; sw.head.rotation.set(0, 0, 0); if (!sw.gogUp) return;
   for (const a of sw.arms) a.rotation.set(0, 0, 0); for (const l of sw.legs) l.rotation.set(0, 0, 0);
@@ -552,3 +553,123 @@ function updateConfetti(dt) {
 }
 const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.28, depthWrite: false }));
 shieldMesh.visible = false; shieldMesh.renderOrder = 4; scene.add(shieldMesh);
+
+// ---------- rigged swimmers: KayKit "Rogue" (Kay Lousberg, CC0) re-dressed as a swimmer; code-built swimmer is the fallback ----------
+let RIG = null;
+const HEADS = {}, HEAD_FIT = { rogue: { c: new THREE.Vector3(0.01, 1.68, 0.01), r: 0.55 } };
+if (THREE.GLTFLoader && !/norig/.test(location.search)) {
+  new THREE.GLTFLoader().load("models/swimmer.glb", g => { RIG = g; if (typeof onRigReady === "function") onRigReady(); }, undefined, e => console.warn("swimmer model", e));
+  for (const k of ["knight", "mage"]) new THREE.GLTFLoader().load("models/head_" + k + ".glb", g => { g.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g.scene, true); HEAD_FIT[k] = { c: bb.getCenter(new THREE.Vector3()), r: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 }; g.scene.traverse(o => { if (o.isSkinnedMesh) HEADS[k] = o; }); }, undefined, () => {});
+}
+// smooth body parts that replace the pack's tunic, sleeves and boots (sizes in model units; each bone points along +y)
+const RP = (() => {
+  const torso = new THREE.LatheGeometry(TORSO_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 28); torso.scale(2.2, 1.34, 1.8); torso.computeVertexNormals();
+  const cap = (r, len, off) => { const g = new THREE.CapsuleGeometry(r, len, 6, 12); g.translate(0, off, 0); return g; };
+  return { torso, upArm: cap(0.088, 0.17, 0.12), loArm: cap(0.082, 0.2, 0.13), hand: new THREE.SphereGeometry(0.105, 14, 10), thumb: new THREE.SphereGeometry(0.045, 10, 8),
+    upLeg: cap(0.115, 0.12, 0.11), loLeg: cap(0.105, 0.06, 0.07), foot: cap(0.088, 0.12, 0.07) };
+})();
+function makeSwimmer(look) { return RIG && !window.__noRig ? makeRigSwimmer(look) : makeCodeSwimmer(look); }
+function cloneSkinned(src) {
+  const clone = src.clone(true), cb = {}; clone.traverse(o => { if (o.isBone) cb[o.name] = o; });
+  const sm = [], cm = []; src.traverse(o => { if (o.isSkinnedMesh) sm.push(o); }); clone.traverse(o => { if (o.isSkinnedMesh) cm.push(o); });
+  cm.forEach((m, i) => { const s = sm[i]; m.bind(new THREE.Skeleton(s.skeleton.bones.map(b => cb[b.name]), s.skeleton.boneInverses), s.bindMatrix); m.frustumCulled = false; });
+  return clone;
+}
+const RIG_S = 0.7, RIG_CHEST = 0.95;   // model scale; height of the chest (model units) used as the body pivot
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+function makeRigSwimmer(look) {
+  const sw = { g: new THREE.Group(), body: new THREE.Group(), isRig: true, eyes: [], seed: Math.random() * 10, phase: 0, kick: 0 };
+  sw.g.add(sw.body); const inner = new THREE.Group(); inner.position.y = -RIG_CHEST * RIG_S; sw.body.add(inner);
+  const model = cloneSkinned(RIG.scene); model.scale.setScalar(RIG_S); inner.add(model); sw.model = model;
+  const bones = {}; model.traverse(o => { if (o.isBone) { bones[o.name] = o; o.userData.rest = o.quaternion.clone(); } }); sw.bones = bones;
+  sw.head = bones.head; sw.arms = [bones.upperarml, bones.upperarmr]; sw.legs = [bones.upperlegl, bones.upperlegr];
+  sw.skinMat = toon(0xf4c6a0); sw.suitMat = toon(0x24346e); sw.capMat = toon(0xffffff); sw.rimMat = toon(0x2a6ad8);
+  sw.lensMat = new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.35, depthWrite: false });
+  let headMesh = null;
+  model.traverse(o => { if (!o.isMesh) return; if (/Head/.test(o.name)) headMesh = o; else o.visible = false; });
+  const want = look.head || "rogue", alt = HEADS[want];
+  if (alt && want !== "rogue" && headMesh) {   // swap in another KayKit head, bound to this swimmer's bones (same skeleton names)
+    const m = new THREE.SkinnedMesh(alt.geometry, alt.material); m.bind(new THREE.Skeleton(alt.skeleton.bones.map(b => bones[b.name]), alt.skeleton.boneInverses), alt.bindMatrix);
+    m.frustumCulled = false; headMesh.parent.add(m); headMesh.visible = false; headMesh = m;
+  }
+  if (headMesh) { sw.headMat = toon(0xffffff, { map: headMesh.material.map }); headMesh.material = sw.headMat; }
+  const part = (bone, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { if (!bone) return; const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); bone.add(m); return m; };
+  part(bones.spine, RP.torso, sw.suitMat, 0, 0.21, 0.01);
+  for (const s of ["l", "r"]) {
+    part(bones["upperarm" + s], RP.upArm, sw.skinMat); part(bones["lowerarm" + s], RP.loArm, sw.skinMat);
+    part(bones["wrist" + s], RP.hand, sw.skinMat, 0, 0.09, 0, 1, 1.1, 0.75); part(bones["wrist" + s], RP.thumb, sw.skinMat, s === "l" ? -0.07 : 0.07, 0.06, 0.06);
+    part(bones["upperleg" + s], RP.upLeg, sw.skinMat); part(bones["lowerleg" + s], RP.loLeg, sw.skinMat); part(bones["foot" + s], RP.foot, sw.skinMat, 0, 0, 0, 1, 1, 0.75);
+  }
+  // swim cap, goggles and strap on the head bone (head bone sits at the neck; the head is about 1 unit wide)
+  const H = bones.head, hg = new THREE.Group(); H.add(hg); sw.capG = hg;
+  // fit the cap to this head's size (heads differ a little)
+  const hk = alt && want !== "rogue" ? want : "rogue", fit = HEAD_FIT[hk] || HEAD_FIT.rogue, hc = fit.c.clone(), hr = fit.r; hc.y -= 1.24;
+  const tweak = { rogue: [0, 1], knight: [0.03, 1.09], mage: [-0.03, 1.07] }[hk];
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, 0, TAU, 0, Math.PI * 0.5), sw.capMat); cap.position.set(hc.x, hc.y + hr * 0.12 + tweak[0], hc.z - hr * 0.04); cap.rotation.x = -0.3; cap.scale.set(hr * 1.05 * tweak[1], hr * 1.02 * tweak[1], hr * 1.04 * tweak[1]); hg.add(cap);
+  const rimT = new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 8, 40), sw.capMat); rimT.position.copy(cap.position); rimT.rotation.x = Math.PI / 2 - 0.3; rimT.scale.set(hr * 1.05 * tweak[1], hr * 1.04 * tweak[1], hr * tweak[1]); hg.add(rimT);
+  // a friendly smile with teeth and rosy cheeks on the painted face
+  const smile = new THREE.Group(); smile.position.set(hc.x, hc.y - hr * 0.36, hc.z + hr * 0.93); hg.add(smile); sw.smileG = smile;
+  smile.add(new THREE.Mesh(new THREE.CircleGeometry(0.1, 20, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0x6a1a2a })));
+  const tt = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.03), new THREE.MeshBasicMaterial({ color: 0xffffff })); tt.position.set(0, -0.016, 0.002); smile.add(tt);
+  for (const s2 of [-1, 1]) { const ck = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: 0xff8a9a, transparent: true, opacity: 0.55 })); ck.position.set(hc.x + s2 * hr * 0.55, hc.y - hr * 0.22, hc.z + hr * 0.8); ck.rotation.y = s2 * 0.5; hg.add(ck); }
+  sw.hc = hc; sw.hr = hr;
+  sw.gog = new THREE.Group(); hg.add(sw.gog);
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 8, 22), sw.rimMat); r.position.set(s * 0.19, 0, 0); sw.gog.add(r);
+    const l = new THREE.Mesh(new THREE.CircleGeometry(0.125, 22), sw.lensMat); l.position.set(s * 0.19, 0, 0.005); sw.gog.add(l);
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(0.035, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); gl.position.set(s * 0.19 - 0.05, 0.05, 0.012); sw.gog.add(gl); }
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.06, 0.025, 6, 36, Math.PI), sw.rimMat); strap.rotation.x = Math.PI / 2; strap.rotation.z = Math.PI; strap.position.z = -hr * 0.95; sw.gog.add(strap);
+  sw.gogUp = up => { if (up) { const R2 = hr * tweak[1]; sw.gog.position.set(hc.x, hc.y + tweak[0] + R2 * 0.8, hc.z + R2 * 0.66); sw.gog.rotation.x = -0.8; } else { sw.gog.position.set(hc.x, hc.y + hr * 0.02, hc.z + hr * 0.93); sw.gog.rotation.x = 0; } };
+  sw.board = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.7), toon(0xffd23a)); sw.board.position.set(0, 0, 1.2); sw.board.visible = false; sw.body.add(sw.board);
+  sw.mixer = new THREE.AnimationMixer(model); sw.acts = {}; sw.cur = null; sw.manual = false;
+  sw.play = (name, o = {}) => {
+    if (sw.manual) { sw.manual = false; }
+    if (sw.cur === name) return; const clip = RIG.animations.find(c => c.name === name); if (!clip) return;
+    const a = sw.acts[name] || (sw.acts[name] = sw.mixer.clipAction(clip)); a.reset(); a.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!o.once; a.timeScale = o.speed || 1; a.play();
+    const prev = sw.cur && sw.acts[sw.cur]; if (prev) prev.crossFadeTo(a, 0.25, false); sw.cur = name;
+  };
+  sw.toManual = () => { if (sw.manual) return; sw.mixer.stopAllAction(); sw.cur = null; sw.manual = true; for (const k in bones) bones[k].quaternion.copy(bones[k].userData.rest); };
+  // point a bone (its +y axis) along a direction given in the swimmer's own frame (x right, y up/head, z front)
+  sw.aim = (bone, dx, dy, dz) => { if (!bone) return; model.updateMatrixWorld(true); _v.set(dx, dy, dz).normalize();
+    model.getWorldQuaternion(_q); _v.applyQuaternion(_q); bone.parent.getWorldQuaternion(_q); _v.applyQuaternion(_q.invert()); bone.quaternion.setFromUnitVectors(_Y, _v); };
+  sw.armUp = (side, k) => { const b = side < 0 ? bones.upperarml : bones.upperarmr; sw.toManualArms = true; const sx = side < 0 ? 1 : -1; sw.aim(b, sx * (1 - k) * 0.9 + sx * 0.25 * k, -0.6 * (1 - k) + 1.0 * k, 0.2); };
+  sw.setLook = lk => {
+    const skin = lk.skin != null ? lk.skin : 0xf4c6a0; sw.skinMat.color.setHex(skin);
+    const base = new THREE.Color(0xf4c6a0), sc = new THREE.Color(skin); sw.headMat.color.setRGB(Math.min(1.25, sc.r / base.r), Math.min(1.25, sc.g / base.g), Math.min(1.25, sc.b / base.b));
+    const su = lk.suit || { c1: 0x24346e, c2: 0x3a5ab0, pat: "solid" }; sw.suitMat.color.setHex(0xffffff); sw.suitMat.map = suitTex(su, skin); sw.suitMat.needsUpdate = true;
+    sw.suitMat.emissive.setHex(su.glow ? 0xffffff : 0x000000); sw.suitMat.emissiveMap = su.glow ? sw.suitMat.map : null; sw.suitMat.emissiveIntensity = su.glow ? 0.6 : 1;
+    const cp = lk.cap || { c1: 0xffffff, c2: 0xdddddd, pat: "solid" }; sw.capMat.map = patternTex(cp.c1, cp.c2, cp.pat); sw.capMat.needsUpdate = true;
+    const gg = lk.gog || { c1: 0xbfe8ff, c2: 0x2a6ad8 }; sw.lensMat.color.setHex(gg.c1); sw.rimMat.color.setHex(gg.c2 != null ? gg.c2 : 0x2a6ad8);
+  };
+  sw.mood = m => { sw.smileG.scale.set(m === "sad" ? 0.6 : 1, m === "open" ? 1.6 : m === "sad" ? 0.5 : 1, 1); sw.smileG.rotation.z = m === "sad" ? Math.PI : 0; sw.smileG.visible = m !== "o"; };
+  sw.setLook(look); return sw;
+}
+function poseRig(sw, stroke, mode, t, dt, extra) {
+  const b = sw.body, B = sw.bones, ph = sw.phase; b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); sw.board.visible = false;
+  const land = { stand: "Idle", wave: "Cheer", celebrate: "Cheer", sad: "Sit_Floor_Idle", tread: "Unarmed_Idle" }[mode];
+  sw.gogUp(!!land || mode === "ready"); sw.mood(mode === "celebrate" ? "open" : mode === "sad" ? "sad" : "smile");
+  if (land) { sw.play(land); b.position.y = RIG_CHEST * RIG_S + (mode === "tread" ? -0.95 : 0); sw.mixer.update(dt || 0); return; }
+  if (mode === "ready") { sw.play("PickUp", { once: true, speed: 0.001 }); const a = sw.acts.PickUp; if (a) a.time = 0.42; b.position.y = RIG_CHEST * RIG_S; sw.mixer.update(0); return; }
+  sw.toManual();
+  for (const k in B) B[k].quaternion.copy(B[k].userData.rest);
+  const leg = (side, kx, ky, kz) => sw.aim(side < 0 ? B.upperlegl : B.upperlegr, kx, ky, kz), arm = (side, x, y, z) => sw.aim(side < 0 ? B.upperarml : B.upperarmr, x, y, z);
+  const L = 1, R = -1;   // model's left arm is at +x
+  if (mode === "dive" || mode === "straight") { if (mode === "dive") b.rotation.x = Math.PI / 2 - 0.7 + extra * 0.9; arm(L, -0.12, 1, 0.1); arm(R, 0.12, 1, 0.1); return; }
+  if (mode === "flip") { b.rotation.x = Math.PI / 2 + extra * TAU; arm(L, 0.2, -1, 0.3); arm(R, -0.2, -1, 0.3); leg(L, 0.1, -0.2, 1); leg(R, -0.1, -0.2, 1); return; }
+  if (mode === "tuck") { arm(L, 0.3, -0.4, 1); arm(R, -0.3, -0.4, 1); leg(L, 0.15, 0.1, 1); leg(R, -0.15, 0.1, 1); if (B.lowerlegl) { sw.aim(B.lowerlegl, 0, -1, -0.2); sw.aim(B.lowerlegr, 0, -1, -0.2); } return; }
+  if (mode === "board") { b.rotation.x = Math.PI / 2; sw.board.visible = true; arm(L, 0.15, 1, 0.3); arm(R, -0.15, 1, 0.3); const k = Math.sin(sw.kick); leg(L, 0.05, -1, k * 0.4); leg(R, -0.05, -1, -k * 0.4); return; }
+  // swimming: lie in the water (face down, or face up for backstroke) with the head leading
+  if (stroke === "back") { b.rotation.set(Math.PI / 2, 0, Math.PI); b.rotation.order = "XZY"; } else { b.rotation.x = Math.PI / 2; b.rotation.order = "XYZ"; }
+  b.position.y = -0.05;
+  if (stroke === "free" || stroke === "back") {
+    const s = stroke === "back" ? -1 : 1, aL = s * ph, aR = s * ph + Math.PI;
+    arm(L, 0.25, Math.cos(aL), Math.sin(aL)); arm(R, -0.25, Math.cos(aR), Math.sin(aR));
+    b.rotation.y = Math.sin(ph) * 0.35; const k = Math.sin(t * 13); leg(L, 0.05, -1, k * 0.35); leg(R, -0.05, -1, -k * 0.35);
+  } else if (stroke === "breast") {
+    const c = (ph / TAU) % 1, pull = c < 0.45 ? Math.sin(c / 0.45 * Math.PI) : 0, kick = c >= 0.45 ? Math.sin((c - 0.45) / 0.55 * Math.PI) : 0;
+    arm(L, 0.15 + pull * 1.1, 1 - pull * 0.8, 0.2 + pull * 0.6); arm(R, -0.15 - pull * 1.1, 1 - pull * 0.8, 0.2 + pull * 0.6);
+    leg(L, 0.1 + kick * 0.7, -1, -kick * 0.5); leg(R, -0.1 - kick * 0.7, -1, -kick * 0.5); b.position.y = -0.08 + pull * 0.16;
+  } else {
+    arm(L, 0.3, Math.cos(ph), Math.sin(ph)); arm(R, -0.3, Math.cos(ph), Math.sin(ph));
+    const k = Math.sin(ph * 2); leg(L, 0.05, -1, k * 0.45); leg(R, -0.05, -1, k * 0.45); b.rotation.x += Math.sin(ph + 0.6) * 0.18;
+  }
+}

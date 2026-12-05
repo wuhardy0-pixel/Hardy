@@ -268,7 +268,7 @@ function updateDive(dt) {
     const rate = dv.auto ? 0.25 : tuck ? 2.0 : 0.42; dv.th += rate * dt;
     dv.tw += Math.sign(dv.twT - dv.tw) * Math.min(Math.abs(dv.twT - dv.tw), 2.2 * dt);
     poseSwimmer(m, "free", tuck ? "tuck" : "straight", tWorld, dt);
-    m.body.position.y -= 0.72; // keep the centre of the body on the spin point
+    if (!m.isRig) m.body.position.y -= 0.72; // keep the centre of the body on the spin point
     diverWrap.position.set(0, dv.y, dv.z); diverWrap.rotation.x = dv.th * TAU; m.g.rotation.y = dv.tw * TAU;
     if (dv.y <= 0.35) { dv.tuckAtEntry = tuck; enterWater(); }
   } else if (dv.phase === "under") {
@@ -359,8 +359,9 @@ function updateSynchro(dt) {
     const m = tm.m; poseSwimmer(m, "free", "stand", tWorld + i, dt); m.g.position.y = -0.45 + Math.sin(tWorld * 2 + i) * 0.04;
     const mv = tm.mv; if (!mv) return; const age = T - mv.t0; if (age < 0) return; if (age > 0.55) { tm.mv = null; return; }
     const k = age / 0.55, up = Math.sin(k * Math.PI), [aL, aR] = m.arms;
-    if (mv.k === "L" || mv.k === "B") { aL.rotation.x = Math.PI * 0.97 * (1 - up) + 0.1 * up; aL.rotation.y = -0.5 * up; }
-    if (mv.k === "R" || mv.k === "B") { aR.rotation.x = Math.PI * 0.97 * (1 - up) + 0.1 * up; aR.rotation.y = 0.5 * up; }
+    if (m.isRig) { if (mv.k === "L" || mv.k === "B") m.armUp(-1, up); if (mv.k === "R" || mv.k === "B") m.armUp(1, up); }
+    else { if (mv.k === "L" || mv.k === "B") { aL.rotation.x = Math.PI * 0.97 * (1 - up) + 0.1 * up; aL.rotation.y = -0.5 * up; }
+    if (mv.k === "R" || mv.k === "B") { aR.rotation.x = Math.PI * 0.97 * (1 - up) + 0.1 * up; aR.rotation.y = 0.5 * up; } }
     if (mv.k === "A") m.body.rotation.y = k * TAU;
     if (mv.k === "D") { m.g.position.y -= up * 1.1; if (age > 0.5 && !mv.sp) { mv.sp = 1; splash(m.g.position.x, 0.1, m.g.position.z, 14, 1.4, 3); } }
     if (mv.k === "oops") { m.body.rotation.z = up * 0.9; m.mood("sad"); }

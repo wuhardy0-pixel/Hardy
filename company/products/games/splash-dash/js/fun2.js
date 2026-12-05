@@ -205,7 +205,7 @@ function ringsHUD() {
 }
 
 // ---------------- NOODLE JOUST ----------------
-function addNoodle(m, color) { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.7, 10), toon(color)); n.geometry.rotateX(Math.PI / 2); n.position.set(0, 0, 1.15); m.arms[1].add(n); const fl = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 10, 22), toon(color)); fl.rotation.x = Math.PI / 2; m.g.add(fl); fl.position.y = 0.05; return n; }
+function addNoodle(m, color) { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.7, 10), toon(color)); n.geometry.rotateX(Math.PI / 2); n.position.set(0, 0, 1.15); if (m.isRig) { n.scale.setScalar(1 / RIG_S); n.position.set(0, 0.12, 0.9 / RIG_S * 0.7); m.bones.wristr.add(n); } else m.arms[1].add(n); const fl = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 10, 22), toon(color)); fl.rotation.x = Math.PI / 2; m.g.add(fl); fl.position.y = 0.05; return n; }
 function setupJoust(def) {
   clearModels(); clearOcean(); clearFun(); showWorld("pool"); venueMood = 1; applyMood();
   race = { def, kind: "joust", T: -1.5, phase: "marks", sw: [], me: null, you: 0, them: 0, bout: 0, b: null, lvl: def.lvl || 0 };
@@ -224,7 +224,7 @@ function updateJoust(dt) {
   if (race.phase === "done") { poseSwimmer(me, "free", race.you > race.them ? "celebrate" : "sad", tWorld, dt); poseSwimmer(op, "free", race.you > race.them ? "sad" : "celebrate", tWorld, dt); me.g.position.y -= 0.35; op.g.position.y -= 0.35; return; }
   if (race.T < 0) { poseSwimmer(me, "free", "stand", tWorld, dt); poseSwimmer(op, "free", "stand", tWorld, dt); return; }
   b.t += dt;
-  const swingPose = (m, k) => { poseSwimmer(m, "free", "stand", tWorld, dt); m.arms[1].rotation.x = Math.PI * (0.55 - 0.45 * k); m.arms[1].rotation.y = 0.4 * k; };
+  const swingPose = (m, k) => { poseSwimmer(m, "free", "stand", tWorld, dt); if (m.isRig) { m.mixer.update(0); m.aim(m.bones.upperarmr, -0.4, -0.3 + 1.3 * k, 1); } else { m.arms[1].rotation.x = Math.PI * (0.55 - 0.45 * k); m.arms[1].rotation.y = 0.4 * k; } };
   if (b.phase === "ready") { swingPose(me, 0); swingPose(op, 0); if (b.t > 0.8) { b.phase = "aim"; b.t = 0; msg("Bout " + (race.bout + 1), 0.7, "↑ to SWING when the bar is full · ↓ to dodge when you see ❗"); } }
   else if (b.phase === "aim") {
     $("joustBar").style.width = joustMeter(b.t) * 100 + "%";

@@ -31,7 +31,7 @@ const rivalScale = meet => DF().rival + DF().ramp * Math.min(meet || 0, 7) + DF(
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const item = (cat, id) => SHOP[cat].find(i => i.id === id) || SHOP[cat][0];
 function gear() { let spd = 0, sta = 0, tec = 0; for (const c of ["suit", "cap", "gog"]) { const it = item(c, save.eq[c]); spd += it.spd || 0; sta += it.sta || 0; tec += it.tec || 0; } return { spd, sta, tec }; }
-const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0], hair: HAIR[save.hair] != null ? HAIR[save.hair] : HAIR[0], lashes: !!save.lashes });
+const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0], hair: HAIR[save.hair] != null ? HAIR[save.hair] : HAIR[0], lashes: !!save.lashes, head: save.face || "knight" });
 function mods() {
   const g = gear(), s = save.stats;
   return { spd: 1 + 0.015 * s.spd + g.spd, cost: (1 - 0.04 * s.sta) * (1 - g.sta), regen: 0.03 + 0.003 * s.sta,
@@ -40,7 +40,7 @@ function mods() {
 const RIVAL_SKIN = { rio: 2, maya: 4, felix: 5, luna: 0, kenji: 0, amara: 4, marlo: 0, pippa: 4, otto: 2, zara: 1, benny: 5, kai: 2, nori: 0, luca: 1, ivy: 0, dex: 4, sunny: 1, tomo: 3, mia: 1, leo: 3, ava: 2 };
 const RIVAL_HAIR = { rio: 1, maya: 1, felix: 3, luna: 4, kenji: 5, amara: 1, marlo: 3, pippa: 1, otto: 1, zara: 0, benny: 2, kai: 1, nori: 5, luca: 1, ivy: 3, dex: 5, sunny: 0, tomo: 5, mia: 0, leo: 1, ava: 0 };
 const RIVAL_CAPPAT = { zara: "dots", nori: "stripes", luca: "stripes", sunny: "dots", ivy: "dots" };
-function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: RIVAL_CAPPAT[id] ? 0xffffff : cap, pat: RIVAL_CAPPAT[id] || "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0], hair: HAIR[RIVAL_HAIR[id] != null ? RIVAL_HAIR[id] : (r() * 6) | 0], lashes: LASHES.has(id) }; }
+function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: RIVAL_CAPPAT[id] ? 0xffffff : cap, pat: RIVAL_CAPPAT[id] || "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0], hair: HAIR[RIVAL_HAIR[id] != null ? RIVAL_HAIR[id] : (r() * 6) | 0], lashes: LASHES.has(id), head: LASHES.has(id) ? (id.length % 2 ? "rogue" : "mage") : "knight" }; }
 const unlocked = i => i === 0 || !!save.medals[CAREER[i - 1].id];
 const topMeet = () => { let m = 0; CAREER.forEach((c, i) => { if (unlocked(i)) m = Math.max(m, c.meet); }); return m; };
 const oceanOpen = id => id === "coral" || (id === "kelp" && save.medals.c4) || (id === "storm" && save.medals.c8) || (id === "lake" && save.medals.c21);
@@ -816,6 +816,7 @@ function updateCamera(dt) {
     else if (race.phase === "done" || me.st === "fin") { tmpV.set(p.x + 5, 4, p.z - f * 7); tmpL.set(p.x, 0, p.z); }
     else { tmpV.set(p.x + 2.6, 3.4, p.z - f * 6.5); tmpL.set(p.x, 0, p.z + f * 5); }
   } else { const a = tWorld * 0.08; tmpV.set(Math.sin(a) * 26, 12, 12.5 + Math.cos(a) * 26); tmpL.set(0, 0, 12.5); }
+  if (window.__cam) { tmpV.fromArray(window.__cam[0]); tmpL.fromArray(window.__cam[1]); }
   if (!camInit) { camPos.copy(tmpV); camLook.copy(tmpL); camInit = true; }
   const k = Math.min(1, dt * 3); camPos.lerp(tmpV, k); camLook.lerp(tmpL, k);
   camera.position.copy(camPos); camera.lookAt(camLook);
@@ -1036,6 +1037,7 @@ function renderLocker() {
   $("lSkins").querySelectorAll("button").forEach(b => b.onclick = () => { save.skin = +b.dataset.sk; persist(); renderLocker(); });
   $("lHair").innerHTML = HAIR.map((c, i) => `<button data-hr="${i}" style="background:${hex(c)};${i === save.hair ? "outline:3px solid var(--accent)" : ""}"></button>`).join("");
   $("lHair").querySelectorAll("button").forEach(b => b.onclick = () => { save.hair = +b.dataset.hr; persist(); renderLocker(); });
+  $("lHair").insertAdjacentHTML("afterend", `<div class="skins" id="lFace">${[["knight", "😀 Short hair"], ["rogue", "👧 Long hair"], ["mage", "🙂 Bob"]].map(([k, n]) => `<button data-fc="${k}" style="width:auto;padding:0 10px;border-radius:12px;${(save.face || "knight") === k ? "outline:3px solid var(--accent)" : ""}">${n}</button>`).join("")}</div>`); document.querySelectorAll("#lFace").forEach((e, i, all) => { if (i < all.length - 1) e.remove(); }); $("lFace").querySelectorAll("button").forEach(b => b.onclick = () => { save.face = b.dataset.fc; persist(); renderLocker(); });
   $("lHair").insertAdjacentHTML("beforeend", `<button title="Eyelashes" style="width:auto;padding:0 10px;border-radius:12px;${save.lashes ? "outline:3px solid var(--accent)" : ""}" id="lashBtn">👁️ lashes</button>`); $("lashBtn").onclick = () => { save.lashes = !save.lashes; persist(); renderLocker(); };
   if (lCat === "pet" && save.eq.pet && save.eq.pet !== "none") { $("lItems").insertAdjacentHTML("afterbegin", `<button class="big" id="trickBtn" style="grid-column:1/-1;font-size:16px;padding:8px">🎪 Do a trick!</button>`); $("trickBtn").onclick = () => petTrick(); }
   const g = gear(); $("lBonus").textContent = `Wearing: 💨 +${Math.round(g.spd * 100)}% speed · ❤️ −${Math.round(g.sta * 100)}% tiredness · 🎯 +${Math.round(g.tec * 100)}% timing`;
@@ -1177,3 +1179,5 @@ window.__sd = {
     return { state, place: race && race.me.place, time: race && race.me.time, dnf: race && !!race.me.dnf, perfect: P && P.perfect, res: $("resTitle").textContent }; },
   hint(off) { save.hint = save.hintO = save.hintK = save.hintD = save.hintS = save.hintW = !!off; persist(); }
 };
+// the rigged swimmer model finished loading: refresh any swimmer already on screen
+function onRigReady() { if (state === "locker") renderLocker(); }

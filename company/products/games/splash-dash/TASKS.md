@@ -50,3 +50,8 @@
   - 10 new Gemini pictures.
   - Lost duels no longer show a silver medal. Wild Races don't count for records.
 - 2026-12-05 "currents and DQ for everyone": rivals, animals and the Kraken are pushed by the same currents and steer to correct them (skill by personality). Rivals can be DQ'd for the same rules (false start, breast/fly turns and finishes, early relay takeover, missed buoy); rarely, a teammate's early takeover DQs your relay. Whistle, 🚩 DQ tag, scoreboard and results; places move up. Tested with forced fouls.
+- 2026-12-05 "characters still look bad": switched to a rigged, animated CC0 model (KayKit Adventurers by Kay Lousberg).
+  - Smooth swimsuit body and limbs, fitted cap, goggles and a smile.
+  - 3 faces to choose from in the locker.
+  - Real Idle, Cheer and Sit animations, with bone-driven strokes.
+  - The code-built swimmer is kept as the fallback.

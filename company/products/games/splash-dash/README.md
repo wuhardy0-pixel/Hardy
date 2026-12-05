@@ -147,6 +147,17 @@ Each player type was run through all 8 meets and the Coral Cove ocean swim. "Tim
 
 Doing nothing never finishes.
 
+## Characters (3D models)
+
+- **Body and animations:** swimmers use the **KayKit "Adventurers" character pack by Kay Lousberg** (CC0 / public domain). The skeleton and animations come from the "Rogue" model, trimmed to 15 clips (Idle, Walking, Running, Cheer, Sit, Jump and more) in `models/swimmer.glb`.
+- **Heads:** the Knight and Mage heads are in `models/head_knight.glb` and `models/head_mage.glb` (about 50 KB each).
+- **Swimwear and limbs:** the pack's clothes, sleeves and boots are hidden. A smooth swimsuit body with straps (pattern from the locker) and rounded arms, mitten hands, legs and feet are attached to the bones.
+- **Added on top:** a fitted swim cap, goggles (up on the cap out of the water, over the eyes when swimming), a smile and cheeks.
+- **Animation:** land poses play the pack's animations; the swim strokes, dives, flips and tucks aim the arm and leg bones in code.
+- **Fallback:** if the model can't load, the older code-built chibi swimmer is used (add `?norig` to the URL to force it).
+- **Size:** the models are about 0.8 MB in total.
+- **Licence:** KayKit Character Pack: Adventurers 1.0 — Creative Commons Zero (CC0), www.kaylousberg.com.
+
 ## Files
 
 - `index.html`: the page, layout, menus and HUD.
