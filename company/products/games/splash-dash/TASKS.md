@@ -80,3 +80,9 @@
   - A "📋 Meets" list lets you go to any upcoming meet; skipped meets are logged as missed.
   - Each season starts with a day-1 meet.
   - Tested from a fresh save, an early-season save and a mid-season save: one click → at the meet.
+- 2026-12-05 Race feel in pool races (`js/racefeel.js`):
+  - A pace box shows you ahead or behind your seed/PB/record pace, warns when you go out too fast, and says "sprint!" when energy is left.
+  - Each wall shows a split banner vs target.
+  - Hold ↓ after the dive and every turn for streamline underwater kicks; let go before the red 15 m buoys (PERFECT BREAKOUT 8.5–15 m; past 15 m = DQ, only a warning on Easy). Rivals stay under a few metres too.
+  - Timed lunge finish (Space in the last metre); a meet/world record line on the water; C cycles the chase, TV, overhead, underwater and auto-broadcast cameras; slow-motion finish replay (skippable).
+  - Tested: breakout, 15 m DQ, Easy warning, lunge, splits, cameras, replay; all regressions pass.
