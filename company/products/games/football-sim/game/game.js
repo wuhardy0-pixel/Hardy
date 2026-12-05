@@ -147,7 +147,8 @@ function rollWeather() {
   weather.night = Math.random() < 0.35;
   if (/[?&]storm/.test(location.search)) { weather.rain = true; weather.snow = false; }
   weather.storm = weather.rain && (Math.random() < 0.4 || /[?&]storm/.test(location.search));   // v2.22 thunder and lightning
-  weather.fog = !weather.snow && !weather.storm && (Math.random() < 0.12 || /[?&]fog/.test(location.search));   // v2.27 fog rolls in
+  weather.dusk = !weather.rain && !weather.snow && !weather.night && (Math.random() < 0.18 || /[?&]dusk/.test(location.search));   // v2.30 golden hour
+  weather.fog = !weather.dusk && !weather.snow && !weather.storm && (Math.random() < 0.12 || /[?&]fog/.test(location.search));   // v2.27 fog rolls in
   // v2.19 wind: about one match in three is windy; it pushes balls in the air
   var wa = Math.random() * Math.PI * 2, ws = Math.random() < 0.35 ? 2.5 + Math.random() * 4.5 : 0;
   weather.wind = { x: Math.cos(wa) * ws, z: Math.sin(wa) * ws, s: ws };
@@ -168,6 +169,16 @@ function applyWeather() {
     hemi.intensity = weather.rain ? 0.55 : weather.snow ? 0.7 : 0.6;
     sun.intensity = weather.rain ? 1.25 : weather.snow ? 1.35 : 1.75;
     sun.color.set(weather.rain || weather.snow ? 0xe8eef5 : 0xfff3e0);
+  }
+  // v2.30 golden hour: the sun low over the stand, warm orange light, long shadows, a pink-gold sky
+  if (weather.dusk && !weather.fog && !weather.night) {
+    scene.background = new THREE.Color(0x4a3350); scene.fog.color.set(0x6b4a52);
+    sun.color.set(0xffa860); sun.intensity = 1.9; sun.position.set(-95, 26, 55);
+    hemi.color.set(0xffd2b0); hemi.groundColor.set(0x2a2a14); hemi.intensity = 0.5;
+    skyDome.material.color.set(0xffb38a);
+  } else {
+    sun.position.set(-60, 90, 40); hemi.color.set(0xcfe2ff); hemi.groundColor.set(0x1d3a14);
+    skyDome.material.color.set(0xffffff);
   }
   // v2.27 fog: grey murk — the far end of the pitch fades away, the floodlights glow through it
   if (weather.fog) {
@@ -196,6 +207,7 @@ function weatherLabel() {
   if (weather.storm) bits.push('⛈ Thunderstorm');
   else if (weather.rain) bits.push('🌧 Rain');
   if (weather.snow) bits.push('❄ Snow — orange ball, heavy pitch');
+  if (weather.dusk) bits.push('🌅 Golden hour — the sun is going down');
   if (weather.fog) bits.push('🌫 Fog — you cannot see the far end; use the radar');
   if (weather.wind && weather.wind.s > 0) bits.push('💨 Windy — ' + Math.round(weather.wind.s * 3.6) + ' km/h');
   if (weather.grass === 'short') bits.push('🌱 fresh short cut — quick surface');
@@ -2291,6 +2303,10 @@ function clubTactic(name) {
 }
 function tacticOf(team) { return team && team.tactic ? TACTICS[team.tactic] : null; }
 function kickoffSub() {
+  if (save && save.morale && Math.abs(save.morale) >= 0.3 && match.clock < 1 && match.half === 1) return 'Team morale: ' + moraleLabel() + ' · ' + kickoffSub0();
+  return kickoffSub0();
+}
+function kickoffSub0() {
   return fixtureTitle(match.fixture) + ' — ' + home.name + ' vs ' + away.name + ' · ' + weatherLabel() +
     (away.tactic ? ' · ' + away.name + ' play ' + away.tactic.toUpperCase() + ' (' + TACTICS[away.tactic].info + ')' : '');
 }
@@ -2627,6 +2643,7 @@ function setupMatch() {
     home.mentality = save.mentality;
     home.build(save.squad, save.formation);
   }
+  applyMorale(home);
   oppDef = kitClashCheck(home.def, oppDef);
   away = new Team(oppDef, -1, false);
   resetMatchMaps();
@@ -2834,7 +2851,7 @@ window.addEventListener('keydown', function (e) {
 window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 
 function inputDir() {
-  if (touchDirActive) return touchDir.clone();
+  if (touchDirActive) { var tv = touchDir.clone(); if (proCamOn()) { var adT = home.isUser ? home.attackDir : away.attackDir; tv.set(-tv.z * adT, 0, tv.x * adT); } return tv; }
   var x = 0, z = 0;
   if (keys['KeyW'] || keys['ArrowUp']) z -= 1;
   if (keys['KeyS'] || keys['ArrowDown']) z += 1;
@@ -2842,6 +2859,7 @@ function inputDir() {
   if (keys['KeyD'] || keys['ArrowRight']) x += 1;
   var v = new THREE.Vector3(x, 0, z);
   if (v.lengthSq() > 0) v.normalize();
+  if (proCamOn()) { var adI = home.isUser ? home.attackDir : away.attackDir; v.set(-v.z * adI, 0, v.x * adI); }   // up = toward their goal
   return v;
 }
 
@@ -4796,8 +4814,40 @@ function endWalkout() {
   match.walkout = null; walkTag(null);
   var mmW = document.getElementById('minimap'); if (mmW) mmW.style.visibility = '';
   ring.visible = true; marker.visible = true;
-  resetToFormation(home);
-  beginFreeze(1.6, 'play', match.fixture.type === 'cup' ? 'CUP TIE' : 'KICK OFF', kickoffSub());
+  startCoinToss();
+}
+// v2.30 COIN TOSS: the referee flips a coin in the centre circle; the winner kicks off, the other side starts the second half
+var coinMesh = null;
+function startCoinToss() {
+  var win = Math.random() < 0.5 ? home : away;
+  match.firstKick = win;
+  resetToFormation(win);
+  if (!coinMesh) {
+    var gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.3 });
+    coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 28), gold);
+    scene.add(coinMesh);
+  }
+  coinMesh.visible = true; coinMesh.position.set(0.4, 1.4, 1.2);
+  match.coin = { t: 0, win: win };
+  beginFreeze(2.9, 'coin', '🪙 COIN TOSS', '');
+}
+function updateCoin(dt) {
+  var c = match.coin;
+  if (!c || !coinMesh) return;
+  c.t += dt;
+  var u = Math.min(1, c.t / 1.3);
+  coinMesh.position.y = 1.4 + Math.sin(u * Math.PI) * 2.2 - (u >= 1 ? 1.385 : 0) * Math.min(1, (c.t - 1.3) * 8);
+  if (u >= 1) coinMesh.position.y = Math.max(0.02, coinMesh.position.y);
+  coinMesh.rotation.x = u < 1 ? c.t * 28 : (c.win === home ? 0 : Math.PI);
+  if (c.t > 1.35 && !c.said) {
+    c.said = true;
+    showMessage('🪙 ' + c.win.name.toUpperCase() + ' WIN THE TOSS', c.win.short + ' kick off · ' + kickoffSub(), 1.6);
+    whistle(1);
+  }
+}
+function endCoinToss() {
+  match.coin = null; if (coinMesh) coinMesh.visible = false;
+  beginFreeze(0.6, 'play', '', '');
 }
 function beginFreeze(seconds, after, mainHTML, sub) {
   match.state = 'freeze';
@@ -8126,7 +8176,9 @@ function flashPowerLabel(text, color) {
 }
 
 // ---------- Camera ----------
-var CAMERA_NAMES = ['Broadcast', 'Tele High', 'Pitchside', 'End-to-End'];
+var CAMERA_NAMES = ['Broadcast', 'Tele High', 'Pitchside', 'End-to-End', 'Pro (behind your player)'];
+// v2.30 PRO CAMERA: low behind your player looking up the pitch — controls turn with it (up = attack)
+function proCamOn() { return (save && save.camera === 4) && teams.length && !match.pk && !match.walkout && !match.replay && match.state === 'play' && controlledPlayer; }
 var camTarget = new THREE.Vector3();
 function updateCamera(dt) {
   if (window.__fsDebug && window.__fsDebug.freeCam) {
@@ -8136,6 +8188,12 @@ function updateCamera(dt) {
     return;
   }
   var desired, look;
+  if (match.coin && match.state === 'freeze') {
+    camera.position.lerp(new THREE.Vector3(2.2, 2.4, 6.5), clamp(3 * dt, 0, 1));
+    camTarget.lerp(new THREE.Vector3(0.3, 1.5, 1), clamp(4 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
   if (match.walkout && match.state === 'freeze') {
     var wk = match.walkout, wf = clamp((wk.t - 1.2) / (wk.dur - 1.9), 0, 1), we = wf * wf * (3 - 2 * wf);
     var ln = wk.line, x0 = ln.length ? ln[0].pos.x : -14, x1 = ln.length ? ln[ln.length - 1].pos.x : 14;
@@ -8216,6 +8274,15 @@ function updateCamera(dt) {
   var mode = save.camera || 0;
   var fx = clamp(ball.pos.x * 0.82, -HALF_L + 12, HALF_L - 12);
   var fz = clamp(ball.pos.z * 0.45, -14, 14);
+  if (mode === 4 && controlledPlayer && (match.state === 'play' || match.state === 'freeze') && !match.shootout) {   // Pro: behind your player
+    var cpP = controlledPlayer, adP = home.isUser ? home.attackDir : away.attackDir;
+    desired = new THREE.Vector3(cpP.pos.x - adP * 10.5, 5.2, cpP.pos.z * 0.92);
+    look = new THREE.Vector3(cpP.pos.x + adP * 9, 0.6, cpP.pos.z + (ball.pos.z - cpP.pos.z) * 0.3);
+    camera.position.lerp(desired, clamp(3.2 * dt, 0, 1));
+    camTarget.lerp(look, clamp(3.5 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
   if (mode === 1) {          // Tele High: wide tactical view
     desired = new THREE.Vector3(fx * 0.7, 46, fz + 60);
     look = new THREE.Vector3(fx * 0.8, 0, fz * 0.5);
@@ -8872,9 +8939,10 @@ function startNextMatch() {
   match.scorerCounts = {};
   match.goalLog = []; updateScorers(); match.pk = null;
   match.highlights = []; match.hl = null; match.replay = null;
+  match.firstKick = home; match.coin = null; match.press = null; match.pressDone = false;
   sayParts([
     { t: 'Good ' + (weather.night ? 'evening' : 'afternoon') + ', and welcome to Meridian Park' +
-         (weather.fog ? ', where a thick fog has rolled in — we can barely see the far goal' : weather.rain ? ', where the rain is sweeping across the pitch' : weather.snow ? ', in the snow — the orange ball is out today' : (weather.night ? ', under the floodlights' : '')) + '.', e: 'calm' },
+         (weather.fog ? ', where a thick fog has rolled in — we can barely see the far goal' : weather.dusk ? ', bathed in golden evening sunshine' : weather.rain ? ', where the rain is sweeping across the pitch' : weather.snow ? ', in the snow — the orange ball is out today' : (weather.night ? ', under the floodlights' : '')) + '.', e: 'calm' },
     { t: fixtureTitle(match.fixture) + '. ' + home.name + ' take on ' + away.name + '.', e: 'build' },
     { t: 'And we are underway!', e: 'excited' }
   ], 2, ['welcome', 'kickoff']);
@@ -8929,6 +8997,7 @@ function updateMatch(dt) {
       }
       else if (match.afterFreeze === 'var') finishVarCheck();
       else if (match.afterFreeze === 'walkout') endWalkout();
+      else if (match.afterFreeze === 'coin') endCoinToss();
       else if (match.afterFreeze === 'kickoff-home') { resetToFormation(home); beginFreeze(1.2, 'play', '', ''); }
       else if (match.afterFreeze === 'kickoff-away') { resetToFormation(away); beginFreeze(1.2, 'play', '', ''); }
     }
@@ -8946,15 +9015,24 @@ function updateMatch(dt) {
       match.stoppages = 0;
       hideStatsPanel();
       teams.forEach(function (t) { t.attackDir *= -1; });
-      resetToFormation(away);
-      beginFreeze(1.4, 'play', 'SECOND HALF', away.name + ' kick off');
+      var k2 = match.firstKick === away ? home : away;      // whoever did not kick off the first half
+      resetToFormation(k2);
+      beginFreeze(1.4, 'play', 'SECOND HALF', k2.name + ' kick off');
       commentate('kickoff');
     }
   } else if (match.state === 'pendone') {
     if ((justPressed['KeyK'] || justPressed['Digit6'] || justPressed['Numpad6'] || justPressed['KeyR'] || justPressed['Space']) && !menuOpen) startPenaltyShootout();
   } else if (match.state === 'fulltime') {
+    if (match.press) {
+      var pq = justPressed['Digit1'] ? 0 : justPressed['Digit2'] ? 1 : justPressed['Digit3'] ? 2 : justPressed['Escape'] ? 3 : -1;
+      if (pressPick >= 0) { pq = pressPick; pressPick = -1; }
+      if (pq >= 0) answerPress(pq);
+      return;
+    }
     if (justPressed['KeyG'] && !menuOpen) startHighlights();
-    if ((justPressed['KeyR'] || justPressed['Digit6'] || justPressed['Numpad6']) && !menuOpen) {
+    if ((justPressed['KeyR'] || justPressed['Digit6'] || justPressed['Numpad6'] || match.pressGo) && !menuOpen) {
+      if (!match.pressGo && !match.pressDone && openPress()) return;
+      match.pressGo = false;
       if (save.md >= SEASON_MDS && !save.cupPending && !save.cwcPending && !save.wcPending && !match.seasonHandled) {
         if (nextPostSeasonStep()) {
           startNextMatch();
@@ -9042,6 +9120,62 @@ function cycleTactic() {
   updateTacticChip();
   flashPowerLabel('TACTIC: ' + MENT_LABEL[home.mentality], '#80d8ff');
   if (match.state === 'play' && Math.random() < 0.7) say(({ bus: 'They are parking the bus! Everybody back.', defensive: 'The manager tells them to sit deeper.', balanced: 'Back to a balanced shape.', attacking: 'The manager waves them forward — attack!', allout: 'ALL-OUT ATTACK! Even the full-backs are bombing forward!' })[home.mentality], 2, false);
+}
+// v2.30 PRESS CONFERENCE (like career mode): after the match a reporter asks you a question. Your answer sets
+// the team's morale for the next match — confident players are a touch sharper; a dressing-down can backfire.
+var pressPick = -1;
+function openPress() {
+  if (!teams.length || trainingMode || penaltyMode || !match.fixture) return false;
+  var mine = home.isUser ? home : away, opp = otherTeam(mine), gd = mine.score - opp.score;
+  var big = match.fixture.type !== 'league' || Math.abs(gd) >= 2;
+  if (!big && Math.random() < 0.5) { match.pressDone = true; return false; }
+  var q, ans;
+  if (gd >= 2) { q = 'A big win — ' + mine.score + '–' + opp.score + '. What did you make of that?'; ans = [['Praise the players', 'They were brilliant. All credit to them.', 1], ['Stay humble', 'Three points, nothing more. Next game.', 0.5], ['Demand more', 'We should have scored six. Not good enough.', -0.5]]; }
+  else if (gd > 0) { q = 'A narrow win today. Happy with the performance?'; ans = [['Delighted', 'A hard-fought win. The spirit was fantastic.', 1], ['We can improve', 'We won, but there is a lot to work on.', 0.3], ['Lucky', 'Honestly, we got away with it.', -0.5]]; }
+  else if (gd === 0) { q = 'Honours even, ' + mine.score + '–' + opp.score + '. A fair result?'; ans = [['A point gained', 'A good point against a tough side.', 0.5], ['Two points lost', 'We should have won that. Disappointed.', -0.3], ['Blame the referee', 'Some of those decisions were a joke.', -0.8]]; }
+  else { q = 'A tough day — ' + mine.score + '–' + opp.score + '. What went wrong?'; ans = [['Back the players', 'I believe in this group. We go again.', 0.8], ['Take the blame', 'That is on me. My tactics were wrong.', 0.3], ['Criticise them', 'Some of them did not turn up today.', -1]]; }
+  match.press = { q: q, ans: ans };
+  var d = document.getElementById('press-panel');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'press-panel';
+    d.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,15,.72);z-index:20';
+    (el.statsPanel.parentNode || document.body).appendChild(d);
+  }
+  var html = '<div style="background:linear-gradient(150deg,#0e1726,#1b2a44);border-radius:14px;padding:18px 20px;max-width:440px;width:92%;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.7);font-family:system-ui,sans-serif">' +
+    '<div style="color:#ffd54f;font-weight:800;letter-spacing:2px;font-size:12px">🎤 PRESS CONFERENCE</div>' +
+    '<div style="margin:8px 0 14px;font-size:17px;font-weight:700;line-height:1.35">“' + q + '”</div>';
+  ans.forEach(function (a, i) {
+    html += '<div class="press-a" data-i="' + i + '" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:9px;padding:9px 12px;margin-bottom:8px;cursor:pointer"><b style="color:#ffd54f">' + (touchMode ? '' : (i + 1) + '  ') + a[0] + '</b><div style="font-size:12.5px;color:#cfd8dc;margin-top:2px">“' + a[1] + '”</div></div>';
+  });
+  html += '<div class="press-a" data-i="3" style="text-align:center;color:#90a4ae;font-size:12px;cursor:pointer;margin-top:4px">' + (touchMode ? 'tap here for' : 'Esc =') + ' no comment</div></div>';
+  d.innerHTML = html; d.style.display = 'flex';
+  Array.prototype.forEach.call(d.querySelectorAll('.press-a'), function (b) {
+    var pick = function (e) { e.preventDefault(); e.stopPropagation(); pressPick = +b.getAttribute('data-i'); };
+    b.addEventListener('mousedown', pick); b.addEventListener('touchstart', pick, { passive: false });
+  });
+  return true;
+}
+function answerPress(i) {
+  var pr = match.press; if (!pr) return;
+  var a = pr.ans[i], delta = a ? a[2] : 0;
+  save.morale = clamp((save.morale || 0) * 0.5 + delta, -1.5, 1.5);
+  persist();
+  match.press = null; match.pressDone = true;
+  var d = document.getElementById('press-panel'); if (d) d.style.display = 'none';
+  var mood = moraleLabel();
+  showMessage(a ? '🎤 “' + a[1] + '”' : '🎤 No comment', 'Team morale: ' + mood + '   ·   6 = next match', 3);
+  match.pressGo = false;
+}
+function moraleLabel() { var m = save.morale || 0; return m >= 0.9 ? '😁 Buzzing' : m >= 0.3 ? '🙂 Good' : m > -0.3 ? '😐 Okay' : m > -0.9 ? '😕 Low' : '😞 Very low'; }
+// morale changes how sharp your players are this match (applied when the match is set up)
+function applyMorale(team) {
+  var m = save.morale || 0;
+  if (!m) return;
+  team.players.forEach(function (p) {
+    p.shootSkill = clamp(p.shootSkill + m * 0.03, 0.1, 1);
+    p.passSkill = clamp(p.passSkill + m * 0.025, 0.1, 1);
+    p.maxSpeed *= 1 + m * 0.012;
+  });
 }
 // the computer manager reacts to the score late on
 function aiManager() {
@@ -9314,7 +9448,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -9435,6 +9569,7 @@ function frame(now) {
   updateTraining(dt);
   updateTifo(dt);
   updateGulls(dt);
+  updateCoin(dt);
   aiSubs();
 
   var frozen = match.state !== 'play';

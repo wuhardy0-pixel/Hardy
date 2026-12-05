@@ -11,7 +11,7 @@ const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (
 // ---------------- save ----------------
 const SAVE_KEY = "splashdash.save";
 const save = { v: 1, coins: 0, stats: { spd: 0, sta: 0, tec: 0 }, xp: { spd: 0, sta: 0, tec: 0 }, owned: { suit: ["navy"], cap: ["white"], gog: ["basic"], pet: ["none"] },
-  eq: { suit: "navy", cap: "white", gog: "basic", pet: "none" }, skin: 0, hair: 0, diff: "easy", ctrl: "simple", ach: {}, daily: {}, cup: {}, season: {}, records: {}, synBest: {}, wonStrokes: {}, hintD: false, hintS: false, hintW: false, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
+  eq: { suit: "navy", cap: "white", gog: "basic", pet: "none" }, skin: 0, hair: 0, diff: "easy", ctrl: "simple", ach: {}, daily: {}, cup: {}, season: {}, records: {}, stickers: {}, shiny: {}, stickerPages: {}, synBest: {}, wonStrokes: {}, hintD: false, hintS: false, hintW: false, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
   if (s && typeof s === "object") for (const k in save) if (s[k] !== undefined && s[k] !== null) {
@@ -158,6 +158,7 @@ function breathIn() {
 function raceInput(a) {
   if (race.kind === "dive") { diveInput(a); return; }
   if (race.kind === "synchro") { synchroInput(a); return; }
+  if (race.kind === "slide") { slideInput(a); return; } if (race.kind === "rings") { ringsInput(a); return; } if (race.kind === "joust") { joustInput(a); return; } if (race.kind === "petrace") { petRaceInput(a); return; }
   if (a === "duck") { duckIn(); return; }
   const me = race.me, t = inputT();
   if (race.kind === "train" && race.train === "sta") { if (a === "L" || a === "R") kickIn(a, t); else if (SIMPLE() && (a === "B" || a === "act")) kickIn(P.lastKick === "L" ? "R" : "L", t); return; }
@@ -305,7 +306,7 @@ function setVenue(v) {
 }
 function setupPool(def) {
   clearModels(); clearOcean(); clearFun(); showWorld("pool");
-  setVenue(def.meet != null ? MEETS[def.meet].venue : 0);
+  setVenue(def.night ? 2 : def.meet != null ? MEETS[def.meet].venue : 0);
   race = { def, kind: def.kind, train: def.train, laps: def.laps, total: def.dist || def.laps.length * POOL_LEN, T: -rnd(1.8, 2.7), phase: "marks", sw: [], penalty: 0, finished: 0, startShown: false, lastAI: null };
   P = newP();
   const relay = def.kind === "relay", myLane = 2, rivalLanes = [3, 1, 4, 0, 5];
@@ -352,7 +353,7 @@ function finishLeg(e) {
   if (last) {
     e.st = "fin"; e.time = T + (e.isMe ? race.penalty : 0); race.finished++; e.place = race.finished; e.dist = race.total;
     const p = e.model.g.position; splash(p.x, 0.1, p.z, 30, 2.5, 3); ripple(p.x, 0, p.z, 1.6); SFX.splash(1);
-    if (e.isMe) { msg(e.place <= 3 ? ["🥇 1st!", "🥈 2nd!", "🥉 3rd!"][e.place - 1] : ord(e.place), 2.2, fmt(e.time) + " s"); SFX.cheer(); crowd.hype = 1; }
+    if (e.isMe) { msg(e.place <= 3 ? ["🥇 1st!", "🥈 2nd!", "🥉 3rd!"][e.place - 1] : ord(e.place), 2.2, fmt(e.time) + " s"); SFX.cheer(); crowd.hype = 1; if (venueMood === 2 || race.def.night) fireworksShow(e.place === 1 ? 8 : 4); }
     if (!e.isMe) race.lastAI = T;
     return;
   }
@@ -430,6 +431,7 @@ function updateSwimmerPool(e, dt) {
   if (z == null) z = poolPos(e);
   if (heading == null) heading = e.fwd > 0 ? 0 : Math.PI;
   g.position.set(lane, y - (e.isMe && P.duck > 0 ? 0.45 : (e.duckT || 0) > 0 && race.tidal ? 0.45 : 0), z); g.rotation.set(0, heading, 0);
+  if (m.tumble) { poseSwimmer(m, stroke, "swim", tWorld + e.lane, dt); applyTumble(m, dt); return; }
   poseSwimmer(m, stroke, mode, tWorld + e.lane, dt, extra);
   // swimmers who finished a relay leg rest at the wall, then leave
   for (const o of e.mods) if (o !== m && o.restAt) {
@@ -607,6 +609,7 @@ function updateOcean(dt) {
   for (const c of race.currents) { c.tex.offset.y -= dt * 0.6; }
   // arrow to next ring
   const R = race.rings[Math.min(me.ring, race.rings.length - 1)]; arrow.position.set(me.x + Math.sin(me.h) * 2.6, 1.6 + Math.sin(tWorld * 4) * 0.12, me.z + Math.cos(me.h) * 2.6); arrow.rotation.set(0, Math.atan2(R.x - arrow.position.x, R.z - arrow.position.z), 0); arrow.visible = me.st !== "fin";
+  if (race.boss) krakenTick(dt);
   updateSea(me.x, me.z, tWorld);
   // end conditions
   const allAI = race.sw.every(e => e.isMe || e.st === "fin");
@@ -634,7 +637,7 @@ function drawMini() {
 function currentDef() { return race && race.def; }
 function beginRace(def) {
   hideScreens(); document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  clearFun(); if (def.kind === "ocean") setupOcean(def); else if (def.kind === "dive") setupDive(def); else if (def.kind === "synchro") setupSynchro(def); else setupPool(def);
+  clearFun(); if (def.kind === "ocean" && def.boss) setupKraken(def); else if (def.kind === "slide") setupSlide(def); else if (def.kind === "rings") setupRings(def); else if (def.kind === "joust") setupJoust(def); else if (def.kind === "petrace") setupPetRace(def); else if (def.kind === "ocean") setupOcean(def); else if (def.kind === "dive") setupDive(def); else if (def.kind === "synchro") setupSynchro(def); else setupPool(def);
   state = "race"; paused = false; document.body.classList.add("racing"); document.body.classList.toggle("oceanMode", def.kind === "ocean");
   $("hEvent").textContent = def.title; $("airLbl").style.display = $("mAir").style.display = "";
   camInit = false;
@@ -748,6 +751,7 @@ function trainResults() {
   const before = save.stats[t]; let gained = 0;
   if (save.stats[t] < 10) { save.xp[t] += score; while (save.xp[t] >= 100 && save.stats[t] < 10) { save.xp[t] -= 100; save.stats[t]++; gained++; } }
   if (save.stats[t] >= 10) save.xp[t] = 0;
+  if (race.def.party) return partyRecord(P.kicks, true, P.kicks + " kicks");
   save.coins += 5; persist(); dailyEvent("train");
   $("resImg").src = gained ? "art/m_trophy.webp" : "art/p_you.webp"; $("resImg").style.display = "";
   $("resTitle").textContent = STATS[t].emoji + " " + STATS[t].train + ": " + score + " points";
@@ -772,6 +776,10 @@ function clearView(target) {
 function updateCamera(dt) {
   if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "dive") { const H = DIVES[race.def.ev].H, dv = race.dv, y = dv ? Math.max(2.6, dv.y) : H, z = dv ? dv.z : 1; tmpV.set(6.5 + H * 0.25, y * 0.8 + 1.6, z + 3.2); tmpL.set(0, y * 0.85, z + 0.6); }
+  else if (race && race.kind === "slide") { const st = race.st, p = new THREE.Vector3(); const tan = slidePos(st, p).clone(); if (race.flying && race.flyPos) p.copy(race.flyPos); tmpV.copy(p).addScaledVector(tan, -5).add(new THREE.Vector3(0, 2.6, 0)); tmpL.copy(p).addScaledVector(tan, 3); }
+  else if (race && race.kind === "rings") { tmpV.set(race.x, 6.5, race.z - 6); tmpL.set(race.x, -1.6, race.z + 1); }
+  else if (race && race.kind === "joust") { tmpV.set(0, 2.2, 7.2); tmpL.set(0, 0.6, 12.5); }
+  else if (race && race.kind === "petrace") { const d = race.pets[0].d; tmpV.set(-9, 6, Math.min(d, 25) + 1); tmpL.set(1, 0, Math.min(d, 25) + 3); }
   else if (race && race.kind === "synchro") { tmpV.set(Math.sin(tWorld * 0.2) * 2, 2.6, 6.2); tmpL.set(0, 0.2, 12.5); }
   else if (race && race.slow > 0) photoCam(tmpV, tmpL);
   else if (race && race.kind === "ocean") { const me = race.me; tmpV.set(me.x - Math.sin(me.h) * 7.2, 3.6, me.z - Math.cos(me.h) * 7.2); tmpL.set(me.x + Math.sin(me.h) * 6, 0, me.z + Math.cos(me.h) * 6); }
@@ -825,7 +833,8 @@ function simpleHUD(me, T, swimming) {
   updateCue(me, T, swimming);
 }
 function updateHUD() {
-  if (!race) return; if (race.kind === "dive") return diveHUD(); if (race.kind === "synchro") return synchroHUD();
+  if (!race) return; if (race.kind === "dive") return diveHUD(); if (race.kind === "synchro") return synchroHUD(); if (race.kind === "rings") return ringsHUD(); if (race.kind === "joust") return joustHUD(); if (race.kind === "petrace") return petHUD();
+  if (race.kind === "slide") { $("place").textContent = race.T < 0 ? "🛝" : race.T.toFixed(2) + " s"; $("clock").textContent = race.st.v.toFixed(1) + " m/s"; $("hLap").textContent = "← → stay in the tube · ↑ push at the start" + (race.ghosts ? " · Best: " + race.ghosts.slice().sort((a, b) => a.time - b.time)[0].time + " s" : ""); $("rhythm").style.display = "none"; $("hTR").style.display = "none"; return; }
   const me = race.me, T = race.T;
   const oc = race.kind === "ocean", kick = race.train === "sta";
   // place
@@ -885,7 +894,7 @@ function fixImgs(root) {
   root.querySelectorAll("img[data-fbc]").forEach(im => im.addEventListener("error", () => { const d = document.createElement("div"); d.className = "por fb"; d.style.background = im.dataset.fbc; d.textContent = im.dataset.fbt; im.replaceWith(d); }, { once: true }));
   root.querySelectorAll("img[data-fb]").forEach(im => im.addEventListener("error", () => { const s = document.createElement("span"); s.textContent = im.dataset.fb; s.style.fontSize = "28px"; im.replaceWith(s); }, { once: true }));
 }
-const FUN_SCREENS = { season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
+const FUN_SCREENS = { pool: () => renderPoolParty(), stickers: () => renderStickers(), party: () => renderParty(), season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
 function go(id) {
   if (race && state === "race") leaveRace();
   if (FUN_SCREENS[id]) { state = "menu"; showScreen("fun"); refreshCoins(); FUN_SCREENS[id](); return; }
@@ -940,13 +949,16 @@ function renderQuick() {
   $("qDist").innerHTML = [50, 100].map(d => `<button data-d="${d}" style="${d === qPick.dist ? "background:var(--accent);color:#fff" : ""}">${d} m</button>`).join("");
   $("qDist").querySelectorAll("button").forEach(b => b.onclick = () => { qPick.dist = +b.dataset.d; renderQuick(); });
   lvlButtons($("qLevel"), qPick.lvl, l => { qPick.lvl = l; renderQuick(); });
+  $("qLevel").insertAdjacentHTML("afterend", `<div class="row" id="qNightRow" style="margin-top:10px"><button id="qNight" style="${qPick.night ? "background:var(--accent);color:#fff" : ""}">🌙 Night race with fireworks ${qPick.night ? "ON" : "off"}</button><small style="font-weight:700;color:var(--soft)">Glow-in-the-dark suits shine at night!</small></div>`); const old = document.querySelectorAll("#qNightRow"); if (old.length > 1) old[0].remove(); $("qNight").onclick = () => { qPick.night = !qPick.night; renderQuick(); };
 }
 const meetRivals = lvl => (CAREER.find(c => c.meet === lvl && c.kind !== "ocean") || CAREER[0]).rivals;
-$("qGo").onclick = () => { const s = qPick.stroke; preFrom = "quick"; openPre({ kind: "pool", title: `${qPick.dist} m ${STROKES[s].name}`, laps: L(s, qPick.dist / 25), rivals: meetRivals(qPick.lvl), meet: qPick.lvl, id: `q_${s}${qPick.dist}` }); };
+$("qGo").onclick = () => { const s = qPick.stroke; preFrom = "quick"; openPre({ kind: "pool", night: qPick.night, title: (qPick.night ? "🌙 " : "") + `${qPick.dist} m ${STROKES[s].name}`, laps: L(s, qPick.dist / 25), rivals: meetRivals(qPick.lvl), meet: qPick.lvl, id: `q_${s}${qPick.dist}` }); };
 function renderOceanSel() {
   const ev = { coral: "c4", kelp: "c8", storm: "c13" };
   $("oList").innerHTML = Object.keys(OCEANS).map(k => { const C = OCEANS[k], open = oceanOpen(k);
     return `<button class="tile panel ${open ? "" : "lock"}" data-o="${k}" ${open ? "" : "disabled"}><span class="e">${open ? ["🐠", "🌿", "⛈️"][Object.keys(OCEANS).indexOf(k)] : "🔒"}</span><b>${C.name}</b><span>${open ? C.tip + (save.best["o_" + k] ? " · Best " + fmt(save.best["o_" + k]) + " s" : "") : "Win a medal in the career's " + C.name + " first"}</span></button>`; }).join("");
+  $("oList").insertAdjacentHTML("beforeend", `<button class="tile panel" data-boss="1"><span class="e"><img src="art/s3_kraken.webp" alt="" style="width:46px;height:46px;object-fit:contain" data-fb="🐙"></span><b>🐙 Kraken Boss</b><span>Race King Kraken across the sea: tentacles, then a whirlpool! ${save.ach && save.ach.kraken ? "· 👑 Tamed!" : ""}</span></button>`); fixImgs($("oList"));
+  $("oList").querySelector("[data-boss]").onclick = () => { preFrom = "oceanSel"; const lvl = Math.min(topMeet(), 6); openPre({ kind: "ocean", ocean: "storm", boss: true, title: "🐙 Kraken Boss Race", rivals: [], meet: lvl, id: "boss_kraken" }); };
   $("oList").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const k = b.dataset.o; const c = CAREER.find(c => c.ocean === k); preFrom = "oceanSel"; openPre({ kind: "ocean", ocean: k, title: OCEANS[k].name + " Swim", rivals: c.rivals, meet: c.meet, id: "o_" + k }); });
 }
 let rLvl = 0;
@@ -999,6 +1011,7 @@ function renderLocker() {
   $("lHair").innerHTML = HAIR.map((c, i) => `<button data-hr="${i}" style="background:${hex(c)};${i === save.hair ? "outline:3px solid var(--accent)" : ""}"></button>`).join("");
   $("lHair").querySelectorAll("button").forEach(b => b.onclick = () => { save.hair = +b.dataset.hr; persist(); renderLocker(); });
   $("lHair").insertAdjacentHTML("beforeend", `<button title="Eyelashes" style="width:auto;padding:0 10px;border-radius:12px;${save.lashes ? "outline:3px solid var(--accent)" : ""}" id="lashBtn">👁️ lashes</button>`); $("lashBtn").onclick = () => { save.lashes = !save.lashes; persist(); renderLocker(); };
+  if (lCat === "pet" && save.eq.pet && save.eq.pet !== "none") { $("lItems").insertAdjacentHTML("afterbegin", `<button class="big" id="trickBtn" style="grid-column:1/-1;font-size:16px;padding:8px">🎪 Do a trick!</button>`); $("trickBtn").onclick = () => petTrick(); }
   const g = gear(); $("lBonus").textContent = `Wearing: 💨 +${Math.round(g.spd * 100)}% speed · ❤️ −${Math.round(g.sta * 100)}% tiredness · 🎯 +${Math.round(g.tec * 100)}% timing`;
   refreshCoins();
 }
@@ -1038,8 +1051,8 @@ let last = performance.now();
 function step(dt) {
   const realDt = dt; if (state === "race" && race && race.slow > 0) dt *= 0.3;
   tWorld += dt;
-  if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else if (race.kind === "dive") updateDive(dt); else if (race.kind === "synchro") updateSynchro(dt); else updatePool(dt); }
-  funTick(dt, realDt);
+  if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else if (race.kind === "dive") updateDive(dt); else if (race.kind === "synchro") updateSynchro(dt); else if (race.kind === "slide") updateSlide(dt); else if (race.kind === "rings") updateRingDive(dt); else if (race.kind === "joust") updateJoust(dt); else if (race.kind === "petrace") updatePetRace(dt); else updatePool(dt); }
+  funTick(dt, realDt); fun2Tick(dt);
   if (state === "results" && stageModel) poseSwimmer(stageModel, "free", stageMood, tWorld, dt);
   if (state === "locker" && lockerModel) { poseSwimmer(lockerModel, "free", "stand", tWorld, dt); }
   if (!paused || state !== "race") updateFx(dt);
@@ -1100,6 +1113,12 @@ function botSimple() {
 function botTick() {
   if (!race || race.phase === "done") return; const me = race.me, T = race.T;
   if (race.kind === "dive") return botDive();
+  if (race.kind === "slide") { const st = race.st; held.L = st.a > 0.08; held.R = st.a < -0.08; if (T > 0 && st.d < 7 && (race._bt = (race._bt || 0) + 1) % 12 === 0) press("B"); return; }
+  if (race.kind === "rings") { held.L = held.R = held.B = held.duck = false; if (T < 0 || race.surf > 0) return; if (race.air < 0.18) { press("act"); return; }
+    const tgt = race.rings.filter(r => !r.got).sort((a, b) => Math.hypot(a.x - race.x, a.z - race.z) - Math.hypot(b.x - race.x, b.z - race.z))[0]; if (!tgt) return;
+    const dx = tgt.x - race.x, dz = tgt.z - race.z; held.L = dx > 0.2; held.R = dx < -0.2; held.B = dz > 0.2; held.duck = dz < -0.2; return; }
+  if (race.kind === "joust") { const b = race.b; if (!b || b.phase !== "aim") return; if (b.warn && b.qo == null && !b.dodge && b.t > b.oppAt - 0.2) press("duck"); if (b.q == null && joustMeter(b.t) > 0.94) press("B"); return; }
+  if (race.kind === "petrace") { if (T > 0 && (race.lastTap == null || T - race.lastTap > 0.42)) press("B"); return; }
   if (race.kind === "synchro") { for (const n of race.notes) if (!n.res && T >= n.t + (botNoise ? (n.j = n.j != null ? n.j : gauss() * botNoise) : 0)) { press({ L: "L", R: "R", B: "B", A: "act", D: "duck" }[n.k]); break; } return; }
   if (race.wild && me.st === "swim") { const dangerAhead = race.items.some(it => it.e === me && !it.used && !WILD[it.type].good && it.d - me.dist > 0 && it.d - me.dist < 0.9) || (race.tidal && race.tidal.t < 0.6) || (race.cannon && race.cannon.e === me && race.cannon.t < 0.35); if (dangerAhead && P.duck <= 0) press("duck"); }
   if (race.train === "sta") { if (T > 0 && (race._bk = (race._bk || 0) + 1) % 5 === 0) press(SIMPLE() ? "B" : P.lastKick === "L" ? "R" : "L"); return; }
@@ -1126,7 +1145,7 @@ window.__sd = {
   career(i, stage = 0) { beginRace(careerDef(CAREER[i], stage)); }, quick(stroke, dist, lvl = 0) { beginRace({ kind: "pool", title: dist + " m " + STROKES[stroke].name, laps: L(stroke, dist / 25), rivals: meetRivals(lvl), meet: lvl, id: "q_" + stroke + dist }); },
   ocean(k) { const c = CAREER.find(c => c.ocean === k); beginRace({ kind: "ocean", ocean: k, title: OCEANS[k].name, rivals: c.rivals, meet: c.meet, id: "o_" + k }); },
   relay(md, lvl = 0) { beginRace({ kind: "relay", title: "Relay", laps: md ? ["back", "breast", "fly", "free"] : L("free", 4), rivals: meetRivals(lvl), meet: lvl, id: "r_test" }); },
-  train(k) { beginRace(TRAIN[k]()); }, cup(i) { beginRace(cupDef(i)); }, dive(ev) { beginRace({ kind: "dive", ev, title: DIVES[ev].name, id: "dv_" + ev }); }, synchro(r) { beginRace({ kind: "synchro", routine: r, title: SYNCHRO[r].name, id: "sy_" + r }); },
+  train(k) { beginRace(TRAIN[k]()); }, mini(k, lvl = 0, extra) { beginRace(Object.assign({ kind: k, lvl, title: k, id: "t_" + k }, extra || {})); }, kraken(lvl = 3) { beginRace({ kind: "ocean", ocean: "storm", boss: true, title: "Kraken", rivals: [], meet: lvl, id: "boss_kraken" }); }, party: names => startParty(names), get partyState() { return party; }, openPack: () => openPack(), cup(i) { beginRace(cupDef(i)); }, dive(ev) { beginRace({ kind: "dive", ev, title: DIVES[ev].name, id: "dv_" + ev }); }, synchro(r) { beginRace({ kind: "synchro", routine: r, title: SYNCHRO[r].name, id: "sy_" + r }); },
   wild(stroke = "free", dist = 50, lvl = 0) { beginRace({ kind: "pool", wild: true, title: "Wild", laps: L(stroke, dist / 25), rivals: meetRivals(lvl), meet: lvl, id: "w_" + stroke + dist }); }, daily: () => daily(), openChest: () => openChest(), spin: () => spin(), award: id => award(id), go, setTheme, press, held, openPre,
   sim(sec, bot, noise = 0) { simMode = true; botNoise = noise; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { if (bot === "mash" || bot === "hold") { if (race && P) { if (!P.started && race.T > 0.05) press("B"); if (bot === "mash" && i % 5 === 0) press("B"); if (bot === "hold") held.B = true; if (P.breathDue && i % 7 === 0) press("act"); } } else if (bot) botTick(); step(1 / 60); if (state !== "race") break; } simMode = false; held.L = held.R = held.spr = held.B = false;
     return { state, place: race && race.me.place, time: race && race.me.time, dnf: race && !!race.me.dnf, perfect: P && P.perfect, res: $("resTitle").textContent }; },

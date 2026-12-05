@@ -5,7 +5,7 @@
 const pick = a => a[(Math.random() * a.length) | 0];
 const strHash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const funBits = [];   // extra scene objects for the current race
-function clearFun() { for (const o of funBits) { if (o.parent) o.parent.remove(o); } funBits.length = 0; shieldMesh.visible = false; diveRig.visible = false; tidalMesh.visible = false; document.body.classList.remove("wildMode", "diving", "synchroMode"); $("judges").classList.remove("on"); }
+function clearFun() { for (const o of funBits) { if (o.parent) o.parent.remove(o); } funBits.length = 0; if (typeof parkG !== "undefined") parkG.visible = false; if ($("joustMeter")) $("joustMeter").style.display = "none"; shieldMesh.visible = false; diveRig.visible = false; tidalMesh.visible = false; document.body.classList.remove("wildMode", "diving", "synchroMode"); $("judges").classList.remove("on"); }
 
 // ---------------- achievements ----------------
 const achQ = []; let achT = 0;
@@ -149,7 +149,7 @@ function wildHit(e, what) {
   if (e.isMe) {
     if (P.duck > 0) { qual("DUCKED UNDER! 🙌", "#2fae6a"); return; }
     if (P.shield) { P.shield = false; msg("🫧 Shield popped!", 0.8, ""); SFX.good(); return; }
-    e.v *= 0.35; P.bonks++; P.stam = Math.max(0, P.stam - 0.06); msg("BONK! " + what, 0.9, "Duck under with S / ↓ next time"); SFX.bad();
+    e.v *= 0.35; P.bonks++; P.stam = Math.max(0, P.stam - 0.06); if (typeof tumble === "function") tumble(e.model, 0.45); msg("BONK! " + what, 0.9, "Duck under with S / ↓ next time"); SFX.bad();
   } else { if (Math.random() < 0.5 || (e.duckT || 0) > 0) return; e.v *= 0.4; }
   const p = e.model.g.position; splash(p.x, 0.2, p.z, 16, 2, 2.5);
 }
@@ -418,6 +418,8 @@ function funRaceEnd(def, place, me) {
   }
   if (won && race.photoWin != null && race.photoWin < 0.2) award("photo");
   if (won && def.career && def.id === "c16") award("champion");
+  if (won && def.boss) award("kraken");
+  if (won && typeof giveSticker === "function") { const g = giveSticker(1); setTimeout(() => toast("🎴 New sticker: " + g[0].s.name + (g[0].shiny ? " 🌟" : "")), 1200); }
   if (won) confetti(-1.2, 2.4, -2.2, 140);
   persist();
 }

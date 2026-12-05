@@ -126,6 +126,14 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #target{transition:transform .08s} #target.go{background:var(--accent2);box-shadow:0 0 22px var(--accent2)}
   body.simple #tAct{width:110px!important;height:110px!important;font-size:18px!important;right:16px!important;bottom:18px!important} body.simple #tR{right:136px!important;width:70px!important;height:70px!important} body.simple #tL{width:70px!important;height:70px!important}
   body.simple #tB{left:100px!important;width:76px!important;height:76px!important;font-size:30px!important}
+  .bgPark{background-color:#bfe9ff;background-image:linear-gradient(#ffffff44,#ffffff44),url(art/bg_park.jpg)} .bgParty{background-color:#2a1a50;background-image:linear-gradient(#0a082033,#0a082033),url(art/bg_party.jpg)}
+  .stkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:12px}
+  .stk{position:relative;padding:6px;border-radius:12px;background:var(--panel);border:2px solid var(--edge);text-align:center;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .stk img{width:72px;height:72px;object-fit:contain} .stk.miss img{filter:brightness(0) opacity(.25)} .stk small{color:var(--soft);font-weight:700}
+  .stk.shiny{background:linear-gradient(135deg,#fff6c8,#ffd6f6,#c8f4ff);box-shadow:0 0 14px #ffd23a} .stk.shiny::after{content:"🌟";position:absolute;top:2px;right:4px}
+  .stk.flip{animation:flipIn .6s backwards} @keyframes flipIn{from{transform:rotateY(90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+  #joustMeter{left:50%;bottom:110px;transform:translateX(-50%);width:min(360px,60vw);height:26px;padding:0;overflow:hidden;background:linear-gradient(90deg,#e0574a,#ffd23a 70%,#2fae6a 90%)}
+  #joustBar{height:100%;background:#fff8;border-right:4px solid #1f3358} #joustMeter span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:13px}
   .daily{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin-bottom:8px;font-weight:700;font-size:14px}
   .dch{color:var(--soft)} .dch.ok{color:var(--good)}
   .achGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -215,6 +223,8 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     <button class="tile panel" data-go="cup"><span class="e">🐬</span><b>Animal Cup</b><span>Race a dolphin, turtle, penguin, shark and otter.</span></button>
     <button class="tile panel" data-go="diveSel"><span class="e">🤸</span><b>Diving</b><span>Flips, twists, belly flops and three funny judges.</span></button>
     <button class="tile panel" data-go="synSel"><span class="e">💃</span><b>Synchro Show</b><span>A water dance to the beat with your team.</span></button>
+    <button class="tile panel" data-go="pool"><span class="e">🎈</span><b>Pool Party</b><span>Water slide, ring dive, noodle joust, pet race and party mode!</span></button>
+    <button class="tile panel" data-go="stickers"><span class="e">🎴</span><b>Stickers</b><span>Collect every swimmer, animal and judge. Find the shiny ones!</span></button>
     <button class="tile panel" data-go="ach"><span class="e">🏅</span><b>Achievements</b><span>Badges, coins and secret unlockables.</span></button>
   </div>
 </div></div>
@@ -297,6 +307,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="panel" id="judges"></div>
 <div id="photoFx"><span>📸 PHOTO FINISH</span></div><div id="photoFlash"></div>
 <div class="panel" id="achToast"></div>
+<div class="hud panel" id="joustMeter" style="display:none"><div id="joustBar"></div><span>SWING ↑</span></div>
 <div class="tb" id="tL" style="left:16px;bottom:18px;width:92px;height:92px">✋L</div>
 <div class="tb" id="tR" style="right:16px;bottom:18px;width:92px;height:92px">R✋</div>
 <div class="tb" id="tB" style="left:120px;bottom:30px;width:66px;height:66px;font-size:26px">🫧</div>
@@ -310,6 +321,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="ov" id="ctrl"><div class="card panel"><div class="row"><h2 style="margin:0">🎮 Controls</h2><span class="sp"></span><button id="ctrlClose">✕</button></div><div id="ctrlBody"></div></div></div>
 <div class="ov" id="pause"><div class="card panel" style="text-align:center"><h2>Paused</h2><div class="row" style="justify-content:center"><button class="big" id="pResume">▶ Resume</button><button id="pRestart">↻ Restart</button><button id="pQuit">🏠 Quit</button></div></div></div>
 <div class="panel" id="toast"></div>
+<div class="ov" id="packOv"><div class="card panel" style="text-align:center"><h2>🎴 Sticker pack!</h2><div id="packCards" class="stkGrid" style="justify-content:center"></div><button class="big" id="packOk" style="margin-top:12px">Cool! ✔</button></div></div>
 <div class="ov" id="spinOv"><div class="card panel" style="text-align:center"><h2>🎁 Treasure Chest!</h2><img src="art/s2_chest.webp" alt="" style="width:110px;height:110px;object-fit:contain" onerror="this.replaceWith('🎁')">
   <div id="wheelBox"><div id="wheel"></div><div id="wheelPin">▼</div></div><div id="wheelPrizes"></div>
   <h3 id="spinRes"></h3><div class="row" style="justify-content:center"><button class="big" id="spinGo">🎡 SPIN!</button><button class="big" id="spinOk">Yay! ✔</button></div></div></div>
@@ -321,6 +333,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fun.js"></script>
+<script src="js/fun2.js"></script>
 <script>window.FEEDBACK_GAME="Splash Dash";window.FEEDBACK_POS={right:"112px",top:"10px"};</script>
 <script src="/track.js" defer></script>
 </body></html>
