@@ -101,7 +101,7 @@ function emoTick(dt) {
   for (let i = emoBubbles.length - 1; i >= 0; i--) {
     const b = emoBubbles[i]; b.t -= dt; if (b.t <= 0 || !b.m.g.parent) { b.d.remove(); emoBubbles.splice(i, 1); continue; }
     b.m.g.getWorldPosition(_ev); _ev.y += 1.9; _ev.project(camera);
-    b.d.style.left = ((_ev.x + 1) / 2 * innerWidth) + "px"; b.d.style.top = ((1 - _ev.y) / 2 * innerHeight - (1.8 - b.t) * 20) + "px"; b.d.style.opacity = Math.min(1, b.t * 2);
+    b.d.style.left = ((_ev.x + 1) / 2 * innerWidth) + "px"; b.d.style.top = ((1 - _ev.y) / 2 * innerHeight - (b.t > 100 ? 0 : (1.8 - b.t) * 20)) + "px"; b.d.style.opacity = Math.min(1, b.t * 2); b.d.style.display = _ev.z > 1 ? "none" : "";
   }
 }
 

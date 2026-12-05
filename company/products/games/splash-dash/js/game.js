@@ -324,7 +324,7 @@ function setupPool(def) {
       e.model = e.mods[0]; e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (rid === def.star ? 1.03 : rnd(0.93, 0.97)); e.react = R.pers === "rocket" ? 0.08 : rnd(0.15, 0.3); race.sw.push(e); return; }
     if (relay) for (let k = 1; k < 4; k++) looks.push(rivalLook(rid + k, [0xffffff, 0x222222, R.cap][k - 1]));
     const e = mkEnt(rid, R.name, rivalLanes[i], false, looks); e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (def.stageMul || 1) * [1.02, 1.0, 0.98, 0.96, 0.94][i] * rnd(0.985, 1.015); e.react = e.pers === "rocket" ? rnd(0.1, 0.18) : rnd(0.15, 0.32);
-    if (def.kind !== "relay" && Math.random() < (window.__fsChance != null ? window.__fsChance : 0.02)) { e.react = -rnd(0.15, 0.35); e.dq = "False start"; }
+    if (def.kind !== "relay" && (window.__fsChance != null ? Math.random() < window.__fsChance : (window.__dqForce === "fs" ? i === 0 : Math.random() < FOUL_BASE.fs * (CARELESS[e.pers] || 1) * ({ easy: 1, normal: 0.8, hard: 0.6 }[save.diff] || 1)))) { e.react = -rnd(0.15, 0.35); e.dq = FOUL_TXT.fs; e.fsPending = true; }
     race.sw.push(e);
   });
   for (const e of race.sw) resetLeg(e, 0);
@@ -347,6 +347,24 @@ function startSwimmer(e, react) {
   else { e.st = "dive"; e.stT = 0; e.v0 = v0; }
   if (e.isMe) { P.started = true; if (P.react == null) P.react = react; if (react < 0.25) toast("⚡ Lightning start! (" + react.toFixed(2) + " s)"); }
 }
+// ---------------- rivals follow the same rules: rare fouls, more for careless rivals and under pressure ----------------
+const CARELESS = { wild: 2, rocket: 1.5, steady: 0.45, closer: 1, turner: 0.8, otter: 1, turtle: 0.45, tricky: 1.5 };
+const FOUL_BASE = { fs: 0.015, wall: 0.012, finish: 0.015, relay: 0.02, ring: 0.015, team: 0.006 };
+const FOUL_TXT = { fs: "False start — dived before the beep", wall: "Breaststroke/butterfly turn without a two-hand touch", finish: "One-hand finish in breaststroke/butterfly", relay: "Early relay takeover", ring: "Missed a buoy", team: "Early relay takeover" };
+function underPressure(e) { if (!race || !race.sw) return false; const lastLen = race.laps && e.lap >= race.laps.length - 1; const close = race.sw.some(o => o !== e && o.st === "swim" && Math.abs((o.dist || 0) - (e.dist || 0)) < 1); return lastLen || close; }
+function rivalFoul(e, kind, pressure) {
+  if (!e || e.dq || (e.isMe && kind !== "team")) return false;
+  let p = FOUL_BASE[kind] * (CARELESS[e.pers] || 1) * (pressure ? 1.8 : 1) * ({ easy: 1, normal: 0.8, hard: 0.6 }[save.diff] || 1);
+  if (window.__dqForce === kind) p = 1; else if (window.__dqForce === "none") p = 0;
+  if (Math.random() >= p) return false;
+  e.dq = FOUL_TXT[kind]; dqShow(e); return true;
+}
+function dqShow(e) {
+  try { SFX.whistle(); } catch (x) {}
+  if (e.isMe) { msg("🚩 DISQUALIFIED", 2.2, e.dq); return; }
+  toast("🚩 " + e.name + " — DQ: " + e.dq);
+  if (typeof emote === "function" && e.model) { emote("🚩", e.model); const b = emoBubbles[emoBubbles.length - 1]; if (b) { b.t = 9999; b.d.textContent = "🚩 DQ"; b.d.classList.add("dqTag"); } }
+}
 function beginTurn(e, pushV) { e.st = "flip"; e.stT = 0; e.flipFrom = e.dist; e.pushV = pushV; }
 function finishLeg(e) {
   const T = race.T, last = e.leg >= race.laps.length - 1 || race.kind !== "relay";
@@ -354,7 +372,7 @@ function finishLeg(e) {
     e.st = "fin"; e.time = T + (e.isMe ? race.penalty : 0); race.finished++; e.place = race.finished; e.dist = race.total;
     const p = e.model.g.position; splash(p.x, 0.1, p.z, 30, 2.5, 3); ripple(p.x, 0, p.z, 1.6); SFX.splash(1);
     if (e.isMe) { msg(e.place <= 3 ? ["🥇 1st!", "🥈 2nd!", "🥉 3rd!"][e.place - 1] : ord(e.place), 2.2, fmt(e.time) + " s"); SFX.cheer(); crowd.hype = 1; if (venueMood === 2 || race.def.night) fireworksShow(e.place === 1 ? 8 : 4); }
-    if (!e.isMe) race.lastAI = T;
+    if (!e.isMe) { race.lastAI = T; if (TWO_HAND(race.laps[Math.min(e.lap, race.laps.length - 1)])) rivalFoul(e, "finish", underPressure(e)); }
     return;
   }
   // relay exchange
@@ -363,7 +381,8 @@ function finishLeg(e) {
   if (e.isMe) {
     if (P.early) { P.early = false; race.penalty += 1; startSwimmer(e, 0); }
     else msg("↩ GO!", 0.8, e.names[nextLeg] + " — dive now!");
-  } else e.xReact = T + rnd(0.12, 0.4);
+    if (Math.random() < (window.__dqForce === "team" ? 1 : FOUL_BASE.team * ({ easy: 0.5, normal: 1, hard: 1 }[save.diff] || 1)) && !e.dq && window.__dqForce !== "none") { e.dq = FOUL_TXT.team + " by " + e.names[nextLeg]; dqShow(e); }
+  } else { e.xReact = T + rnd(0.12, 0.4); if (rivalFoul(e, "relay", underPressure(e))) e.xReact = T - 0.1; }
 }
 function poolPos(e) {
   const lap = clamp(Math.floor(e.dist / POOL_LEN), 0, race.laps.length - 1), s = e.dist - lap * POOL_LEN;
@@ -374,7 +393,7 @@ function updateSwimmerPool(e, dt) {
   e.stT += dt;
   // --- AI decisions ---
   if (!e.isMe) {
-    if ((e.st === "block" || e.st === "wall") && T >= e.react) { if (e.dq && e.react < 0) toast("🚩 " + e.name + " dived before the beep — disqualified!"); startSwimmer(e, e.react); }
+    if ((e.st === "block" || e.st === "wall") && T >= e.react) { if (e.fsPending) { e.fsPending = false; dqShow(e); } startSwimmer(e, e.react); }
     if (e.st === "xchg" && T >= e.xReact) startSwimmer(e, T - e.touchT);
     if (e.st === "swim") {
       if (e.pers === "wild" && (e.wildT -= dt) <= 0) { e.wild = rnd(0.92, 1.08); e.wildT = rnd(1.2, 2.5); }
@@ -382,7 +401,7 @@ function updateSwimmerPool(e, dt) {
       e.v += (target - e.v) * Math.min(1, dt * 0.9);
       if (e.pers === "tricky") { if (m.trick > 0) { m.trick -= dt; e.v *= 1 - dt * 2.2; if (m.trick <= 0) splash(e.x, 0.2, g.position.z, 20, 2, 3); } else if ((e.trickT -= dt) <= 0 && race.total - e.dist > 6) { m.trick = 1.1; e.trickT = rnd(5, 8); } }
       const wall = (e.lap + 1) * POOL_LEN;
-      if (e.lap < race.laps.length - 1 && race.kind !== "relay" && wall - e.dist < 1.0) beginTurn(e, 1.95 + (e.pers === "turner" ? 0.4 : 0) + rnd(-0.1, 0.1));
+      if (e.lap < race.laps.length - 1 && race.kind !== "relay" && wall - e.dist < 1.0) { if (TWO_HAND(stroke) && (!window.__dqForce || window.__dqForce === "wall" ? true : true)) rivalFoul(e, "wall", underPressure(e)); beginTurn(e, 1.95 + (e.pers === "turner" ? 0.4 : 0) + rnd(-0.1, 0.1)); }
     }
   } else if (e.st === "swim") {
     const md = mods(); P.stam = Math.min(1, P.stam + md.regen * dt);
@@ -486,9 +505,9 @@ function updateBoard(clear) {
   g.font = "bold 26px Trebuchet MS"; g.fillStyle = cz ? "#ffd23a" : "#22e4ff"; g.textAlign = "left";
   g.fillText((race && race.def.title || "SPLASH DASH").toUpperCase().slice(0, 30), 16, 32);
   if (race && race.kind !== "ocean") {
-    const list = race.sw.slice().sort((a, b) => (a.time != null) - (b.time != null) ? (b.time != null) - (a.time != null) : a.time != null ? a.time - b.time : b.dist - a.dist);
+    const list = race.sw.slice().sort((a, b) => (!!a.dq - !!b.dq) || ((a.time != null) - (b.time != null) ? (b.time != null) - (a.time != null) : a.time != null ? a.time - b.time : b.dist - a.dist));
     g.font = "bold 22px Trebuchet MS";
-    list.forEach((e, i) => { const y = 64 + i * 31; g.fillStyle = e.isMe ? (cz ? "#ff9a5a" : "#ff4fd8") : "#e8f4ff";
+    list.forEach((e, i) => { const y = 64 + i * 31; g.fillStyle = e.dq ? "#ff5a5a" : e.isMe ? (cz ? "#ff9a5a" : "#ff4fd8") : "#e8f4ff";
       g.fillText((i + 1) + "  L" + (e.lane + 1) + "  " + e.name.toUpperCase(), 16, y); g.textAlign = "right"; g.fillText(e.dq ? "DQ" : e.time != null ? fmt(e.time) : race.T > 0 ? race.T.toFixed(1) : "", 496, y); g.textAlign = "left"; });
   }
   board.tex.needsUpdate = true;
@@ -565,13 +584,17 @@ function updateOcean(dt) {
         P.invul -= dt;
       } else {
         if (e.pers === "wild" && (e.wildT -= dt) <= 0) { e.wild = rnd(0.92, 1.08); e.wildT = rnd(1.2, 2.5); }
-        const want = Math.atan2(R.x - e.x, R.z - e.z); e.h += clamp(angDiff(e.h, want), -1.6 * dt, 1.6 * dt);
+        // aim at the ring, leaning into any current like a real swimmer (skill depends on personality)
+        let want = Math.atan2(R.x - e.x, R.z - e.z); const skill = e.boss ? 0.9 : ({ steady: 0.9, turner: 0.75, closer: 0.7, rocket: 0.5, wild: 0.3 }[e.pers] || 0.6);
+        for (const c of race.currents) if (Math.hypot(e.x - c.x, e.z - c.z) < c.r + 2) { const sp = Math.max(1, e.v), dx = Math.sin(want) * sp - c.dx * skill, dz = Math.cos(want) * sp - c.dz * skill; want = Math.atan2(dx, dz); }
+        e.h += clamp(angDiff(e.h, want), -1.6 * dt, 1.6 * dt);
         const target = e.pace * persFactor(e, e.ring / race.rings.length); e.v += (target - e.v) * Math.min(1, dt * 0.8);
         m.phase += Math.PI / STROKES.free.beat * clamp(e.v / (STROKES.free.vTarget * OCEAN_K * 0.85), 0.55, 1.3) * dt;
       }
       e.x += Math.sin(e.h) * e.v * dt; e.z += Math.cos(e.h) * e.v * dt;
-      for (const c of race.currents) if (Math.hypot(e.x - c.x, e.z - c.z) < c.r) { e.x += c.dx * dt * (e.isMe ? 1 : 0.5); e.z += c.dz * dt * (e.isMe ? 1 : 0.5); }
+      for (const c of race.currents) if (Math.hypot(e.x - c.x, e.z - c.z) < c.r) { e.x += c.dx * dt; e.z += c.dz * dt; e.inCurrent = true; }
       if (Math.hypot(R.x - e.x, R.z - e.z) < 2.7) {
+        if (!e.isMe && !e.boss) rivalFoul(e, "ring", e.ring >= race.rings.length - 2);
         e.ring++;
         if (e.isMe) { SFX.ring(); splash(R.x, 0.5, R.z, 20, 2, 3); updateRings(); if (e.ring < race.rings.length) toast("⭕ Ring " + e.ring + " / " + race.rings.length); }
         if (e.ring >= race.rings.length) { e.st = "fin"; e.time = T + (e.isMe ? race.penalty : 0); race.finished++; e.place = race.finished; if (!e.isMe) race.lastAI = T; else { msg(e.place <= 3 ? ["🥇 1st!", "🥈 2nd!", "🥉 3rd!"][e.place - 1] : ord(e.place), 2.2, fmt(e.time) + " s"); SFX.cheer(); } }
@@ -686,6 +709,7 @@ function endRace() {
     if (def.kind === "ocean") { left = 0; let px = e.x, pz = e.z; for (let i = e.ring; i < race.rings.length; i++) { left += Math.hypot(race.rings[i].x - px, race.rings[i].z - pz); px = race.rings[i].x; pz = race.rings[i].z; } }
     else left = race.total - e.dist;
     e.time = race.T + left / Math.max(0.6, e.v || e.pace || 1); e.est = true;
+    if (def.laps && def.kind !== "ocean" && TWO_HAND(def.laps[def.laps.length - 1]) && typeof rivalFoul === "function") rivalFoul(e, "finish", false);
   }
   if (def.kind === "train") return trainResults();
   const rank = e => e.time == null ? 2 : e.dq ? 1 : 0;
