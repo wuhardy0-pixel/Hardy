@@ -55,3 +55,5 @@ const _rh = renderHome; renderHome = function () { _rh(); const S = sea(); if (!
 if (typeof carMenu === "function") { const _cm = carMenu; carMenu = function () { _cm(); const S = sea(); if (MEET_DAYS.includes(S.day)) return; const row = document.querySelector("#seaMsgB .row"); if (!row) return;
   const b = document.createElement("button"); b.className = "big"; b.textContent = "🏁 Skip to the next meet"; b.onclick = () => { $("seaMsg").classList.remove("on"); leaveHouse(); qmGo(); }; row.prepend(b); }; }
 window.__qm = { go: qmGo, list: qmList, skipTo: qmSkipTo };
+// starting a meet from anywhere always leaves the house cleanly (no house buttons at the pool)
+{ const _sm = startMeet; startMeet = function () { if (state === "house" && typeof leaveHouse === "function") leaveHouse(); document.body.classList.remove("houseMode"); return _sm.apply(this, arguments); }; }

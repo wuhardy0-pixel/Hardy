@@ -86,3 +86,9 @@
   - Hold ↓ after the dive and every turn for streamline underwater kicks; let go before the red 15 m buoys (PERFECT BREAKOUT 8.5–15 m; past 15 m = DQ, only a warning on Easy). Rivals stay under a few metres too.
   - Timed lunge finish (Space in the last metre); a meet/world record line on the water; C cycles the chase, TV, overhead, underwater and auto-broadcast cameras; slow-motion finish replay (skippable).
   - Tested: breakout, 15 m DQ, Easy warning, lunge, splits, cameras, replay; all regressions pass.
+- 2026-12-05 Fix "why are people doing this":
+  - Awards-podium swimmers were never animated (raw rig pose); they now celebrate or wave.
+  - Any un-animated person now gets a standing pose, and nobody can use a swimming pose on dry land at the meet or at home.
+  - Stand spectators now sit on the front edge of each step (no legs over nothing).
+  - Starting a meet always leaves the house cleanly.
+  - New scanner test checks every character every 2 s through a whole meet and the awards: swim pose out of water, floating, stuck non-idle poses, frozen leftovers, fans off their steps. It comes out clean.
