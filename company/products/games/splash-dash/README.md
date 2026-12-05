@@ -67,6 +67,24 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - The Space look turns the house into space-station quarters.
 - "📋 List view" keeps the older menu-style home.
 
+**The house is the hub** (`js/house2.js`, added 2026-12-05). Every main-menu activity has a place at home, and the normal menu still works.
+- **TV and game console:** Quick Race, Wild Race and Relay.
+- **Computer:** stickers, achievements, records and club meets, and settings.
+- **Car with Mom:** the meet (meet day), practice, an ocean trip, the water park, the Animal Cup at the aquarium, club meets and training drills.
+- **Backyard:**
+  - Pool party: invite up to 3 friends, who walk in and chat. Then play the pool games or Party mode with their names filled in.
+  - The diving board leads to Diving.
+- **Music corner:** Synchro Show.
+- **Fridge:** practice log, goals, and a chore (pick up 4 socks) for 12 coins of pocket money, once a day.
+- **Swim bag by the door:** goggles, cap, towel, snack and water.
+  - Forget your goggles and you race in Grandma's fluffy pink spares, a tiny bit slower.
+  - No cap: hair in your face. No towel: −5 energy. No water: a bit tired.
+- **Mom** (rigged and animated) walks around the house.
+  - She chats and gives meet reminders, makes breakfast once a day (+8 energy), says goodnight, and cheers in the stands and gossips with other parents at meets.
+  - The night before a meet you choose: sleep early (rests you more) or watch swim videos late (more tired). Before the final you can also pick a sleepover.
+- **The drive:** a short cartoon drive with Mom and radio chat. You can skip it after the first time. After a meet there's a drive home, with an ice cream stop if you won an event.
+- **Birthday party:** on day 1 of a new season, with friends, balloons and a 50-coin gift.
+
 **Swim meets** (days 4, 8 and 11) and a season final on day 14 ("Sectionals", then "Junior Championships", then "Grand Final"):
 - **Walking:** you walk around the venue (arrows or WASD, joystick on phones). There's a team tent with the coach, a warm-up pool, a snack bar, a marshalling area, a heat sheet board and chatty rivals.
 - **Clock and calls:** a meet clock runs 12 events, about 8 minutes. Announcements give first, second and final calls. Coach Splash reminds you 3 events before yours, and an arrow points to marshalling when your event is near.

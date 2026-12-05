@@ -74,3 +74,4 @@
   - At a meet, if the world fails or your swimmer is missing, a "🏊 Go straight to your race" button appears.
   - "⏩ To my event" now checks you in on the way and takes you straight to the blocks and your race.
   - Tested at 1877×908 with an old save and a fresh one, plus forced crash and missing-swimmer cases.
+- 2026-12-05 The house is the season hub: every menu activity has a place at home (TV/console, computer, car destinations, backyard party and diving board, music corner). Mom (rigged) with breakfast, chores for pocket money, swim-bag packing with funny forgotten-item effects, goodnight and night-before-the-meet choices, cheering and gossip at meets. Short drive scenes with Mom (skippable after the first time), the drive home with an ice cream stop when you won, and a birthday party. Tested: every activity reachable from the house and returning to it, party mode with friends, chores, breakfast, meet-day packing → drive → meet → borrowed goggles → drive home.
