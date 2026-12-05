@@ -4299,7 +4299,7 @@ function simulateRestOfMatch() {
   }, 40);
 }
 el.simButton.addEventListener('click', function () {
-  if (trainingMode) { location.reload(); return; }
+  if (trainingMode || penaltyMode) { location.reload(); return; }
   startAudio(); hideStartOverlay(); simulateRestOfMatch();
 });
 
@@ -7714,7 +7714,8 @@ function startShootout() {
       p.mesh.position.set(p.pos.x, 0, p.pos.z);
     });
   });
-  say('Level at the end — it goes to penalties! Nerves of steel needed now.', 3, 'tense');
+  if (penaltyMode) say(pickT(['A penalty shoot-out! Five kicks each — then sudden death.', 'It is penalties! Who has the nerve?']), 3, 'tense');
+  else say('Level at the end — it goes to penalties! Nerves of steel needed now.', 3, 'tense');
   crowdReact('ooh', 0.6);
   nextShootoutKick('PENALTY SHOOT-OUT');
 }
@@ -7760,6 +7761,7 @@ function shootoutResult(scored) {
   if (hk <= 5 && ak <= 5) { if (hg + (5 - hk) < ag || ag + (5 - ak) < hg) done = true; }
   if (hk >= 5 && hk === ak && hg !== ag) done = true;
   var main = (scored ? '⚽ SCORED' : '✋ MISSED') + '  ·  ' + hg + ' – ' + ag;
+  if (penaltyMode) { el.scoreHome.textContent = hg; el.scoreAway.textContent = ag; }
   if (!done) { nextShootoutKick(); showMessage(main, shootoutBoard(), 2.2); return; }
   so.phase = 'done';
   match.shootoutWinner = hg > ag ? home : away;
@@ -7770,6 +7772,15 @@ function shootoutResult(scored) {
   say(w.name + ' win the shoot-out ' + hg + ' – ' + ag + '!', 3, w === home ? 'excited' : 'sad');
   if (w === home) crowdReact('cheer', 1);
   match.shootout = null;
+  if (penaltyMode) {
+    // v2.25 penalty mode: no career result — just the winner, then go again
+    match.state = 'pendone';
+    match.penWins = (match.penWins || 0) + (w === home ? 1 : 0); match.penPlayed = (match.penPlayed || 0) + 1;
+    if (w === home) startFireworks(6, home);
+    showMessage(w === home ? '🏆 YOU WIN THE SHOOT-OUT  ' + hg + ' – ' + ag : '😞 ' + w.name.toUpperCase() + ' WIN IT  ' + hg + ' – ' + ag,
+      shootoutBoard() + '   ·   shoot-outs won: ' + match.penWins + ' of ' + match.penPlayed + '   ·   ' + (touchMode ? 'tap SHOOT to go again' : 'press K or 6 to go again'), 9999);
+    return;
+  }
   finishMatch();
 }
 function updateShootout(dt) {
@@ -8162,6 +8173,8 @@ function updateMatch(dt) {
       beginFreeze(1.4, 'play', 'SECOND HALF', away.name + ' kick off');
       commentate('kickoff');
     }
+  } else if (match.state === 'pendone') {
+    if ((justPressed['KeyK'] || justPressed['Digit6'] || justPressed['Numpad6'] || justPressed['KeyR'] || justPressed['Space']) && !menuOpen) startPenaltyShootout();
   } else if (match.state === 'fulltime') {
     if ((justPressed['KeyR'] || justPressed['Digit6'] || justPressed['Numpad6']) && !menuOpen) {
       if (save.md >= SEASON_MDS && !save.cupPending && !save.cwcPending && !save.wcPending && !match.seasonHandled) {
@@ -8435,7 +8448,7 @@ function updateHUD(dt) {
   }
   el.simButton.style.display = (match.state === 'fulltime' || menuOpen) ? 'none' : 'block';
   el.tableButton.style.display = menuOpen ? 'none' : 'block';
-  el.simButton.textContent = trainingMode ? '✕ EXIT TRAINING' : '⚡ SIM MATCH';
+  el.simButton.textContent = trainingMode ? '✕ EXIT TRAINING' : penaltyMode ? '✕ EXIT PENALTIES' : '⚡ SIM MATCH';
   if (msgTimer > 0) {
     msgTimer -= dt;
     if (msgTimer <= 0 && match.state !== 'halftime' && match.state !== 'fulltime') {
@@ -8481,7 +8494,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -8542,6 +8555,28 @@ function enterTraining() {
 }
 document.getElementById('btn-play').addEventListener('click', function () { startAudio(); hideStartOverlay(); });
 document.getElementById('btn-training').addEventListener('click', enterTraining);
+
+// ---------- v2.25 Penalty shoot-out mode: take penalties any time, against today's opponent, nothing saved to the career ----------
+var penaltyMode = false;
+function startPenaltyShootout() {
+  match.state = 'play'; match.shootout = null; match.shootoutDone = false; match.recorded = true;   // never written to the league/cup
+  pendingRestart = null; pendingSendOff = null;
+  home.score = 0; away.score = 0; el.scoreHome.textContent = '0'; el.scoreAway.textContent = '0';
+  el.message.style.opacity = 0; msgTimer = 0;
+  startShootout();
+}
+function enterPenalties() {
+  startAudio();
+  hideStartOverlay();
+  penaltyMode = true;
+  match.recorded = true;
+  match.clock = 0;
+  match.dogDone = true; match.waveDone = true;
+  showCelebMenu(false);
+  startPenaltyShootout();
+}
+document.getElementById('btn-pens').addEventListener('click', function (e) { e.stopPropagation(); enterPenalties(); });
+if (/[?&]pens/.test(location.search)) setTimeout(enterPenalties, 600);
 
 // debug/test hooks: open menu with #menu, league table with #table
 if (location.hash === '#menu') setTimeout(function () { openMenu('squad'); }, 400);
