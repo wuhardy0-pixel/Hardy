@@ -2753,6 +2753,7 @@ function updateAimLine() {
     return;
   }
   var p = setPieceAim.taker;
+  if (match.pk && match.pk.taker === p) { aimLine.visible = false; return; }   // v2.26 the target on the goal replaces the line
   var dir = inputDir();
   var charge = (chargingP === p) ? shotCharge : 0.2;
   // mirror doShot's math, minus the random error — this is the intended flight
@@ -4972,6 +4973,8 @@ function executeRestart(r) {
     taker.pos.set(r.spot.x - r.team.attackDir * 1.4, 0, r.spot.z);
     taker.vel.set(0, 0, 0);
     ball.carrier = taker;
+    ball.pos.set(r.spot.x, BALL_R, r.spot.z);
+    startPk(taker, r.team);
     if (r.team.isUser) { setPieceAim = { taker: taker, spot: r.spot.clone() }; taker.setPieceLock = 'penalty'; }
     else taker.setPiece = { t: 1.4, type: 'penalty' };
   } else {
@@ -5001,8 +5004,10 @@ function executeRestart(r) {
   }
   if (taker) ball.lastKicker = taker;
   allPlayers().forEach(function (pl) { if (pl !== taker) pl.setPieceLock = null; });
+  if (r.type === 'penalty' && !r.team.isUser) r.sub = (touchMode ? 'YOU are the keeper: as he shoots, hold the stick left / right to dive (up = high) — or leave it to stay' :
+    'YOU are the keeper: as he shoots, hold A or D to dive that way (add W for high) — or nothing to stay in the middle');
   beginFreeze(1.0, 'play', r.label, (r.team.isUser && (r.type === 'freekick' || r.type === 'penalty' || r.type === 'corner')) ?
-    (r.type === 'penalty' ? (touchMode ? 'Aim with the stick (up / down = which side of the goal) · hold SHOOT, let go in the green' : 'Aim: W = one side of the goal, S = the other · hold K, let go in the green · E = Panenka') : 'Pass (SPACE / L) or shoot (K / E) — no dribbling') : r.sub);
+    (r.type === 'penalty' ? (touchMode ? 'Move the yellow target with the stick · hold SHOOT, let go in the green' : 'Move the yellow target with WASD · hold K, let go in the green · E = Panenka') : 'Pass (SPACE / L) or shoot (K / E) — no dribbling') : r.sub);
   whistle(1);
 }
 
@@ -5869,6 +5874,156 @@ function doShot(player, aimDir, charge, kind, perfect, timed) {
   exciteCrowd(0.35);
 }
 
+// ---------- v2.26 FIFA-STYLE PENALTIES ----------
+// camera behind the taker · an aim marker on the goal that wobbles with his nerves · a run-up · and when the
+// computer shoots, YOU choose your keeper's dive (left / right / stay, hold up for high)
+var pkRet = null;
+function buildPkReticle() {
+  var g = new THREE.Group();
+  var mat = new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide });
+  var ring = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.32, 36), mat); g.add(ring);
+  var dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), mat); g.add(dot);
+  [0, 1, 2, 3].forEach(function (i) {
+    var tick = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.16), mat);
+    var a = i * Math.PI / 2; tick.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0); tick.rotation.z = a + Math.PI / 2; g.add(tick);
+  });
+  g.renderOrder = 20; g.children.forEach(function (c) { c.renderOrder = 20; });
+  g.visible = false; scene.add(g);
+  pkRet = { g: g, mat: mat };
+}
+function pkComposure(p) {
+  var c = (p.shootSkill || 0.6) + (hasTrait(p, 'Finesse') ? 0.05 : 0);
+  if (match.shootout && (match.shootout.h.length >= 4 || match.shootout.a.length >= 4)) c -= 0.12;   // the pressure kicks
+  return clamp(c, 0.3, 0.95);
+}
+function startPk(taker, team) {
+  var gk = otherTeam(team).keeper();
+  match.pk = { taker: taker, team: team, gk: gk, ad: team.attackDir, spot: ball.pos.clone(), aimZ: 0, aimY: 1.0, t: 0, phase: 'aim',
+    user: team.isUser, comp: pkComposure(taker), ft: 0 };
+}
+function pkDrift(pk) {
+  var A = (1 - pk.comp) * 1.0;
+  return { z: Math.sin(pk.t * 2.1) * A + Math.sin(pk.t * 5.3) * A * 0.25, y: Math.sin(pk.t * 2.9 + 1) * A * 0.55 };
+}
+// user released K: start the run-up; the strike goes where the marker is at that moment (plus power error)
+function startPkRunup(p, charge, perfect, target) {
+  var pk = match.pk; if (!pk) return;
+  var dr = pkDrift(pk);
+  var z = target ? target.z : pk.aimZ + dr.z * (perfect ? 0.5 : 1);
+  var y = target ? target.y : pk.aimY + dr.y * (perfect ? 0.5 : 1);
+  if (!target) {
+    if (charge > 0.85) y += (charge - 0.85) * 6;           // leaned back — it flies high
+    var sk = (1 - p.shootSkill) * (perfect ? 0.3 : 0.9);
+    z += rand(-1, 1) * sk; y += rand(-0.6, 0.6) * sk;
+  }
+  pk.tz = z; pk.ty = Math.max(0.15, y);
+  pk.speed = 17 + clamp(charge, 0.2, 1) * 11 + (perfect ? 2 : 0);
+  pk.perfect = !!perfect;
+  pk.phase = 'runup'; pk.rt = 0;
+  ball.carrier = null; ball.vel.set(0, 0, 0); ball.pos.set(pk.spot.x, BALL_R, pk.spot.z);
+  ball.lastKicker = p; ball.kickCooldown = 2;
+  pk.from = new THREE.Vector3(pk.spot.x - pk.ad * 2.6, 0, pk.spot.z + (p.human && p.human.foot === 'L' ? 1 : -1) * 1.1);
+  p.pos.copy(pk.from); p.vel.set(0, 0, 0); p.facing.set(pk.ad, 0, 0);
+  if (pkRet) pkRet.g.visible = false;
+}
+function pkStrike(p) {
+  var pk = match.pk;
+  var goalX = pk.ad * HALF_L;
+  var dx = goalX - ball.pos.x, dz = pk.tz - ball.pos.z, dist = Math.sqrt(dx * dx + dz * dz);
+  var t = dist / pk.speed * 1.05;
+  var vy = (pk.ty - BALL_R - 0.5 * GRAVITY * t * t) / t;
+  kickBall(p, new THREE.Vector3(dx, 0, dz), pk.speed, vy, 0.999);
+  setAnim(p, 'kick', 0.62); p.anim.kind = 'shot';
+  ball.wasShot = true; ball.saveTried = true; ball.shotPerfect = pk.perfect;
+  if (teams.length && match.state === 'play' && !match.shootout) statsFor(p.team).shots++;
+  kickSound(12); exciteCrowd(0.5);
+  // the keeper goes as the ball is struck
+  var gk = pk.gk, dive = 0, high = false;
+  if (pk.user) {
+    var read = Math.random() < 0.18 + ((gk.defSkill || 60) - 60) / 400;                   // computer keeper reads him...
+    dive = read ? (Math.abs(pk.tz) < 0.9 ? 0 : Math.sign(pk.tz)) : (Math.random() < 0.16 ? 0 : (Math.random() < 0.5 ? -1 : 1));   // ...or guesses
+    high = read ? pk.ty > 1.5 : Math.random() < 0.3;
+  } else {
+    var inp = inputDir();                                         // YOU pick the dive: screen left / right, up = high
+    dive = Math.abs(inp.x) > 0.3 ? Math.sign(inp.x) * pk.ad : 0;   // behind the taker, screen-right is +z * attackDir
+    high = inp.z < -0.5;
+  }
+  pk.dive = dive; pk.high = high;
+  var right = dive === 0 ? Math.abs(pk.tz) < 1.0 : Math.sign(pk.tz) === dive && Math.abs(pk.tz) > 0.5;
+  var saveP = 0;
+  if (right) {
+    saveP = dive === 0 ? 0.88 - Math.max(0, pk.ty - 1.6) * 0.5 :
+      clamp(0.86 - Math.max(0, Math.abs(pk.tz) - 1.3) * 0.26 - Math.max(0, pk.ty - 1.55) * (high ? 0.15 : 0.6) - Math.max(0, 0.6 - pk.ty) * (high ? 0.5 : 0), 0.08, 0.9);
+    saveP = clamp(saveP + ((gk.defSkill || 60) - 70) / 250 - (pk.speed - 24) * 0.02 - (pk.perfect ? 0.12 : 0), 0.05, 0.92);
+  } else if (Math.abs(pk.tz) < 0.55 && pk.ty < 0.8) saveP = 0.3;    // a trailing leg
+  pk.save = Math.random() < saveP;
+  if (Math.abs(pk.tz) > GOAL_W / 2 - 0.1 || pk.ty > GOAL_H - 0.1) pk.save = false;   // it is going wide / over anyway
+  gk.panT = 1.4;
+  if (dive) {
+    gk.vel.set(0, 0, dive * (high ? 7.5 : 8.5)); setAnim(gk, 'dive', 0.95, dive * (gk.team.attackDir >= 0 ? 1 : -1));
+  } else { gk.vel.set(0, 0, 0); setAnim(gk, 'header', 0.5); }
+  pk.phase = 'flight'; pk.ft = 0;
+  if (window.__fsDebug) (window.__fsDebug.pkLog = window.__fsDebug.pkLog || []).push({ user: pk.user, tz: +pk.tz.toFixed(2), ty: +pk.ty.toFixed(2), dive: dive, high: high, saveP: +saveP.toFixed(2), save: pk.save });
+}
+function aiPkTake(p) {
+  // the computer taker: a corner most of the time, sometimes down the middle, height varies; the odd one goes wide
+  var r = Math.random(), side = Math.random() < 0.5 ? -1 : 1;
+  var z = r < 0.14 ? rand(-0.5, 0.5) : side * rand(1.5, 3.3), y = Math.random() < 0.3 ? rand(1.4, 2.2) : rand(0.25, 1.1);
+  if (Math.random() < 0.08 * (1.2 - p.shootSkill)) { z = side * rand(3.7, 4.4); }
+  startPkRunup(p, rand(0.5, 0.8), Math.random() < p.shootSkill * 0.5, { z: z, y: y });
+}
+function updatePk(dt) {
+  var pk = match.pk;
+  if (!pkRet) buildPkReticle();
+  if (!pk || match.paused || menuOpen) { if (!pk && pkRet) pkRet.g.visible = false; return; }
+  pk.t += dt;
+  if (pk.phase === 'aim') {
+    if (ball.carrier !== pk.taker && match.state === 'play' && pk.t > 0.5) { match.pk = null; pkRet.g.visible = false; return; }
+    if (pk.user) {
+      var inp = inputDir();
+      pk.aimZ = clamp(pk.aimZ + inp.x * pk.ad * 3.4 * dt, -4.3, 4.3);
+      pk.aimY = clamp(pk.aimY - inp.z * 2.0 * dt, 0.2, 2.9);
+      var dr = pkDrift(pk);
+      pkRet.g.visible = true;
+      pkRet.g.position.set(pk.ad * (HALF_L - 0.02), clamp(pk.aimY + dr.y, 0.1, 3.2), pk.aimZ + dr.z);
+      pkRet.g.rotation.set(0, -pk.ad * Math.PI / 2, 0);
+      var ch = chargingP === pk.taker ? shotCharge : 0;
+      pkRet.mat.color.setHex(ch >= PERFECT_LO && ch <= PERFECT_HI ? 0x7ed957 : ch > PERFECT_HI ? 0xff7043 : 0xffd54f);
+      var sc = 1 + Math.sin(pk.t * 6) * 0.06; pkRet.g.scale.set(sc, sc, sc);
+    } else pkRet.g.visible = false;
+    // the keeper bounces on his line, arms out, trying to put him off
+    var gk = pk.gk;
+    if (gk && !(gk.panT > 0)) { gk.pos.set(pk.ad * (HALF_L - 0.4), 0, Math.sin(pk.t * 2.4) * 0.45); gk.vel.set(0, 0, 0); gk.facing.set(-pk.ad, 0, 0); }
+  } else if (pk.phase === 'runup') {
+    pk.rt += dt;
+    var u = Math.min(1, pk.rt / 0.6), p = pk.taker;
+    var tx = pk.spot.x - pk.ad * 0.35, tz = pk.spot.z + (pk.from.z - pk.spot.z) * 0.25;
+    p.pos.set(pk.from.x + (tx - pk.from.x) * u, 0, pk.from.z + (tz - pk.from.z) * u);
+    p.vel.set((tx - pk.from.x) / 0.6, 0, (tz - pk.from.z) / 0.6);
+    ball.pos.set(pk.spot.x, BALL_R, pk.spot.z); ball.vel.set(0, 0, 0);
+    if (u >= 1) pkStrike(p);
+  } else if (pk.phase === 'flight') {
+    pk.ft += dt;
+    if (!pk.skip && pk.save && !pk.saved && ball.pos.x * pk.ad >= HALF_L - 0.75 && !ball.carrier) {
+      pk.saved = true;
+      var gkS = pk.gk;
+      gkS.pos.z = clamp(ball.pos.z - pk.dive * 0.4, -GOAL_W / 2, GOAL_W / 2);
+      if (pk.dive === 0 || Math.random() < 0.3) {
+        gkS.panT = 0; ball.vel.set(0, 0, 0); ball.pos.set(gkS.pos.x, 1.0, gkS.pos.z);
+        ball.carrier = gkS; ball.lastKicker = gkS; ball.lastTouchTeam = gkS.team;
+        if (!match.shootout) keeperPickUp(gkS);
+      } else {
+        ball.vel.set(-pk.ad * rand(4, 8), rand(1.5, 3.5), pk.dive * rand(3, 6));
+        ball.lastKicker = gkS; ball.lastTouchTeam = gkS.team; ball.wasShot = false;
+      }
+      saySave(gkS.name); crowdReact('ooh', 0.6); exciteCrowd(0.7);
+      gkS.matchRating = clamp((gkS.matchRating || 6) + 0.6, 4, 10);
+      if (gkS.team.isUser) flashPowerLabel('🧤 SAVED IT!', '#7ed957');
+    }
+    if (pk.ft > 2.6) { match.pk = null; ball.penTaker = null; }
+  }
+}
+
 // v2.24 TRIVELA (I): struck with the outside of the boot — it starts inside the post and swerves away into the corner
 function trivelaShot(p, aimDir) {
   if (ball.carrier !== p) return;
@@ -5958,6 +6113,7 @@ function doPanenka(p) {
   kickBall(p, to, 12.6, 4.4, 0.95);
   setAnim(p, 'kick', 0.42); p.anim.kind = 'pass';
   ball.wasShot = true; ball.shotPerfect = false; ball.panenka = true;
+  if (match.pk) { match.pk.phase = 'flight'; match.pk.ft = 0; match.pk.skip = true; }
   var gk = otherTeam(p.team).keeper();
   // does the keeper guess and dive? calm keepers (higher rating) stay more often
   var stays = clamp(0.25 + ((gk.defSkill || 60) - 60) / 200, 0.15, 0.45);
@@ -6749,7 +6905,9 @@ function aiMovement(p, dt) {
     p.setPiece.t -= dt;
     if (p.setPiece.t <= 0) {
       var gxS = p.team.attackDir * HALF_L, dG = dist2d(p.pos.x, p.pos.z, gxS, 0);
-      if (p.setPiece.type === 'penalty') {
+      if (p.setPiece.type === 'penalty' && match.pk && match.pk.taker === p && Math.random() >= 0.1) {
+        aiPkTake(p);
+      } else if (p.setPiece.type === 'penalty') {
         // pick a corner; better takers go closer to the post
         var side = Math.random() < 0.5 ? -1 : 1;
         var aimZp = side * (Math.random() < 0.15 ? 0.1 : rand(0.55, 1.0));
@@ -7337,7 +7495,9 @@ function updateUser(dt) {
           // release inside the green band = PERFECT STRIKE (cleaner contact, tighter aim)
           var perfect = c >= PERFECT_LO && c <= PERFECT_HI;
           var aimR = dir.lengthSq() > 0 ? dir.clone() : (p.aimMem || dir);
-          if (ball.carrier === p && kind !== 'finesse' && ball.penTaker !== p && !match.shootout) {
+          if (ball.carrier === p && kind !== 'finesse' && match.pk && match.pk.taker === p && match.pk.phase === 'aim') {
+            startPkRunup(p, c, perfect);
+          } else if (ball.carrier === p && kind !== 'finesse' && ball.penTaker !== p && !match.shootout) {
             // v2.22 the backswing: tap K again as the boot comes through for a TIMED FINISH
             p.timedShot = { t: TIMED_WIN, c: c, perfect: perfect, aim: aimR, grade: null };
             setAnim(p, 'kick', 0.55); p.anim.kind = 'shot';
@@ -7422,6 +7582,14 @@ function updateCamera(dt) {
     var vv = match.var.vp, vz = clamp(vv.spot.z, -HALF_W + 6, HALF_W - 6);
     camera.position.lerp(new THREE.Vector3(vv.lineX - Math.sign(vv.lineX) * 3, 15, vz + (vz > 0 ? -16 : 16)), clamp(3 * dt, 0, 1));
     camTarget.lerp(new THREE.Vector3((vv.lineX + vv.x) / 2, 0, vz), clamp(4 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
+  if (match.pk && !match.celebrate && (match.state === 'play' || match.state === 'freeze') && (match.pk.phase !== 'flight' || match.pk.ft < 1.8)) {
+    // v2.26 penalty camera: low, behind the taker, looking down the barrel at the goal
+    var pkc = match.pk, sp = pkc.spot;
+    camera.position.lerp(new THREE.Vector3(sp.x - pkc.ad * 7.5, 2.3, sp.z * 0.6), clamp(4 * dt, 0, 1));
+    camTarget.lerp(new THREE.Vector3(pkc.ad * HALF_L, 1.2, 0), clamp(5 * dt, 0, 1));
     camera.lookAt(camTarget);
     return;
   }
@@ -7793,7 +7961,7 @@ function shootoutResult(scored) {
 function updateShootout(dt) {
   var so = match.shootout;
   if (!so || so.phase === 'result' || so.phase === 'done') return;
-  if (so.phase === 'wait' && ball.carrier !== so.taker && ball.lastKicker === so.taker) {
+  if (so.phase === 'wait' && ball.carrier !== so.taker && ball.lastKicker === so.taker && !(match.pk && match.pk.phase === 'runup')) {
     so.phase = 'flight'; so.ft = 0; so.taker.soHold = true;
     if (window.__fsDebug) (window.__fsDebug.soLog = window.__fsDebug.soLog || []).push(['kick', so.taker.name, so.taker.team.isUser, ball.vel.length().toFixed(1), ball.carrier && ball.carrier.name, ball.pos.x.toFixed(1)]);
   }
@@ -8107,7 +8275,7 @@ function startNextMatch() {
   showCelebMenu(false);
   match.stats = freshStats();
   match.scorerCounts = {};
-  match.goalLog = []; updateScorers();
+  match.goalLog = []; updateScorers(); match.pk = null;
   sayParts([
     { t: 'Good ' + (weather.night ? 'evening' : 'afternoon') + ', and welcome to Meridian Park' +
          (weather.rain ? ', where the rain is sweeping across the pitch' : weather.snow ? ', in the snow — the orange ball is out today' : (weather.night ? ', under the floodlights' : '')) + '.', e: 'calm' },
@@ -8502,7 +8670,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -8617,6 +8785,7 @@ function frame(now) {
   if (teams.length) updateDog(dt);
   updateStorm(dt);
   updatePhotographers(dt);
+  updatePk(dt);
   updateMascot(dt);
 
   var frozen = match.state !== 'play';
