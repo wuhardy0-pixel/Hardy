@@ -603,7 +603,7 @@ function drawMini() {
   g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 3; g.beginPath(); race.rings.forEach((R, i) => { const [x, y] = pt(R.x, R.z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
   race.rings.forEach((R, i) => { const [x, y] = pt(R.x, R.z); g.fillStyle = i < me.ring ? "#7ad08a" : i === me.ring ? "#ffe14a" : "#ff8a2a"; g.beginPath(); g.arc(x, y, i === me.ring ? 9 : 6, 0, TAU); g.fill(); });
   for (const j of race.jellies) { const [x, y] = pt(j.x, j.z); g.fillStyle = "#ff6ad0"; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); }
-  for (const e of race.sw) if (!e.isMe) { const [x, y] = pt(e.x, e.z); g.fillStyle = hex(RIVALS[e.id].cap); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); }
+  for (const e of race.sw) if (!e.isMe) { const [x, y] = pt(e.x, e.z); g.fillStyle = hex((RIVALS[e.id] || ANIMALS[e.id] || { cap: 0x9a5ae0 }).cap); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke(); }
   g.restore(); g.fillStyle = "#fff"; g.strokeStyle = "#1f3c7a"; g.lineWidth = 3; g.beginPath(); g.moveTo(150, 134); g.lineTo(140, 160); g.lineTo(160, 160); g.closePath(); g.fill(); g.stroke();
 }
 
@@ -647,7 +647,7 @@ $("pQuit").onclick = () => { setPause(false); leaveRace(); go("menu"); };
 $("hPause").onclick = () => setPause(true);
 $("hCtrl").onclick = () => openCtrl();
 let stageModel = null, stageMood = "stand";
-function showStage(mood) { clearOcean(); for (const m of models) m.g.visible = false; showWorld("pool"); applyMood(); stageModel = addModel(myLook()); stageModel.g.position.set(-1.2, 0.15, -2.2); stageModel.g.rotation.y = Math.PI; stageMood = mood; camInit = false; }
+function showStage(mood) { clearOcean(); for (const m of models) m.g.visible = false; if (typeof diveRig !== "undefined") diveRig.visible = false; if (typeof parkG !== "undefined") parkG.visible = false; showWorld("pool"); applyMood(); stageModel = addModel(myLook()); stageModel.g.position.set(-1.2, 0.15, -2.2); stageModel.g.rotation.y = Math.PI; stageMood = mood; camInit = false; }
 function leaveRace() { clearFun(); stageModel = null; state = "menu"; race = null; document.body.classList.remove("racing", "oceanMode"); SFX.ambient(null); clearModels(); }
 function endRace() {
   if (!race || race.ended) return; race.ended = true;
@@ -679,7 +679,7 @@ function endRace() {
   $("resTitle").textContent = me.dq ? "🚩 Disqualified" : me.dnf || !place ? "Did not finish" : place === 1 ? (finalWin ? "🏆 CHAMPION!" : "🥇 You won!") : place <= 3 ? (place === 2 ? "🥈 Silver!" : "🥉 Bronze!") : ord(place) + " place";
   $("resSub").textContent = me.dq ? "Rule: " + me.dq + ". Real swimmers get disqualified for this too — you'll get it next time!" : (me.time != null ? fmt(me.time) + " s" : "You stopped swimming!") + (pb ? "  ·  ⭐ New personal best!" : "") + (race.penalty ? "  ·  (+" + race.penalty + " s penalty)" : "");
   $("resCoins").textContent = (coins ? "🪙 +" + coins + " coins" : "No coins this time") + (P.shells ? "  (🐚 " + P.shells + " shells)" : "") + (unlockedNew ? "  ·  🔓 Next event unlocked!" : "") + (career && place > 3 ? "  ·  Finish in the top 3 to unlock the next event" : "");
-  $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : e.time != null ? (i < 3 ? `<img class="md" src="art/m_${["gold", "silver", "bronze"][i]}.webp" data-fb="${["🥇", "🥈", "🥉"][i]}">` : i + 1) : "–"}</span>${por(e.id)}<span class="nm">${e.name}</span><span>${e.dq ? "DQ · " + e.dq : e.time != null ? (e.est ? "~" : "") + fmt(e.time) + " s" : "DNF"}</span></div>`).join("");
+  $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : e.time != null ? (i < 3 ? `<img class="md" src="art/m_${["gold", "silver", "bronze"][i]}.webp" data-fb="${["🥇", "🥈", "🥉"][i]}">` : i + 1) : "–"}</span>${por(e.id)}<span class="nm">${e.name}</span><span>${e.dq ? "DQ · " + e.dq : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join("");
   fixImgs($("resList"));
   const nextI = career ? CAREER.findIndex(c => c.id === def.id) + 1 : -1;
   $("resNext").style.display = career && CAREER[nextI] && unlocked(nextI) ? "" : "none";
@@ -717,6 +717,15 @@ function trainResults() {
 
 // ---------------- camera ----------------
 let camInit = false; const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+// keep the view clear: anything solid between the camera and the swimmer is hidden until the view changes
+const camRay = new THREE.Raycaster(), hiddenProps = new Set(), _cv = new THREE.Vector3();
+function clearView(target) {
+  for (const o of hiddenProps) o.visible = true; hiddenProps.clear();
+  if (!target) return;
+  _cv.copy(target).sub(camera.position); const dist = _cv.length(); camRay.set(camera.position, _cv.normalize()); camRay.far = dist - 0.25;
+  const roots = [pool]; if (typeof diveRig !== "undefined" && diveRig.visible) roots.push(diveRig); if (typeof parkG !== "undefined" && parkG.visible) roots.push(parkG);
+  for (const h of camRay.intersectObjects(roots, true)) { const o = h.object; if (!o.isMesh || o.geometry.type === "PlaneGeometry" || o === undefined) continue; if (o.material && o.material.transparent && o.material.depthWrite === false) continue; o.visible = false; hiddenProps.add(o); }
+}
 function updateCamera(dt) {
   if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "dive") { const H = DIVES[race.def.ev].H, dv = race.dv, y = dv ? Math.max(2.6, dv.y) : H, z = dv ? dv.z : 1; tmpV.set(6.5 + H * 0.25, y * 0.8 + 1.6, z + 3.2); tmpL.set(0, y * 0.85, z + 0.6); }
@@ -733,6 +742,8 @@ function updateCamera(dt) {
   if (!camInit) { camPos.copy(tmpV); camLook.copy(tmpL); camInit = true; }
   const k = Math.min(1, dt * 3); camPos.lerp(tmpV, k); camLook.lerp(tmpL, k);
   camera.position.copy(camPos); camera.lookAt(camLook);
+  const focus = (state === "locker" && lockerModel) || (state === "results" && stageModel) || (state === "race" && race && race.me && race.me.model && race.T < 0 && race.kind !== "dive" && race.kind !== "slide" ? (lockerModel && state === "locker" ? lockerModel : race && race.me && race.me.model) : null);
+  if (focus && focus.g) { _cv.set(0, 0.8, 0); focus.g.localToWorld(_cv); clearView(_cv.clone()); } else if (hiddenProps.size) clearView(null);
 }
 
 // ---------------- HUD ----------------
@@ -793,7 +804,7 @@ function updateHUD() {
     $("hTR").style.display = "";
     $("hTR").innerHTML = race.sw.slice().sort((a, b) => (b.time != null) - (a.time != null) || (a.time != null ? a.time - b.time : b.dist - a.dist)).map(e =>
       `<div class="lp ${e.isMe ? "me" : ""}"><span style="width:76px;overflow:hidden;white-space:nowrap">${e.isMe ? "⭐ You" : e.name.split(" ")[0]}</span><span class="bar"><i style="width:${clamp(e.dist / race.total, 0, 1) * 100}%;background:${e.isMe ? "var(--accent)" : hex(RIVALS[e.id] ? RIVALS[e.id].cap : 0x888888)}"></i></span></div>`).join("");
-  } else if (oc) { $("hTR").style.display = ""; $("hTR").innerHTML = race.sw.map(e => `<div class="lp ${e.isMe ? "me" : ""}"><span style="width:76px">${e.isMe ? "⭐ You" : e.name.split(" ")[0]}</span><span class="bar"><i style="width:${(e.ring / race.rings.length) * 100}%;background:${e.isMe ? "var(--accent)" : hex(RIVALS[e.id].cap)}"></i></span></div>`).join(""); }
+  } else if (oc) { $("hTR").style.display = ""; $("hTR").innerHTML = race.sw.map(e => `<div class="lp ${e.isMe ? "me" : ""}"><span style="width:76px">${e.isMe ? "⭐ You" : e.name.split(" ")[0]}</span><span class="bar"><i style="width:${(e.ring / race.rings.length) * 100}%;background:${e.isMe ? "var(--accent)" : hex((RIVALS[e.id] || ANIMALS[e.id] || { cap: 0x9a5ae0 }).cap)}"></i></span></div>`).join(""); }
   else $("hTR").style.display = "none";
   // touch labels
   const simple = SIMPLE(); document.body.classList.toggle("simple", simple);
