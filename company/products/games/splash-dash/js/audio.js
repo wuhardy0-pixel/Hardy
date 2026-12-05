@@ -1,13 +1,14 @@
 "use strict";
 // Splash Dash — little sound effects made with WebAudio (no sound files).
 const SFX = (() => {
-  let ac = null, master = null, noiseBuf = null, muted = false, amb = null;
+  let ac = null, master = null, noiseBuf = null, muted = false, amb = null, vol = 0.7;
+  try { const v = parseFloat(localStorage.getItem("splashdash.sfxvol")); if (!isNaN(v)) vol = v; } catch (e) {}
   try { muted = localStorage.getItem("splashdash.mute") === "1"; } catch (e) {}
   function init() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return; }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      master = ac.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ac.destination);
+      master = ac.createGain(); master.gain.value = muted ? 0 : vol; master.connect(ac.destination);
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { ac = null; }
@@ -36,9 +37,10 @@ const SFX = (() => {
     return { s, g };
   }
   return {
-    init,
+    init, get ctx() { return ac; }, get vol() { return vol; },
+    setVol(v) { vol = v; try { localStorage.setItem("splashdash.sfxvol", v); } catch (e) {} if (master) master.gain.value = muted ? 0 : vol; },
     get muted() { return muted; },
-    toggle() { muted = !muted; try { localStorage.setItem("splashdash.mute", muted ? "1" : "0"); } catch (e) {} if (master) master.gain.value = muted ? 0 : 0.7; return muted; },
+    toggle() { muted = !muted; try { localStorage.setItem("splashdash.mute", muted ? "1" : "0"); } catch (e) {} if (master) master.gain.value = muted ? 0 : vol; return muted; },
     splash(v = 1) { noise(0.22 + 0.15 * v, 700, 2600, 0.08 + 0.1 * v); },
     bigSplash() { noise(0.6, 300, 2200, 0.3, 0.01); },
     beep(high) { tone(high ? 1046 : 660, high ? 0.5 : 0.18, "square", 0.08); },

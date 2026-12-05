@@ -86,7 +86,7 @@ function pollPad() {
   for (const a in map) { if (map[a] && !padPrev[a]) { held[a] = true; press(a); } if (!map[a] && padPrev[a]) held[a] = false; padPrev[a] = map[a]; }
 }
 function press(a) {
-  SFX.init();
+  SFX.init(); Music.start();
   if (a === "ctrl") { $("ctrl").classList.contains("on") ? closeCtrl() : openCtrl(); return; }
   if (a === "pause") { if ($("ctrl").classList.contains("on")) { closeCtrl(); return; } if (state === "race" && !$("hint").classList.contains("on")) setPause(!paused); return; }
   if (a[0] === "e" && a.length === 2) { if (state === "race" || state === "results") emote(+a[1] - 1); return; }
@@ -97,7 +97,7 @@ const inputT = () => race.T + (simMode ? 0 : Math.min(0.04, (performance.now() -
 
 // ---------------- messages ----------------
 let msgT = 0, subT = 0, qualT = 0, toastT = 0;
-function msg(t, dur = 1.4, sub) { $("msg").textContent = t; $("msg").style.opacity = 1; msgT = dur; if (sub !== undefined) { $("sub").textContent = sub; $("sub").style.opacity = sub ? 1 : 0; subT = dur; } }
+function msg(t, dur = 1.4, sub) { if (typeof Music !== "undefined") Music.duck(Math.min(1.2, dur)); $("msg").textContent = t; $("msg").style.opacity = 1; msgT = dur; if (sub !== undefined) { $("sub").textContent = sub; $("sub").style.opacity = sub ? 1 : 0; subT = dur; } }
 function qual(t, col) { const q = $("qual"); q.textContent = t; q.style.color = col; q.style.opacity = 1; qualT = 0.5; }
 function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; toastT = 1.8; }
 
@@ -466,7 +466,7 @@ function updatePool(dt) {
     else if (anyAI && allAIdone && me.st !== "fin" && T - race.lastAI > 6 && (me.v < 0.35 || T - race.lastAI > 90)) { race.phase = "done"; me.dnf = true; endRace(); }
     else if (!anyAI && me.st !== "fin" && T > 40) { race.phase = "done"; me.dnf = true; endRace(); }
   }
-  crowd.hype = Math.max(0, crowd.hype - dt * 0.3) + (race.phase === "swim" ? dt * 0.08 : 0); crowd.hype = Math.min(1, crowd.hype);
+  crowd.hype = Math.max(0, crowd.hype - dt * 0.3) + (race.phase === "swim" ? dt * 0.08 : 0) + (race.total - me.dist < 10 && me.st === "swim" ? dt * 0.6 : 0); crowd.hype = Math.min(1, crowd.hype);
   SFX.crowdLevel(crowd.hype);
   if ((race.boardT = (race.boardT || 0) - dt) <= 0) { race.boardT = 0.25; updateBoard(); }
 }
@@ -670,7 +670,7 @@ $("pQuit").onclick = () => { setPause(false); leaveRace(); go("menu"); };
 $("hPause").onclick = () => setPause(true);
 $("hCtrl").onclick = () => openCtrl();
 let stageModel = null, stageMood = "stand";
-function showStage(mood) { clearOcean(); for (const m of models) m.g.visible = false; if (typeof diveRig !== "undefined") diveRig.visible = false; if (typeof parkG !== "undefined") parkG.visible = false; showWorld("pool"); applyMood(); stageModel = addModel(myLook()); stageModel.g.position.set(-1.2, 0.15, -2.2); stageModel.g.rotation.y = Math.PI; stageMood = mood; camInit = false; }
+function showStage(mood) { Music.stinger(mood === "celebrate" ? "win" : "lose"); clearOcean(); for (const m of models) m.g.visible = false; if (typeof diveRig !== "undefined") diveRig.visible = false; if (typeof parkG !== "undefined") parkG.visible = false; showWorld("pool"); applyMood(); stageModel = addModel(myLook()); stageModel.g.position.set(-1.2, 0.15, -2.2); stageModel.g.rotation.y = Math.PI; stageMood = mood; camInit = false; }
 function leaveRace() { clearFun(); if (hall) hall.visible = false; if (themeSaved) { THEME = themeSaved; themeSaved = null; } applyTheme(); stageModel = null; state = "menu"; race = null; document.body.classList.remove("racing", "oceanMode"); SFX.ambient(null); clearModels(); }
 function endRace() {
   if (!race || race.ended) return; race.ended = true;
@@ -1011,14 +1011,16 @@ function openCtrl() {
     ["📱 Touch", "✋L and R✋ arms (◀ ▶ steer in the ocean), 🫧 breathe, ↩ GO dive/turn/stroke, ⚡ sprint"], ["🎮 Controller", "LB / RB arms, A dive/turn/stroke, Y breathe, X sprint, B camera, left stick steers in the ocean"],
     ["⭐ Tip", "Press each arm when its note reaches the ring. PERFECT timing in a row builds 🔥 FLOW for extra speed."]];
   const rows = SIMPLE() ? simpleRows : rows0;
-  $("ctrlBody").innerHTML = `<table class="ctab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+  $("ctrlBody").innerHTML = `<div class="row panel" style="padding:8px 12px;margin-bottom:8px;font-weight:800;gap:14px"><label>🎵 Music <input type="range" id="volM" min="0" max="1" step="0.05" value="${Music.vol}"></label><label>🔊 Sounds <input type="range" id="volS" min="0" max="1" step="0.05" value="${SFX.vol}"></label><button class="musicBtn" id="ctrlMusic">${Music.on ? "🎵 On" : "🔇 Off"}</button></div><table class="ctab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+  $("volM").oninput = e => Music.setVol(+e.target.value); $("volS").oninput = e => SFX.setVol(+e.target.value);
+  $("ctrlMusic").onclick = () => { SFX.init(); Music.start(); Music.toggle(); $("ctrlMusic").textContent = Music.on ? "🎵 On" : "🔇 Off"; paintThemeBtns(); };
   $("ctrl").classList.add("on"); if (state === "race") paused = true;
 }
 function closeCtrl() { $("ctrl").classList.remove("on"); if (state === "race" && !$("pause").classList.contains("on") && !$("hint").classList.contains("on")) paused = false; }
 $("ctrlClose").onclick = closeCtrl;
 document.querySelectorAll(".ctrlBtn").forEach(b => b.onclick = openCtrl);
 // theme + sound
-function paintThemeBtns() { document.querySelectorAll(".themeBtn,#titleTheme").forEach(b => { b.textContent = THEME === "cozy" ? "🚀" : "☕"; b.title = THEME === "cozy" ? "Switch to the Space look" : "Switch to the Cozy look"; }); document.querySelectorAll(".soundBtn,#titleSound").forEach(b => b.textContent = SFX.muted ? "🔇" : "🔊"); }
+function paintThemeBtns() { document.querySelectorAll(".musicBtn").forEach(b => { b.textContent = Music.on ? "🎵" : "🔇🎵"; b.title = Music.on ? "Music on" : "Music off"; }); document.querySelectorAll(".themeBtn,#titleTheme").forEach(b => { b.textContent = THEME === "cozy" ? "🚀" : "☕"; b.title = THEME === "cozy" ? "Switch to the Space look" : "Switch to the Cozy look"; }); document.querySelectorAll(".soundBtn,#titleSound").forEach(b => b.textContent = SFX.muted ? "🔇" : "🔊"); }
 function setTheme(v) {
   THEME = v; document.documentElement.dataset.theme = v; const dom = location.hostname.endsWith("hardywu.com") ? ";domain=.hardywu.com" : "";
   try { document.cookie = "hw_theme=" + v + ";path=/;max-age=31536000;SameSite=Lax" + dom; localStorage.setItem("hw-theme", v); } catch (e) {}
@@ -1026,7 +1028,8 @@ function setTheme(v) {
 }
 document.querySelectorAll(".themeBtn,#titleTheme").forEach(b => b.onclick = () => setTheme(THEME === "cozy" ? "space" : "cozy"));
 document.querySelectorAll(".soundBtn,#titleSound").forEach(b => b.onclick = () => { SFX.init(); SFX.toggle(); paintThemeBtns(); });
-$("playBtn").onclick = () => { SFX.init(); go("menu"); };
+document.querySelectorAll(".musicBtn").forEach(b => b.onclick = () => { SFX.init(); Music.start(); Music.toggle(); paintThemeBtns(); });
+$("playBtn").onclick = () => { SFX.init(); Music.start(); go("menu"); };
 function checkCover() { const im = new Image(); im.onload = () => $("title").classList.remove("noart"); im.onerror = () => $("title").classList.add("noart"); im.src = "art/cover_" + THEME + ".jpg"; }
 checkCover(); paintThemeBtns(); refreshCoins();
 
@@ -1044,11 +1047,24 @@ function step(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $("msg").style.opacity = 0; if (subT > 0 && (subT -= dt) <= 0) $("sub").style.opacity = 0;
   if (qualT > 0 && (qualT -= dt) <= 0) $("qual").style.opacity = 0; if (toastT > 0 && (toastT -= dt) <= 0) $("toast").style.display = "none";
 }
+// which music fits the current screen
+let musicT = 0;
+function musicTick(dt) {
+  if ((musicT -= dt) > 0) return; musicT = 0.4;
+  let th = "menu", I = 0;
+  if (state === "race" && race) {
+    const k = race.kind; th = k === "ocean" ? "ocean" : k === "dive" ? "dive" : k === "synchro" ? null : race.def && race.def.wild ? "wild" : (k === "slide" || k === "rings" || k === "joust" || k === "petrace") ? "park" : "race";
+    if (th === "race" && race.me && race.laps) { const me = race.me; if (me.lap >= race.laps.length - 1 && race.kind !== "relay") I = 0.6; if (race.sw && race.sw.some(e => !e.isMe && Math.abs(e.dist - me.dist) < 1.2 && me.st === "swim")) I = 1; if (race.kind === "relay" && me.leg >= 3) I = 0.8; }
+  } else if (state === "locker") th = "locker";
+  else if ($("fun").classList.contains("on") && /Party|Pool/.test($("funTitle").textContent)) th = "park";
+  Music.set(th); Music.intensity(I);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; frameStamp = now;
   pollPad();
   if (!simMode) step(dt);
+  musicTick(dt);
   const covered = ["title", "menu", "career", "quick", "oceanSel", "relaySel", "train", "pre", "fun"].some(s => $(s).classList.contains("on"));
   if (!covered || state === "locker" || state === "results") { updateCamera(dt); if (state === "race") updateHUD(); renderer.render(scene, camera); }
 }

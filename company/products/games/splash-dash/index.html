@@ -194,13 +194,13 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 
 <!-- title -->
 <div id="title" class="on"><div id="titleText">SPLASH DASH</div>
-  <div id="titleBtns"><button class="big" id="playBtn">▶ Play</button><button id="titleTheme" title="Switch look">🚀</button><button id="titleSound" title="Sound">🔊</button></div></div>
+  <div id="titleBtns"><button class="big" id="playBtn">▶ Play</button><button id="titleTheme" title="Switch look">🚀</button><button id="titleSound" title="Sound">🔊</button><button class="musicBtn" title="Music">🎵</button></div></div>
 
 <!-- hub -->
 <div id="menu" class="screen bgMenu"><div class="wrap">
   <div class="topbar"><h2 style="margin:0">🌊 Splash Dash</h2><span class="sp"></span>
     <div class="panel coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div>
-    <button class="themeBtn" title="Switch look">🚀</button><button class="soundBtn" title="Sound">🔊</button><button class="ctrlBtn" title="Controls">🎮</button></div>
+    <button class="themeBtn" title="Switch look">🚀</button><button class="soundBtn" title="Sound">🔊</button><button class="musicBtn" title="Music">🎵</button><button class="ctrlBtn" title="Controls">🎮</button></div>
   <div class="panel daily" id="dailyBox"></div>
   <div class="stats panel" id="statRow" style="padding:8px;margin-bottom:8px"></div>
   <div class="row panel" style="padding:6px 10px;margin-bottom:12px;font-weight:800">Difficulty <span class="diffs" id="menuDiff"></span><span style="color:var(--soft);font-weight:700;font-size:13px" id="diffTip"></span><span class="sp"></span>Controls <span class="diffs" id="menuCtrl"></span></div>
@@ -317,6 +317,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <script src="three.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/music.js"></script>
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fun.js"></script>
