@@ -399,7 +399,8 @@ function funResults(title, place, rows, sub, extra) {
   $("resSub").textContent = sub; $("resCoins").textContent = prize ? "🪙 +" + prize + " coins" : "No coins this time";
   $("resList").innerHTML = rows.map((r, i) => `<div class="res panel ${r.isMe ? "me" : ""}"><span class="pl">${i < 3 ? `<img class="md" src="art/m_${["gold", "silver", "bronze"][i]}.webp" data-fb="${["🥇", "🥈", "🥉"][i]}">` : i + 1}</span>${por(r.id)}<span class="nm">${r.name}</span><span>${r.val}</span></div>`).join("");
   fixImgs($("resList")); const def = race.def;
-  $("resNext").style.display = "none"; $("resRetry").onclick = () => beginRace(def); $("resMenu").onclick = () => { leaveRace(); go("menu"); };
+  $("resNext").style.display = "none"; $("resRetry").style.display = $("resMenu").style.display = ""; $("resRetry").onclick = () => beginRace(def); $("resMenu").textContent = "🏠 Menu"; $("resMenu").onclick = () => { leaveRace(); go("menu"); };
+  if (save.sea && save.sea.funPending) { $("resMenu").textContent = "🏠 Home"; $("resMenu").onclick = () => { save.sea.funPending = false; endDay("fun"); }; }
   if (place === 1) SFX.fanfare(); else if (!place) SFX.sad();
   showStage(place && place <= 3 ? "celebrate" : "sad"); if (place === 1) confetti(-1.2, 2.4, -2.2, 140); showScreen("results");
 }

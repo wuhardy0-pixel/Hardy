@@ -136,6 +136,23 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #joustBar{height:100%;background:#fff8;border-right:4px solid #1f3358} #joustMeter span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:13px}
   body.mini #hBL,body.mini #hTR,body.mini #turnCue{display:none!important}
   .emo.dqTag{background:#e0574a;color:#fff;width:auto;height:auto;border-radius:10px;padding:2px 8px;font-size:15px;font-weight:900}
+  .bgHome{background-color:#f6e7d3;background-image:linear-gradient(#ffffff33,#ffffff33),url(art/bg_home.jpg)} .bgMeet{background-color:#bfe9ff;background-image:linear-gradient(#ffffff44,#ffffff44),url(art/bg_meet.jpg)}
+  .calRow{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.cal{background:var(--panel);border:2px solid var(--edge);border-radius:10px;text-align:center;padding:4px 2px;font-size:11px;font-weight:700}
+  .cal b{display:block;font-size:20px}.cal.today{outline:3px solid var(--accent)}.cal.past{opacity:.6}.cal small{display:block;color:var(--soft);font-size:9px;min-height:11px}
+  .mbar{display:inline-block;width:70px;height:9px;border-radius:5px;background:#0002;vertical-align:middle;overflow:hidden}.mbar b{display:block;height:100%;background:#2fae6a}.mbar.red b{background:#e0574a}
+  .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;background:linear-gradient(#a8743a 0 0) bottom/100% 10px no-repeat;padding-bottom:14px}
+  .tro{text-align:center;display:flex;flex-direction:column;align-items:center;font-size:13px;background:var(--panel);border-radius:12px;padding:8px}.tro img{width:100px;height:100px;object-fit:contain}.tro small{color:var(--soft);font-weight:700}
+  .snackGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.snack{display:flex;flex-direction:column;align-items:center;padding:6px;font-size:13px}.snack img{width:64px;height:64px;object-fit:contain}.snack small{color:var(--soft);font-weight:700;font-size:11px}
+  .hs{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:4px 8px;border-radius:8px;font-weight:700;font-size:14px}.hs.mine{background:#ffe8a0;color:#1f3358}.hs.done{opacity:.45}.hs.now{outline:2px solid var(--accent)}
+  #announce{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:30;background:#1f3358;color:#fff;font-weight:800;padding:8px 16px;border-radius:12px;opacity:0;pointer-events:none;max-width:90vw;text-align:center}
+  #announce.on{animation:ann 4.5s} @keyframes ann{0%{opacity:0}6%{opacity:1}85%{opacity:1}100%{opacity:0}}
+  #meetHud{display:none} body.meetMode #meetHud{display:block}
+  #mtTop{position:fixed;left:10px;top:10px;z-index:6;padding:6px 12px;font-weight:700;font-size:14px;max-width:62vw}
+  #mtNext{position:fixed;left:10px;top:52px;z-index:6;padding:6px 12px;font-weight:700;font-size:14px;max-width:62vw}#mtNext .hot{color:#e0574a;font-weight:900}#mtNext .hint{color:var(--accent);font-weight:900}
+  #mtBtns{position:fixed;right:10px;bottom:10px;z-index:6}#mtArrow{position:fixed;left:50%;top:110px;z-index:6;font-size:40px;color:#2fae6a;text-shadow:0 2px 0 #fff;transition:transform .1s}
+  #joyPad{display:none;position:fixed;left:24px;bottom:24px;z-index:7;width:120px;height:120px;border-radius:50%;background:#fff6;border:2px solid var(--edge);touch-action:none}
+  body.touch.meetMode #joyPad{display:block}#joyKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--accent);pointer-events:none}
+  .emo.say{width:auto;height:auto;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:800;max-width:220px;white-space:normal}
   .daily{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin-bottom:8px;font-weight:700;font-size:14px}
   .dch{color:var(--soft)} .dch.ok{color:var(--good)}
   .achGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -215,6 +232,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="stats panel" id="statRow" style="padding:8px;margin-bottom:8px"></div>
   <div class="row panel" style="padding:6px 10px;margin-bottom:12px;font-weight:800">Difficulty <span class="diffs" id="menuDiff"></span><span style="color:var(--soft);font-weight:700;font-size:13px" id="diffTip"></span><span class="sp"></span>Controls <span class="diffs" id="menuCtrl"></span></div>
   <div class="tiles">
+    <button class="tile panel" data-go="home" style="outline:3px solid var(--accent)"><span class="e">🏠</span><b>My Season</b><span>Your age group, practice days, real swim meets and trophies!</span></button>
     <button class="tile panel" data-go="career"><span class="e">🏆</span><b>Career</b><span>From the local pool to the Grand Championship. Win medals!</span></button>
     <button class="tile panel" data-go="quick"><span class="e">🏊</span><b>Quick Race</b><span>Pick a stroke and a distance.</span></button>
     <button class="tile panel" data-go="oceanSel"><span class="e">🌊</span><b>Ocean Swim</b><span>Swim through rings, dodge jellyfish, ride with dolphins.</span></button>
@@ -309,6 +327,13 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="panel" id="judges"></div>
 <div id="photoFx"><span>📸 PHOTO FINISH</span></div><div id="photoFlash"></div>
 <div class="panel" id="achToast"></div>
+<div id="announce"></div>
+<div id="meetHud"><div class="panel" id="mtTop"></div><div class="panel" id="mtNext"></div><div id="mtArrow">⬆</div>
+  <div class="row" id="mtBtns"><button id="mtSheet">📋 Heat sheet</button><button id="mtSkip">⏩ To my event</button><button id="mtHome">🏠 Leave</button></div>
+  <div id="joyPad"><div id="joyKnob"></div></div></div>
+<div class="ov" id="seaMsg"><div class="card panel" style="text-align:center"><h2 id="seaMsgT"></h2><p id="seaMsgB" style="font-weight:700"></p><button class="big" id="seaMsgOk">OK!</button></div></div>
+<div class="ov" id="snackOv"><div class="card panel" style="text-align:center"><h2>🍌 Snack bar</h2><p style="font-weight:700;color:var(--soft)">Healthy food = steady energy. Junk food = quick burst, then a crash. Too much = tummy ache!</p><div id="snackList" class="snackGrid"></div><button class="big" id="snackOk">Done</button></div></div>
+<div class="ov" id="heatOv"><div class="card panel"><h2>📋 Heat sheet</h2><div id="heatList"></div><button class="big" id="heatOk" style="margin-top:10px">Got it</button></div></div>
 <div class="hud panel" id="joustMeter" style="display:none"><div id="joustBar"></div><span>SWING ↑</span></div>
 <div class="tb" id="tL" style="left:16px;bottom:18px;width:92px;height:92px">✋L</div>
 <div class="tb" id="tR" style="right:16px;bottom:18px;width:92px;height:92px">R✋</div>
@@ -337,6 +362,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <script src="js/game.js"></script>
 <script src="js/fun.js"></script>
 <script src="js/fun2.js"></script>
+<script src="js/season.js"></script>
 <script>window.FEEDBACK_GAME="Splash Dash";window.FEEDBACK_POS={right:"112px",top:"10px"};</script>
 <script src="/track.js" defer></script>
 </body></html>

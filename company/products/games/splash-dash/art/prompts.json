@@ -761,5 +761,89 @@
   "aspect": "1:1",
   "ref": "cover_cozy",
   "made": true
+ },
+ {
+  "name": "bg_home",
+  "prompt": "Wide background illustration, 16:9, no people, no text: a cosy kid's bedroom of a young swimmer with swimming posters, medals hanging on the wall, an empty trophy shelf, a wall calendar, a bed, and a big window looking out to a sunny backyard swimming pool. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges.",
+  "aspect": "16:9",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "bg_meet",
+  "prompt": "Wide background illustration, 16:9, no people, no text: a busy swim meet seen from the pool deck: team tents, a big scoreboard, a heat sheet notice board, a snack bar, bleachers, flags and the competition pool. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges.",
+  "aspect": "16:9",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s4_t_bronze",
+  "prompt": "Game icon: a small bronze swimming trophy cup with a wave emblem. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s4_t_silver",
+  "prompt": "Game icon: a medium silver swimming trophy cup with a swimmer figure on top. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s4_t_gold",
+  "prompt": "Game icon: a tall gold swimming trophy with a star and a swimmer figure on top. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "s4_t_grand",
+  "prompt": "Game icon: a huge grand champion swimming trophy, gold and crystal, with a big star and ribbons, very shiny. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "f_water",
+  "prompt": "Game food icon: a bottle of water. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "f_sports",
+  "prompt": "Game food icon: a bright blue sports drink bottle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "f_banana",
+  "prompt": "Game food icon: a ripe banana. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "f_pizza",
+  "prompt": "Game food icon: a slice of pepperoni pizza. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": true
+ },
+ {
+  "name": "f_icecream",
+  "prompt": "Game food icon: an ice cream cone with two scoops. Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": false
+ },
+ {
+  "name": "f_chips",
+  "prompt": "Game food icon: a paper cup of hot chips (french fries). Bright, friendly 3D cartoon style like a polished modern kids' mobile game: soft lighting, rounded shapes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "cover_cozy",
+  "made": false
  }
 ]

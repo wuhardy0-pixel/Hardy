@@ -35,6 +35,36 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - Space flips at the wall. L+R together near the wall makes the two-hand touch.
 - The same false-start and wall rules apply.
 
+## 🏠 My Season (the main mode)
+
+**Age groups:**
+- Pick your swimmer's age (7–12). Groups are 8 & Under, 9–10, 11–12, 13–14 and Open.
+- Younger groups swim shorter races (25 m up to 200 m and the IM).
+- Rivals have ages too, so you race kids in your own group.
+- Each new season is a 🎂 birthday, and you move up when your age reaches the next group.
+
+**Home hub** (bedroom with a backyard pool):
+- A 14-day calendar. Each day choose:
+  - **Practice** with Coach Splash (speed, stamina, or starts and turns), which grows your stats and makes you tired.
+  - **Rest**, which recovers energy.
+  - **Have fun**, to play the pool party games.
+- Rivals improve every day. Being very tired makes you slower, and too tired to practise.
+- The trophy shelf, locker and pets live at home.
+
+**Swim meets** (days 4, 8 and 11) and a season final on day 14 ("Sectionals", then "Junior Championships", then "Grand Final"):
+- **Walking:** you walk around the venue (arrows or WASD, joystick on phones). There's a team tent with the coach, a warm-up pool, a snack bar, a marshalling area, a heat sheet board and chatty rivals.
+- **Clock and calls:** a meet clock runs 12 events, about 8 minutes. Announcements give first, second and final calls. Coach Splash reminds you 3 events before yours, and an arrow points to marshalling when your event is near.
+- **Your events:** be in the 🟩 marshalling area (or behind the blocks) when your event starts, or it's a **No show**. You get a gentle message and the meet goes on. "⏩ To my event" skips the waiting.
+- **Snack bar:**
+  - healthy food = steady stamina
+  - a sports drink = a quick boost
+  - junk food = a burst, then a crash
+  - more than 3 items = a tummy ache
+- **Warm-up pool:** 1–2 laps = warmed up; 3+ = tired.
+- **Trophies:** your places score high points (9·7·6·5·4·3). The best in your age group wins the meet trophy (bronze, silver, gold, or the grand trophy at the season finals), shown on the trophy shelf.
+
+**New art (Gemini):** home and meet backgrounds, 4 trophies and 6 snacks.
+
 ## Career (expanded)
 
 **Meets:** 16 meets in 4 tiers (🏘️ Local, 🗺️ Regional, 🏟️ National, 🌍 World & Space) with 34 events.

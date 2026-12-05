@@ -402,6 +402,7 @@ function poseSwimmer(sw, stroke, mode, t, dt, extra = 0) {
   const bl = ((t * 0.9 + sw.seed) % 3.3) < 0.12 ? 0.12 : 1; for (const e of sw.eyes) e.scale.y = bl;
   sw.gogUp(mode === "stand" || mode === "wave" || mode === "celebrate" || mode === "sad" || mode === "tread" || mode === "ready" && t < 0);
   sw.mood(mode === "celebrate" ? "open" : mode === "sad" ? "sad" : mode === "dive" || mode === "flip" || mode === "tuck" ? "o" : "smile");
+  if (mode === "walk" || mode === "run") mode = "stand";
   if (mode === "stand" || mode === "ready" || mode === "wave" || mode === "celebrate" || mode === "sad") {
     b.rotation.x = -Math.PI / 2 + (mode === "ready" ? 0.85 : mode === "sad" ? 0.18 : 0); b.position.y = mode === "ready" ? 0.56 : 0.72;
     aL.rotation.x = aR.rotation.x = mode === "ready" ? Math.PI * 0.6 : Math.PI * 0.97; aL.rotation.y = 0.16; aR.rotation.y = -0.16;
@@ -514,7 +515,7 @@ function poseAnimal(a, stroke, mode, t, dt, extra) {
   const h = a.g.rotation.y, face = Math.sin(h) * _camRight.x + Math.cos(h) * _camRight.z;
   const back = stroke === "back" && mode === "swim";
   const S = a.size || 1.6; sp.scale.set((face >= 0 ? 1 : -1) * S, S, 1); sp.material.rotation = 0; if (a.noFlip) sp.scale.x = S;
-  if (mode === "stand" || mode === "ready" || mode === "wave" || mode === "celebrate" || mode === "sad") { sp.position.y = 0.85 + (mode === "celebrate" ? Math.abs(Math.sin(t * 6)) * 0.3 : 0); return; }
+  if (mode === "stand" || mode === "walk" || mode === "run" || mode === "ready" || mode === "wave" || mode === "celebrate" || mode === "sad") { sp.position.y = 0.85 + (mode === "celebrate" ? Math.abs(Math.sin(t * 6)) * 0.3 : 0); return; }
   if (mode === "dive") { sp.position.y = 0.3; sp.material.rotation = -0.6 * (face >= 0 ? 1 : -1); return; }
   if (mode === "flip") { sp.position.y = 0.1; sp.material.rotation = extra * TAU; return; }
   if (a.trick > 0) { const k = 1 - a.trick / 1.1; sp.position.y = 0.2 + Math.sin(k * Math.PI) * 2.2; sp.material.rotation = k * TAU * (face >= 0 ? -1 : 1); return; }
@@ -645,7 +646,7 @@ function makeRigSwimmer(look) {
 }
 function poseRig(sw, stroke, mode, t, dt, extra) {
   const b = sw.body, B = sw.bones, ph = sw.phase; b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); sw.board.visible = false;
-  const land = { stand: "Idle", wave: "Cheer", celebrate: "Cheer", sad: "Sit_Floor_Idle", tread: "Unarmed_Idle" }[mode];
+  const land = { stand: "Idle", wave: "Cheer", celebrate: "Cheer", sad: "Sit_Floor_Idle", tread: "Unarmed_Idle", walk: "Walking_A", run: "Running_A" }[mode];
   sw.gogUp(!!land || mode === "ready"); sw.mood(mode === "celebrate" ? "open" : mode === "sad" ? "sad" : "smile");
   if (land) { sw.play(land); b.position.y = RIG_CHEST * RIG_S + (mode === "tread" ? -0.95 : 0); sw.mixer.update(dt || 0); return; }
   if (mode === "ready") { sw.play("PickUp", { once: true, speed: 0.001 }); const a = sw.acts.PickUp; if (a) a.time = 0.42; b.position.y = RIG_CHEST * RIG_S; sw.mixer.update(0); return; }

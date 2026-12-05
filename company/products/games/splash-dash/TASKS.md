@@ -55,3 +55,9 @@
   - 3 faces to choose from in the locker.
   - Real Idle, Cheer and Sit animations, with bone-driven strokes.
   - The code-built swimmer is kept as the fallback.
+- 2026-12-05 My Season:
+  - Age groups, with a birthday each season.
+  - Home hub with a calendar (practice, rest or have fun) and a trophy shelf.
+  - Walkable meets: clock, announcements, heat sheet, marshalling (miss it = no show), snack bar effects, warm-up pool, coach reminders.
+  - Meet trophies and season finals.
+  - Tested with a walking test player: race in time, a deliberate no-show, snacks, a trophy win, phone joystick.

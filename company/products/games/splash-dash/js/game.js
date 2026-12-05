@@ -56,7 +56,7 @@ function oAdd(o) { ocean.add(o); oceanBits.push(o); return o; }
 function showWorld(w) { pool.visible = w === "pool"; ocean.visible = w === "ocean"; fxPts.visible = true; applyMood(); }
 
 // ---------------- input ----------------
-const ACT = { L: ["a", "arrowleft"], R: ["d", "arrowright"], B: ["w", "arrowup"], act: [" "], spr: ["shift"], cam: ["c"], pause: ["escape", "p"], ctrl: ["k"], duck: ["s", "arrowdown"], e1: ["1"], e2: ["2"], e3: ["3"], e4: ["4"] };
+const ACT = { L: ["a", "arrowleft"], R: ["d", "arrowright"], B: ["w", "arrowup"], act: [" "], spr: ["shift"], cam: ["c"], pause: ["escape", "p"], ctrl: ["k"], sheet: ["h"], duck: ["s", "arrowdown"], e1: ["1"], e2: ["2"], e3: ["3"], e4: ["4"] };
 const held = {};
 const keyAct = k => { for (const a in ACT) if (ACT[a].includes(k)) return a; return null; };
 addEventListener("keydown", e => {
@@ -90,6 +90,7 @@ function press(a) {
   if (a === "ctrl") { $("ctrl").classList.contains("on") ? closeCtrl() : openCtrl(); return; }
   if (a === "pause") { if ($("ctrl").classList.contains("on")) { closeCtrl(); return; } if (state === "race" && !$("hint").classList.contains("on")) setPause(!paused); return; }
   if (a[0] === "e" && a.length === 2) { if (state === "race" || state === "results") emote(+a[1] - 1); return; }
+  if (state === "meet") { if (a === "sheet") openHeatSheet(); else meetInput(a); return; }
   if (a === "cam") { camMode = camMode === "chase" ? "tv" : "chase"; toast(camMode === "tv" ? "📺 TV camera" : "🎥 Chase camera"); return; }
   if (state === "race" && !paused && race && !$("hint").classList.contains("on")) raceInput(a);
 }
@@ -130,7 +131,7 @@ function commitStroke(q, st, md, sym, mul = 1) {
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
   let catchup = 1; if (df.catchup && race.kind !== "ocean" && race.sw.length > 1) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
-  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (1 + P.flow * 0.15) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
+  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) : 1) * (1 + P.flow * 0.15) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
   P.stam = Math.max(0, P.stam - 0.0105 * df.sta * st.cost * (sprint ? 2.6 : 1) * (q === "sloppy" || q === "fast" ? 1.5 : 1) * md.cost);
   if (q !== "wrong" && sym !== "B") {
     if (be) {
@@ -323,11 +324,12 @@ function setupPool(def) {
     if (ANIMALS[rid]) { const e = { id: rid, name: R.name, lane: rivalLanes[i], isMe: false, mods: [addAnimal(rid)], lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(rivalLanes[i]), wild: 1, wildT: 0, lastSplash: 0, animal: true, trickT: rnd(4, 7) };
       e.model = e.mods[0]; e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (rid === def.star ? 1.03 : rnd(0.93, 0.97)); e.react = R.pers === "rocket" ? 0.08 : rnd(0.15, 0.3); race.sw.push(e); return; }
     if (relay) for (let k = 1; k < 4; k++) looks.push(rivalLook(rid + k, [0xffffff, 0x222222, R.cap][k - 1]));
-    const e = mkEnt(rid, R.name, rivalLanes[i], false, looks); e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (def.stageMul || 1) * [1.02, 1.0, 0.98, 0.96, 0.94][i] * rnd(0.985, 1.015); e.react = e.pers === "rocket" ? rnd(0.1, 0.18) : rnd(0.15, 0.32);
+    const e = mkEnt(rid, R.name, rivalLanes[i], false, looks); e.pers = R.pers; e.pace = (def.agePace || pace) * rivalScale(def.meet) * (def.stageMul || 1) * [1.02, 1.0, 0.98, 0.96, 0.94][i] * rnd(0.985, 1.015); e.react = e.pers === "rocket" ? rnd(0.1, 0.18) : rnd(0.15, 0.32);
     if (def.kind !== "relay" && (window.__fsChance != null ? Math.random() < window.__fsChance : (window.__dqForce === "fs" ? i === 0 : Math.random() < FOUL_BASE.fs * (CARELESS[e.pers] || 1) * ({ easy: 1, normal: 0.8, hard: 0.6 }[save.diff] || 1)))) { e.react = -rnd(0.15, 0.35); e.dq = FOUL_TXT.fs; e.fsPending = true; }
     race.sw.push(e);
   });
   for (const e of race.sw) resetLeg(e, 0);
+  if (def.seasonMeet) seasonPrep(P, def);
   if (def.wild) setupWild();
   SFX.ambient("crowd");
   updateBoard(true);
@@ -756,7 +758,9 @@ function endRace() {
   $("resNext").style.display = career && CAREER[nextI] && unlocked(nextI) ? "" : "none";
   $("resNext").onclick = () => openPre(careerDef(CAREER[nextI]));
   $("resRetry").onclick = () => openPre(def); $("resMenu").onclick = () => { leaveRace(); go(career ? "career" : "menu"); };
+  $("resRetry").style.display = $("resMenu").style.display = "";
   funRaceEnd(def, place, me);
+  if (def.seasonMeet) seasonAfterRace(def, place, order);
   if (place === 1) { SFX.fanfare(); } else if (!place) SFX.sad();
   showStage(place && place <= 3 ? "celebrate" : "sad"); showScreen("results"); state = "results";
 }
@@ -784,6 +788,8 @@ function trainResults() {
   $("resCoins").textContent = gained ? `⬆️ ${STATS[t].name} level ${before} → ${save.stats[t]}!  ·  🪙 +5` : save.stats[t] >= 10 ? `${STATS[t].name} is already maxed (10)!  ·  🪙 +5` : `${STATS[t].name} practice: ${save.xp[t]} / 100 to the next level  ·  🪙 +5`;
   $("resList").innerHTML = ""; $("resNext").style.display = "none";
   $("resRetry").onclick = () => beginRace(TRAIN[t]()); $("resMenu").onclick = () => { leaveRace(); go("train"); };
+  $("resRetry").style.display = $("resMenu").style.display = ""; $("resMenu").textContent = "🏠 Menu";
+  if (race.def.seasonDay) { $("resRetry").style.display = "none"; $("resMenu").textContent = "🏠 Home"; $("resMenu").onclick = () => endDay("practice"); }
   if (gained) SFX.fanfare(); showStage(score >= 50 ? "celebrate" : "stand"); showScreen("results"); state = "results";
 }
 
@@ -799,7 +805,8 @@ function clearView(target) {
   for (const h of camRay.intersectObjects(roots, true)) { const o = h.object; if (!o.isMesh || o.geometry.type === "PlaneGeometry" || o === undefined) continue; if (o.material && o.material.transparent && o.material.depthWrite === false) continue; o.visible = false; hiddenProps.add(o); }
 }
 function updateCamera(dt) {
-  if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
+  if (state === "meet" && meetMe) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 6.5, p.z - 8.5); tmpL.set(p.x, p.y + 0.8, p.z + 2); }
+  else if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "dive") { const H = DIVES[race.def.ev].H, dv = race.dv, y = dv ? Math.max(2.6, dv.y) : H, z = dv ? dv.z : 1; tmpV.set(6.5 + H * 0.25, y * 0.8 + 1.6, z + 3.2); tmpL.set(0, y * 0.85, z + 0.6); }
   else if (race && race.kind === "slide") { const st = race.st, u = clamp(st.d / SLIDE_LEN, 0, 0.999), ub = clamp((st.d - 2.6) / SLIDE_LEN, 0, 0.999), p = new THREE.Vector3(); slidePos(st, p); if (race.flying && race.flyPos) p.copy(race.flyPos);
     const back = slideCurve.getPointAt(ub); tmpV.copy(back).add(new THREE.Vector3(0, 0.45, 0)); tmpL.copy(slideCurve.getPointAt(Math.min(0.999, u + 0.03))); if (race.flying || race.phase === "done") { tmpV.copy(p).add(new THREE.Vector3(5, 4, -5)); tmpL.copy(p); } camInit = camInit && !race.snapCam; race.snapCam = false; }
@@ -921,7 +928,7 @@ function fixImgs(root) {
   root.querySelectorAll("img[data-fbc]").forEach(im => im.addEventListener("error", () => { const d = document.createElement("div"); d.className = "por fb"; d.style.background = im.dataset.fbc; d.textContent = im.dataset.fbt; im.replaceWith(d); }, { once: true }));
   root.querySelectorAll("img[data-fb]").forEach(im => im.addEventListener("error", () => { const s = document.createElement("span"); s.textContent = im.dataset.fb; s.style.fontSize = "28px"; im.replaceWith(s); }, { once: true }));
 }
-const FUN_SCREENS = { pool: () => renderPoolParty(), stickers: () => renderStickers(), party: () => renderParty(), season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
+const FUN_SCREENS = { home: () => renderHome(), pool: () => renderPoolParty(), stickers: () => renderStickers(), party: () => renderParty(), season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
 function go(id) {
   if (race && state === "race") leaveRace();
   if (FUN_SCREENS[id]) { state = "menu"; showScreen("fun"); refreshCoins(); FUN_SCREENS[id](); return; }
@@ -1080,7 +1087,7 @@ function step(dt) {
   const realDt = dt; if (state === "race" && race && race.slow > 0) dt *= 0.3;
   tWorld += dt;
   if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else if (race.kind === "dive") updateDive(dt); else if (race.kind === "synchro") updateSynchro(dt); else if (race.kind === "slide") updateSlide(dt); else if (race.kind === "rings") updateRingDive(dt); else if (race.kind === "joust") updateJoust(dt); else if (race.kind === "petrace") updatePetRace(dt); else updatePool(dt); }
-  funTick(dt, realDt); fun2Tick(dt);
+  funTick(dt, realDt); fun2Tick(dt); if (state === "meet") updateMeet(dt);
   if (state === "results" && stageModel) poseSwimmer(stageModel, "free", stageMood, tWorld, dt);
   if (state === "locker" && lockerModel) { poseSwimmer(lockerModel, "free", "stand", tWorld, dt); }
   if (!paused || state !== "race") updateFx(dt);
@@ -1177,6 +1184,8 @@ window.__sd = {
   wild(stroke = "free", dist = 50, lvl = 0) { beginRace({ kind: "pool", wild: true, title: "Wild", laps: L(stroke, dist / 25), rivals: meetRivals(lvl), meet: lvl, id: "w_" + stroke + dist }); }, daily: () => daily(), openChest: () => openChest(), spin: () => spin(), award: id => award(id), go, setTheme, press, held, openPre,
   sim(sec, bot, noise = 0) { simMode = true; botNoise = noise; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { if (bot === "mash" || bot === "hold") { if (race && P) { if (!P.started && race.T > 0.05) press("B"); if (bot === "mash" && i % 5 === 0) press("B"); if (bot === "hold") held.B = true; if (P.breathDue && i % 7 === 0) press("act"); } } else if (bot) botTick(); step(1 / 60); if (state !== "race") break; } simMode = false; held.L = held.R = held.spr = held.B = false;
     return { state, place: race && race.me.place, time: race && race.me.time, dnf: race && !!race.me.dnf, perfect: P && P.perfect, res: $("resTitle").textContent }; },
+  simAny(sec, fn) { simMode = true; const n = Math.round(sec * 60); let i = 0; for (; i < n; i++) { if (fn && fn() === false) break; step(1 / 60); } simMode = false; held.L = held.R = held.B = held.duck = held.spr = false; return i / 60; },
+  sea: () => sea(), meet: () => MEET, meetMe: () => meetMe, startMeet: () => startMeet(), endDay: k => endDay(k), botTick: () => botTick(),
   hint(off) { save.hint = save.hintO = save.hintK = save.hintD = save.hintS = save.hintW = !!off; persist(); }
 };
 // the rigged swimmer model finished loading: refresh any swimmer already on screen
