@@ -650,7 +650,7 @@ function poseRig(sw, stroke, mode, t, dt, extra) {
   sw.gogUp(!!land || mode === "ready"); sw.mood(mode === "celebrate" ? "open" : mode === "sad" ? "sad" : "smile");
   if (land) { sw.play(land); b.position.y = RIG_CHEST * RIG_S + (mode === "tread" ? -0.95 : 0);
     // walk/run cycles are sped up or slowed down to match how fast the swimmer really moves, so feet don't slide
-    if ((mode === "walk" || mode === "run") && sw.acts[land]) sw.acts[land].timeScale = clamp((sw.moveSpeed || (mode === "run" ? 4 : 2.2)) / (mode === "run" ? 3.9 : 2.0), 0.5, 1.8);
+    if ((mode === "walk" || mode === "run") && sw.acts[land]) sw.acts[land].timeScale = clamp((sw.moveSpeed || (mode === "run" ? 4 : 2.2)) / ((mode === "run" ? 3.9 : 2.0) * (sw.g.scale.x || 1)), 0.4, 1.8);   // bigger people take longer strides
     sw.mixer.update(dt || 0); return; }
   if (mode === "ready") { sw.play("PickUp", { once: true, speed: 0.001 }); const a = sw.acts.PickUp; if (a) a.time = 0.42; b.position.y = RIG_CHEST * RIG_S; sw.mixer.update(0); return; }
   sw.toManual();

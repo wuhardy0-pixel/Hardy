@@ -102,3 +102,10 @@
   - C cycles behind/side/overhead/TV views while walking (races keep their own C camera modes); a ⟲ camera button resets the view.
   - Walking is relative to the camera. Zoom is remembered per place. Drags that start on buttons or the joystick never move the camera, and props that block the view are hidden as before.
   - Tested at 1280×720 and phone 844×390.
+- 2026-12-05 Clothes on the shared rigged character (`js/clothes.js`):
+  - Pieces: t-shirts, polos, hoodies, aprons, pyjamas, shorts, jeans, skirts, shoes, hair styles (pony, bun, curly, bald), hats, glasses, sunglasses, and props (clipboard, whistle, stopwatch, mic).
+  - Grown-ups are taller with smaller heads, and their walk cycle slows to match the longer stride.
+  - Mom wears a tee and jeans; outfits are ready for dad, grandma, coach, official, lifeguard and snack worker.
+  - At home: pyjamas in the morning, home clothes after breakfast (pick one of 4 in the wardrobe), swimsuit in the backyard pool.
+  - At meets you wear your team hoodie on deck; it comes off at the blocks before "take your marks".
+  - Tested: outfit changes, Mom walking (leg bones move every frame), the pose scanner, the house and meet regressions.
