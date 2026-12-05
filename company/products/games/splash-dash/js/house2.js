@@ -225,7 +225,7 @@ function buildDrive() {
   document.body.appendChild(chat);
   const skip = document.createElement("button"); skip.id = "driveSkip"; skip.textContent = "Skip ▶"; skip.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:9;display:none;font-size:18px;padding:8px 16px"; skip.onclick = () => endDrive(); document.body.appendChild(skip);
 }
-function drive(dest, then) {
+function drive(dest, then, quick) {
   const S = sea(); buildDrive(); const D = DEST[dest] || DEST.pool;
   S.drives = S.drives || {}; const seen = S.drives[dest] || 0; S.drives[dest] = seen + 1; persist();
   if (state === "house") leaveHouse(); hideScreens(); clearModels(); pool.visible = false; ocean.visible = false; if (typeof meetG !== "undefined") meetG.visible = false; houseG.visible = false;
@@ -233,7 +233,7 @@ function drive(dest, then) {
   Object.assign(DRIVE, { on: true, t: 0, dur: dest === "treat" ? 9 : 12, dest, then, lines: D.lines.slice(0, 4), li: -1 });
   const g = DRIVE.signTex.image.getContext("2d"); g.fillStyle = "#2a6ad8"; g.fillRect(0, 0, 512, 96); g.fillStyle = "#fff"; g.font = "bold 54px Trebuchet MS"; g.textAlign = "center"; g.fillText(D.emoji + " " + D.sign, 256, 68); DRIVE.signTex.needsUpdate = true;
   DRIVE.place.position.x = 60; state = "drive"; document.body.classList.add("driveMode");
-  $("driveSkip").style.display = seen > 0 ? "" : "none"; $("driveChat").style.display = "";
+  $("driveSkip").style.display = seen > 0 || quick ? "" : "none"; $("driveChat").style.display = "";
   try { SFX.ambient(null); } catch (e) {}
 }
 function endDrive() {

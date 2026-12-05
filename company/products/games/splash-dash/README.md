@@ -67,6 +67,14 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - The Space look turns the house into space-station quarters.
 - "📋 List view" keeps the older menu-style home.
 
+**Get to meets fast** (`js/quickmeet.js`):
+- **🏁 Go to the next meet** is on the main menu, the My Season screen and in the house (a button, plus the car menu).
+  - It fills the days in between with practice when you're fresh and rest when you're tired, with a short summary.
+  - It packs your bag and drives straight to the meet; the drive can be skipped.
+- **📋 Meets** lists every meet this season; pick any upcoming one and go now.
+- Every season now starts with a meet on day 1.
+- A brand-new save starts a season with default name, club and age, so it's one click to a meet.
+
 **The house is the hub** (`js/house2.js`, added 2026-12-05). Every main-menu activity has a place at home, and the normal menu still works.
 - **TV and game console:** Quick Race, Wild Race and Relay.
 - **Computer:** stickers, achievements, records and club meets, and settings.

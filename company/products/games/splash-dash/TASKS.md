@@ -75,3 +75,8 @@
   - "⏩ To my event" now checks you in on the way and takes you straight to the blocks and your race.
   - Tested at 1877×908 with an old save and a fresh one, plus forced crash and missing-swimmer cases.
 - 2026-12-05 The house is the season hub: every menu activity has a place at home (TV/console, computer, car destinations, backyard party and diving board, music corner). Mom (rigged) with breakfast, chores for pocket money, swim-bag packing with funny forgotten-item effects, goodnight and night-before-the-meet choices, cheering and gossip at meets. Short drive scenes with Mom (skippable after the first time), the drive home with an ice cream stop when you won, and a birthday party. Tested: every activity reachable from the house and returning to it, party mode with friends, chores, breakfast, meet-day packing → drive → meet → borrowed goggles → drive home.
+- 2026-12-05 "I can't go to meets right away":
+  - "🏁 Go to the next meet" on the main menu, the My Season screen and in the house. It auto-fills the days between with practice and rest (with a summary) and gives a skippable drive straight to the meet.
+  - A "📋 Meets" list lets you go to any upcoming meet; skipped meets are logged as missed.
+  - Each season starts with a day-1 meet.
+  - Tested from a fresh save, an early-season save and a mid-season save: one click → at the meet.
