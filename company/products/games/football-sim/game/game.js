@@ -5882,11 +5882,12 @@ var pkRet = null;
 function buildPkReticle() {
   var g = new THREE.Group();
   var mat = new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide });
-  var ring = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.32, 36), mat); g.add(ring);
-  var dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), mat); g.add(dot);
+  var ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), mat); g.add(ring);
+  var halo = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.6, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthTest: false, side: THREE.DoubleSide })); g.add(halo);
+  var dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), mat); g.add(dot);
   [0, 1, 2, 3].forEach(function (i) {
-    var tick = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.16), mat);
-    var a = i * Math.PI / 2; tick.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0); tick.rotation.z = a + Math.PI / 2; g.add(tick);
+    var tick = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.22), mat);
+    var a = i * Math.PI / 2; tick.position.set(Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0); tick.rotation.z = a + Math.PI / 2; g.add(tick);
   });
   g.renderOrder = 20; g.children.forEach(function (c) { c.renderOrder = 20; });
   g.visible = false; scene.add(g);
@@ -5976,8 +5977,9 @@ function aiPkTake(p) {
 function updatePk(dt) {
   var pk = match.pk;
   if (!pkRet) buildPkReticle();
-  if (!pk || match.paused || menuOpen) { if (!pk && pkRet) pkRet.g.visible = false; return; }
+  if (!pk || match.paused || menuOpen) { if (!pk && pkRet) { pkRet.g.visible = false; var mm0 = document.getElementById('minimap'); if (mm0) mm0.style.visibility = ''; } return; }
   pk.t += dt;
+  var mm = document.getElementById('minimap'); if (mm) mm.style.visibility = 'hidden';
   if (pk.phase === 'aim') {
     if (ball.carrier !== pk.taker && match.state === 'play' && pk.t > 0.5) { match.pk = null; pkRet.g.visible = false; return; }
     if (pk.user) {
@@ -7593,7 +7595,8 @@ function updateCamera(dt) {
   if (match.pk && !match.celebrate && (match.state === 'play' || match.state === 'freeze') && (match.pk.phase !== 'flight' || match.pk.ft < 1.8)) {
     // v2.26 penalty camera: low, behind the taker, looking down the barrel at the goal
     var pkc = match.pk, sp = pkc.spot;
-    camera.position.lerp(new THREE.Vector3(sp.x - pkc.ad * 7.5, 2.3, sp.z * 0.6), clamp(4 * dt, 0, 1));
+    var side = pkc.taker && pkc.taker.human && pkc.taker.human.foot === 'L' ? -1 : 1;   // stand off the shoulder away from the run-up
+    camera.position.lerp(new THREE.Vector3(sp.x - pkc.ad * 7.2, 2.9, sp.z + side * pkc.ad * 1.5), clamp(4 * dt, 0, 1));
     camTarget.lerp(new THREE.Vector3(pkc.ad * HALF_L, 1.2, 0), clamp(5 * dt, 0, 1));
     camera.lookAt(camTarget);
     return;
