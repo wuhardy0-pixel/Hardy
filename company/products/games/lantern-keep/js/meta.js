@@ -136,6 +136,7 @@ const META = (() => {
       <h3>Enemy mix</h3>${mixHtml(prep.mi)}
       <h3>Towers <small>pick up to ${LOADOUT_SIZE} of ${un.length} — ${prep.loadout.length} chosen</small></h3><div class="cards">${un.map(t => `<button class="card2${prep.loadout.includes(t) ? " on" : ""}" onclick="prepTower('${t}')" title="${TOWERS[t].role}"><img src="${ART.icon("t", t)}" alt=""><b>${nameOf(TOWERS[t])}</b><small>${TOWERS[t].dt ? DTYPES[TOWERS[t].dt].icon + " " : ""}${TOWERS[t].role}</small></button>`).join("")}</div>
       <h3>Hero</h3><div class="heroes">${Object.keys(HEROES).map(id => `<button class="hc${prep.hero === id ? " on" : ""}" onclick="prepSet('hero','${id}')"><img src="art/hero_${id}_${theme()}.png" alt=""><b>${nameOf(HEROES[id])}</b><small>${HEROES[id].role}</small></button>`).join("")}</div>
+      ${docOk() ? `<h3>Doctrine <small>one rule for all your towers this map</small></h3><div class="bless doc">${Object.entries(DOCTRINES).map(([k, d]) => `<button class="${(save.doctrine || "balanced") === k ? "on" : ""}" onclick="prepDoc('${k}')"><span>${d.icon}</span><b>${d.name}</b><small>${d.say}</small></button>`).join("")}</div>` : ""}
       <h3>Blessings <small>pick ${maxBless()}</small></h3><div class="bless">${BLESSINGS.map(b => `<button class="${prep.blessings.includes(b.id) ? "on" : ""}" onclick="prepBless('${b.id}')"><span>${b.icon}</span><b>${b.name}</b><small>${b.say}</small></button>`).join("")}</div>
       <h3>Mode</h3><div class="seg"><button class="${prep.mode === "campaign" ? "on" : ""}" onclick="prepSet('mode','campaign')">Campaign</button><button class="${prep.mode === "endless" ? "on" : ""}" ${won ? "" : "disabled title='Win this map first'"} onclick="prepSet('mode','endless')">♾️ Endless${won ? "" : " 🔒"}</button></div>
       ${prep.mode === "campaign" ? `<div class="seg wrap">${Object.entries(CHALLENGES).map(([k, c]) => `<button class="${prep.challenge === k ? "on" : ""}" onclick="prepSet('challenge','${k}')" title="${c.say}">${c.name}</button>`).join("")}</div><p class="dim">${CHALLENGES[prep.challenge].say}</p>` : `<p class="dim">Waves never stop. How far can you get? Scores go on this browser's leaderboard.</p>`}
@@ -145,10 +146,12 @@ const META = (() => {
   }
   window.prepSet = (k, v) => { prep[k] = v; drawPrep(); };
   window.prepTower = t => { const l = prep.loadout, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else { if (l.length >= LOADOUT_SIZE) { toast("Loadout is full — tap one to remove it"); SND.no(); return; } l.push(t); } drawPrep(); };
+  const docOk = () => (save.stars || []).filter(x => x > 0).length >= 2;
+  window.prepDoc = k => { save.doctrine = k; write(); drawPrep(); };
   window.prepToggle = k => { save.settings[k] = !save.settings[k]; write(); drawPrep(); };
   window.prepDiff = d => { save.diff = d; write(); drawPrep(); };
   window.prepBless = id => { const b = prep.blessings; const i = b.indexOf(id); if (i >= 0) b.splice(i, 1); else { if (b.length >= maxBless()) b.shift(); b.push(id); } drawPrep(); };
-  window.prepGo = () => { if (!prep.loadout.length) { toast("Pick at least one tower"); return; } save.hero = prep.hero; save.blessings = prep.blessings.slice(); save.loadout[prep.mi] = prep.loadout.slice(); save.loadout.last = prep.loadout.slice(); write(); closeModal(); newGame(prep.mi, { hero: prep.hero, blessings: prep.blessings, diff: save.diff, mode: prep.mode, challenge: prep.mode === "endless" ? "none" : prep.challenge, loadout: prep.loadout.slice(), threat: prep.mode === "endless" ? 0 : threatOf(prep.mi) }); };
+  window.prepGo = () => { if (!prep.loadout.length) { toast("Pick at least one tower"); return; } save.hero = prep.hero; save.blessings = prep.blessings.slice(); save.loadout[prep.mi] = prep.loadout.slice(); save.loadout.last = prep.loadout.slice(); write(); closeModal(); newGame(prep.mi, { hero: prep.hero, blessings: prep.blessings, diff: save.diff, mode: prep.mode, challenge: prep.mode === "endless" ? "none" : prep.challenge, loadout: prep.loadout.slice(), threat: prep.mode === "endless" ? 0 : threatOf(prep.mi), doctrine: docOk() ? save.doctrine || "balanced" : "balanced" }); };
 
   function openResearch() {
     modal(`<h2>🔬 Research</h2><p class="dim">Spend stars from your wins. You have <b>${starsFree()} ⭐</b>. Earn more with 3-star wins and challenge badges.</p>

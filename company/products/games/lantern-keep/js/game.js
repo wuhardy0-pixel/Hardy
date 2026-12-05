@@ -86,7 +86,7 @@ const terr = (tx, ty) => (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) ? "r" : 
 // ---------- starting a map ----------
 // opts: { hero, blessings:[], diff, mode:'campaign'|'endless', challenge, loadout:[], threat }
 function newGame(mi, opts) {
-  opts = Object.assign({ hero: "knight", blessings: [], diff: "normal", mode: "campaign", challenge: "none", loadout: null, threat: 0, relics: [], puzzle: null, exp: null, ai: null }, opts || {});
+  opts = Object.assign({ hero: "knight", blessings: [], diff: "normal", mode: "campaign", challenge: "none", loadout: null, threat: 0, relics: [], puzzle: null, exp: null, ai: null, doctrine: "balanced" }, opts || {});
   const M = MAPS[mi], D = DIFFS[opts.diff] || DIFFS.normal, B = new Set(opts.blessings), R = META.research();
   const forest = new Uint8Array(COLS * ROWS);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (M.grid[y][x] === "f") forest[y * COLS + x] = 1;
@@ -114,6 +114,7 @@ function newGame(mi, opts) {
     weather: "clear", explored: M.fog ? new Uint8Array(COLS * ROWS) : null, fogDirty: true, hiddenOn: false, vs: null,
     st: { dmgBy: {}, leaksByWave: [], earned: 0, spent: 0, kills: 0 } };
   G.stats.dmgByTower = G.st.dmgBy;
+  STRAT.init(G);
   G.cdMul = (B.has("quick") ? 0.7 : 1) * (R.logi >= 3 ? 0.8 : 1) * (RL.has("magnet") ? 1.4 : 1);
   if (PZ) { G.D = Object.assign({}, G.D, { hp: 1, gold: 0, spd: 1 }); }
   if (opts.exp && opts.exp.curse) G.threatMul *= 1.2;
@@ -125,7 +126,7 @@ function newGame(mi, opts) {
   G.air.forEach((P, i) => P.keep = G.paths[i].keep);
   G.keepPts = ends;
   if (M.obj === "keeps") { G.keeps = ends.map(k => ({ x: k.x, y: k.y, lives: Math.ceil(lives * 0.6), max: Math.ceil(lives * 0.6) })); G.lives = G.keeps.reduce((a, k) => a + k.lives, 0); G.livesMax = G.lives; }
-  $("vsPill").style.display = "none"; $("vsBtn").style.display = "none"; $("vsPanel").classList.remove("on"); $("tipBox").classList.remove("on");
+  $("vsPill").style.display = "none"; $("vsBtn").style.display = "none"; $("vsPanel").classList.remove("on"); $("tipBox").classList.remove("on"); $("keepPanel").classList.remove("on");
   if (!PZ) makeHero(opts.hero);
   if (opts.mode === "versus") MODES.vsStart(G);
   if (M.fog) { for (const k of G.keepPts) reveal(k.x, k.y, 200); }
@@ -274,6 +275,7 @@ function statsFor(t) {
   if (t.type === "beacon" && R.arca >= 2) s.rate *= 0.85;
   if (s.barracks && R.logi >= 2) s.shp *= 1.25;
   if (t.legend != null && LEGENDS[t.type]) LEGENDS[t.type][t.legend].m(s);
+  STRAT.stats(t, s);
   if (G.RL.has("trigger") && s.rate) s.rate *= 0.87;
   for (const pk of t.perks || []) { if (pk === "haste" && s.rate) s.rate *= 0.87; if (pk === "haste" && s.srate) s.srate *= 0.87; if (pk === "eye") s.detect = true; if (pk === "tough" && s.shp) s.shp *= 1.3; }
   return s;
@@ -302,6 +304,7 @@ function refreshTowers() {
     if (dt) for (const o of G.towers) if (o !== t && Math.abs(o.tx - t.tx) <= 1 && Math.abs(o.ty - t.ty) <= 1) { const od = TOWERS[o.type].dt; if (od && od !== dt) kinds.add(od); }
     t.adj = Math.min(0.15, kinds.size * 0.05);
     t.e = { dmg: (s.dmg || 0) * (1 + t.buffD) * (1 + t.adj), rate: (s.rate || 1) * (1 - t.buffS) * (t.supplied ? 0.88 : 1), range: rng };
+    STRAT.eff(t);
     if (s.barracks) { s.sdmg *= 1 + t.adj; }
     // synergy: a sniper in a drum's beat spots weak points
     if (t.type === "owl" && t.buffD > 0) { s.crit = Math.max(s.crit || 0, 0.15); t.syn = "Overwatch"; }
@@ -335,7 +338,7 @@ function canBuild(type, tx, ty, quiet) {
   if (M.maze && !routeIf(tx, ty)) return say("That would block the path — enemies must have a way through");
   return true;
 }
-function towerCost(type) { return Math.round(TOWERS[type].cost * (G.B.has("cheap") ? 0.9 : 1) * (G.RL.has("miser") ? 1.15 : 1)); }
+function towerCost(type) { return Math.round(TOWERS[type].cost * (G.B.has("cheap") ? 0.9 : 1) * (G.RL.has("miser") ? 1.15 : 1) * STRAT.costMul()); }
 function inLoadout(type) { if (G.pieces) return (G.pieces[type] || 0) > 0; return G.loadout.includes(type) || (type === "wall" && G.M.maze); }
 function place(type, tx, ty) {
   if (!G || G.over || !inLoadout(type)) return false;
@@ -412,8 +415,8 @@ function pickPath(type, p) {
   const E = ENEMIES[type];
   let pi = p % G.paths.length;
   if (E.fly) return pi;
-  const choices = G.forks[pi] || [pi];
-  if (choices.length < 2) return pi;
+  const choices = STRAT.gateFilter(G.forks[pi] || [pi]);
+  if (choices.length < 2) return choices.length ? choices[0] : pi;
   const dg = choices.map(i => G.danger[i]), mx = Math.max(...dg);
   if (mx <= 0) return choices[Math.floor(Math.random() * choices.length)];
   if (E.smart) return choices[dg.indexOf(Math.min(...dg))];
@@ -444,6 +447,7 @@ function hurt(e, amt, o) {
   o = o || {};
   const dt = o.dt;
   if (dt) amt *= DM(e, dt);
+  amt *= STRAT.hurtMul(e, dt);
   const Wd = WEATHER[G.weather].dmg; if (dt && Wd && Wd[dt] && !(o.tower && o.tower.calm)) amt *= Wd[dt];
   if (e.E.front && !e.enraged && o.tower) { const p = posAt(e.P, e.d), fx = p.dx, fy = p.dy; if (fx * (o.tower.x - e.x) + fy * (o.tower.y - e.y) > 0) { amt *= 0.2; if (e.synT <= 0) { e.synT = 1.5; floatText(e.x, e.y - 60, "🛡️ Blocked — hit it from behind!", "#9fd6ff"); } } }
   if (e.slowT > 0 && e.brittle) amt *= 1 + e.brittle;
@@ -475,14 +479,16 @@ function kill(e, by, hero) {
   }
   g += G.shrineGold;
   if (G.RL.has("miser")) g = Math.round(g * 1.3); if (G.RL.has("stone")) g = Math.round(g * 0.85); if (G.RL.has("magnet")) g += 2;
+  g = STRAT.killGold(e, g);
   if (G.PZ) g = 0;
   if (e.E.phases && e.E.boss && e.type !== "boss") META.ach("bossPh");
   G.st.earned += g; G.st.kills++;
   G.gold += g; G.stats.kills++; META.save.totals.kills++;
-  if (by) { by.kills++; const need = [8, 25, 60][by.rank]; if (need && by.kills >= need && !TOWERS[by.type].wall) { by.rank++; by.perkReady++; floatText(by.x, by.y - 54, "Rank " + by.rank + "! Pick a perk", "#ffd34d"); SND.lvl(); if (by.rank >= 3) META.ach("vet"); if (G.sel === by) showInfo(); } }
+  if (by) { by.kills++; const need = [8, 25, 60][by.rank] * STRAT.vetMul(); if (need && by.kills >= need && !TOWERS[by.type].wall) { by.rank++; by.perkReady++; floatText(by.x, by.y - 54, "Rank " + by.rank + "! Pick a perk", "#ffd34d"); SND.lvl(); if (by.rank >= 3) META.ach("vet"); if (G.sel === by) showInfo(); } }
   if (META.save.totals.kills >= 1000) META.ach("k1000");
   if (G.gold >= 2000) META.ach("rich");
   floatText(e.x, e.y - 24, "+" + g, "#ffd34d"); SND.coin();
+  STRAT.onKill(e);
   puff(e.x, e.y, e.E.boss ? 40 : 10, theme() === "cozy" ? "#fff3d6" : "#ff4fd8");
   if (e.E.boss) { G.shake = 0.6; SND.boom(); G.stats.bosses++; META.save.totals.bosses = (META.save.totals.bosses || 0) + 1; if (META.save.totals.bosses >= 5) META.ach("boss"); }
   if (e.E.splits) for (let i = 0; i < e.E.splits; i++) { const m = spawn("mini", 0, e.max / ENEMIES.split.hp / G.D.hp, Math.max(0, e.d - 14 * i), e.P); m.boat = e.boat; m.x += i ? 8 : -8; }
@@ -499,6 +505,7 @@ function startWave() {
     // interest on unspent gold (banks raise it)
     let rate = G.RL.has("goose") ? 0 : G.R.logi >= 2 ? 0.04 : 0.03, cap = (G.R.logi >= 2 ? 40 : 30) + (G.B.has("soil") ? 15 : 0), div = 0;
     for (const t of G.towers) if (t.s.bank) { rate += t.s.irate; cap += t.s.icap; div += t.s.div || 0; }
+    if (rate > 0) [rate, cap] = STRAT.interest(rate, cap);
     const it = G.gold > 0 && rate > 0 ? Math.min(cap, Math.floor(G.gold * rate)) : 0; if (it + div > 0) { G.gold += it + div; G.st.earned += it + div; floatText(160, 40, "+" + (it + div) + " interest", "#ffd34d"); }
     for (const t of G.towers) if (t.s.eco && !t.s.bank) {
       let g = Math.round((t.s.income || 0) * (G.B.has("soil") ? 1.5 : 1)); if (t.s.interest) g += Math.min(t.s.intCap || 40, Math.floor(Math.max(0, G.gold) * t.s.interest));
@@ -515,13 +522,15 @@ function startWave() {
   const wv = wavePlan(G.wave); let at = G.t + 0.5;
   if (G.vs && G.vs.incoming.length) { wv.groups = wv.groups.concat(G.vs.incoming.map((g, i) => ({ t: g.t, n: g.n, p: i, rival: true }))); G.vs.incoming = []; }
   const groups = wv.groups.filter(g => g.t !== "boss").concat(wv.groups.filter(g => g.t === "boss"));
+  const q0 = G.spawnQ.length;
   for (const g of groups) {
     for (let i = 0; i < g.n; i++) { G.spawnQ.push({ t: g.t, at, p: g.p + (G.paths.length > 1 && g.n > 5 ? i : 0), hp: wv.hpMul, mini: g.mini }); at += (GAP[g.t] || 1) * (G.endless && G.wave > 20 ? 0.8 : 1); }
     at += 1.4;
   }
+  STRAT.decorate(G.spawnQ.slice(q0), wv);
   if (wv.adapt) floatText(W / 2, 80, "They adapted to your " + DTYPES[wv.adapt].name.toLowerCase() + " towers!", "#ff8a5a");
   if (wv.groups.some(g => ENEMIES[g.t].phases && g.t !== "boss")) MODES.tip("boss");
-  G.wave++; G.countdown = -1; SND.wave(); META.save.hint = 1; G.st.leaksByWave[G.wave - 1] = G.st.leaksByWave[G.wave - 1] || 0;
+  G.wave++; STRAT.onWave(); G.countdown = -1; SND.wave(); META.save.hint = 1; G.st.leaksByWave[G.wave - 1] = G.st.leaksByWave[G.wave - 1] || 0;
   if (G.M.obj === "caravan" && G.wave === G.M.caravanWave && !G.caravan) startCaravan();
   if (G.endless) { if (G.wave >= 20) META.ach("e20"); if (G.wave >= 35) META.ach("e35"); }
   updateHud(); preview(); buildBar(); advise(true);
@@ -563,7 +572,7 @@ function update(dt) {
   G.t += dt;
   for (const k in G.cds) G.cds[k] = Math.max(0, G.cds[k] - dt);
   if (G.freezeT > 0) G.freezeT -= dt;
-  while (G.spawnQ.length && G.spawnQ[0].at <= G.t) { const q = G.spawnQ.shift(); const e = spawn(q.t, q.p, q.hp); if (q.mini) { e.hp = e.max = Math.round(e.max * 0.55); e.mini = true; } }
+  while (G.spawnQ.length && G.spawnQ[0].at <= G.t) { const q = G.spawnQ.shift(); const e = spawn(q.t, q.p, q.hp); if (q.mini) { e.hp = e.max = Math.round(e.max * 0.55); e.mini = true; } STRAT.onSpawn(e, q); }
   if (!G.spawnQ.length && G.wave > 0 && G.wave < totalWaves() && G.countdown < 0) G.countdown = 22;
   if (META.save.settings.plan && G.countdown > 0 && !G.enemies.length && !G.spawnQ.length) { G.planning = true; showPlan(); advise(true); return; }
   if (G.shrines.length) updateShrines(dt);
@@ -574,6 +583,7 @@ function update(dt) {
   updateEnemies(dt); if (G.over) return;
   updateUnits(dt);
   updateTowers(dt);
+  STRAT.tick(dt);
   updateShots(dt);
   for (const f of G.fx) f.life += dt;
   G.fx = G.fx.filter(f => f.life < f.max);
@@ -620,12 +630,13 @@ function updateEnemies(dt) {
     if (e.E.sapper) { const g = G.towers.find(t => t.type === "generator" && dist(t, e) < 100); if (g) { g.ghp -= 140; G.fx.push({ k: "ring", x: g.x, y: g.y, r: 60, life: 0, max: 0.4, c: "#ff8a3d" }); SND.boom(); floatText(g.x, g.y - 40, "💥 Sapped!", "#ff8a5a"); e.dead = true; if (g.ghp <= 0) wreckGen(g); continue; } }
     if (e.E.ram && e.stunT <= 0) { e.bashT -= dt; if (e.bashT <= 0) { const t = G.towers.find(t => !t.s.eco && dist(t, e) < 74 && t.stunT <= 0); if (t) { t.stunT = 3; if (t.type === "generator") { t.ghp -= 100; if (t.ghp <= 0) wreckGen(t); } e.bashT = 2.6; e.pause = 0.7; SND.bash(); G.shake = Math.max(G.shake, 0.15); puff(t.x, t.y, 12, "#b0a090"); floatText(t.x, t.y - 40, "Smashed!", "#ff8a5a"); } else e.bashT = 0.3; } }
     if (e.pause > 0) { e.pause -= dt; continue; }
+    if (STRAT.rout(e, dt)) continue;
     let f = e.stunT > 0 ? 0 : (e.slowT > 0 ? e.slowF : 1);
     if (G.freezeT > 0) f *= 0.35;
     if (h && !h.dead && h.s.nova && !e.fly && dist(h, e) < 110) f *= h.s.nova;
     if (e.under) f *= 1.3;
     if (e.boat) f *= 1.15;
-    f *= e.aSpd;
+    f *= e.aSpd * STRAT.spdMul(e);
     const Wx = WEATHER[G.weather]; if (Wx.spd) f *= Wx.spd; if (Wx.fly && e.fly) f *= Wx.fly;
     if (G.RL.has("thorn")) f *= 1.08;
     if (e.enraged) f *= 1.4;
@@ -756,7 +767,7 @@ function targets(t, n) {
   const m = t.mode || "first", first = e => -(e.d / e.P.len);
   const pri = { armored: e => e.armor > 0 || (e.E.res || []).includes("phys"), flying: e => e.fly, commander: e => !!(e.E.cmd || e.E.heal), shielded: e => e.sh > 0, boss: e => e.E.boss || e.mini }[m];
   const key = pri ? e => (pri(e) ? -10 : 0) + first(e) : m === "first" ? first : m === "last" ? e => e.d / e.P.len : m === "strong" ? e => -(e.hp + e.sh) : e => dist(t, e);
-  c.sort((a, b) => key(a) - key(b));
+  const mk = G.mark && G.mark.e; c.sort((a, b) => (a === mk ? -1e3 : 0) + key(a) - (b === mk ? -1e3 : 0) - key(b));
   const out = [];
   for (const e of c) { if (t.s.lob || e.fly || lineClear(t, e)) out.push(e); if (out.length >= n) break; }
   return out;
@@ -915,12 +926,13 @@ function draw() {
     const b = TOWERS[G.placing].base; if (b.range) ring(x, y, b.range * ("hS".includes(terr(tx, ty)) ? 1.2 : 1), ok);
     ctx.globalAlpha = 0.65; drawTowerSprite(G.placing, x, y, 1); ctx.globalAlpha = 1;
   }
+  STRAT.draw(ctx);
   for (const s of G.shots) drawShot(s);
   for (const f of G.fx) drawFx(f);
   if (G.M.night) drawNight();
   if (G.explored) drawFog();
   drawWeather();
-  if (G.aiming && G.hover) { const [x, y] = G.hoverPx; ctx.save(); ctx.setLineDash([8, 8]); ctx.lineWidth = 3; ctx.strokeStyle = "#ff8a3d"; ctx.beginPath(); ctx.arc(x, y, 95, 0, 6.283); ctx.stroke(); ctx.restore(); }
+  if (G.aiming && G.hover) { const [x, y] = G.hoverPx; ctx.save(); ctx.setLineDash([8, 8]); ctx.lineWidth = 3; ctx.strokeStyle = "#ff8a3d"; ctx.beginPath(); ctx.arc(x, y, G.aiming === "mark" ? 30 : 95, 0, 6.283); ctx.stroke(); ctx.restore(); }
   if (G.freezeT > 0) { ctx.fillStyle = "rgba(160,230,255," + Math.min(0.18, G.freezeT * 0.06) + ")"; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
@@ -1111,6 +1123,8 @@ function updateHud() {
   $("speedBtn").textContent = G.speed + "×"; $("pauseBtn").textContent = G.paused ? "▶" : "⏸";
   for (const b of document.querySelectorAll("#bar .tw")) b.classList.toggle("poor", G.gold < towerCost(b.dataset.t));
   if (G.selObj) showObjectives();
+  $("cpPill").style.display = G.PZ ? "none" : ""; $("cpN").textContent = G.cp + "/" + G.cpMax; $("keepBtn").style.display = G.PZ ? "none" : "";
+  for (const b of document.querySelectorAll("#bar .ab[data-o]")) b.classList.toggle("poor", G.cp < 1);
   $("loanBtn").style.display = G.PZ ? "none" : ""; $("objBtn").style.display = G.PZ || G.vs ? "none" : "";
   for (const b of document.querySelectorAll("#bar .ab[data-a]")) { const cd = G.cds[b.dataset.a], A = ABILITIES.find(a => a.id === b.dataset.a); b.classList.toggle("cool", cd > 0); b.style.setProperty("--p", cd > 0 ? (cd / (A.cd * G.cdMul)) * 100 + "%" : "0%"); b.querySelector("i").textContent = cd > 0 ? Math.ceil(cd) : ""; }
   const hb = $("heroBtn"); if (hb && G.hero) { const h = G.hero; hb.querySelector(".hp").style.width = (h.dead ? 0 : h.hp / h.max * 100) + "%"; hb.querySelector("i").textContent = h.dead ? Math.ceil(h.respawnT) : ""; hb.querySelector(".lv").textContent = "Lv " + h.level; hb.classList.toggle("on", G.selHero); }
@@ -1145,6 +1159,7 @@ function buildBar() {
     b.innerHTML = `<span class="ic">${A.icon}</span><span class="nm">${nameOf(A)}</span><i></i>`;
     b.onclick = () => ability(A.id); bar.appendChild(b);
   });
+  if (!G.PZ) { const O = ORDERS.mark, b = document.createElement("button"); b.className = "ab" + (G.aiming === "mark" ? " on" : ""); b.dataset.o = "mark"; b.title = O.name + " — " + O.say + " (1 🎖️, key M)"; b.innerHTML = `<span class="ic">${O.icon}</span><span class="nm">${O.name}</span>`; b.onclick = () => { if (G.cp < 1 && G.aiming !== "mark") { toast("Not enough 🎖️ command points — you get 1 each wave"); SND.no(); return; } G.aiming = G.aiming === "mark" ? null : "mark"; G.placing = null; G.selHero = false; buildBar(); if (G.aiming) toast("Tap an enemy to mark it"); }; bar.appendChild(b); }
   updateHud();
 }
 function selectHero() { G.selHero = !G.selHero; G.sel = null; G.placing = null; G.aiming = null; showInfo(); buildBar(); if (G.selHero) toast("Tap the map to send your hero there"); }
@@ -1174,6 +1189,7 @@ function showInfo() {
   if (s.scout) st.push("👁️ clears fog " + Math.round(s.range) + (s.detect ? " · reveals hidden" : ""));
   if (t.legend != null) st.push("🌟 " + LEGENDS[t.type][t.legend].name + ": " + LEGENDS[t.type][t.legend].say);
   if (t.supplied) st.push("📦 supplied: 12% faster");
+  st.push(STRAT.stanceLine(t));
   if (t.adj) st.push("🤝 mixed neighbours +" + Math.round(t.adj * 100) + "% damage");
   if (t.rank) st.push("🎖️ rank " + t.rank + (t.perks.length ? ": " + t.perks.map(p => PERKS[p][0]).join(", ") : ""));
   if (s.bank) st.push("+" + Math.round(s.irate * 100) + "% interest, limit +" + s.icap + (s.div ? ", +" + s.div + " a wave" : ""));
@@ -1181,6 +1197,7 @@ function showInfo() {
   <div class="st">${st.filter(Boolean).map(x => "<span>" + x + "</span>").join("")}${t.kills ? "<span>⚔️ " + t.kills + " knocked out</span>" : ""}${t.buffD || t.buffS || t.buffR ? "<span>✨ boosted</span>" : ""}</div>`;
   if (t.perkReady) { const opts = s.barracks ? ["power", "haste", "tough"] : ["power", "reach", "haste"].concat(t.rank >= 3 && !s.detect ? ["eye"] : []); html += `<div class="perks"><b>⭐ Rank ${t.rank}! Pick a perk:</b>${opts.map(k => `<button onclick="pickPerk('${k}')">${PERKS[k][0]}<small>${PERKS[k][1]}</small></button>`).join("")}</div>`; }
   if (!s.support && !s.eco && !s.barracks && !s.pulse && !s.wall) html += `<label class="mode">🎯 Aim: <select onchange="setMode(this.value)">${AIMS.map(m => `<option value="${m}"${t.mode === m ? " selected" : ""}>${MODE_SAY[m]}</option>`).join("")}</select></label>`;
+  html += STRAT.towerHtml(t);
   html += `<div class="ups">`;
   D.branches.forEach((B, bi) => {
     const locked = t.branch >= 0 && t.branch !== bi, lv = t.branch === bi ? t.level : 0, L = B.levels[lv], noup = G.opts.challenge === "noup";
@@ -1230,6 +1247,7 @@ function preview() {
   if (nw !== "clear") warn.unshift(WEATHER[nw].icon + " " + WEATHER[nw].name + ": " + WEATHER[nw].say);
   for (const k in cnt) if (ENEMIES[k].phases && k !== "boss") warn.push("👑 " + nameOf(ENEMIES[k]) + ": " + ENEMIES[k].phases);
   if (cnt.sapper) warn.push("💣 sappers blow up Generators they pass — guard them");
+  warn.push(...STRAT.previewWarn());
   if (wv.adapt) warn.push("⚠️ They adapted: extra enemies that resist " + DTYPES[wv.adapt].icon + " (most of your damage is " + DTYPES[wv.adapt].name.toLowerCase() + ")");
   const sh = splitShare();
   const res = k => { const E = ENEMIES[k], a = []; (E.res || []).forEach(d => a.push("−" + DTYPES[d].icon)); (E.weak || []).forEach(d => a.push("+" + DTYPES[d].icon)); return a.length ? `<em>${a.join(" ")}</em>` : ""; };
@@ -1252,7 +1270,7 @@ function showPlan() {
   }
   box.innerHTML = `<div class="hd"><b>🧭 Plan wave ${G.wave + 1}</b><button class="x" onclick="hidePlan()">–</button></div>
     ${nw !== "clear" ? `<p class="warn">${WEATHER[nw].icon} ${WEATHER[nw].name}: ${WEATHER[nw].say}</p>` : ""}<table>${rows}</table>${wv.groups.filter(g => ENEMIES[g.t].phases && g.t !== "boss").map(g => `<p class="warn">👑 ${nameOf(ENEMIES[g.t])}: ${ENEMIES[g.t].phases}</p>`).join("")}${wv.adapt ? `<p class="warn">⚠️ They adapted to your ${DTYPES[wv.adapt].name.toLowerCase()} towers.</p>` : ""}
-    <p class="dim">Set each tower's aim, place 🪤 traps (${G.charges.trap}) and 🚧 barricades (${G.charges.bar}) on the road, then start.</p>
+    ${STRAT.planHtml()}<p class="dim">Set each tower's aim, place 🪤 traps (${G.charges.trap}) and 🚧 barricades (${G.charges.bar}) on the road, then start.</p>
     <button class="go" onclick="startWave()">▶ Start wave${G.wave ? " +" + Math.round(G.countdown * 1.5) + "🪙" : ""}</button>`;
   box.classList.add("on");
 }
@@ -1334,6 +1352,7 @@ cv.addEventListener("pointerdown", ev => {
   const [x, y] = boardXY(ev), tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   G.hover = [tx, ty]; G.hoverPx = [x, y];
   if (ev.button === 2) { G.placing = null; G.aiming = null; G.selHero = false; buildBar(); showInfo(); return; }
+  if (G.aiming === "mark") { STRAT.markAt(x, y); return; }
   if (G.aiming) { ability(G.aiming, x, y); return; }
   const there = G.towers.find(t => t.tx === tx && t.ty === ty);
   const h = G.hero;
@@ -1355,6 +1374,7 @@ addEventListener("keydown", e => {
   if (k >= "0" && k <= "9") { const t = G.loadout.concat(G.M.maze ? ["wall"] : [])[(+k + 9) % 10]; if (t) { G.placing = G.placing === t ? null : t; G.aiming = null; G.sel = null; G.selHero = false; showInfo(); buildBar(); } }
   else if (k && "qwe".includes(k)) ability(ABILITIES["qwe".indexOf(k)].id);
   else if (k === "h") selectHero();
+  else if (k === "m" && !G.PZ) { const b = document.querySelector('#bar .ab[data-o="mark"]'); if (b) b.click(); }
   else if (k === "r") { G.placing = G.placing === "trap" ? null : "trap"; buildBar(); }
   else if (k === "b") { G.placing = G.placing === "bar" ? null : "bar"; buildBar(); }
   else if (k === " ") { e.preventDefault(); if (!$("nextBtn").disabled) startWave(); }
@@ -1383,6 +1403,7 @@ $("guideBtn").onclick = () => META.openGuide();
 $("loanBtn").onclick = () => takeLoan();
 $("advBtn").onclick = () => toggleAdvisor();
 $("objBtn").onclick = () => toggleObjectives();
+$("keepBtn").onclick = () => STRAT.keepPanel();
 
 // ---------- main loop ----------
 let last = performance.now(), hudT = 0;
@@ -1404,6 +1425,7 @@ window.__lk = {
   select: (x, y) => { G.sel = G.towers.find(t => t.tx === x && t.ty === y) || null; showInfo(); },
   can: (k, x, y) => canBuild(k, x, y, true), los: (a, b) => lineClear(a, b), hurt: (e, a, dt) => hurt(e, a, { dt }), pick: (t, p) => pickPath(t, p), hero: (x, y) => moveHero(x, y), spawn: (t, p) => spawn(t, p || 0, 1),
   tg: (x, y) => { const t = G.towers.find(t => t.tx === x && t.ty === y); const r = targets(t, 1)[0]; return r ? r.type : null; }, refresh: () => refreshTowers(), legend: (x, y, i) => { const t = G.towers.find(t => t.tx === x && t.ty === y); return t ? buyLegend(t, i) : false; }, reveal: (x, y, r) => reveal(x, y, r), scouted: () => scouted(), loan: () => takeLoan(), charge: (k, x, y) => placeCharge(k, x, y), perk: (x, y, k) => { G.sel = G.towers.find(t => t.tx === x && t.ty === y); window.pickPerk(k); }, plan: () => wavePlan(G.wave), routeIf: (x, y) => routeIf(x, y), advise: () => { advise(true); return G.advice; }, side: w => sideResults(w), claim: i => claimShrine(G.shrines[i]),
+  strat: STRAT, order: (x, y, k) => STRAT.order(G.towers.find(t => t.tx === x && t.ty === y), k), stance: (x, y, k) => { G.sel = G.towers.find(t => t.tx === x && t.ty === y); window.setStance(k); },
   next: () => startWave(), ability: (id, x, y) => ability(id, x, y), gold: g => { G.gold = g; updateHud(); },
   sim(sec, autoNext) { const dt = 1 / 30; for (let i = 0; i < sec * 30 && G && !G.over; i++) { update(dt); if (autoNext && (G.planning || (G.countdown > 0 && G.countdown < 21.9 && (autoNext === 2 || !G.enemies.length)))) startWave(); } updateHud(); return { wave: G.wave, lives: G.lives, gold: Math.floor(G.gold), over: G.over, enemies: G.enemies.length }; },
 };

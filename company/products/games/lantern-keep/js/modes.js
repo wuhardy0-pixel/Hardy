@@ -15,6 +15,12 @@ const MODES = (() => {
     versus: "⚔️ Versus: both of you defend AND attack. Tap ⚔️ Send to buy enemies for your rival — each one also raises your income every wave. Spend on defence (now) or sends (later). First keep to fall loses.",
     expedition: "🧭 Expedition: 8 short maps in a row. Your lives carry over. After each map pick 1 of 3 rewards. Relics are strong but have a catch!",
     puzzle: "🧩 Puzzle: fixed gold and set pieces, one fight. Plan carefully — there's no extra gold. Fewer towers and no leaks earn more stars.",
+    orders: "🎖️ Command points (top bar): +1 each wave. Spend them on orders — tap a tower for 🔥 Overcharge or 🛡️ Fortify, use 🎯 Mark in your bar on a tough enemy, or 🚧 close a road on fork maps. 🏰 upgrades your keep, and each tower can switch stance (Overwatch = longer reach, Rapid = faster).",
+    contract: "📜 Contract offered! Sign it in the planning panel for extra gold or command points — but the wave gets harder. Only sign what your defence can handle.",
+    elite: "⭐ Elite enemy coming: double health, 4× gold, and a special trait shown in the wave preview (e.g. 💚 heals unless burning, 🔮 shrugs off magic). Pick towers that answer the trait.",
+    rout: "😱 Rout! Knocking out 5 enemies close together in 2 seconds makes the others nearby turn and flee for a moment. Bunch your damage to chain routs (bosses and elites are brave).",
+    keep: "🏰 Keep upgrades cost gold you could spend on towers. A ballista or oil helps as a last line; the treasury pays off on long maps; the bell gives command points.",
+    stance: "⚖️ Stances: Overwatch reaches further but fires slower — good on high ground or behind others. Rapid fires faster but closer — good at chokepoints.",
     stats: "📊 After each map you can open the stats: damage by tower, leaks by wave and gold spent — great for spotting your weak spots.",
   };
   function tip(id) {
@@ -32,6 +38,7 @@ const MODES = (() => {
     const eff = G.st.spent ? Math.round(total / G.st.spent) : 0;
     return `<details class="stats"><summary>📊 Stats</summary>
       <h4>Damage by tower</h4>${rows.map(r => `<div class="bar"><img src="${ART.icon("t", r.t.type)}" alt=""><span>${nameOf(TOWERS[r.t.type])}${r.t.level ? " L" + r.t.level : ""}</span><i style="width:${Math.round(r.d / mx * 100)}%"></i><b>${Math.round(r.d / total * 100)}%</b><small>${Math.round(r.d / Math.max(1, r.t.spent))} dmg/gold</small></div>`).join("") || "<p class='dim'>No towers.</p>"}
+      ${G.st.r5 && (G.st.r5.orders || G.st.r5.routs || G.st.r5.elites || G.st.r5.contracts || G.st.r5.keep) ? `<p class="dim">${G.doctrine && G.doctrine !== "balanced" ? DOCTRINES[G.doctrine].icon + " " + DOCTRINES[G.doctrine].name + " · " : ""}🎖️ ${G.st.r5.orders} orders · 😱 ${G.st.r5.routs} routs · ⭐ ${G.st.r5.elites} elites · 📜 ${G.st.r5.contracts} contracts · 🏰 ${G.st.r5.keep} keep upgrades</p>` : ""}
       ${G.st.dmgBy.hero ? `<p class="dim">Hero: ${Math.round(G.st.dmgBy.hero / total * 100)}% of all damage.</p>` : ""}
       <h4>Lives lost by wave</h4><div class="lw">${lw.map((x, i) => `<span title="wave ${i + 1}: ${x || 0}"><i style="height:${Math.round((x || 0) / lmx * 100)}%"></i><small>${i + 1}</small></span>`).join("")}</div>
       <h4>Gold</h4><p>Earned ${Math.round(G.st.earned)} · spent ${Math.round(G.st.spent)} · ${eff} damage per gold spent · ${G.st.kills} knocked out</p></details>`;

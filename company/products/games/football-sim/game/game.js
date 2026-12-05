@@ -5871,7 +5871,7 @@ function trivelaShot(p, aimDir) {
   var side = aimDir && aimDir.lengthSq() > 0 && Math.abs(aimDir.z) > 0.25 ? Math.sign(aimDir.z) : -(Math.sign(p.pos.z) || 1);
   var targetZ = side * (GOAL_W / 2 - 0.5);
   var d0 = dist2d(p.pos.x, p.pos.z, goalX, targetZ);
-  var power = clamp(19 + d0 * 0.22 + p.data.shoot * 0.03, 20, 29);
+  var power = clamp(16 + d0 * 0.2 + p.data.shoot * 0.03, 18, 26);
   var t = d0 / (power * 0.92);
   var inward = clamp(1.6 + d0 * 0.07, 1.6, 3.6);
   var aimZ = targetZ - side * inward;                       // starts aimed inside
@@ -5887,7 +5887,7 @@ function trivelaShot(p, aimDir) {
   if (p.human && p.human.isModel) p.anim.foot = side * p.team.attackDir > 0 ? 'L' : 'R';   // outside of the boot: swerves away from that foot
   // swerve outward — and a skilled player swerves it more exactly into the corner
   var sw = inward * rand(0.8, 1.2) * (0.85 + skill * 0.2);
-  ball.curveZ = side * 2 * sw / (t * t) * 0.62;        // drag slows it, so it keeps swerving longer than t
+  ball.curveZ = side * 2 * sw / (t * t) * 0.76;        // drag slows it, so it keeps swerving longer than t
   ball.curveT = t * 1.05;
   ball.wasShot = true; ball.shotPerfect = Math.random() < skill * 0.45;
   exciteCrowd(0.45);
