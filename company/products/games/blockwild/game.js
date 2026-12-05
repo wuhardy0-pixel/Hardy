@@ -1242,7 +1242,7 @@ function needs(dt,moved,ran){if(!survival()||ME.dead)return;ME.iframe=Math.max(0
   if(BL[get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z))].lava||BL[get(Math.floor(P.x),Math.floor(P.y+EYE),Math.floor(P.z))].lava){ME.lavaT=(ME.lavaT||0)-dt;
     if(ME.lavaT<=0){ME.lavaT=.5;ME.iframe=0;hurtMe(4,undefined,undefined,"You fell into lava. (Water turns lava into obsidian!)");burstColor(P.x,P.y+1,P.z,0xff7a10,6);}}}
 function fallCheck(wasGround){if(ME.fx&&ME.fx.slowfall>0)ME.peak=null;if(P.fly||P.inWater||P.ladder||P.ride){ME.peak=null;return;}if(!P.ground){ME.peak=ME.peak===null?P.y:Math.max(ME.peak,P.y);return;}
-  if(ME.windY!==undefined&&ME.peak!==null){ME.peak=Math.min(ME.peak,Math.max(P.y,ME.windY));ME.windY=undefined;}if(ME.peak!==null){const d=Math.floor(ME.peak-P.y-3-lvOf(ARM[3],"feather")*1.5-(ME.fx&&ME.fx.leap>0?2:0));ME.peak=null;const dd=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z))===ID.HONEYBLOCK||get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z))===ID.HAYBALE?Math.floor(d*.2):d;if(dd>0)hurtMe(dd,undefined,undefined,"You fell from too high.");}}
+  if(ME.windY!==undefined&&ME.peak!==null){ME.peak=Math.min(ME.peak,Math.max(P.y,ME.windY));ME.windY=undefined;}if(ME.peak!==null){const d=Math.floor(ME.peak-P.y-3-lvOf(ARM[3],"feather")*1.5-(ME.fx&&ME.fx.leap>0?2:0));ME.peak=null;const soft=[.1,.5].some(o=>{const u=get(Math.floor(P.x),Math.floor(P.y-o),Math.floor(P.z));return u===ID.HONEYBLOCK||u===ID.HAYBALE;}),dd=soft?Math.floor(d*.2):d;if(dd>0)hurtMe(dd,undefined,undefined,"You fell from too high.");}}
 
 // ---------------- animals by day, monsters at night ----------------
 // Our own creatures: cows, pigs, sheep and chickens; at night (and in dark caves) Shamblers, Bone archers and Big spiders.
