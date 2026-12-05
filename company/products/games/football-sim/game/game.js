@@ -4420,10 +4420,10 @@ function renderStatsPanel(title) {
     var hb = document.createElement('div');
     hb.id = 'hl-btn';
     hb.textContent = '▶ MATCH HIGHLIGHTS — ' + match.highlights.length + ' goal' + (match.highlights.length > 1 ? 's' : '') + (touchMode ? '' : '  (G)');
-    hb.style.cssText = 'margin:10px auto 0;text-align:center;background:#ffd54f;color:#1a1a1a;font-weight:800;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;letter-spacing:.5px';
+    hb.style.cssText = 'margin:0 auto 8px;text-align:center;background:#ffd54f;color:#1a1a1a;font-weight:800;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;letter-spacing:.5px';
     var go = function (e) { e.stopPropagation(); e.preventDefault(); startHighlights(); };
     hb.addEventListener('click', go); hb.addEventListener('touchstart', go, { passive: false });
-    el.statsPanel.appendChild(hb);
+    el.statsPanel.insertBefore(hb, el.statsPanel.children[1] || null);   // near the top so it is never cut off
     el.statsPanel.style.pointerEvents = 'auto';
   }
 }
@@ -4865,7 +4865,7 @@ function scoreGoal(scoringTeam, scorer) {
   }
   scoringTeam.score++;
   // v2.28 keep this goal for the full-time highlights
-  if (replayBuf.length >= 30) (match.highlights = match.highlights || []).push({ frames: replayBuf.slice(-120), who: scorer ? scorer.name : 'Own goal', min: minuteLabel(), team: scoringTeam.short, score: (scoringTeam === home ? scoringTeam.score + '–' + away.score : home.score + '–' + scoringTeam.score) });
+  if (replayBuf.length >= 8) (match.highlights = match.highlights || []).push({ frames: replayBuf.slice(-120), who: scorer ? scorer.name : 'Own goal', min: minuteLabel(), team: scoringTeam.short, score: (scoringTeam === home ? scoringTeam.score + '–' + away.score : home.score + '–' + scoringTeam.score) });
   (match.goalLog = match.goalLog || []).push({ team: scoringTeam, name: scorer ? scorer.name : null, og: !!(scorer && scorer.team !== scoringTeam), min: minuteLabel() });
   updateScorers();
   photogBurst(scoringTeam.attackDir, 26, 4.5);
@@ -5158,11 +5158,11 @@ function sprayLines(spot, lx, lz, px, pz, len) {
   var g = new THREE.Group();
   var foam = new THREE.Group();
   for (var i = 0; i < 18; i++) {           // a dotted foamy line, not a perfect stripe
-    var d = new THREE.Mesh(new THREE.CircleGeometry(rand(0.06, 0.09), 8), SPRAY_MAT);
+    var d = new THREE.Mesh(new THREE.CircleGeometry(rand(0.08, 0.12), 8), SPRAY_MAT);
     d.rotation.x = -Math.PI / 2; d.position.set((i / 17 - 0.5) * len, 0, rand(-0.02, 0.02));
     foam.add(d);
   }
-  var bar = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.09), SPRAY_MAT);
+  var bar = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.13), SPRAY_MAT);
   bar.rotation.x = -Math.PI / 2; foam.add(bar);
   foam.position.set(lx, 0.018, lz); foam.rotation.y = Math.atan2(-pz, px);
   g.add(foam);

@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.28
+- Match highlights: every goal is kept. At full time a yellow ▶ MATCH HIGHLIGHTS button (or G) replays them one after another, each with the scorer, minute and score.
+- Vanishing spray: on free kicks near the box the referee sprays a foamy white line in front of the wall and a ring round the ball (you hear the hiss). It fades away a few seconds after the kick.
+- Training targets (like the skill games): in 🏋 Training, glowing rings sit in the goal corners. Top corners 300 points, bottom corners 200, any other goal 50; hit targets in a row for a ×2, ×3, ×4 streak. A hit ring comes back after 3 seconds. Your best score is saved.
+- Tifo (own idea): during the walkout the home fans unroll a giant banner over the far stand — club colours in stripes, the club name, a star and a motto. It rolls back up at kick-off.
+
 ### Added in v2.27
 - Knuckleball: press Y (phones: the teal KNUCKLE button) with the ball. Struck with no spin, it wobbles left and right in the air and dips late. Keepers cannot read it and can only parry it. Best from 20–35 m and from free kicks; computer players try it too.
 - You in goal on their penalties: the arrow keys (or A / D, or the stick) slide your keeper along the line, E dives the way you are pushing — up-and-sideways is a high dive, just up is a jump, no direction stays big in the middle. Dive too early and the taker sees it and rolls it the other way; react too late and you may not get there. If you move off centre, takers often go for the bigger side.
