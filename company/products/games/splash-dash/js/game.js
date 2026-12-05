@@ -31,7 +31,7 @@ const rivalScale = meet => DF().rival + DF().ramp * (meet || 0);
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const item = (cat, id) => SHOP[cat].find(i => i.id === id) || SHOP[cat][0];
 function gear() { let spd = 0, sta = 0, tec = 0; for (const c of ["suit", "cap", "gog"]) { const it = item(c, save.eq[c]); spd += it.spd || 0; sta += it.sta || 0; tec += it.tec || 0; } return { spd, sta, tec }; }
-const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0], hair: HAIR[save.hair] != null ? HAIR[save.hair] : HAIR[0] });
+const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0], hair: HAIR[save.hair] != null ? HAIR[save.hair] : HAIR[0], lashes: !!save.lashes });
 function mods() {
   const g = gear(), s = save.stats;
   return { spd: 1 + 0.015 * s.spd + g.spd, cost: (1 - 0.04 * s.sta) * (1 - g.sta), regen: 0.03 + 0.003 * s.sta,
@@ -40,7 +40,7 @@ function mods() {
 const RIVAL_SKIN = { marlo: 0, pippa: 4, otto: 2, zara: 1, benny: 5, kai: 2, nori: 0, luca: 1, ivy: 0, dex: 4, sunny: 1, tomo: 3, mia: 1, leo: 3, ava: 2 };
 const RIVAL_HAIR = { marlo: 3, pippa: 1, otto: 1, zara: 0, benny: 2, kai: 1, nori: 5, luca: 1, ivy: 3, dex: 5, sunny: 0, tomo: 5, mia: 0, leo: 1, ava: 0 };
 const RIVAL_CAPPAT = { zara: "dots", nori: "stripes", luca: "stripes", sunny: "dots", ivy: "dots" };
-function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: RIVAL_CAPPAT[id] ? 0xffffff : cap, pat: RIVAL_CAPPAT[id] || "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0], hair: HAIR[RIVAL_HAIR[id] != null ? RIVAL_HAIR[id] : (r() * 6) | 0] }; }
+function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: RIVAL_CAPPAT[id] ? 0xffffff : cap, pat: RIVAL_CAPPAT[id] || "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0], hair: HAIR[RIVAL_HAIR[id] != null ? RIVAL_HAIR[id] : (r() * 6) | 0], lashes: LASHES.has(id) }; }
 const unlocked = i => i === 0 || !!save.medals[CAREER[i - 1].id];
 const topMeet = () => { let m = 0; CAREER.forEach((c, i) => { if (unlocked(i)) m = Math.max(m, c.meet); }); return m; };
 const oceanOpen = id => id === "coral" || (id === "kelp" && save.medals.c4) || (id === "storm" && save.medals.c8);
@@ -939,6 +939,7 @@ function renderLocker() {
   $("lSkins").querySelectorAll("button").forEach(b => b.onclick = () => { save.skin = +b.dataset.sk; persist(); renderLocker(); });
   $("lHair").innerHTML = HAIR.map((c, i) => `<button data-hr="${i}" style="background:${hex(c)};${i === save.hair ? "outline:3px solid var(--accent)" : ""}"></button>`).join("");
   $("lHair").querySelectorAll("button").forEach(b => b.onclick = () => { save.hair = +b.dataset.hr; persist(); renderLocker(); });
+  $("lHair").insertAdjacentHTML("beforeend", `<button title="Eyelashes" style="width:auto;padding:0 10px;border-radius:12px;${save.lashes ? "outline:3px solid var(--accent)" : ""}" id="lashBtn">👁️ lashes</button>`); $("lashBtn").onclick = () => { save.lashes = !save.lashes; persist(); renderLocker(); };
   const g = gear(); $("lBonus").textContent = `Wearing: 💨 +${Math.round(g.spd * 100)}% speed · ❤️ −${Math.round(g.sta * 100)}% tiredness · 🎯 +${Math.round(g.tec * 100)}% timing`;
   refreshCoins();
 }
