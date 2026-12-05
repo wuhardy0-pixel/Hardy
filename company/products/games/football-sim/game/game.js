@@ -5600,6 +5600,7 @@ function updatePossession() {
   if (ball.passT <= 0) ball.passTarget = null;
   if (ball.carrier && match.varPending && ball.carrier.team !== match.varPending.team) match.varPending = null;
   if (ball.carrier) return;
+  if (match.pk && match.pk.phase === 'runup') return;     // v2.26 nobody touches it during the run-up
   if (attackHeader()) return;
   var highCross = ball.isCross && ball.pos.y > 0.95;     // a high cross is headed (or claimed by a keeper), not chested down
   var speed = ball.vel.length();
@@ -7907,6 +7908,14 @@ function nextShootoutKick(title) {
   var t = so.h.length <= so.a.length ? home : away;
   var list = t === home ? so.order.h : so.order.a, k = t === home ? so.h.length : so.a.length;
   var taker = list[k % list.length];
+  // everyone else back to the halfway line-up (the last taker must not stand on the spot)
+  [home, away].forEach(function (tt, ti) {
+    var j = 0;
+    tt.players.forEach(function (p) {
+      if (p.role === 'GK' || p === taker) return;
+      p.pos.set(ti ? 2.2 : -2.2, 0, -9 + (j++) * 1.8); p.vel.set(0, 0, 0); p.anim = null;
+    });
+  });
   allPlayers().forEach(function (p) { p.soHold = true; });
   taker.soHold = false;
   otherTeam(t).keeper().soHold = false;
