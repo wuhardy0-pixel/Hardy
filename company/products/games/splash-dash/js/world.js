@@ -3,7 +3,7 @@
 
 let THEME = document.documentElement.dataset.theme === "space" ? "space" : "cozy";
 var themeReady = false;
-const POOL_LEN = 25, LANES = 6, LANE_W = 2.5, POOL_W = LANES * LANE_W;
+const POOL_LEN = 25, LANES = 8, LANE_W = 2.5, POOL_W = LANES * LANE_W;
 const laneX = i => -POOL_W / 2 + LANE_W * (i + 0.5);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -196,7 +196,7 @@ for (const [x, z] of [[-POOL_W / 2 - 4, -3], [-POOL_W / 2 - 4, POOL_LEN + 3], [P
   box(2.4, 1, 0.6, new THREE.MeshBasicMaterial({ color: 0xfff6c8 }), x, 12.2, z, lightPoles);
 }
 // scoreboard
-const board = { canvas: document.createElement("canvas") }; board.canvas.width = 512; board.canvas.height = 256;
+const board = { canvas: document.createElement("canvas") }; board.canvas.width = 512; board.canvas.height = 340;
 board.tex = new THREE.CanvasTexture(board.canvas); board.tex.colorSpace = THREE.SRGBColorSpace;
 { const g = new THREE.Group(); box(11.4, 6.2, 0.4, M.dark, 0, 0, 0, g); const s = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.6), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); s.position.z = -0.21; s.rotation.y = Math.PI; g.add(s);
   box(0.4, 5, 0.4, M.dark, -4, -5, 0, g); box(0.4, 5, 0.4, M.dark, 4, -5, 0, g); g.position.set(0, 7.6, POOL_LEN + 9); pool.add(g); board.g = g; }

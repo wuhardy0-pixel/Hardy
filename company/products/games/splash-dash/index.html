@@ -154,6 +154,9 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   body.touch.meetMode #joyPad,body.touch.houseMode #joyPad{display:block}
   #houseHud{display:none} body.houseMode #houseHud{display:block} #hsInfo{position:fixed;left:10px;top:10px;z-index:6;padding:6px 12px;font-weight:800;font-size:14px;max-width:70vw} #hsBtns{position:fixed;right:10px;bottom:10px;z-index:6}
   #hsLabel{display:none;position:fixed;z-index:8;transform:translate(-50%,-100%);background:#fff;color:#1f3358;font-weight:900;padding:6px 12px;border-radius:12px;box-shadow:0 4px 0 #0002;cursor:pointer;white-space:nowrap;text-align:center} #hsLabel small{display:block;font-size:11px;color:#ff7a4a}
+  #gossip{display:none;position:fixed;z-index:8;transform:translate(-50%,-100%);background:#fff;color:#1f3358;font-weight:800;padding:6px 12px;border-radius:14px;max-width:300px;box-shadow:0 4px 0 #0002;cursor:pointer;font-size:14px} #gossip small{display:block;font-size:11px;color:#ff7a4a}
+  .hand{font-size:22px;font-weight:900;background:#ffe0c8;border-radius:20px;padding:10px;margin:10px auto;max-width:260px;color:#24346e;font-family:"Comic Sans MS",cursive}
+  .tc{display:inline-block;background:#24346e;color:#fff;border-radius:6px;padding:0 5px;font-size:11px;margin-left:4px}
   #fade{position:fixed;inset:0;z-index:90;background:#0b0d26;opacity:0;pointer-events:none;transition:opacity .8s} #fade.on{opacity:1}#joyKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--accent);pointer-events:none}
   .emo.say{width:auto;height:auto;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:800;max-width:220px;white-space:normal}
   .daily{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin-bottom:8px;font-weight:700;font-size:14px}
@@ -315,7 +318,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div id="hud">
   <div class="hud panel" id="hTL"><div class="t1" id="hEvent"></div><div class="t2" id="hLap"></div></div>
   <div class="hud panel" id="hTC"><div id="place">–</div><div id="clock">0.00</div></div>
-  <div class="hud" id="hBtns"><button id="hCtrl" title="Controls (K)">🎮</button><button id="hPause" title="Pause (Esc)">⏸</button></div>
+  <div class="hud" id="hBtns"><button id="hCtrl" title="Controls (K)">🎮</button><button id="hFF" title="Fast-forward long races (autopilot, real clock)" style="display:none;width:auto;padding:0 8px;font-size:16px">⏩ 1×</button><button id="hPause" title="Pause (Esc)">⏸</button></div>
   <div class="hud panel" id="hTR"></div>
   <div class="hud panel" id="mini"><canvas id="miniC" width="300" height="300"></canvas></div>
   <div class="hud panel" id="hBL"><div><span id="speed">0.0</span> m/s <span id="sprintTag">⚡ SPRINT</span></div>
@@ -336,7 +339,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 </div>
 <div id="joyPad"><div id="joyKnob"></div></div>
 <div id="houseHud"><div class="panel" id="hsInfo"></div><div class="row" id="hsBtns"><button id="hsList">📋 List view</button><button id="hsMenu">🏠 Main menu</button></div></div>
-<div id="hsLabel"></div><div id="fade"></div>
+<div id="hsLabel"></div><div id="gossip"></div><div id="fade"></div>
 <div class="ov" id="seaMsg"><div class="card panel" style="text-align:center"><h2 id="seaMsgT"></h2><p id="seaMsgB" style="font-weight:700"></p><button class="big" id="seaMsgOk">OK!</button></div></div>
 <div class="ov" id="snackOv"><div class="card panel" style="text-align:center"><h2>🍌 Snack bar</h2><p style="font-weight:700;color:var(--soft)">Healthy food = steady energy. Junk food = quick burst, then a crash. Too much = tummy ache!</p><div id="snackList" class="snackGrid"></div><button class="big" id="snackOk">Done</button></div></div>
 <div class="ov" id="heatOv"><div class="card panel"><h2>📋 Heat sheet</h2><div id="heatList"></div><button class="big" id="heatOk" style="margin-top:10px">Got it</button></div></div>
@@ -365,11 +368,13 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <script src="js/music.js"></script>
 <script src="js/gltf-loader.js"></script>
 <script src="js/world.js"></script>
+<script src="js/people.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fun.js"></script>
 <script src="js/fun2.js"></script>
 <script src="js/season.js"></script>
 <script src="js/house.js"></script>
+<script src="js/meet2.js"></script>
 <script>window.FEEDBACK_GAME="Splash Dash";window.FEEDBACK_POS={right:"112px",top:"10px"};</script>
 <script src="/track.js" defer></script>
 </body></html>

@@ -81,6 +81,26 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 
 **New art (Gemini):** home and meet backgrounds, 4 trophies and 6 snacks.
 
+**Busy meets** (`js/meet2.js`, `js/people.js`, added 2026-12-05):
+- **Clubs:** 10 clubs, each with a name, a 3-letter code, colours and a logo, plus your own club (name and colours picked at season start). The team code shows next to every racer: scoreboard, heat sheet, lane intros, race sidebar, results, announcements, awards and points tables.
+- **Swimmers:** about 130 generated swimmers who keep their looks and age with you. Each meet brings a different mix of clubs; story rivals turn up only sometimes.
+- **Heats:** seeded from entry times, split evenly into heats of up to 8, slowest heat first. Your race is a full 8-lane heat.
+- **The deck:** club tents with banners, swimmers on towels and stretching, coaches with clipboards and stopwatches, officials in white, a starter on a podium, a timer behind every lane, a queue behind the blocks, snack-bar workers with a queue, an info and merch table, and entrance volunteers.
+- **Stands:** instanced spectators with team-coloured clothes, signs, foam fingers, phone flashes, waving, clapping and the wave. They stand up at the finish, and parents hold signs with your name.
+- **Check-in:** check in at the ✍️ table first and your events, heats and lanes are written on your hand. Forget it and you're scratched (one coach reminder first).
+- **Marshalling:** an official checks your name, heat and lane before you go to the blocks.
+- **Gossip:** coaches, swimmers and parents chat about real names, events, results and the points table. Walk near to overhear, or press E to listen in.
+- **Points:** 9-7-6-5-4-3-2-1 for each event across all heats. The winner is announced and shown on the board. There are live high-point and team tables, then an awards podium at the end.
+- **Real distances:**
+  - Every swimmer swims every 25 m length, turns at every wall (a flip, or a two-hand touch in breaststroke and butterfly) and finishes at the right wall.
+  - The IM order is fly-back-breast-free; the medley relay is back-breast-fly-free.
+  - Every heat of every event is swum. Heats you don't watch are swum length by length without being drawn.
+  - When you touch, the others still finish their lengths, sped up so you don't wait.
+- **Lap counter and splits:** a lap counter, a "LAP n/N" on the board, and every lane's split as they touch, with your splits along the bottom.
+- **Fast-forward:**
+  - ⏩ 1×/2×/4× in races of 100 m or more lets an autopilot swim for you, while the clock still shows real race time.
+  - The meet clock goes up to 8×.
+
 ## Career (expanded)
 
 **Meets:** 16 meets in 4 tiers (🏘️ Local, 🗺️ Regional, 🏟️ National, 🌍 World & Space) with 34 events.
@@ -210,6 +230,8 @@ Doing nothing never finishes.
 - `js/data.js`: strokes, rivals, career, shop and ocean courses (tuning lives here: `MEET_PACE`, `STROKE_PACE`, `vTarget`).
 - `js/audio.js`: WebAudio sound effects (no sound files).
 - `js/world.js`: the 3D pool, stands, crowd, scoreboard, ocean waves, sprites, swimmer model and poses, splashes and ripples.
+- `js/people.js`: the instanced crowd (spectators and deck people).
+- `js/season.js`, `js/house.js`, `js/meet2.js`: My Season, the walkable house, and the busy meet (clubs, swimmer pool, heats, check-in, gossip, points, awards).
 - `js/game.js`: race rules, the ocean, training, results, menus, camera, HUD and the test hooks (`window.__sd`).
 - `art/`: Gemini pictures, with prompts in `art/prompts.json`:
   - covers

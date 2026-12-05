@@ -132,7 +132,7 @@ function commitStroke(q, st, md, sym, mul = 1) {
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
   let catchup = 1; if (df.catchup && race.kind !== "ocean" && race.sw.length > 1) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
-  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) : 1) * (1 + P.flow * 0.15) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
+  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : 1) * (1 + P.flow * 0.15) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
   P.stam = Math.max(0, P.stam - 0.0105 * df.sta * st.cost * (sprint ? 2.6 : 1) * (q === "sloppy" || q === "fast" ? 1.5 : 1) * md.cost);
   if (q !== "wrong" && sym !== "B") {
     if (be) {
@@ -211,7 +211,7 @@ function twoHandTouch() {
   if (P.wallDone === me.lap || me.st !== "swim") return;
   if (W.w > W.win + 0.5) { qual("TOO EARLY — touch the wall!", "#e0a020"); return; }
   P.wallDone = me.lap; qual("🙌 TWO-HAND TOUCH!", "#2fae6a"); SFX.good();
-  if (!W.end) { me.dist = (me.lap + 1) * POOL_LEN - 0.05; me.st = "touch"; me.stT = 0.25; me.legal = true; }
+  if (!W.end) { markSplit(me); me.dist = (me.lap + 1) * POOL_LEN - 0.05; me.st = "touch"; me.stT = 0.25; me.legal = true; }
 }
 function flipPress() {
   const me = race.me, W = wallInfo(me), md = mods();
@@ -311,16 +311,18 @@ function setupPool(def) {
   setVenue(def.night ? 2 : def.meet != null ? MEETS[def.meet].venue : 0);
   race = { def, kind: def.kind, train: def.train, laps: def.laps, total: def.dist || def.laps.length * POOL_LEN, T: -rnd(1.8, 2.7), phase: "marks", sw: [], penalty: 0, finished: 0, startShown: false, lastAI: null };
   P = newP();
-  const relay = def.kind === "relay", myLane = 2, rivalLanes = [3, 1, 4, 0, 5];
+  const relay = def.kind === "relay", myLane = def.myLane != null ? def.myLane : 3, rivalLanes = [4, 2, 5, 1, 6, 0, 7];
   const mkEnt = (id, name, lane, isMe, looks) => {
     const e = { id, name, lane, isMe, mods: looks.map(l => addModel(l)), lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(lane), wild: 1, wildT: 0, phaseRate: 0, lastSplash: 0 };
     e.model = e.mods[0]; for (let i = 1; i < e.mods.length; i++) e.mods[i].g.visible = false; return e;
   };
   const meLooks = relay ? [myLook(), ...TEAM.map(t => rivalLook(t.id, t.cap))] : [myLook()];
   const me = race.me = mkEnt("you", "You", myLane, true, meLooks); me.names = relay ? ["You", ...TEAM.map(t => t.name)] : ["You"];
-  race.sw.push(me);
+  me.team = def.myTeam || null; race.sw.push(me);
   const pace = MEET_PACE[def.meet || 0];
-  (def.rivals || []).forEach((rid, i) => {
+  if (def.field) { const mix = def.laps.reduce((a, s) => a + STROKE_PACE[s], 0) / def.laps.length;
+    for (const f of def.field) { const e = mkEnt(f.id, f.name, f.lane, false, [f.look]); e.team = f.team; e.pers = f.pers; e.pace = f.pace / mix * DF().rival; e.react = rnd(0.14, 0.32); race.sw.push(e); } }
+  (def.field ? [] : def.rivals || []).forEach((rid, i) => {
     const R = RIVALS[rid] || ANIMALS[rid]; const looks = [rivalLook(rid, R.cap)];
     if (ANIMALS[rid]) { const e = { id: rid, name: R.name, lane: rivalLanes[i], isMe: false, mods: [addAnimal(rid)], lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(rivalLanes[i]), wild: 1, wildT: 0, lastSplash: 0, animal: true, trickT: rnd(4, 7) };
       e.model = e.mods[0]; e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (rid === def.star ? 1.03 : rnd(0.93, 0.97)); e.react = R.pers === "rocket" ? 0.08 : rnd(0.15, 0.3); race.sw.push(e); return; }
@@ -368,9 +370,10 @@ function dqShow(e) {
   toast("🚩 " + e.name + " — DQ: " + e.dq);
   if (typeof emote === "function" && e.model) { emote("🚩", e.model); const b = emoBubbles[emoBubbles.length - 1]; if (b) { b.t = 9999; b.d.textContent = "🚩 DQ"; b.d.classList.add("dqTag"); } }
 }
+function markSplit(e) { (e.splits || (e.splits = [])).push(race.T); }
 function beginTurn(e, pushV) { e.st = "flip"; e.stT = 0; e.flipFrom = e.dist; e.pushV = pushV; }
 function finishLeg(e) {
-  const T = race.T, last = e.leg >= race.laps.length - 1 || race.kind !== "relay";
+  markSplit(e); const T = race.T, last = e.leg >= race.laps.length - 1 || race.kind !== "relay";
   if (last) {
     e.st = "fin"; e.time = T + (e.isMe ? race.penalty : 0); race.finished++; e.place = race.finished; e.dist = race.total;
     const p = e.model.g.position; splash(p.x, 0.1, p.z, 30, 2.5, 3); ripple(p.x, 0, p.z, 1.6); SFX.splash(1);
@@ -427,7 +430,7 @@ function updateSwimmerPool(e, dt) {
   } else if (e.st === "flip") {
     const k = Math.min(1, e.stT / 0.42); const wall = (e.lap + 1) * POOL_LEN; e.dist = e.flipFrom + (wall - 0.05 - e.flipFrom) * k;
     mode = "flip"; extra = k; z = poolPos(e); heading = (e.lap % 2 === 0) ? 0 : Math.PI;
-    if (k >= 1) { e.lap++; e.dist = wall + 0.05; e.v = e.pushV; e.st = "swim"; const p = g.position; splash(p.x, 0, p.z, 14, 1.8, 2); ripple(p.x, 0, p.z, 1.2); if (e.isMe) { P.idx = 0; P.lastT = null; P.combo = null; P.turnTry = 0; P.breathDue = false; if (race.laps[e.lap] !== race.laps[e.lap - 1]) msg(STROKES[race.laps[e.lap]].emoji + " " + STROKES[race.laps[e.lap]].name + "!", 1.1, STROKES[race.laps[e.lap]].tip); } }
+    if (k >= 1) { markSplit(e); e.lap++; e.dist = wall + 0.05; e.v = e.pushV; e.st = "swim"; const p = g.position; splash(p.x, 0, p.z, 14, 1.8, 2); ripple(p.x, 0, p.z, 1.2); if (e.isMe) { P.idx = 0; P.lastT = null; P.combo = null; P.turnTry = 0; P.breathDue = false; if (race.laps[e.lap] !== race.laps[e.lap - 1]) msg(STROKES[race.laps[e.lap]].emoji + " " + STROKES[race.laps[e.lap]].name + "!", 1.1, STROKES[race.laps[e.lap]].tip); } }
   } else if (e.st === "touch") {
     z = poolPos(e); mode = "tread";
     if (e.stT > 0.8) { e.lap++; e.dist = e.lap * POOL_LEN + 0.05; e.v = e.legal ? 1.95 * mods().turn : 1.25; e.legal = false; e.st = "swim"; if (e.isMe) { P.idx = 0; P.lastT = null; P.breathDue = false; } }
@@ -439,7 +442,7 @@ function updateSwimmerPool(e, dt) {
       const W = e.isMe ? wallInfo(e) : null;
       if (e.isMe && W.two && P.wallDone !== e.lap) foul(W.end ? "Finish " + STROKES[W.stroke].name.toLowerCase() + " with a TWO-HAND touch" : "One-hand touch — " + STROKES[W.stroke].name.toLowerCase() + " turns need TWO hands");
       if (e.lap >= race.laps.length - 1 || race.kind === "relay") { e.dist = wall; finishLeg(e); }
-      else if (e.isMe) { e.dist = wall - 0.02; e.st = "touch"; e.stT = 0; if (!W.two) { qual("BUMP! Flip a bit earlier", "#e0574a"); SFX.bad(); } }
+      else if (e.isMe) { markSplit(e); e.dist = wall - 0.02; e.st = "touch"; e.stT = 0; if (!W.two) { qual("BUMP! Flip a bit earlier", "#e0574a"); SFX.bad(); } }
       else beginTurn(e, 1.9);
     }
     if (race.def.dist && e.dist >= race.def.dist && e.st === "swim") finishLeg(e);
@@ -486,7 +489,9 @@ function updatePool(dt) {
   const anyAI = race.sw.some(e => !e.isMe);
   const allAIdone = race.sw.every(e => e.isMe || e.st === "fin");
   if (race.phase !== "done") {
-    if (me.st === "fin" && (allAIdone || T - me.time > 4)) { race.phase = "done"; setTimeout(() => { if (race && race.phase === "done") endRace(); }, simMode ? 0 : 1600); if (simMode) endRace(); }
+    // everyone swims their whole distance: after you touch, the others still finish their lengths (sped up so you don't wait long)
+    if (me.st === "fin" && !allAIdone && T - me.time > 1.5 && (race.ff || 1) < 4 && race.kind === "pool") { race.ff = 4; if (!race.waitMsg) { race.waitMsg = 1; msg("⏩ Waiting for the others…", 1.6, "everyone swims every length"); } }
+    if (me.st === "fin" && (allAIdone || T - me.time > 240)) { race.phase = "done"; setTimeout(() => { if (race && race.phase === "done") endRace(); }, simMode ? 0 : 1600); if (simMode) endRace(); }
     else if (anyAI && allAIdone && me.st !== "fin" && T - race.lastAI > 6 && (me.v < 0.35 || T - race.lastAI > 90)) { race.phase = "done"; me.dnf = true; endRace(); }
     else if (!anyAI && me.st !== "fin" && T > 40) { race.phase = "done"; me.dnf = true; endRace(); }
   }
@@ -504,14 +509,17 @@ function updateKick(dt) {
 }
 function updateBoard(clear) {
   const c = board.canvas, g = c.getContext("2d"), cz = THEME === "cozy";
-  g.fillStyle = cz ? "#0b1a3a" : "#050818"; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = cz ? "#0b1a3a" : "#050818"; g.fillRect(0, 0, 512, 340);
   g.font = "bold 26px Trebuchet MS"; g.fillStyle = cz ? "#ffd23a" : "#22e4ff"; g.textAlign = "left";
-  g.fillText((race && race.def.title || "SPLASH DASH").toUpperCase().slice(0, 30), 16, 32);
+  const lapsOn = race && race.laps && race.kind !== "ocean" && race.laps.length > 1;
+  g.fillText((race && race.def.title || "SPLASH DASH").toUpperCase().slice(0, lapsOn ? 22 : 30), 16, 32);
+  if (lapsOn) { const lead = race.sw.reduce((a, e) => Math.max(a, e.time != null ? race.laps.length : Math.min(race.laps.length, (e.lap || 0) + 1)), 1); g.textAlign = "right"; g.font = "bold 20px Trebuchet MS"; g.fillText("LAP " + lead + "/" + race.laps.length, 496, 32); g.textAlign = "left"; }
   if (race && race.kind !== "ocean") {
     const list = race.sw.slice().sort((a, b) => (!!a.dq - !!b.dq) || ((a.time != null) - (b.time != null) ? (b.time != null) - (a.time != null) : a.time != null ? a.time - b.time : b.dist - a.dist));
     g.font = "bold 22px Trebuchet MS";
-    list.forEach((e, i) => { const y = 64 + i * 31; g.fillStyle = e.dq ? "#ff5a5a" : e.isMe ? (cz ? "#ff9a5a" : "#ff4fd8") : "#e8f4ff";
-      g.fillText((i + 1) + "  L" + (e.lane + 1) + "  " + e.name.toUpperCase(), 16, y); g.textAlign = "right"; g.fillText(e.dq ? "DQ" : e.time != null ? fmt(e.time) : race.T > 0 ? race.T.toFixed(1) : "", 496, y); g.textAlign = "left"; });
+    list.forEach((e, i) => { const y = 62 + i * 33; g.fillStyle = e.dq ? "#ff5a5a" : e.isMe ? (cz ? "#ff9a5a" : "#ff4fd8") : "#e8f4ff";
+      g.fillText((i + 1) + " L" + (e.lane + 1) + " " + e.name.toUpperCase().slice(0, 15) + (e.team ? " " + e.team : ""), 16, y); g.textAlign = "right"; const sp = e.splits && e.splits.length ? e.splits[e.splits.length - 1] : null; g.fillText(e.dq ? "DQ" : e.time != null ? fmt(e.time) : sp != null ? "⏱" + fmt(sp) : race.T > 0 ? race.T.toFixed(1) : "", 496, y); g.textAlign = "left"; });
+    const me = race.me; if (me && me.splits && me.splits.length && race.laps && race.laps.length > 1) { g.font = "bold 17px Trebuchet MS"; g.fillStyle = cz ? "#ff9a5a" : "#ff4fd8"; g.fillText("SPLITS: " + me.splits.slice(0, 8).map((s, i) => fmt(s - (i ? me.splits[i - 1] : 0))).join(" · "), 16, 330); }
   }
   board.tex.needsUpdate = true;
 }
@@ -737,7 +745,7 @@ function endRace() {
     $("resTitle").textContent = me.dq ? "🚩 Disqualified" : q ? "✅ Qualified for the " + STAGE_NAMES[nextStage] + "!" : "❌ Not qualified this time";
     $("resSub").textContent = me.dq ? "Rule: " + me.dq : (me.time != null ? fmt(me.time) + " s · " + ord(place || 6) + " in your " + STAGE_NAMES[stageName].toLowerCase() : "You stopped swimming!") + recTxt;
     $("resCoins").textContent = q ? "Top 3 go through. The rivals will be faster in the " + STAGE_NAMES[nextStage].toLowerCase() + "!" : "You need a top-3 place to go through. Try the " + STAGE_NAMES[stageName].toLowerCase() + " again!";
-    $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : i < 3 ? "✅" : i + 1}</span>${por(e.id)}<span class="nm">${e.name}</span><span>${e.dq ? "DQ" : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join(""); fixImgs($("resList"));
+    $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : i < 3 ? "✅" : i + 1}</span>${por(e.id)}<span class="nm">${e.name}${e.team ? `<span class="tc">${e.team}</span>` : ""}</span><span>${e.dq ? "DQ" : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join(""); fixImgs($("resList"));
     const base = CAREER.find(c => c.id === def.id);
     $("resNext").style.display = q ? "" : "none"; $("resNext").textContent = "➡ " + (nextStage ? STAGE_NAMES[nextStage] : "") + " ▶"; $("resNext").onclick = () => openPre(careerDef(base, def.stage + 1));
     $("resRetry").onclick = () => openPre(careerDef(base, def.stage)); $("resMenu").onclick = () => { leaveRace(); go("career"); };
@@ -753,7 +761,7 @@ function endRace() {
   $("resTitle").textContent = me.dq ? "🚩 Disqualified" : me.dnf || !place ? "Did not finish" : place === 1 ? (finalWin ? "🏆 CHAMPION!" : "🥇 You won!") : place <= 3 ? (place === 2 ? "🥈 Silver!" : "🥉 Bronze!") : ord(place) + " place";
   $("resSub").textContent = me.dq ? "Rule: " + me.dq + ". Real swimmers get disqualified for this too — you'll get it next time!" : (me.time != null ? fmt(me.time) + " s" : "You stopped swimming!") + (pb ? "  ·  ⭐ New personal best!" : "") + recTxt + (race.penalty ? "  ·  (+" + race.penalty + " s penalty)" : "");
   $("resCoins").textContent = (coins ? "🪙 +" + coins + " coins" : "No coins this time") + (P.shells ? "  (🐚 " + P.shells + " shells)" : "") + (unlockedNew ? "  ·  🔓 Next event unlocked!" : "") + (career && place > 3 ? "  ·  Finish in the top 3 to unlock the next event" : "");
-  $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : e.time != null ? (i < 3 ? `<img class="md" src="art/m_${["gold", "silver", "bronze"][i]}.webp" data-fb="${["🥇", "🥈", "🥉"][i]}">` : i + 1) : "–"}</span>${por(e.id)}<span class="nm">${e.name}</span><span>${e.dq ? "DQ · " + e.dq : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join("");
+  $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : e.time != null ? (i < 3 ? `<img class="md" src="art/m_${["gold", "silver", "bronze"][i]}.webp" data-fb="${["🥇", "🥈", "🥉"][i]}">` : i + 1) : "–"}</span>${por(e.id)}<span class="nm">${e.name}${e.team ? `<span class="tc">${e.team}</span>` : ""}</span><span>${e.dq ? "DQ · " + e.dq : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join("");
   fixImgs($("resList"));
   const nextI = career ? CAREER.findIndex(c => c.id === def.id) + 1 : -1;
   $("resNext").style.display = career && CAREER[nextI] && unlocked(nextI) ? "" : "none";
@@ -806,8 +814,9 @@ function clearView(target) {
   for (const h of camRay.intersectObjects(roots, true)) { const o = h.object; if (!o.isMesh || o.geometry.type === "PlaneGeometry" || o === undefined) continue; if (o.material && o.material.transparent && o.material.depthWrite === false) continue; o.visible = false; hiddenProps.add(o); }
 }
 function updateCamera(dt) {
-  if (state === "house" && houseMe) { const p = houseMe.g.position; tmpV.set(p.x, p.y + 6.2, p.z - 6.6); tmpL.set(p.x, p.y + 0.8, p.z + 0.8); }
-  else if (state === "meet" && meetMe) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 4.6, p.z - 6.2); tmpL.set(p.x, p.y + 0.9, p.z + 1.5); }
+  if (state === "meet" && MEET && MEET.phase === "awards" && MEET.awardsCam) { tmpV.set(MEET.awardsCam[0] + 1, 2.6, MEET.awardsCam[1] - 6); tmpL.set(MEET.awardsCam[0], 1.4, MEET.awardsCam[1]); }
+  else if (state === "house" && houseMe) { const p = houseMe.g.position; tmpV.set(p.x, p.y + 6.2, p.z - 6.6); tmpL.set(p.x, p.y + 0.8, p.z + 0.8); }
+  else if (state === "meet" && meetMe && !(MEET && MEET.phase === "awards")) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 4.6, p.z - 6.2); tmpL.set(p.x, p.y + 0.9, p.z + 1.5); }
   else if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "dive") { const H = DIVES[race.def.ev].H, dv = race.dv, y = dv ? Math.max(2.6, dv.y) : H, z = dv ? dv.z : 1; tmpV.set(6.5 + H * 0.25, y * 0.8 + 1.6, z + 3.2); tmpL.set(0, y * 0.85, z + 0.6); }
   else if (race && race.kind === "slide") { const st = race.st, u = clamp(st.d / SLIDE_LEN, 0, 0.999), ub = clamp((st.d - 2.6) / SLIDE_LEN, 0, 0.999), p = new THREE.Vector3(); slidePos(st, p); if (race.flying && race.flyPos) p.copy(race.flyPos);
@@ -881,7 +890,8 @@ function updateHUD() {
   $("place").textContent = race.sw.length > 1 ? ord(place) : kick ? "🦵 " + P.kicks : race.train === "tec" ? "🎯 " + P.perfect : "⏱";
   if (!kick) $("clock").textContent = T < 0 ? "Ready" : (me.time != null ? me.time : T).toFixed(2) + " s";
   $("hLap").textContent = oc ? `⭕ Ring ${Math.min(me.ring + 1, race.rings.length)} / ${race.rings.length}  ·  🐚 ${P.shells}` : kick ? "Kick left, right, left, right!" :
-    `${STROKES[curStroke()].emoji} ${STROKES[curStroke()].name} · ${Math.max(0, Math.min(race.total, me.dist)).toFixed(0)} / ${race.total} m` + (race.kind === "relay" ? ` · ${me.names[me.leg]}` : race.laps.length > 1 ? ` · Length ${Math.min(me.lap + 1, race.laps.length)}/${race.laps.length}` : "");
+    `${STROKES[curStroke()].emoji} ${STROKES[curStroke()].name} · ${Math.max(0, Math.min(race.total, me.dist)).toFixed(0)} / ${race.total} m` + (race.kind === "relay" ? ` · ${me.names[me.leg]}` : race.laps.length > 1 ? ` · Length ${Math.min(me.lap + 1, race.laps.length)}/${race.laps.length} (25 m pool)` : "") + (race.ff > 1 ? ` · ⏩ ${race.ff}× autopilot` : "");
+  { const ffOk = race.kind === "pool" && race.total >= 100 && !race.wild && !race.train; $("hFF").style.display = ffOk ? "" : "none"; $("hFF").textContent = "⏩ " + (race.ff || 1) + "×"; }
   $("speed").textContent = (oc ? me.v / OCEAN_K : me.v).toFixed(1);
   $("mSta").firstElementChild.style.width = (P.stam * 100) + "%"; $("mFlow").firstElementChild.style.width = (P.flow * 100) + "%";
   const showAir = !kick && (oc || breathN(STROKES[curStroke()]) > 0);
@@ -891,7 +901,7 @@ function updateHUD() {
   if (!oc && race.sw.length > 1) {
     $("hTR").style.display = "";
     $("hTR").innerHTML = race.sw.slice().sort((a, b) => (b.time != null) - (a.time != null) || (a.time != null ? a.time - b.time : b.dist - a.dist)).map(e =>
-      `<div class="lp ${e.isMe ? "me" : ""}"><span style="width:76px;overflow:hidden;white-space:nowrap">${e.isMe ? "⭐ You" : e.name.split(" ")[0]}</span><span class="bar"><i style="width:${clamp(e.dist / race.total, 0, 1) * 100}%;background:${e.isMe ? "var(--accent)" : hex(RIVALS[e.id] ? RIVALS[e.id].cap : 0x888888)}"></i></span></div>`).join("");
+      `<div class="lp ${e.isMe ? "me" : ""}"><span style="width:76px;overflow:hidden;white-space:nowrap">${e.isMe ? "⭐ You" : e.name.split(" ")[0]}${e.team ? " " + e.team : ""}</span><span class="bar"><i style="width:${clamp(e.dist / race.total, 0, 1) * 100}%;background:${e.isMe ? "var(--accent)" : hex(RIVALS[e.id] ? RIVALS[e.id].cap : 0x888888)}"></i></span></div>`).join("");
   } else if (oc) { $("hTR").style.display = ""; $("hTR").innerHTML = race.sw.map(e => `<div class="lp ${e.isMe ? "me" : ""}"><span style="width:76px">${e.isMe ? "⭐ You" : e.name.split(" ")[0]}</span><span class="bar"><i style="width:${(e.ring / race.rings.length) * 100}%;background:${e.isMe ? "var(--accent)" : hex((RIVALS[e.id] || ANIMALS[e.id] || { cap: 0x9a5ae0 }).cap)}"></i></span></div>`).join(""); }
   else $("hTR").style.display = "none";
   // touch labels
@@ -1089,12 +1099,12 @@ let last = performance.now();
 function step(dt) {
   const realDt = dt; if (state === "race" && race && race.slow > 0) dt *= 0.3;
   tWorld += dt;
-  if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else if (race.kind === "dive") updateDive(dt); else if (race.kind === "synchro") updateSynchro(dt); else if (race.kind === "slide") updateSlide(dt); else if (race.kind === "rings") updateRingDive(dt); else if (race.kind === "joust") updateJoust(dt); else if (race.kind === "petrace") updatePetRace(dt); else updatePool(dt); }
+  if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else if (race.kind === "dive") updateDive(dt); else if (race.kind === "synchro") updateSynchro(dt); else if (race.kind === "slide") updateSlide(dt); else if (race.kind === "rings") updateRingDive(dt); else if (race.kind === "joust") updateJoust(dt); else if (race.kind === "petrace") updatePetRace(dt); else { const ff = race.ff > 1 && race.kind === "pool" && race.phase !== "done" ? race.ff : 1; for (let i = 0; i < ff && race; i++) { if (ff > 1 && P.started) botTick(); updatePool(dt); if (state !== "race") break; } } }
   funTick(dt, realDt); fun2Tick(dt); if (state === "meet") updateMeet(dt); if (state === "house") updateHouse(dt);
   if (state === "results" && stageModel) poseSwimmer(stageModel, "free", stageMood, tWorld, dt);
   if (state === "locker" && lockerModel) { poseSwimmer(lockerModel, "free", "stand", tWorld, dt); }
   if (!paused || state !== "race") updateFx(dt);
-  if (pool.visible) animCrowd(tWorld);
+  if (pool.visible) { updatePeople(tWorld, crowd.hype); if (crowd.hype > 0.85 && Math.random() < 0.002 && PEOPLE.wave == null) PEOPLE.wave = -3; } setPeopleVisible(pool.visible); crowd.mb.visible = crowd.mh.visible = false;
   if (msgT > 0 && (msgT -= dt) <= 0) $("msg").style.opacity = 0; if (subT > 0 && (subT -= dt) <= 0) $("sub").style.opacity = 0;
   if (qualT > 0 && (qualT -= dt) <= 0) $("qual").style.opacity = 0; if (toastT > 0 && (toastT -= dt) <= 0) $("toast").style.display = "none";
 }
@@ -1178,6 +1188,7 @@ function botTick() {
   if (T >= next + (P.lastT == null ? 0 : P._j)) { const sym = pattern()[P.idx % pattern().length]; if (sym === "LR") { press("L"); press("R"); } else if (sym === "S") press("act"); else press(sym); }
   held.spr = race.kind !== "ocean" && race.total - me.dist < 12 && P.stam > 0.3;
 }
+$("hFF").onclick = () => { if (!race) return; race.ff = (race.ff || 1) >= 4 ? 1 : (race.ff || 1) * 2; if (race.ff > 1) toast("⏩ " + race.ff + "× — autopilot swims for you; the clock still shows real race time"); };
 window.__sd = {
   get state() { return state; }, get race() { return race; }, get P() { return P; }, save, CAREER,
   career(i, stage = 0) { beginRace(careerDef(CAREER[i], stage)); }, quick(stroke, dist, lvl = 0) { beginRace({ kind: "pool", title: dist + " m " + STROKES[stroke].name, laps: L(stroke, dist / 25), rivals: meetRivals(lvl), meet: lvl, id: "q_" + stroke + dist }); },

@@ -92,7 +92,7 @@ function msgBox(title, html) { $("seaMsgT").innerHTML = title; $("seaMsgB").inne
 // ---------------- the meet ----------------
 let MEET = null;
 const meetG = new THREE.Group(); meetG.visible = false; pool.add(meetG);
-const SPOTS = { tent: [-12.5, 0, 6], warm: [-14.5, 0, 17], snack: [-12, 0, -7], marshal: [5.5, 0, -6], board: [-3.5, 0, -7.5], coach: [-10.6, 0, 4.2] };
+const SPOTS = { tent: [-15, 0, 6], warm: [-18, 0, 17], snack: [-14.5, 0, -7], marshal: [6.5, 0, -6], board: [-3.5, 0, -7.5], coach: [-13.1, 0, 4.2], checkin: [-8, 0, -10] };
 {
   const m = (geo, color, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, toon(color)); o.position.set(x, y, z); o.rotation.y = ry; meetG.add(o); return o; };
   const sign = (txt, x, y, z, ry, bg = "#1f4fa8") => { const t = canvasTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "bold 30px Trebuchet MS"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, w / 2, h / 2); });
@@ -132,17 +132,17 @@ let meetMe = null, meetNPCs = [];
 function enterMeetWorld(fresh) {
   hideScreens(); clearModels(); clearOcean(); clearFun(); showWorld("pool"); setVenue(MEET.final ? 2 : 0); meetG.visible = true;
   state = "meet"; document.body.classList.add("meetMode"); document.body.classList.remove("racing");
-  meetMe = addModel(myLook()); meetMe.g.position.set(MEET.pos ? MEET.pos[0] : -9, 0.15, MEET.pos ? MEET.pos[1] : 2); meetMe.h = 0;
+  meetMe = addModel(myLook()); meetMe.g.position.set(MEET.pos ? MEET.pos[0] : -8, 0.15, MEET.pos ? MEET.pos[1] : -12.5); meetMe.h = 0;
   meetNPCs = [];
   const coach = makeAnimal("dolphin"); coach.size = 1.5; new THREE.TextureLoader().load("art/s3_coach.webp", t => { t.colorSpace = THREE.SRGBColorSpace; coach.sprite.material.map = t; coach.sprite.material.needsUpdate = true; }, undefined, () => {});
   coach.noFlip = true; scene.add(coach.g); models.push(coach); coach.g.position.set(...SPOTS.coach); meetNPCs.push({ m: coach, coach: true });
-  MEET.rivals.slice(0, 4).forEach((id, i) => { const R = RIVALS[id]; const n = addModel(rivalLook(id, R.cap)); n.g.position.set(-10 + i * 2.2, 0.15, -2.5 - (i % 2) * 2.5); n.g.rotation.y = rnd(0, TAU); meetNPCs.push({ m: n, id, say: rnd(3, 12) }); });
+  MEET.rivals.slice(0, 4).forEach((id, i) => { const R = RIVALS[id]; const n = addModel(rivalLook(id, R.cap)); n.g.position.set(-13 + i * 2.2, 0.15, -2.5 - (i % 2) * 2.5); n.g.rotation.y = rnd(0, TAU); meetNPCs.push({ m: n, id, say: rnd(3, 12) }); });
   camInit = false; SFX.ambient("crowd");
   if (fresh) MEET.cur = 0;
 }
 function leaveMeetWorld() { meetG.visible = false; document.body.classList.remove("meetMode"); meetMe = null; meetNPCs = []; }
 const nearSpot = (k, r = 2.6) => meetMe && Math.hypot(meetMe.g.position.x - SPOTS[k][0], meetMe.g.position.z - SPOTS[k][2]) < r;
-const atBlocks = () => meetMe && meetMe.g.position.z < -0.4 && meetMe.g.position.z > -3.2 && Math.abs(meetMe.g.position.x) < 7.8;
+const atBlocks = () => meetMe && meetMe.g.position.z < -0.4 && meetMe.g.position.z > -3.2 && Math.abs(meetMe.g.position.x) < POOL_W / 2;
 function announce(txt) { const el = $("announce"); el.textContent = "📢 " + txt; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); try { SFX.beep(false); } catch (e) {} if (typeof Music !== "undefined") Music.duck(2.5); }
 function updateMeet(dt) {
   if (!MEET || !meetMe) return;
@@ -185,17 +185,17 @@ function updateMeet(dt) {
 }
 // keep walkers on the deck and out of the competition pool
 function deckClamp(p) {
-  p.x = clamp(p.x, -21, 9.5); p.z = clamp(p.z, -13.5, 32);
-  if (Math.abs(p.x) < 8.1 && p.z > -0.35 && p.z < 25.4) { const dx = Math.abs(p.x) - 8.1, dz1 = p.z + 0.35, dz2 = 25.4 - p.z; if (-dx < Math.min(dz1, dz2)) p.x = Math.sign(p.x || 1) * 8.1; else if (dz1 < dz2) p.z = -0.35; else p.z = 25.4; }
+  p.x = clamp(p.x, -24, 12.5); p.z = clamp(p.z, -13.5, 32);
+  const PW = POOL_W / 2 + 0.6; if (Math.abs(p.x) < PW && p.z > -0.35 && p.z < 25.4) { const dx = Math.abs(p.x) - PW, dz1 = p.z + 0.35, dz2 = 25.4 - p.z; if (-dx < Math.min(dz1, dz2)) p.x = Math.sign(p.x || 1) * PW; else if (dz1 < dz2) p.z = -0.35; else p.z = 25.4; }
 }
 // other swimmers have a little life: walk somewhere, then cheer, sit, stretch or look around, then walk again
-const NPC_SPOTS = [[-12, -4.5], [-12.5, 3.5], [-14.5, 13.2], [-3.5, -5.6], [4, -4.2], [-6, -2], [9, 4], [9, 14], [-17, 8], [-9, 22], [1, -9], [-18, -9]];
+const NPC_SPOTS = [[-14.5, -4.5], [-15, 3.5], [-18, 13.2], [-3.5, -5.6], [5, -4.2], [-7, -2], [11.6, 4], [11.6, 14], [-20, 8], [-12, 22], [1, -9], [-20, -9], [-8, -8.6]];
 function npcLife(n, dt) {
   const g = n.m.g, p = g.position;
   if (!n.path || (!n.path.length && (n.act -= dt) <= 0)) {
     n.act = rnd(3, 8); n.doing = pick(["stand", "stand", "celebrate", "sit", "stretch", "look"]);
     const to = pick(NPC_SPOTS), tx = to[0] + rnd(-1, 1), tz = to[1] + rnd(-1, 1);
-    n.path = []; if ((p.x < -8 && tx > 8) || (p.x > 8 && tx < -8) || (Math.abs(p.x) < 8.1 && Math.abs(tx) < 8.1)) { n.path.push([p.x < 0 ? -9 : 9, -2.4]); n.path.push([tx < 0 ? -9 : 9, -2.4]); }
+    const PW = POOL_W / 2 + 0.6; n.path = []; if ((p.x < -PW && tx > PW) || (p.x > PW && tx < -PW) || (Math.abs(p.x) < PW && Math.abs(tx) < PW)) { n.path.push([p.x < 0 ? -PW - 1 : PW + 1, -2.4]); n.path.push([tx < 0 ? -PW - 1 : PW + 1, -2.4]); }
     n.path.push([tx, tz]); n.speed = n.runner ? 3.8 : rnd(1.2, 2);
   }
   let mode = n.doing || "stand";
