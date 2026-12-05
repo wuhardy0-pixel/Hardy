@@ -322,7 +322,7 @@ function suitTex(su, skin) {
     g.fillStyle = "rgba(255,255,255,.25)"; for (const cu of [0.25, 0.75]) g.fillRect(cu * w - 3, 0, 4, 120);
   });
 }
-const LASHES = new Set(["pippa", "zara", "nori", "ivy", "sunny", "mia", "ava"]);
+const LASHES = new Set(["pippa", "zara", "nori", "ivy", "sunny", "mia", "ava", "maya", "luna", "amara"]);
 function makeSwimmer(look) {
   const sw = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), eyes: [], seed: Math.random() * 10 }; sw.g.add(sw.body);
   sw.skinMat = toon(0xf6d2b0); sw.suitMat = toon(0xffffff); sw.capMat = toon(0xffffff); sw.hairMat = toon(0x5a3a22); sw.capRimMat = toon(0xffffff);

@@ -11,7 +11,7 @@ const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (
 // ---------------- save ----------------
 const SAVE_KEY = "splashdash.save";
 const save = { v: 1, coins: 0, stats: { spd: 0, sta: 0, tec: 0 }, xp: { spd: 0, sta: 0, tec: 0 }, owned: { suit: ["navy"], cap: ["white"], gog: ["basic"], pet: ["none"] },
-  eq: { suit: "navy", cap: "white", gog: "basic", pet: "none" }, skin: 0, hair: 0, diff: "easy", ctrl: "simple", ach: {}, daily: {}, cup: {}, synBest: {}, wonStrokes: {}, hintD: false, hintS: false, hintW: false, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
+  eq: { suit: "navy", cap: "white", gog: "basic", pet: "none" }, skin: 0, hair: 0, diff: "easy", ctrl: "simple", ach: {}, daily: {}, cup: {}, season: {}, records: {}, synBest: {}, wonStrokes: {}, hintD: false, hintS: false, hintW: false, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
   if (s && typeof s === "object") for (const k in save) if (s[k] !== undefined && s[k] !== null) {
@@ -27,7 +27,7 @@ const DIFFS = {
 const DF = () => DIFFS[save.diff] || DIFFS.easy;
 const SIMPLE = () => save.ctrl !== "pro";
 const breathN = st => SIMPLE() && st === STROKES.breast ? 2 : st.breathEvery;   // strokes between breaths   // Simple controls: tap or hold ↑ to swim; breathing, dives and turns happen by themselves
-const rivalScale = meet => DF().rival + DF().ramp * (meet || 0);
+const rivalScale = meet => DF().rival + DF().ramp * Math.min(meet || 0, 7) + DF().ramp * 0.4 * Math.max(0, (meet || 0) - 7);
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const item = (cat, id) => SHOP[cat].find(i => i.id === id) || SHOP[cat][0];
 function gear() { let spd = 0, sta = 0, tec = 0; for (const c of ["suit", "cap", "gog"]) { const it = item(c, save.eq[c]); spd += it.spd || 0; sta += it.sta || 0; tec += it.tec || 0; } return { spd, sta, tec }; }
@@ -37,13 +37,13 @@ function mods() {
   return { spd: 1 + 0.015 * s.spd + g.spd, cost: (1 - 0.04 * s.sta) * (1 - g.sta), regen: 0.03 + 0.003 * s.sta,
     winP: (0.065 + 0.0035 * s.tec) * (1 + g.tec) * DF().win, winG: (0.15 + 0.005 * s.tec) * (1 + g.tec) * DF().win, turn: 1 + 0.02 * s.tec + g.tec };
 }
-const RIVAL_SKIN = { marlo: 0, pippa: 4, otto: 2, zara: 1, benny: 5, kai: 2, nori: 0, luca: 1, ivy: 0, dex: 4, sunny: 1, tomo: 3, mia: 1, leo: 3, ava: 2 };
-const RIVAL_HAIR = { marlo: 3, pippa: 1, otto: 1, zara: 0, benny: 2, kai: 1, nori: 5, luca: 1, ivy: 3, dex: 5, sunny: 0, tomo: 5, mia: 0, leo: 1, ava: 0 };
+const RIVAL_SKIN = { rio: 2, maya: 4, felix: 5, luna: 0, kenji: 0, amara: 4, marlo: 0, pippa: 4, otto: 2, zara: 1, benny: 5, kai: 2, nori: 0, luca: 1, ivy: 0, dex: 4, sunny: 1, tomo: 3, mia: 1, leo: 3, ava: 2 };
+const RIVAL_HAIR = { rio: 1, maya: 1, felix: 3, luna: 4, kenji: 5, amara: 1, marlo: 3, pippa: 1, otto: 1, zara: 0, benny: 2, kai: 1, nori: 5, luca: 1, ivy: 3, dex: 5, sunny: 0, tomo: 5, mia: 0, leo: 1, ava: 0 };
 const RIVAL_CAPPAT = { zara: "dots", nori: "stripes", luca: "stripes", sunny: "dots", ivy: "dots" };
 function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: RIVAL_CAPPAT[id] ? 0xffffff : cap, pat: RIVAL_CAPPAT[id] || "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0], hair: HAIR[RIVAL_HAIR[id] != null ? RIVAL_HAIR[id] : (r() * 6) | 0], lashes: LASHES.has(id) }; }
 const unlocked = i => i === 0 || !!save.medals[CAREER[i - 1].id];
 const topMeet = () => { let m = 0; CAREER.forEach((c, i) => { if (unlocked(i)) m = Math.max(m, c.meet); }); return m; };
-const oceanOpen = id => id === "coral" || (id === "kelp" && save.medals.c4) || (id === "storm" && save.medals.c8);
+const oceanOpen = id => id === "coral" || (id === "kelp" && save.medals.c4) || (id === "storm" && save.medals.c8) || (id === "lake" && save.medals.c21);
 
 // ---------------- state ----------------
 let state = "title", paused = false, simMode = false, camMode = "chase", race = null, P = null, frameStamp = performance.now(), tWorld = 0;
@@ -283,9 +283,29 @@ function persFactor(e, frac) {
   switch (e.pers) { case "rocket": return frac < 0.5 ? 1.07 : 0.95; case "closer": return frac < 0.62 ? 0.965 : 1.075; case "wild": return e.wild; case "turner": return 0.99; case "otter": return race.laps[Math.min(e.lap, race.laps.length - 1)] === "back" ? 1.06 : 0.96; case "turtle": return frac < 0.4 ? 0.9 : 1.05; case "tricky": return 1.09; }
   return 1;
 }
+// ---------------- venues: outdoor (0/1/2 = day/sunset/night), indoor club, lido, night stadium, space station, mountain lake ----------------
+let themeSaved = null, hall = null;
+function buildHall() {
+  hall = new THREE.Group(); const wall = new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.9 }), roof = new THREE.MeshStandardMaterial({ color: 0xc8d4e0, side: THREE.DoubleSide }), glass = new THREE.MeshBasicMaterial({ color: 0xbfe8ff }), lamp = new THREE.MeshBasicMaterial({ color: 0xfff8e0 });
+  const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); hall.add(o); return o; };
+  b(70, 16, 0.5, wall, 0, 8, -16); b(70, 16, 0.5, wall, 0, 8, 42); b(0.5, 16, 58, wall, -28, 8, 13); b(0.5, 16, 58, wall, 30, 8, 13);
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(60, 58), roof); r.rotation.x = Math.PI / 2; r.position.set(1, 16, 13); hall.add(r);
+  for (let z = -8; z < 40; z += 8) b(0.2, 5, 5, glass, -27.7, 9, z);
+  for (let z = 0; z < 30; z += 6) for (const x of [-6, 6]) b(3, 0.2, 0.6, lamp, x, 15.8, z);
+  hall.visible = false; pool.add(hall);
+}
+function setVenue(v) {
+  if (!hall) buildHall();
+  const space = v === "space";
+  if (space && THEME !== "space") { themeSaved = THEME; THEME = "space"; applyTheme(); }
+  else if (!space && themeSaved) { THEME = themeSaved; themeSaved = null; applyTheme(); }
+  venueMood = typeof v === "number" ? v : v === "lido" ? 1 : v === "stadium" || v === "space" ? 2 : 0;
+  hall.visible = v === "indoor"; applyMood();
+  if (v === "indoor") { cozyDeco.visible = false; scene.background = new THREE.Color(0xd8e4ee); scene.fog = new THREE.Fog(0xd8e4ee, 50, 120); hemi.intensity = 1.5; }
+}
 function setupPool(def) {
   clearModels(); clearOcean(); clearFun(); showWorld("pool");
-  venueMood = def.meet != null ? MEETS[def.meet].venue : 0; applyMood();
+  setVenue(def.meet != null ? MEETS[def.meet].venue : 0);
   race = { def, kind: def.kind, train: def.train, laps: def.laps, total: def.dist || def.laps.length * POOL_LEN, T: -rnd(1.8, 2.7), phase: "marks", sw: [], penalty: 0, finished: 0, startShown: false, lastAI: null };
   P = newP();
   const relay = def.kind === "relay", myLane = 2, rivalLanes = [3, 1, 4, 0, 5];
@@ -302,7 +322,7 @@ function setupPool(def) {
     if (ANIMALS[rid]) { const e = { id: rid, name: R.name, lane: rivalLanes[i], isMe: false, mods: [addAnimal(rid)], lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(rivalLanes[i]), wild: 1, wildT: 0, lastSplash: 0, animal: true, trickT: rnd(4, 7) };
       e.model = e.mods[0]; e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (rid === def.star ? 1.03 : rnd(0.93, 0.97)); e.react = R.pers === "rocket" ? 0.08 : rnd(0.15, 0.3); race.sw.push(e); return; }
     if (relay) for (let k = 1; k < 4; k++) looks.push(rivalLook(rid + k, [0xffffff, 0x222222, R.cap][k - 1]));
-    const e = mkEnt(rid, R.name, rivalLanes[i], false, looks); e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * [1.02, 1.0, 0.98, 0.96, 0.94][i] * rnd(0.985, 1.015); e.react = e.pers === "rocket" ? rnd(0.1, 0.18) : rnd(0.15, 0.32);
+    const e = mkEnt(rid, R.name, rivalLanes[i], false, looks); e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * (def.stageMul || 1) * [1.02, 1.0, 0.98, 0.96, 0.94][i] * rnd(0.985, 1.015); e.react = e.pers === "rocket" ? rnd(0.1, 0.18) : rnd(0.15, 0.32);
     if (def.kind !== "relay" && Math.random() < (window.__fsChance != null ? window.__fsChance : 0.02)) { e.react = -rnd(0.15, 0.35); e.dq = "False start"; }
     race.sw.push(e);
   });
@@ -498,7 +518,10 @@ function setupOcean(def) {
   }
   for (let i = 0; i < 40; i++) { const s = seg((r() * C.rings) | 0), k = r(), off = (r() < 0.5 ? -1 : 1) * (6 + r() * 14); const dx = s.b.x - s.a.x, dz = s.b.z - s.a.z, L = Math.hypot(dx, dz) || 1; const sp = oAdd(sprite("coral", 4 + r() * 3, THEME)); sp.position.set(s.a.x + dx * k - dz / L * off, -4.6, s.a.z + dz * k + dx / L * off); sp.material.opacity = 0.75; }
   const cx = race.rings.reduce((a, R) => a + R.x, 0) / C.rings, czz = race.rings.reduce((a, R) => a + R.z, 0) / C.rings;
-  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + r(), d = 110 + r() * 40; const sp = oAdd(sprite(cz ? "palm" : "rock", 26 + r() * 10, THEME)); sp.position.set(cx + Math.sin(a) * d, cz ? 8 : 18, czz + Math.cos(a) * d); }
+  if (C.lake) { const rock = new THREE.MeshStandardMaterial({ color: 0x7a8a9a, flatShading: true }), snow = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true });
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + r() * 0.3, d = 120 + r() * 40, h = 40 + r() * 35; const mt = oAdd(new THREE.Mesh(new THREE.ConeGeometry(h * 0.8, h, 7), rock)); mt.position.set(cx + Math.sin(a) * d, h / 2 - 6, czz + Math.cos(a) * d); const cap = oAdd(new THREE.Mesh(new THREE.ConeGeometry(h * 0.27, h * 0.33, 7), snow)); cap.position.set(mt.position.x, h - 6 - h * 0.165, mt.position.z); }
+    M.sea.color.setHex(0x9ae8d8); }
+  else for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + r(), d = 110 + r() * 40; const sp = oAdd(sprite(cz ? "palm" : "rock", 26 + r() * 10, THEME)); sp.position.set(cx + Math.sin(a) * d, cz ? 8 : 18, czz + Math.cos(a) * d); }
   for (let i = 0; i < C.currents; i++) {
     const s = seg(1 + ((r() * (C.rings - 1)) | 0)), dx = s.b.x - s.a.x, dz = s.b.z - s.a.z, L = Math.hypot(dx, dz);
     const off = (r() * 2 - 1) * 4, px = (s.a.x + s.b.x) / 2 - dz / L * off, pz = (s.a.z + s.b.z) / 2 + dx / L * off;
@@ -511,7 +534,7 @@ function setupOcean(def) {
   // swimmers
   const mk = (id, name, x0, isMe, look) => { const m = addModel(look); return { id, name, isMe, model: m, mods: [m], x: x0, z: -2, h: Math.atan2(race.rings[0].x - x0, race.rings[0].z + 2), v: 0, ring: 0, st: "wall", time: null, wild: 1, wildT: 0 }; };
   const me = race.me = mk("you", "You", 0, true, myLook()); race.sw.push(me);
-  const pace = MEET_PACE[def.meet || 0] * OCEAN_K;
+  const pace = MEET_PACE[def.meet || 0] * OCEAN_K * (C.lake ? 0.86 : 1);
   (def.rivals || []).forEach((rid, i) => { const R = RIVALS[rid]; const e = mk(rid, R.name, [-2.6, 2.6, 5.2][i], false, rivalLook(rid, R.cap)); e.pers = R.pers; e.pace = pace * rivalScale(def.meet) * [1.0, 0.97, 0.94][i] * rnd(0.98, 1.02); e.react = rnd(0.15, 0.35); race.sw.push(e); });
   for (const bx of [-8, 8]) { const sp = oAdd(sprite("buoy", 1.8, THEME)); sp.position.set(bx, 0.7, -1.5); }
   arrow.visible = true; SFX.ambient("sea"); updateRings();
@@ -648,7 +671,7 @@ $("hPause").onclick = () => setPause(true);
 $("hCtrl").onclick = () => openCtrl();
 let stageModel = null, stageMood = "stand";
 function showStage(mood) { clearOcean(); for (const m of models) m.g.visible = false; if (typeof diveRig !== "undefined") diveRig.visible = false; if (typeof parkG !== "undefined") parkG.visible = false; showWorld("pool"); applyMood(); stageModel = addModel(myLook()); stageModel.g.position.set(-1.2, 0.15, -2.2); stageModel.g.rotation.y = Math.PI; stageMood = mood; camInit = false; }
-function leaveRace() { clearFun(); stageModel = null; state = "menu"; race = null; document.body.classList.remove("racing", "oceanMode"); SFX.ambient(null); clearModels(); }
+function leaveRace() { clearFun(); if (hall) hall.visible = false; if (themeSaved) { THEME = themeSaved; themeSaved = null; } applyTheme(); stageModel = null; state = "menu"; race = null; document.body.classList.remove("racing", "oceanMode"); SFX.ambient(null); clearModels(); }
 function endRace() {
   if (!race || race.ended) return; race.ended = true;
   const def = race.def, me = race.me, sw = race.sw;
@@ -669,7 +692,27 @@ function endRace() {
   coins += (P.shells || 0) * 3;
   save.coins += coins; save.races++; if (place === 1) save.wins++;
   let pb = false; if (me.time != null && !me.dq) { const k = def.id; if (!save.best[k] || me.time < save.best[k]) { pb = !!save.best[k]; save.best[k] = +me.time.toFixed(2); } }
-  let unlockedNew = false;
+  let unlockedNew = false; const stageName = def.stages ? def.stages[def.stage] : "final", isFinal = stageName === "final";
+  // records
+  let recTxt = "";
+  if (def.laps && def.kind !== "ocean" && def.kind !== "train" && me.time != null && !me.dq) { const R = recordFor(def.laps, def.meet || 0), rk = def.laps.join("") + "@" + (def.meet || 0);
+    if (me.time < R.world && !save.records["w" + def.laps.join("")]) { save.records["w" + def.laps.join("")] = me.time; recTxt = "  ·  🌍 NEW WORLD RECORD!"; save.coins += 200; if (typeof award === "function") award("world_record"); }
+    else if (me.time < R.meet && !(save.records[rk] && save.records[rk] <= me.time)) { save.records[rk] = me.time; recTxt = "  ·  🏅 New meet record!"; save.coins += 40; } }
+  // season points (finals of career events)
+  if (career && isFinal) { const pts = [10, 8, 6, 5, 4, 3]; order.filter(e => e.time != null && !e.dq).forEach((e, i) => { save.season[e.id] = (save.season[e.id] || 0) + (pts[i] || 1); }); }
+  if (career && !isFinal) {
+    persist(); const q = place && place <= 3, nextStage = def.stages[def.stage + 1];
+    $("resImg").src = q ? "art/p_you.webp" : "art/p_you.webp"; $("resImg").style.display = "";
+    $("resTitle").textContent = me.dq ? "🚩 Disqualified" : q ? "✅ Qualified for the " + STAGE_NAMES[nextStage] + "!" : "❌ Not qualified this time";
+    $("resSub").textContent = me.dq ? "Rule: " + me.dq : (me.time != null ? fmt(me.time) + " s · " + ord(place || 6) + " in your " + STAGE_NAMES[stageName].toLowerCase() : "You stopped swimming!") + recTxt;
+    $("resCoins").textContent = q ? "Top 3 go through. The rivals will be faster in the " + STAGE_NAMES[nextStage].toLowerCase() + "!" : "You need a top-3 place to go through. Try the " + STAGE_NAMES[stageName].toLowerCase() + " again!";
+    $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : i < 3 ? "✅" : i + 1}</span>${por(e.id)}<span class="nm">${e.name}</span><span>${e.dq ? "DQ" : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join(""); fixImgs($("resList"));
+    const base = CAREER.find(c => c.id === def.id);
+    $("resNext").style.display = q ? "" : "none"; $("resNext").textContent = "➡ " + (nextStage ? STAGE_NAMES[nextStage] : "") + " ▶"; $("resNext").onclick = () => openPre(careerDef(base, def.stage + 1));
+    $("resRetry").onclick = () => openPre(careerDef(base, def.stage)); $("resMenu").onclick = () => { leaveRace(); go("career"); };
+    showStage(q ? "celebrate" : "sad"); showScreen("results"); state = "results"; return;
+  }
+  $("resNext").textContent = "Next ▶";
   if (career && place && place <= 3) { const old = save.medals[def.id]; if (!old || place < old) save.medals[def.id] = place; const i = CAREER.findIndex(c => c.id === def.id); if (!old && CAREER[i + 1]) unlockedNew = true; }
   persist();
   const medal = place && place <= 3 ? ["gold", "silver", "bronze"][place - 1] : null;
@@ -677,7 +720,7 @@ function endRace() {
   $("resImg").src = finalWin ? "art/m_trophy.webp" : medal ? "art/m_" + medal + ".webp" : "art/p_you.webp";
   $("resImg").onerror = () => { $("resImg").style.display = "none"; }; $("resImg").style.display = "";
   $("resTitle").textContent = me.dq ? "🚩 Disqualified" : me.dnf || !place ? "Did not finish" : place === 1 ? (finalWin ? "🏆 CHAMPION!" : "🥇 You won!") : place <= 3 ? (place === 2 ? "🥈 Silver!" : "🥉 Bronze!") : ord(place) + " place";
-  $("resSub").textContent = me.dq ? "Rule: " + me.dq + ". Real swimmers get disqualified for this too — you'll get it next time!" : (me.time != null ? fmt(me.time) + " s" : "You stopped swimming!") + (pb ? "  ·  ⭐ New personal best!" : "") + (race.penalty ? "  ·  (+" + race.penalty + " s penalty)" : "");
+  $("resSub").textContent = me.dq ? "Rule: " + me.dq + ". Real swimmers get disqualified for this too — you'll get it next time!" : (me.time != null ? fmt(me.time) + " s" : "You stopped swimming!") + (pb ? "  ·  ⭐ New personal best!" : "") + recTxt + (race.penalty ? "  ·  (+" + race.penalty + " s penalty)" : "");
   $("resCoins").textContent = (coins ? "🪙 +" + coins + " coins" : "No coins this time") + (P.shells ? "  (🐚 " + P.shells + " shells)" : "") + (unlockedNew ? "  ·  🔓 Next event unlocked!" : "") + (career && place > 3 ? "  ·  Finish in the top 3 to unlock the next event" : "");
   $("resList").innerHTML = order.map((e, i) => `<div class="res panel ${e.isMe ? "me" : ""}"><span class="pl">${e.dq ? "🚩" : e.time != null ? (i < 3 ? `<img class="md" src="art/m_${["gold", "silver", "bronze"][i]}.webp" data-fb="${["🥇", "🥈", "🥉"][i]}">` : i + 1) : "–"}</span>${por(e.id)}<span class="nm">${e.name}</span><span>${e.dq ? "DQ · " + e.dq : e.time != null ? fmt(e.time) + " s" : "DNF"}</span></div>`).join("");
   fixImgs($("resList"));
@@ -842,7 +885,7 @@ function fixImgs(root) {
   root.querySelectorAll("img[data-fbc]").forEach(im => im.addEventListener("error", () => { const d = document.createElement("div"); d.className = "por fb"; d.style.background = im.dataset.fbc; d.textContent = im.dataset.fbt; im.replaceWith(d); }, { once: true }));
   root.querySelectorAll("img[data-fb]").forEach(im => im.addEventListener("error", () => { const s = document.createElement("span"); s.textContent = im.dataset.fb; s.style.fontSize = "28px"; im.replaceWith(s); }, { once: true }));
 }
-const FUN_SCREENS = { cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
+const FUN_SCREENS = { season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
 function go(id) {
   if (race && state === "race") leaveRace();
   if (FUN_SCREENS[id]) { state = "menu"; showScreen("fun"); refreshCoins(); FUN_SCREENS[id](); return; }
@@ -861,18 +904,32 @@ function renderMenu() {
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { SFX.init(); if (b.dataset.go === "wild") { preFrom = "menu"; openPre({ kind: "pool", wild: true, title: "🎉 Wild Race · 50 m Freestyle", laps: L("free", 2), rivals: meetRivals(Math.min(topMeet(), 2)), meet: Math.min(topMeet(), 2), id: "w_free50" }); return; } go(b.dataset.go); });
 document.querySelectorAll(".back").forEach(b => b.onclick = () => { const s = b.closest(".screen"); if (s && s.id === "pre" && preFrom) go(preFrom); else go("menu"); });
-function careerDef(c) { return Object.assign({}, c, { career: true, title: c.title, meetName: MEETS[c.meet].name }); }
+const STAGE_NAMES = { heat: "Heat", semi: "Semi-final", final: "Final" };
+function renderSeason() {
+  const ids = ["you", ...Object.keys(RIVALS)], rows = ids.map(id => ({ id, name: id === "you" ? "You" : RIVALS[id].name, pts: save.season[id] || 0 })).sort((a, b) => b.pts - a.pts);
+  const done = CAREER.filter(c => save.medals[c.id]).length;
+  let h = `<div class="panel" style="padding:10px 14px;margin-bottom:10px;font-weight:700">Every career final gives season points: 10 · 8 · 6 · 5 · 4 · 3. You've won medals in ${done} of ${CAREER.length} events.</div><div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap">`;
+  h += `<div class="panel" style="padding:10px;flex:1;min-width:260px"><h3>🏆 Season standings</h3>${rows.slice(0, 12).map((r, i) => `<div class="res panel ${r.id === "you" ? "me" : ""}" style="margin:3px 0;padding:3px 8px"><span class="pl">${i + 1}</span>${por(r.id)}<span class="nm">${r.name}</span><b>${r.pts}</b></div>`).join("")}</div>`;
+  const evs = [["free", 1], ["free", 2], ["free", 4], ["free", 8], ["back", 4], ["breast", 4], ["fly", 2], ["fly", 4]];
+  h += `<div class="panel" style="padding:10px;flex:1;min-width:260px"><h3>⏱ Records</h3><table class="ctab"><tr><td></td><td>Club</td><td>🌍 World</td><td>⭐ You</td></tr>${evs.map(([st, n]) => { const laps = L(st, n), R = recordFor(laps, 0), mine = Object.keys(save.best).filter(k => k === "q_" + st + n * 25).map(k => save.best[k])[0];
+    return `<tr><td>${n * 25} m ${STROKES[st].emoji}</td><td>${R.club.toFixed(2)}</td><td>${R.world.toFixed(2)}${save.records["w" + laps.join("")] ? " ✅" : ""}</td><td>${mine ? mine.toFixed(2) : "—"}</td></tr>`; }).join("")}</table><p style="font-size:13px;color:var(--soft);font-weight:700">Beat a meet record for 🪙 40 — or the world record for 🪙 200!</p></div></div>`;
+  funScreen("📅 Season", h);
+}
+function careerDef(c, stage = 0) { const stages = c.rounds || ["final"], st = stages[stage]; return Object.assign({}, c, { career: true, stage, stages, stageMul: { heat: 0.955, semi: 0.985, final: 1 }[st], title: (stages.length > 1 ? STAGE_NAMES[st] + " · " : "") + c.title, meetName: MEETS[c.meet].name }); }
 function renderCareer() {
   let h = "";
+  h += `<div class="row" style="margin-bottom:10px"><button class="big" id="seasonBtn" style="font-size:16px;padding:8px 16px">📅 Season standings & records</button></div>`;
   MEETS.forEach((M, mi) => {
-    const evs = CAREER.map((c, i) => [c, i]).filter(([c]) => c.meet === mi);
-    h += `<div class="meet panel"><h3>${["🏊", "🎪", "🏅", "🏖️", "🎯", "🇺🇳", "🏝️", "🏆"][mi]} ${M.name} <small style="color:var(--soft);font-size:13px">· rivals ${Math.round(MEET_PACE[mi] * 100) / 100} m/s</small></h3><div class="evs">` +
+    const tier = TIERS.find(t => t.from === mi); if (tier) h += `<h2 style="margin:14px 0 6px">${tier.emoji} ${tier.name}</h2>`;
+    const evs = CAREER.map((c, i) => [c, i]).filter(([c]) => c.meet === mi), V = VENUES[M.venue] || VENUES[0];
+    h += `<div class="meet panel"><h3>${V.emoji} ${M.name} <small style="color:var(--soft);font-size:13px">· ${V.name} · rivals ${Math.round(MEET_PACE[mi] * 100) / 100} m/s</small></h3><div class="evs">` +
       evs.map(([c, i]) => { const md = save.medals[c.id], open = unlocked(i);
         const icon = md ? `<img class="medal" src="art/m_${["gold", "silver", "bronze"][md - 1]}.webp" data-fb="${["🥇", "🥈", "🥉"][md - 1]}">` : `<span class="m0">${open ? (c.kind === "ocean" ? "🌊" : c.kind === "relay" ? "🤝" : STROKES[c.laps[0]].emoji) : "🔒"}</span>`;
-        return `<button class="ev panel ${open ? "" : "lock"}" data-ev="${i}" ${open ? "" : "disabled"}>${icon}<span><b>${c.title}</b><small>${open ? (save.best[c.id] ? "Best " + fmt(save.best[c.id]) + " s" : "Not swum yet") : "Get a medal in the event before"}</small></span></button>`; }).join("") + `</div></div>`;
+        return `<button class="ev panel ${open ? "" : "lock"}" data-ev="${i}" ${open ? "" : "disabled"}>${icon}<span><b>${c.title}</b><small>${c.rounds ? c.rounds.map(r => STAGE_NAMES[r]).join(" → ") + " · " : ""}${open ? (save.best[c.id] ? "Best " + fmt(save.best[c.id]) + " s" : "Not swum yet") : "Get a medal in the event before"}</small></span></button>`; }).join("") + `</div></div>`;
   });
   $("careerList").innerHTML = h; fixImgs($("careerList"));
   $("careerList").querySelectorAll("[data-ev]").forEach(b => b.onclick = () => { preFrom = "career"; openPre(careerDef(CAREER[+b.dataset.ev])); });
+  $("seasonBtn").onclick = () => go("season");
 }
 let qPick = { stroke: "free", dist: 50, lvl: 0 };
 function lvlButtons(el, cur, set) { el.innerHTML = MEETS.slice(0, topMeet() + 1).map((M, i) => `<button data-l="${i}" style="${i === cur ? "background:var(--accent);color:#fff" : ""}">${M.name}</button>`).join(""); el.querySelectorAll("button").forEach(b => b.onclick = () => set(+b.dataset.l)); }
@@ -913,6 +970,8 @@ function openPre(def) {
     .concat((def.rivals || []).map(id => { const R = RIVALS[id] || ANIMALS[id]; return `<div class="lane panel">${por(id)}<span><b>${R.name}${id === def.star ? " ⭐" : ""}</b><small>${ANIMALS[id] ? R.tip : PERS[R.pers].name} — “${R.line}”</small></span></div>`; }));
   $("preLanes").innerHTML = lanesHTML.join(""); fixImgs($("preLanes"));
   diffButtons($("preDiff")); ctrlButtons($("preCtrl"));
+  if (def.laps && def.kind !== "ocean" && def.kind !== "train") { const R = recordFor(def.laps, def.meet || 0); $("preSub").textContent += `  ·  🏅 Meet record ${R.meet.toFixed(2)} s · 🌍 World record ${R.world.toFixed(2)} s`; }
+  if (def.stages && def.stages.length > 1) $("preSub").textContent += "  ·  " + def.stages.map((r, i) => (i === def.stage ? "▶ " : "") + STAGE_NAMES[r]).join(" → ") + " (top 3 go through)";
   $("preHint").textContent = def.career ? "Top 3 wins a medal and unlocks the next event." : "";
 }
 let preDef = null;
@@ -1048,7 +1107,7 @@ function botTick() {
 }
 window.__sd = {
   get state() { return state; }, get race() { return race; }, get P() { return P; }, save, CAREER,
-  career(i) { beginRace(careerDef(CAREER[i])); }, quick(stroke, dist, lvl = 0) { beginRace({ kind: "pool", title: dist + " m " + STROKES[stroke].name, laps: L(stroke, dist / 25), rivals: meetRivals(lvl), meet: lvl, id: "q_" + stroke + dist }); },
+  career(i, stage = 0) { beginRace(careerDef(CAREER[i], stage)); }, quick(stroke, dist, lvl = 0) { beginRace({ kind: "pool", title: dist + " m " + STROKES[stroke].name, laps: L(stroke, dist / 25), rivals: meetRivals(lvl), meet: lvl, id: "q_" + stroke + dist }); },
   ocean(k) { const c = CAREER.find(c => c.ocean === k); beginRace({ kind: "ocean", ocean: k, title: OCEANS[k].name, rivals: c.rivals, meet: c.meet, id: "o_" + k }); },
   relay(md, lvl = 0) { beginRace({ kind: "relay", title: "Relay", laps: md ? ["back", "breast", "fly", "free"] : L("free", 4), rivals: meetRivals(lvl), meet: lvl, id: "r_test" }); },
   train(k) { beginRace(TRAIN[k]()); }, cup(i) { beginRace(cupDef(i)); }, dive(ev) { beginRace({ kind: "dive", ev, title: DIVES[ev].name, id: "dv_" + ev }); }, synchro(r) { beginRace({ kind: "synchro", routine: r, title: SYNCHRO[r].name, id: "sy_" + r }); },

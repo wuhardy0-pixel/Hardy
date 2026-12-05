@@ -35,6 +35,36 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - Space flips at the wall. L+R together near the wall makes the two-hand touch.
 - The same false-start and wall rules apply.
 
+## Career (expanded)
+
+**Meets:** 16 meets in 4 tiers (🏘️ Local, 🗺️ Regional, 🏟️ National, 🌍 World & Space) with 34 events.
+- The first 16 events are the original ones, so old progress still counts.
+- The new events unlock after the Grand Final.
+
+**Venues:**
+- outdoor day, sunset and night pools
+- 🏢 an indoor club pool (walls, windows, roof lights)
+- 🏖️ an outdoor lido
+- 🏔️ a mountain lake open-water swim (snowy mountains, no jellyfish)
+- 🎆 a night stadium
+- 🚀 a space-station pool (uses the Space look)
+
+**Events:**
+- 25 m sprints, 50/100/200 m races in every stroke, and 100 m and 200 m individual medleys
+- 4×25 m relays
+
+**Rounds:** at National meets you swim a heat, then a final. At World & Space meets it's heat → semi-final → final. The top 3 go through each round, the rivals get faster each round, and medals only come from finals.
+
+**Season and records:**
+- 📅 Season standings: every final gives points (10·8·6·5·4·3) to you and the rivals.
+- ⏱ Records: club, meet and world record times. Breaking a meet record is worth 40 coins; breaking a world record is worth 200 coins plus an achievement.
+
+**New rivals:** 6 of them with Gemini portraits: Rio Torrent, Maya Stormfin, Felix Fathom, Luna Starstroke, Kenji Wake and Amara Tide.
+
+**Balance (test player, Normal):**
+- Fully trained with decent timing: wins the National tier and medals at the World Championships.
+- Untrained: doesn't get through the World heats.
+
 ## Fun modes (round 2)
 
 - 🎉 **Wild Race:** pool races with things to grab and dodge.

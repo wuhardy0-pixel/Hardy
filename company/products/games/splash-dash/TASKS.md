@@ -29,3 +29,17 @@
   - Breaststroke and butterfly need two-hand touches at every wall and the finish. On Easy, the first mistake in a race is only a warning.
   - Rivals can false-start.
   - Tested with players that follow and that break the rules.
+- 2026-12-05 Camera fix: the diving tower was blocking the results view. Any prop between the camera and the swimmer is now hidden.
+- 2026-12-05 Better swimmers:
+  - smooth body with a real swimsuit, tapered limbs, mitten hands
+  - brown irises, eyebrows, optional eyelashes
+  - toothy smile, cheer and o-face mouths
+  - cap rim with a logo, goggles that sit up on the cap out of the water
+  - rim light
+  - new dive, celebrate and sad poses
+- 2026-12-05 Bigger career:
+  - 16 meets in 4 tiers, 34 events
+  - heats, semis and finals
+  - indoor, lido, mountain lake, stadium and space venues
+  - season standings and records
+  - 6 new rivals with Gemini portraits

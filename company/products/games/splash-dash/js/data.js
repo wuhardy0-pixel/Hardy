@@ -179,6 +179,7 @@ const ACHS = [
   { id: "photo", name: "Photo Finish", tip: "Win by less than 0.2 s", coins: 50 },
   { id: "chest", name: "Lucky Day", tip: "Open a daily treasure chest", coins: 30 },
   { id: "silly", name: "Fashion Splash", tip: "Wear a silly swimsuit", coins: 20 },
+  { id: "world_record", name: "World Record!", tip: "Break a world record in any race", coins: 150 },
   { id: "champion", name: "Grand Champion", tip: "???", real: "Win the Grand Final (unlocks a secret cap)", coins: 200, secret: true }
 ];
 const DAILY = [
@@ -206,3 +207,49 @@ const SYNCHRO = {
   star:   { name: "Starfish Spin",  emoji: "⭐", beat: 0.52, n: 32, keys: ["L", "R", "B", "A"] },
   galaxy: { name: "Galaxy Twirl",   emoji: "🌌", beat: 0.45, n: 40, keys: ["L", "R", "B", "A", "D"] }
 };
+
+// ---------------- bigger career: 16 meets in 4 tiers, heats/semis/finals, new venues, records ----------------
+Object.assign(RIVALS, {
+  rio:   { name: "Rio Torrent",    cap: 0x22b8b0, pers: "closer", line: "Feel the current!" },
+  maya:  { name: "Maya Stormfin",  cap: 0xffd23a, pers: "rocket", line: "Faster than lightning!" },
+  felix: { name: "Felix Fathom",   cap: 0x24346e, pers: "turner", line: "Every wall is a springboard." },
+  luna:  { name: "Luna Starstroke",cap: 0xc8d0e0, pers: "steady", line: "See you among the stars." },
+  kenji: { name: "Kenji Wake",     cap: 0xf4f4f8, pers: "steady", line: "Calm water, fast water." },
+  amara: { name: "Amara Tide",     cap: 0xff7a4a, pers: "wild",   line: "Let's make waves!" }
+});
+const TIERS = [{ name: "Local", emoji: "🏘️", from: 0 }, { name: "Regional", emoji: "🗺️", from: 4 }, { name: "National", emoji: "🏟️", from: 8 }, { name: "World & Space", emoji: "🌍", from: 12 }];
+const VENUES = { 0: { name: "Outdoor pool", emoji: "☀️" }, 1: { name: "Sunset pool", emoji: "🌇" }, 2: { name: "Night pool", emoji: "🌙" }, indoor: { name: "Indoor club pool", emoji: "🏢" }, lido: { name: "Outdoor lido", emoji: "🏖️" }, lake: { name: "Mountain lake", emoji: "🏔️" }, stadium: { name: "Night stadium", emoji: "🎆" }, space: { name: "Space station pool", emoji: "🚀" } };
+MEETS.push(
+  { name: "City Indoor Classic", venue: "indoor" }, { name: "Lido Summer Splash", venue: "lido" }, { name: "Mountain Lake Open", venue: "lake" }, { name: "National Championships", venue: "stadium" },
+  { name: "Continental Cup", venue: "indoor" }, { name: "Night Stadium Showdown", venue: "stadium" }, { name: "Space Station Invitational", venue: "space" }, { name: "World Championships", venue: "stadium" });
+MEET_PACE.push(1.98, 2.0, 2.02, 2.04, 2.06, 2.08, 2.1, 2.12);
+OCEANS.lake = { name: "Mountain Lake", rings: 9, jellies: 0, turn: 35, seed: 51, currents: 2, waves: 0.08, lake: true, tip: "Cold, clear mountain water — no jellyfish, but sneaky currents." };
+const HF = ["heat", "final"], HSF = ["heat", "semi", "final"];
+CAREER.push(
+  { id: "c17", meet: 8,  kind: "pool",  title: "25 m Freestyle Sprint", laps: L("free", 1), rounds: HF, rivals: ["kenji", "felix", "rio", "zara", "dex"] },
+  { id: "c18", meet: 8,  kind: "pool",  title: "200 m Freestyle", laps: L("free", 8), rounds: HF, rivals: ["kenji", "rio", "luca", "felix", "nori"] },
+  { id: "c19", meet: 9,  kind: "pool",  title: "50 m Butterfly", laps: L("fly", 2), rounds: HF, rivals: ["maya", "amara", "zara", "nori", "dex"] },
+  { id: "c20", meet: 9,  kind: "relay", title: "4×25 m Medley Relay", laps: ["back", "breast", "fly", "free"], rivals: ["maya", "amara", "rio", "felix", "kenji"] },
+  { id: "c21", meet: 10, kind: "ocean", title: "Mountain Lake Swim", ocean: "lake", rivals: ["rio", "kenji", "amara"] },
+  { id: "c22", meet: 10, kind: "pool",  title: "100 m Backstroke", laps: L("back", 4), rounds: HF, rivals: ["felix", "kenji", "amara", "luca", "nori"] },
+  { id: "c23", meet: 11, kind: "pool",  title: "National 100 m Breaststroke", laps: L("breast", 4), rounds: HF, rivals: ["rio", "felix", "maya", "luca", "otto"] },
+  { id: "c24", meet: 11, kind: "pool",  title: "National 100 m Free Final", laps: L("free", 4), rounds: HF, rivals: ["maya", "rio", "kenji", "nori", "tomo"] },
+  { id: "c25", meet: 12, kind: "pool",  title: "200 m Individual Medley", laps: ["fly", "fly", "back", "back", "breast", "breast", "free", "free"], rounds: HSF, rivals: ["amara", "felix", "luna", "rio", "kenji"] },
+  { id: "c26", meet: 12, kind: "pool",  title: "25 m Butterfly Sprint", laps: L("fly", 1), rounds: HSF, rivals: ["maya", "luna", "amara", "nori", "dex"] },
+  { id: "c27", meet: 13, kind: "pool",  title: "200 m Backstroke", laps: L("back", 8), rounds: HSF, rivals: ["felix", "luna", "kenji", "rio", "tomo"] },
+  { id: "c28", meet: 13, kind: "relay", title: "4×25 m Free Relay", laps: L("free", 4), rivals: ["maya", "luna", "rio", "kenji", "tomo"] },
+  { id: "c29", meet: 14, kind: "pool",  title: "Zero-G 50 m Freestyle", laps: L("free", 2), rounds: HSF, rivals: ["luna", "maya", "kenji", "rio", "tomo"] },
+  { id: "c30", meet: 14, kind: "pool",  title: "Orbit 100 m Medley", laps: ["fly", "back", "breast", "free"], rounds: HSF, rivals: ["luna", "amara", "felix", "tomo", "maya"] },
+  { id: "c31", meet: 15, kind: "pool",  title: "World 200 m Freestyle", laps: L("free", 8), rounds: HSF, rivals: ["tomo", "luna", "maya", "rio", "kenji"] },
+  { id: "c32", meet: 15, kind: "pool",  title: "World 100 m Butterfly", laps: L("fly", 4), rounds: HSF, rivals: ["tomo", "maya", "amara", "luna", "felix"] },
+  { id: "c33", meet: 15, kind: "relay", title: "World Medley Relay", laps: ["back", "breast", "fly", "free"], rivals: ["tomo", "luna", "maya", "felix", "rio"] },
+  { id: "c34", meet: 15, kind: "pool",  title: "World 50 m Freestyle Final", laps: L("free", 2), rounds: HSF, rivals: ["tomo", "luna", "maya", "kenji", "rio"] }
+);
+// record times (seconds) for each stroke + distance: world, meet (scaled by the meet's speed), club
+function recordFor(laps, meet) {
+  const dist = laps.length * 25, mix = laps.reduce((a, s) => a + STROKE_PACE[s], 0) / laps.length;
+  const world = +(dist / (2.5 * mix) + 0.6).toFixed(2);
+  const meetRec = +(dist / (MEET_PACE[meet] * 1.05 * mix) + 0.3).toFixed(2);
+  const club = +(dist / (MEET_PACE[0] * 1.08 * mix) + 0.5).toFixed(2);
+  return { world, meet: meetRec, club };
+}
