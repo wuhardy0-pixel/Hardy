@@ -173,7 +173,7 @@ function applyWeather() {
   if (weather.fog) {
     var fc = weather.night ? 0x262c33 : 0x9aa3ab;
     scene.background = new THREE.Color(fc); scene.fog.color.set(fc);
-    scene.fog.near = 14; scene.fog.far = weather.night ? 78 : 92;
+    scene.fog.near = 9; scene.fog.far = weather.night ? 66 : 74;
     hemi.intensity = weather.night ? 0.6 : 0.75; sun.intensity = weather.night ? 0.9 : 1.05;
   } else { scene.fog.near = 160; scene.fog.far = 340; }
   skyDome.visible = !weather.fog;
@@ -4316,7 +4316,7 @@ function simulateRestOfMatch() {
 }
 el.simButton.addEventListener('click', function () {
   if (trainingMode || penaltyMode) { location.reload(); return; }
-  match.walkoutDone = true; if (match.walkout) { match.walkout = null; walkTag(null); }
+  match.walkoutDone = true; if (match.walkout) endWalkout();
   startAudio(); hideStartOverlay(); simulateRestOfMatch();
 });
 
@@ -4625,6 +4625,8 @@ function walkTag(p) {
 }
 function endWalkout() {
   match.walkout = null; walkTag(null);
+  var mmW = document.getElementById('minimap'); if (mmW) mmW.style.visibility = '';
+  ring.visible = true; marker.visible = true;
   resetToFormation(home);
   beginFreeze(1.6, 'play', match.fixture.type === 'cup' ? 'CUP TIE' : 'KICK OFF', kickoffSub());
 }
@@ -6203,7 +6205,7 @@ function knuckleShot(p, aimDir) {
   if (ball.carrier !== p) return;
   var goalX = p.team.attackDir * HALF_L;
   var az = aimDir && aimDir.lengthSq() > 0 ? aimDir.z : 0;
-  var aimZ = clamp(az * 2.6 + rand(-1, 1) * (1.15 - p.shootSkill) * 1.4, -GOAL_W / 2 + 0.7, GOAL_W / 2 - 0.7);
+  var aimZ = clamp(az * 2.3 + rand(-1, 1) * (1.15 - p.shootSkill) * 1.1, -GOAL_W / 2 + 1.0, GOAL_W / 2 - 1.0);
   var to = new THREE.Vector3(goalX - p.pos.x, 0, aimZ - p.pos.z);
   var d = to.length();
   var power = clamp(23 + p.data.shoot * 0.04 + d * 0.06, 24, 31);
@@ -6216,7 +6218,7 @@ function knuckleShot(p, aimDir) {
     var st = statsFor(p.team); st.shots++;
     st.xg = Math.round(((st.xg || 0) + clamp(0.3 - d * 0.008, 0.03, 0.3)) * 100) / 100;
   }
-  kickBall(p, to, power, lift, clamp(p.shootSkill + 0.15, 0, 1));
+  kickBall(p, to, power, lift, clamp(p.shootSkill + 0.32, 0, 1));
   setAnim(p, 'kick', 0.62); p.anim.kind = 'shot';
   var w = rand(5.5, 8.5);
   ball.knuckle = { t: 0, w: w, ph: rand(0, Math.PI * 2), a: rand(0.28, 0.5), dipAt: dipAt, dip: dip };
@@ -7795,12 +7797,14 @@ function updateCamera(dt) {
       walkTag(null);
     } else {
       var cxw = x0 + (x1 - x0) * we;
-      camera.position.lerp(new THREE.Vector3(cxw - 1.2, 1.75, WALK_Z + 5.2), clamp(3.2 * dt, 0, 1));
+      camera.position.lerp(new THREE.Vector3(cxw - 1.4, 1.7, WALK_Z + 6.6), clamp(3.2 * dt, 0, 1));
       camTarget.lerp(new THREE.Vector3(cxw + 0.3, 1.45, WALK_Z), clamp(4 * dt, 0, 1));
       var near = null;
       ln.forEach(function (p) { if (!near || Math.abs(p.pos.x - cxw) < Math.abs(near.pos.x - cxw)) near = p; });
       if (near && Math.abs(near.pos.x - cxw) < 0.9) walkTag(near); else walkTag(null);
     }
+    var mmW = document.getElementById('minimap'); if (mmW) mmW.style.visibility = 'hidden';
+    ring.visible = false; marker.visible = false;
     camera.lookAt(camTarget);
     return;
   }
@@ -8919,7 +8923,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };

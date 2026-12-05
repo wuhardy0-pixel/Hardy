@@ -2926,13 +2926,13 @@ function mirrorUse(){if(DIM){toast("ðŸªž The mirror only shows your home world â
 const BUTTS=[],BCOL=[[0xff8a20,0x111111],[0x40a0ff,0x102040],[0xffe040,0x333333],[0xff60c0,0xffffff],[0xffffff,0x8090a0],[0x80e060,0x204010]];
 const bwG=new THREE.PlaneGeometry(.22,.2);bwG.translate(.11,0,0);
 function buttMesh(){const g=new THREE.Group(),[a,b]=BCOL[Math.floor(Math.random()*BCOL.length)],m=new THREE.MeshBasicMaterial({color:a,side:THREE.DoubleSide}),body=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.16),new THREE.MeshBasicMaterial({color:b}));
-  const L=new THREE.Mesh(bwG,m),R=new THREE.Mesh(bwG,m);R.rotation.y=Math.PI;L.rotation.x=R.rotation.x=-Math.PI/2;const wl=new THREE.Group(),wr=new THREE.Group();wl.add(L);wr.add(R);g.add(wl,wr,body);g.userData={wl,wr};return g;}
+  const L=new THREE.Mesh(bwG,m),R=new THREE.Mesh(bwG,m);R.rotation.y=Math.PI;L.rotation.x=R.rotation.x=-Math.PI/2;const wl=new THREE.Group(),wr=new THREE.Group();wl.add(L);wr.add(R);g.add(wl,wr,body);g.scale.setScalar(1.4);g.userData={wl,wr};return g;}
 function buttTick(dt){const bx=Math.floor(P.x),bz=Math.floor(P.z),bio=DIM?"":biome(bx,bz);const want=!DIM&&!isNight()&&!RAIN.on&&["plains","cherry","forest","savanna"].includes(bio)&&P.y>heightAt(bx,bz)-4?8:0;
   while(BUTTS.length>want){const b=BUTTS.pop();scene.remove(b.g);}
   while(BUTTS.length<want){const a=Math.random()*6.283,r=4+Math.random()*12,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r,t=topAt(Math.floor(x),Math.floor(z));const g=buttMesh();g.position.set(x,(t?t.y+1:P.y)+.6+Math.random()*1.5,z);scene.add(g);BUTTS.push({g,ph:Math.random()*9,v:new THREE.Vector3(),ty:0});}
   const now=performance.now()/1000;for(const b of BUTTS){const p=b.g.position;b.v.x+=(Math.random()-.5)*dt*6;b.v.z+=(Math.random()-.5)*dt*6;b.v.multiplyScalar(.97);const t=topAt(Math.floor(p.x),Math.floor(p.z)),gy=(t?t.y+1:p.y)+.5+Math.sin(now*.8+b.ph)*.6+.6;b.v.y+=(gy-p.y)*dt*2;b.v.y*=.95;
     const dp=Math.hypot(p.x-P.x,p.z-P.z);if(dp<1.5){b.v.x+=(p.x-P.x)*dt*4;b.v.z+=(p.z-P.z)*dt*4;}p.addScaledVector(b.v,dt);if(dp>18){const a=Math.random()*6.283;p.x=P.x+Math.cos(a)*10;p.z=P.z+Math.sin(a)*10;}
-    b.g.rotation.y=Math.atan2(b.v.x,b.v.z);const f=Math.sin(now*14+b.ph)*.9;b.g.userData.wl.rotation.z=f;b.g.userData.wr.rotation.z=-f;}}
+    b.g.rotation.y=Math.atan2(b.v.x,b.v.z);const f=.65+Math.sin(now*14+b.ph)*.6;b.g.userData.wl.rotation.z=f;b.g.userData.wr.rotation.z=-f;}}
 function netUse(){swing=1;const o=new THREE.Vector3(P.x,P.y+EYE,P.z),d=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));let best=null,bd=9;
   for(const b of BUTTS){const v=b.g.position.clone().sub(o),dist=v.length();if(dist>5)continue;const ang=v.normalize().angleTo(d);if(ang<.35&&dist<bd){bd=dist;best=b;}}
   pop(1600,.15,.15);if(!best){toast("Swish! Missed.",900);return true;}

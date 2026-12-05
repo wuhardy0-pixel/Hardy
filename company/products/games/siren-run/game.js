@@ -20,7 +20,7 @@ const CARS={
   bulldog:{name:'Bulldog',desc:'Heavy truck — shoves police cars away.',price:4000,rank:3,max:35,acc:17,grip:7,turn:2.1,mass:3,hp:230,r:2.7,kind:'truck',cozy:0xffc36b,space:0xffb020},
   rally:{name:'Mudlark',desc:'Rally car — keeps its grip in the rain and slides beautifully.',price:3500,max:40,acc:26,grip:8.6,turn:2.7,mass:1.1,hp:120,r:2.1,kind:'rally',rainGrip:true,cozy:0x7fd0c0,space:0x22ffc8},
   thunder:{name:'Thunder',desc:'Muscle car. Big engine, loves to slide.',price:6500,rank:4,max:47,acc:28,grip:6.5,turn:2.4,mass:1.4,hp:130,r:2.2,kind:'muscle',cozy:0xb69cff,space:0x9b5bff},
-  brute:{noPic:true,name:'Brute',desc:'Monster truck — giant wheels squash small cars flat.',price:9000,rank:5,max:40,acc:24,grip:7.5,turn:2.3,mass:3.2,hp:260,r:2.6,kind:'monster',cozy:0xff9a6b,space:0xff6a00},
+  brute:{name:'Brute',desc:'Monster truck — giant wheels squash small cars flat.',price:9000,rank:5,max:40,acc:24,grip:7.5,turn:2.3,mass:3.2,hp:260,r:2.6,kind:'monster',cozy:0xff9a6b,space:0xff6a00},
   duke:{name:'Duke',desc:'Getaway limo. Long, heavy and very tough — bandits ride in style.',price:5500,max:38,acc:19,grip:7.4,turn:2,mass:2.4,hp:220,r:2.6,kind:'limo',cozy:0x5a6088,space:0x3a3fff},
   hotrod:{name:'Hot Rod',desc:'Big engine sticking out, fat back wheels. Rockets off the line.',price:8000,max:46,acc:33,grip:6.8,turn:2.4,mass:1.3,hp:120,r:2.2,kind:'hotrod',cozy:0xff6f5a,space:0xff2f6d},
   viper:{name:'Viper',desc:'Low wedge sports car with a big wing. Sticks to the road.',price:10500,max:52,acc:31,grip:9.4,turn:2.8,mass:1,hp:100,r:2.1,kind:'wedge',cozy:0xff9a3a,space:0xff6a00},
@@ -108,9 +108,10 @@ winGlow.repeat.set(0.25,0.25);
 const winWarm=canvasTex(512,384,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);const cols=['#ffd27a','#ffe7b0','#ffb86b','#fff1cf'];
   for(let y=0;y<4;y++)for(let x=0;x<4;x++){if(Math.random()<.4)continue;g.fillStyle=cols[(x+y*3)%cols.length];g.fillRect(x*128+36,y*96+24,56,44);}});
 winWarm.repeat.set(0.25,0.25);
-function roadTex(kind,mode){return canvasTex(128,128,(g,w,h)=>{const sp=mode==='space',glow=mode==='glow';
+function roadTex(kind,mode,img){const S=img?512:128;return canvasTex(S,S,(g,w,h)=>{const sp=mode==='space',glow=mode==='glow';
   g.fillStyle=glow?'#000':sp?'#2a2b44':'#aca5bf';g.fillRect(0,0,w,h);
-  if(!glow&&!sp){for(let i=0;i<220;i++){g.fillStyle=Math.random()<.5?'#a09ab3':'#b8b1ca';g.fillRect(Math.random()*w,Math.random()*h,2,2);}}
+  if(img){g.drawImage(img,0,0,w,h);g.scale(S/128,S/128);w=h=128;}
+  else if(!glow&&!sp){for(let i=0;i<220;i++){g.fillStyle=Math.random()<.5?'#a09ab3':'#b8b1ca';g.fillRect(Math.random()*w,Math.random()*h,2,2);}}
   const line=glow?'#22e4ff':sp?'#22e4ff':'#fff7e6',edge=glow?'#ff4fd8':sp?'#ff4fd8':'#ffffff';
   if(kind==='hwy'){g.fillStyle=edge;g.fillRect(0,6,w,4);g.fillRect(0,h-10,w,4);g.fillStyle=line;g.fillRect(0,h/2-3,w,6);g.fillRect(0,h/4-1,w/2,3);g.fillRect(0,3*h/4-1,w/2,3);}
   else if(kind==='road'){g.fillStyle=line;g.fillRect(0,h/2-3,w/2,6);g.fillStyle=edge;g.globalAlpha=.6;g.fillRect(0,4,w,3);g.fillRect(0,h-7,w,3);g.globalAlpha=1;}
@@ -178,6 +179,7 @@ const BATCH=new Map(),CH=128,chunkMeshes=[];const CULL_D=600;   // chunks furthe
 let FLAT=[];   // flat ground layers draw after buildings so hidden ground is skipped
 function addStatic(geo,mat,x,y,z,ry,shadow){const g=geo.index?geo.toNonIndexed():geo.clone();if(ry)g.rotateY(ry);g.translate(x,y,z);
   const line=!!mat.isLineBasicMaterial;if(!line&&!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+  const ws=!line&&typeof WUV!=='undefined'&&WUV.get(mat);if(ws){const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/ws,-p.getZ(i)/ws);uv.needsUpdate=true;}
   const cx=Math.floor(x/CH),cz=Math.floor(z/CH),k=mat.uuid+'|'+cx+','+cz+'|'+(shadow===false?0:1);
   let b=BATCH.get(k);if(!b){b={mat,list:[],x:(cx+.5)*CH,z:(cz+.5)*CH,shadow:shadow!==false,line};BATCH.set(k,b);}b.list.push(g);}
 function flushStatic(){for(const b of BATCH.values()){const names=b.line?['position']:['position','normal','uv'];let n=0;for(const g of b.list)n+=g.attributes.position.count;
@@ -232,12 +234,26 @@ const barnMat=TM(std(),{color:0xd8544a,emissive:0},{color:0x3a0f2a,emissive:0xff
 const fieldTex=canvasTex(64,64,(g,w,h)=>{g.fillStyle='#b9e08a';g.fillRect(0,0,w,h);g.fillStyle='#9ccc6e';for(let i=0;i<w;i+=16)g.fillRect(i,0,8,h);});fieldTex.repeat.set(12,8);
 const fieldMat=TM(std({roughness:1}),{color:0xffffff,map:fieldTex,emissive:0},{color:0x0d2a2c,map:fieldTex,emissive:0x04201f});
 const rampMat=TM(std(),{color:0xffb38a,emissive:0},{color:0x2a1650,emissive:0xff4fd8,emissiveIntensity:.25});
-FLAT=[roadMat,hwyMat,crossMat,walkMat,grassMat,plazaMat,fieldMat,waterMat];waterMat.polygonOffset=true;waterMat.polygonOffsetFactor=-1;waterMat.polygonOffsetUnits=-1;
+FLAT=[roadMat,hwyMat,crossMat,walkMat,grassMat,plazaMat,fieldMat,waterMat];
+// 2026-12-05 painted Gemini surfaces for the Cozy look (art/tex/). Each one only replaces the plain colour once it has loaded; Space keeps its neon look.
+// Flat ground layers get world-space UVs (one picture every N metres) so the pictures line up across blocks.
+const WUV=new Map([[groundMat,11],[grassMat,9],[walkMat,3.2],[plazaMat,6],[crossMat,16],[roofMat,5],[waterMat,14]]);
+const TEXS={};
+function cozyArt(mat,file,props,rep){if(!ART_OK)return;new THREE.TextureLoader().load('art/tex/'+file,t=>{if('colorSpace' in t)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(rep)t.repeat.set(rep[0],rep[1]);TEXS[file]=t;
+  const e=themed.find(q=>q.mat===mat);if(!e)return;Object.assign(e.cozy,{map:t},props||{});for(const k in e.cozy)if(!(k in e.space))e.space[k]=k==='map'?null:mat[k];
+  if(typeof baseCols!=='undefined')baseCols.clear();if(THEME==='cozy'){apply1(e);if(typeof applyDay==='function')applyDay();}},undefined,()=>{});}
+cozyArt(groundMat,'grass.jpg',{color:0xffffff});cozyArt(grassMat,'park.jpg',{color:0xffffff});
+cozyArt(walkMat,'stone.jpg',{color:0xfff4ea});cozyArt(plazaMat,'stone.jpg',{color:0xffd9bd});
+cozyArt(sandMat,'sand.jpg',{color:0xffffff});cozyArt(waterMat,'water.jpg',{color:0xffffff,roughness:.35});
+cozyArt(roofMat,'roof.jpg',{color:0xfff6ee});cozyArt(crossMat,'asphalt.jpg',{color:0xffffff});
+for(const [i,m] of leafMats.entries())cozyArt(m,'leaves.jpg',{color:i?0xe8ffd0:0xffffff},[2,1]);
+for(const m of bldMats)cozyArt(m,'facade.jpg',{});for(const m of towerMats)cozyArt(m,'office.jpg',{});for(const m of houseRoofMats)cozyArt(m,'shingles.jpg',{},[.45,.45]);
+if(ART_OK)new THREE.TextureLoader().load('art/tex/asphalt.jpg',t=>{for(const [m,k] of [[roadMat,'road'],[hwyMat,'hwy']]){const e=themed.find(q=>q.mat===m);if(!e)continue;e.cozy.map=roadTex(k,'cozy',t.image);if(THEME==='cozy'){apply1(e);if(typeof applyDay==='function')applyDay();}}},undefined,()=>{});waterMat.polygonOffset=true;waterMat.polygonOffsetFactor=-1;waterMat.polygonOffsetUnits=-1;
 
 // the town sits on grass, the countryside is sand, the bay is water
-{const g=new THREE.PlaneGeometry(4000,4000);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,sandMat);m.renderOrder=4;m.position.set(WORLD/2,-0.15,WORLD/2);m.receiveShadow=true;scene.add(m);}
+{const g=new THREE.PlaneGeometry(4000,4000);{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4000/22,uv.getY(i)*4000/22);}g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,sandMat);m.renderOrder=4;m.position.set(WORLD/2,-0.15,WORLD/2);m.receiveShadow=true;scene.add(m);}
 plane(WORLD+60,WORLD+60,groundMat,WORLD/2,-0.02,WORLD/2);
-{const g=new THREE.PlaneGeometry(BAY.x1-BAY.x0,BAY.z1-BAY.z0);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,waterMat);m.position.set((BAY.x0+BAY.x1)/2,-0.05,(BAY.z0+BAY.z1)/2);scene.add(m);}
+{const g=new THREE.PlaneGeometry(BAY.x1-BAY.x0,BAY.z1-BAY.z0);{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(BAY.x1-BAY.x0)/14,uv.getY(i)*(BAY.z1-BAY.z0)/14);}g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,waterMat);m.position.set((BAY.x0+BAY.x1)/2,-0.05,(BAY.z0+BAY.z1)/2);scene.add(m);}
 // roads: every grid line is a road; intersections are plain squares
 for(let k=0;k<=N;k++)for(let i=0;i<N;i++){
   const a=i*BL+rh(i),b=(i+1)*BL-rh(i+1),c=k*BL;
@@ -657,6 +673,7 @@ const keyName=k=>KEYNAME[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.
 function normKey(e){const c=e.code||'';if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Key'))return c.slice(3).toLowerCase();return (e.key||'').toLowerCase();}
 let rebinding=null,ctrlWarn='';
 addEventListener('keydown',e=>{const k=normKey(e);if(!k)return;
+  if(e.target&&/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))return; // typing feedback must not drive the car
   if(rebinding){e.preventDefault();finishRebind(k);return;}
   key[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)||binds.drift.includes(k))e.preventDefault();
   audioInit();if(e.repeat)return;
@@ -801,7 +818,7 @@ function newJob(type){
   pickMarker.position.set(s1.px,0,s1.pz);pickMarker.visible=true;hideMarker.visible=false;updateJobHud();
   if(type!=='normal')msg(type==='heist'?'💎 BIG HEIST! Crack the armoured truck — worth 3×':type==='double'?'👯 Two bandits need a ride — pick up both':type==='vip'?`🎩 VIP job! ${s1.name} pays double — but the police come faster`:type==='checkpoint'?'⭕ Checkpoint getaway: after the pickup, drive through every ring before time runs out':'🔥 Hot loot job — be quick for extra cash',2.8);}
 function jobTag(){return job.type==='hot'?'🔥 HOT':job.type==='double'?'👯 ×2':job.type==='heist'?'💎 HEIST':job.type==='vip'?'🎩 VIP':job.type==='checkpoint'?'⭕ RINGS':'';}
-function jobPic(){const im=$('jobPic');if(!im)return;const f=race||!job?'':job.type==='stunt'?'':job.type==='vip'?'bandit_vip':job.type==='heist'?'bandit_heist':'';   // plain-bandit portrait not made yet (Gemini quota), the 🦝 text stays
+function jobPic(){const im=$('jobPic');if(!im)return;const f=race||!job?'':job.type==='stunt'?'':job.type==='vip'?'bandit_vip':job.type==='heist'?'bandit_heist':'bandit';
   if(im.dataset.f!==f){im.dataset.f=f;if(f){im.src='art/'+f+'.webp';im.style.display='';}else im.style.display='none';}}
 function updateJobHud(){jobPic();if(race){$('job').textContent=race.count>0?`🏁 ${RACE_STARTS[race.si].n} — get ready…`:race.done?'🏁 Finished!':`🏁 Race · checkpoint ${race.idx+1}/${race.cps.length} · ${['','1st','2nd','3rd','4th'][racePos()]} place`;return;}
   if(!job){$('job').textContent='';return;}const q=curSpot();let t;
@@ -1094,7 +1111,7 @@ function applyDay(){const cz=THEME==='cozy',[n,d]=dayPhase(),r=rain;night=n;dusk
   HL.emissiveIntensity=.8+2.8*n;poolMat.opacity=.55*n;pools.visible=n>.03;hconeMat.opacity=.4*n;hconeMat.visible=n>.03;
   for(const m of [roadMat,hwyMat,crossMat,plazaMat])m.roughness=.95-.6*r;for(const m of [roadMat,hwyMat])m.metalness=.25*r;
   rainMat.color.setHex(cz?0xb8c8e8:0x22e4ff);rainMat.opacity=.55*r;rainLines.visible=r>.02;applyWeather();}
-function updateDay(dt){dayT=(dayT+dt/DAY_LEN)%1;rainT-=dt;
+function updateDay(dt){dayT=(dayT+dt/DAY_LEN)%1;rainT-=dt;{const w=TEXS['water.jpg'];if(w){w.offset.x=(w.offset.x+dt*.018)%1;w.offset.y=(w.offset.y+dt*.007)%1;}}
   if(rainT<=0){if(rainWant||fogWant||snowWant){rainWant=fogWant=snowWant=0;rainT=rnd(90,160);}else if(Math.random()<.45){const w=Math.random();rainT=rnd(45,80);
       if(w<.5){rainWant=1;if(state==='play')msg('🌧️ It\'s starting to rain — the roads are slippery',2);}else if(w<.75){fogWant=1;if(state==='play')msg('🌫️ Thick fog rolling in — the police can\'t see far',2);}else{snowWant=1;if(state==='play')msg('❄️ It\'s snowing! Roads are very slippery',2);}}else rainT=rnd(60,100);}
   rain+=(rainWant-rain)*Math.min(1,dt/5);fogW+=(fogWant-fogW)*Math.min(1,dt/5);snow+=(snowWant-snow)*Math.min(1,dt/6);
@@ -1436,7 +1453,7 @@ let fogW=0,fogWant=0,snow=0,snowWant=0;
 const SNOWY=[groundMat,walkMat,grassMat,sandMat,roofMat,hedgeMat,...leafMats,fieldMat,plazaMat,crossMat];
 const snowPts=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xffffff,size:1.1,map:glowTex,transparent:true,opacity:0,depthWrite:false}));snowPts.frustumCulled=false;snowPts.visible=false;scene.add(snowPts);const baseCols=new Map();
 function themedBase(m){const k=m.uuid+THEME;if(!baseCols.has(k)){const t=themed.find(q=>q.mat===m);baseCols.set(k,t?t[THEME].color:m.color.getHex());}return baseCols.get(k);}
-function applyWeather(){const cz=THEME==='cozy';for(const m of SNOWY){const b=themedBase(m);if(typeof b==='number')m.color.setHex(snow>.01?mixHex(b,cz?0xf6f8fc:0x8a96d8,snow*(cz?.85:.45)):b);}
+function applyWeather(){const cz=THEME==='cozy';for(const m of SNOWY){const b=themedBase(m);if(typeof b==='number')m.color.setHex(snow>.01?mixHex(b,cz?0xf6f8fc:0x8a96d8,snow*(cz?.85:.45)):b);if(cz&&m.map&&m.emissive)m.emissive.setScalar(snow*.6*(1-.75*night));}
   scene.fog.near*=1-.9*fogW;scene.fog.far*=1-.8*fogW;scene.fog.color.setHex(mixHex(scene.fog.color.getHex(),cz?0xd8dce4:0x2a2840,Math.max(fogW,snow*.6)));
   snowPts.visible=snow>.02&&snow>rain;snowPts.material.opacity=.9*snow;if(snowPts.visible)rainLines.visible=true,rainMat.opacity=0;}
 
