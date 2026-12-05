@@ -7784,7 +7784,7 @@ function shootoutResult(scored) {
     match.state = 'pendone';
     match.penWins = (match.penWins || 0) + (w === home ? 1 : 0); match.penPlayed = (match.penPlayed || 0) + 1;
     if (w === home) startFireworks(6, home);
-    showMessage(w === home ? '🏆 YOU WIN THE SHOOT-OUT  ' + hg + ' – ' + ag : '😞 ' + w.name.toUpperCase() + ' WIN IT  ' + hg + ' – ' + ag,
+    showMessage(w === home ? '🏆 YOU WIN!  ' + hg + '–' + ag : '😞 ' + w.short + ' WIN  ' + hg + '–' + ag,
       match.lastBoard + '   ·   shoot-outs won: ' + match.penWins + ' of ' + match.penPlayed + '   ·   ' + (touchMode ? 'tap SHOOT to go again' : 'press K or 6 to go again'), 9999);
     return;
   }

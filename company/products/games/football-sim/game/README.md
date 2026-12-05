@@ -1,5 +1,10 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.25
+- Penalty shoot-out mode: a ⚽ PENALTIES button on the start screen. Play a full shoot-out against today's opponent any time — five kicks each, then sudden death. You take your team's kicks (W / S to pick a side of the goal, hold K and let go in the green, E for a Panenka) and your keeper faces theirs. When it ends, press K (phones: SHOOT) for another; it counts how many you have won. Nothing is saved to the league or cup; ✕ EXIT PENALTIES goes back to your career.
+- Penalties aimed fully to one side now go for the corner inside the post (they used to fly wide too often); the green zone and the taker's finishing decide how close to the post.
+- The big controls list no longer covers the pitch: it is hidden until you press H (a small "H — all controls" tag shows in the corner).
+
 ### Added in v2.24
 - Extra time: cup, Club World Cup and World Cup knockout games that are level after 90 minutes now play two halves of 15 minutes (the clock shows ET1 / ET2, the players are tired) before going to penalties.
 - Trivela: press I (phones: the orange TRIVELA button) with the ball. He hits it with the outside of his boot — it starts inside the post and swerves away into the corner. Hard to master, lovely when it works. Computer players with good technique try it too.
