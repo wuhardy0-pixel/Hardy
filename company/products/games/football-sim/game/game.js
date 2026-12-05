@@ -5300,6 +5300,14 @@ function updateBall(dt) {
     ball.curveT -= dt;
     ball.vel.z += ball.curveZ * dt;
   } else if (ball.carrier) { ball.curveT = 0; }
+  // v2.27 knuckleball: no spin, so it flutters left and right and dips late
+  if (ball.knuckleT > 0 && !ball.carrier) {
+    var kn = ball.knuckle, kOld = kn.a * clamp(kn.t / 0.3, 0, 1) * Math.sin(kn.w * kn.t + kn.ph);   // starts straight off the boot, then wobbles
+    kn.t += dt; ball.knuckleT -= dt;
+    var kNew = kn.a * clamp(kn.t / 0.3, 0, 1) * Math.sin(kn.w * kn.t + kn.ph);
+    ball.pos.z += kNew - kOld;
+    if (kn.t > kn.dipAt) ball.vel.y -= kn.dip * dt;
+  } else if (ball.carrier) { ball.knuckleT = 0; }
   ball.vel.y += GRAVITY * dt;
   // surface: wet = skiddy, short grass = quick, long grass = grabby
   var groundDrag = weather.rain ? 0.4 : weather.snow ? 0.85 : 0.55;   // snow holds the ball up
@@ -5463,7 +5471,7 @@ function updateBall(dt) {
 
   ballMesh.position.copy(ball.pos);
   var sp = Math.sqrt(ball.vel.x * ball.vel.x + ball.vel.z * ball.vel.z);
-  if (sp > 0.05) {
+  if (sp > 0.05 && !(ball.knuckleT > 0)) {
     var axis = new THREE.Vector3(ball.vel.z, 0, -ball.vel.x).normalize();
     ballMesh.rotateOnWorldAxis(axis, -sp * dt / BALL_R);
   }
@@ -5671,7 +5679,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.throwIn = false;
   player.inHands = false;
   ball.carrier = null;
-  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false; ball.chip = false; ball.diveTry = false; ball.kickN = (ball.kickN || 0) + 1;
+  ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false; ball.chip = false; ball.diveTry = false; ball.knuckleT = 0; ball.kickN = (ball.kickN || 0) + 1;
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
   ball.lastKicker = player;
@@ -6025,6 +6033,36 @@ function updatePk(dt) {
   }
 }
 
+// v2.27 KNUCKLEBALL (Y): struck dead-centre with the laces and no spin — it flutters left and right and dips late.
+// Best from 20–35 m and from free kicks; the keeper cannot read it and can only parry it.
+function knuckleShot(p, aimDir) {
+  if (ball.carrier !== p) return;
+  var goalX = p.team.attackDir * HALF_L;
+  var az = aimDir && aimDir.lengthSq() > 0 ? aimDir.z : 0;
+  var aimZ = clamp(az * 2.6 + rand(-1, 1) * (1.15 - p.shootSkill) * 1.4, -GOAL_W / 2 + 0.7, GOAL_W / 2 - 0.7);
+  var to = new THREE.Vector3(goalX - p.pos.x, 0, aimZ - p.pos.z);
+  var d = to.length();
+  var power = clamp(23 + p.data.shoot * 0.04 + d * 0.06, 24, 31);
+  var t = d / (power * 0.93);
+  var dipAt = t * 0.5, dip = 4.2;
+  var dipDrop = 0.5 * dip * (t - dipAt) * (t - dipAt);
+  var yGoal = clamp(1.75 + rand(-0.35, 0.45) * (1.2 - p.shootSkill), 0.6, 2.9) + dipDrop;   // aims high, the dip brings it under the bar
+  var lift = clamp((yGoal - BALL_R + 4.905 * t * t) / t, 1.2, 9);
+  if (teams.length && match.state === 'play') {
+    var st = statsFor(p.team); st.shots++;
+    st.xg = Math.round(((st.xg || 0) + clamp(0.3 - d * 0.008, 0.03, 0.3)) * 100) / 100;
+  }
+  kickBall(p, to, power, lift, clamp(p.shootSkill + 0.15, 0, 1));
+  setAnim(p, 'kick', 0.62); p.anim.kind = 'shot';
+  var w = rand(5.5, 8.5);
+  ball.knuckle = { t: 0, w: w, ph: rand(0, Math.PI * 2), a: rand(0.28, 0.5), dipAt: dipAt, dip: dip };
+  ball.knuckleT = t * 1.3;
+  ball.wasShot = true; ball.shotPerfect = Math.random() < p.shootSkill * 0.35;
+  kickSound(9); exciteCrowd(0.5);
+  if (p === controlledPlayer) flashPowerLabel('🦋 KNUCKLEBALL', '#80deea');
+  if (teams.length && Math.random() < 0.7) say(pickT(['Knuckleball from ' + p.name + '! Look at it move!', p.name + ' hits it with no spin — it is dancing in the air!', 'A knuckler from ' + p.name + '!']), 1, 'excited');
+  if (window.__fsDebug) window.__fsDebug.knuckles = (window.__fsDebug.knuckles || 0) + 1;
+}
 // v2.24 TRIVELA (I): struck with the outside of the boot — it starts inside the post and swerves away into the corner
 function trivelaShot(p, aimDir) {
   if (ball.carrier !== p) return;
@@ -6818,6 +6856,7 @@ function aiDecideCarrier(p, dt) {
     var gkC = otherTeam(p.team).keeper();
     if (gkC && distGoal > 11 && distGoal < 30 && Math.abs(gkC.pos.x - goalX) > 5.5 && Math.random() < 0.45) { chipShot(p, new THREE.Vector3(0, 0, rand(-0.6, 0.6))); return; }
     if (distGoal > 15 && distGoal < 30 && Math.random() < (hasTrait(p, 'Technical') || hasTrait(p, 'Finesse') ? 0.18 : 0.07)) { trivelaShot(p, new THREE.Vector3(0, 0, rand(-1, 1))); return; }
+    if (distGoal > 21 && distGoal < 34 && Math.random() < (hasTrait(p, 'Power Shot') || hasTrait(p, 'Set-Piece Spec') ? 0.22 : 0.08)) { knuckleShot(p, new THREE.Vector3(0, 0, rand(-0.9, 0.9))); return; }
     var curl = distGoal > 13 && Math.random() < (hasTrait(p, 'Finesse') ? 0.6 : 0.25);
     // computer strikers sometimes catch it sweetly too (better on harder levels)
     var sweet = !p.team.isUser && Math.random() < p.shootSkill * (0.25 + lvl * 0.05);
@@ -6914,6 +6953,8 @@ function aiMovement(p, dt) {
         var aimZp = side * (Math.random() < 0.15 ? 0.1 : rand(0.55, 1.0));
         if (Math.random() < 0.1) doPanenka(p);
         else doShot(p, new THREE.Vector3(0, 0, aimZp), rand(0.45, 0.75), undefined, Math.random() < p.shootSkill * 0.6);
+      } else if (p.setPiece.type === 'freekick' && dG < 34 && dG > 20 && Math.abs(p.pos.z) < 16 && Math.random() < 0.22) {
+        knuckleShot(p, new THREE.Vector3(0, 0, rand(-1, 1)));
       } else if (p.setPiece.type === 'freekick' && dG < 30 && Math.abs(p.pos.z) < 18 && Math.random() < 0.65) {
         doShot(p, new THREE.Vector3(0, 0, rand(-1, 1)), rand(0.4, 0.7), Math.random() < 0.6 ? 'finesse' : undefined, Math.random() < p.shootSkill * 0.4);
       } else if (p.setPiece.type === 'corner') {
@@ -7329,6 +7370,8 @@ function aiKeeper(p, dt) {
         saveChance *= (1.0 - lvl * 0.02) * (ball.shotPerfect ? 0.85 : 1);   // v2.6 your keeper stays solid on hard levels
       }
       if (ball.powerShot) { saveChance *= 0.82; ball.powerShot = false; }
+      var knuckled = ball.knuckleT > 0;
+      if (knuckled) saveChance *= 0.8;          // v2.27 the flutter fools him
       saveChance = clamp(saveChance, 0.08, 0.92);
       if (ball.panenka) { saveChance = ball.panenkaFooled ? 0 : 0.92; ball.panenka = false; ball.penTaker = null; }
       else if (ball.penTaker && ball.lastKicker === ball.penTaker) {
@@ -7344,7 +7387,7 @@ function aiKeeper(p, dt) {
         if (!(p.diveT > 0)) setAnim(p, 'dive', 0.75, Math.sign(ball.pos.z - p.pos.z) * (p.team.attackDir >= 0 ? 1 : -1) || 1);
         saySave(p.name);
         p.matchRating = clamp((p.matchRating || 6) + 0.3, 4, 10);
-        if (sp < 21 && Math.random() < clamp(0.35 + p.defSkill / 250 - Math.max(0, sp - 14) * 0.05, 0.15, 0.75)) {
+        if (sp < 21 && !knuckled && Math.random() < clamp(0.35 + p.defSkill / 250 - Math.max(0, sp - 14) * 0.05, 0.15, 0.75)) {
           keeperPickUp(p);                  // caught and held
           exciteCrowd(0.4);
         } else {
@@ -7487,6 +7530,7 @@ function updateUser(dt) {
     else if (justPressed['KeyQ'] && p.trickCd <= 0 && !p.setPieceLock) { doTrick(p, dir); }
     else if (justPressed['KeyI']) { cancelCharge(); passCharging = null; trivelaShot(p, dir.lengthSq() > 0 ? dir : (p.aimMem || dir)); return; }
     else if (justPressed['KeyO']) { cancelCharge(); passCharging = null; chipShot(p, dir.lengthSq() > 0 ? dir : p.facing); return; }
+    else if (justPressed['KeyY']) { cancelCharge(); passCharging = null; knuckleShot(p, dir.lengthSq() > 0 ? dir : (p.aimMem || dir)); return; }
     else if (justPressed['KeyZ'] && p.trickCd <= 0 && !p.setPieceLock) { cancelCharge(); passCharging = null; if (rainbowFlick(p)) return; }
     else if (passCharging !== p) {
       // hold K to charge a shot, release to fire · hold E for a curled FINESSE shot
