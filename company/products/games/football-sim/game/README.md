@@ -1,5 +1,13 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.27
+- Knuckleball: press Y (phones: the teal KNUCKLE button) with the ball. Struck with no spin, it wobbles left and right in the air and dips late. Keepers cannot read it and can only parry it. Best from 20–35 m and from free kicks; computer players try it too.
+- You in goal on their penalties: the arrow keys (or A / D, or the stick) slide your keeper along the line, E dives the way you are pushing — up-and-sideways is a high dive, just up is a jump, no direction stays big in the middle. Dive too early and the taker sees it and rolls it the other way; react too late and you may not get there. If you move off centre, takers often go for the bigger side.
+- High dives lift the keeper off the ground; the penalty taker's run-up and kick are animated.
+- Walkout (like the TV build-up): before kick-off both teams line up side by side facing the main stand with the referee in the middle; the camera slides along the line showing each player's number, name, position and rating. K skips it.
+- Heat map + shot map: at half time and full time a panel on the left shows where your players spent the match, and every shot by both teams (gold = goal, white = saved, red ring = missed / blocked). Computer screens only (it is hidden on narrow phone screens).
+- Fog (own idea): about one match in eight a thick fog rolls in — the far end of the pitch fades away and you have to use the radar. Try it with ?fog.
+
 ### Added in v2.26 — FIFA-style penalties
 - Penalty camera: for every penalty (in a match or a shoot-out) the camera drops in behind the taker, looking at the goal.
 - Aim target: a yellow target sits on the goal. Move it with WASD / the stick — left, right, high, low. It wobbles with the taker's nerves (better finishers are steadier; the sudden-death kicks wobble more). Hold K and let go in the green: the target turns green, the shot is cleaner and the wobble is halved. Too much power (red) and it flies high — maybe over the bar. Aim outside the post and it goes wide.
