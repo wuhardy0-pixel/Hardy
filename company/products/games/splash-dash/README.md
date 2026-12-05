@@ -47,17 +47,37 @@ The folder is self-contained.
 - **Locker:** 6 swimsuits, 5 caps and 4 goggles, bought with coins. Some give small boosts. You can also choose your skin tone.
 - **Saving:** everything is saved in the browser's localStorage under `splashdash.save`. The look uses the shared `hw_theme` cookie and `hw-theme` storage key.
 
-## Difficulty (checked with the test player)
+## Difficulty: Easy / Normal / Hard
 
-Times are for a 100 m freestyle. "Timing" is how far off the beat the player presses, on average.
+New and old saves start on 🐣 Easy. You can change it on the menu or on the screen before a race.
 
-| Player | Untrained | Fully trained |
-|---|---|---|
-| Careless (~140 ms off the beat) | 66 s | 50 s |
-| Decent (~100 ms) | 60 s | 46 s |
-| Skilled (~70 ms) | 52 s | 42 s |
+- **Easy:**
+  - about twice the timing window
+  - a slightly slower beat
+  - off-beat strokes still push well
+  - air and stamina drain slowly
+  - running out of air only slows you a little
+  - a false start costs only a little time
+  - rivals are about 14% slower, getting a bit faster each meet
+  - when you fall behind you get up to 15% more push
+- **Normal:** a 1.3× timing window and rivals at about full speed, with a little catch-up help.
+- **Hard:** the original tuning.
 
-The best rival takes 67 s at Puddle Park and 46 s at the Grand Championship. A careless untrained swimmer wins the first meet, and a decent swimmer needs training to win the final.
+A slow swimmer always gets to finish. Only someone who stops swimming gets "Did not finish".
+
+### Checked with the test player
+
+Each player type was run through all 8 meets and the Coral Cove ocean swim. "Timing" is how far off the beat the player presses, on average.
+
+**Easy:**
+- Careless (~140 ms off the beat) and untrained: wins meets 1–7 and Coral Cove, bronze in the final.
+
+**Normal:**
+- Careless and untrained: wins meets 1–3.
+- Skilled (~70 ms) and untrained: wins up to meet 6, but not the final.
+- Decent (~100 ms) or skilled, and fully trained: wins everything.
+
+Doing nothing never finishes.
 
 ## Files
 

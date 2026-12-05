@@ -10,3 +10,11 @@
   - **Art:** made with Gemini, with code-drawn stand-ins if a picture is missing.
   - **Tests:** checked headless. A perfect test player wins every stroke, the relay, the IM and the ocean, and doing nothing loses. Difficulty is tuned with a test player that makes timing mistakes.
   - **Not done yet:** posting it on the website (server.py, the Games page) is for the coordinator.
+- 2026-12-05 "the characters are ugly":
+  - New chibi swimmers: big heads, eyes, cheeks, smiles, hair, see-through goggles, hands and feet, toon shading with an outline.
+  - Idle, celebrate and sad poses; hair choice in the locker.
+  - The results screen shows your swimmer cheering or sad.
+- 2026-12-05 "make the swimming easier":
+  - Easy / Normal / Hard, with Easy as the default for everyone.
+  - Slow swimmers always get to finish.
+  - Balance checked with the human-like test player.
