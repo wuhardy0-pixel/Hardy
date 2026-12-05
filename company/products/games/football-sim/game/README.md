@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.29
+- Rabona: press R (phones: the pink RABONA button) with the ball. He wraps his kicking leg behind his standing leg — out wide near the box it is a cross to your runners, anywhere else a curling shot. Computer technical players try it too.
+- Kit clash (like FIFA): if the away team's shirts look too much like yours, they come out in a change kit (white, black, blue, yellow, green or purple — whichever stands out most). Test with ?clash.
+- Substitutions on the board: the computer manager now makes up to three changes in the second half (tired players, like for like) at stoppages, and the fourth official holds up the LED board — red number off, green number on, with names. Your own subs go up on the board too.
+- Seagulls (own idea): on dry days a few gulls circle high over the stadium. At a stoppage they sometimes land on the grass, peck about, and scatter in a flurry of wings when the ball or a player comes near.
+
 ### Added in v2.28
 - Match highlights: every goal is kept. At full time a yellow ▶ MATCH HIGHLIGHTS button (or G) replays them one after another, each with the scorer, minute and score.
 - Vanishing spray: on free kicks near the box the referee sprays a foamy white line in front of the wall and a ring round the ball (you hear the hiss). It fades away a few seconds after the kick.

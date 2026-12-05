@@ -4772,6 +4772,8 @@ function updateGulls(dt) {
     var landed = b.pos.y < 0.4 && sp < 1.2;
     var wa = landed ? -0.15 : Math.sin(gulls.t * flap + b.ph) * (sp > 6 ? 0.55 : 0.35);
     b.wl.rotation.z = wa; b.wr.rotation.z = -wa;
+    b.wl.rotation.y = landed ? -1.4 : 0; b.wr.rotation.y = landed ? 1.4 : 0;     // wings folded back along the body on the ground
+    var ws = landed ? 0.6 : 1; b.wl.scale.x = ws; b.wr.scale.x = ws;
     if (landed) { b.g.position.y = 0.16 + Math.abs(Math.sin(gulls.t * 3 + b.ph)) * 0.02; }   // pecking about
   });
   if (window.__fsDebug) window.__fsDebug.gullMode = gulls.mode;
