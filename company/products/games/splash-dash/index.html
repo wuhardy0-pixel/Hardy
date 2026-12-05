@@ -1,0 +1,262 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Splash Dash</title>
+<script>/* Cozy / Space look — same cookie and storage key as hardywu.com, set before the page paints */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
+<style>
+  :root{--panel:#fffaf2f0;--ink:#1f3358;--soft:#5a6a8a;--edge:#bfe3f2;--accent:#ff7a4a;--accent2:#2fb8e0;--good:#2fae6a;--bad:#e0574a;--gold:#f2b41a;--font:"Trebuchet MS","Avenir Next",system-ui,sans-serif;--title:#1f4fa8;--btn:#fff;--btnInk:#1f3358}
+  html[data-theme=space]{--panel:#0b1330ee;--ink:#c8fbff;--soft:#8aa8d8;--edge:#22e4ff77;--accent:#ff4fd8;--accent2:#22e4ff;--good:#39ff88;--bad:#ff4f6d;--gold:#ffd84a;--title:#aefbff;--btn:#121c44;--btnInk:#c8fbff}
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0a1a30;font-family:var(--font);color:var(--ink)}
+  #game{position:fixed;inset:0}#game canvas{display:block;width:100%;height:100%;touch-action:none}
+  button{font:inherit;font-weight:800;color:var(--btnInk);background:var(--btn);border:2px solid var(--edge);border-radius:12px;padding:8px 14px;cursor:pointer;box-shadow:0 3px 0 #0002}
+  button:active{transform:translateY(2px);box-shadow:none} button:disabled{opacity:.45;cursor:default}
+  html[data-theme=space] button{border-width:1px;box-shadow:0 0 10px #22e4ff33}
+  .big{font-size:22px;padding:12px 28px;background:linear-gradient(180deg,#ffa24a,#ff6a3a);color:#fff;border:0;box-shadow:0 5px 0 #c8462a;text-shadow:0 2px 0 #0003}
+  html[data-theme=space] .big{background:linear-gradient(90deg,#ff4fd8,#22a8ff);box-shadow:0 0 18px #ff4fd888}
+  .panel{background:var(--panel);border:2px solid var(--edge);border-radius:16px;box-shadow:0 6px 0 #0001}
+  html[data-theme=space] .panel{border-width:1px;box-shadow:0 0 16px #22e4ff44,inset 0 0 14px #22e4ff18}
+  .screen{position:fixed;inset:0;z-index:20;display:none;overflow:auto;padding:16px 16px 24px;background-size:cover;background-position:center}
+  .screen.on{display:block}
+  .screen .wrap{max-width:980px;margin:0 auto}
+  html[data-theme=cozy] .bgMenu{background-color:#bfe9ff;background-image:linear-gradient(#ffffff55,#ffffff55),url(art/bg_menu_cozy.jpg)}
+  html[data-theme=space] .bgMenu{background-color:#070a1c;background-image:linear-gradient(#05081a99,#05081a99),url(art/bg_menu_space.jpg)}
+  html[data-theme=cozy] .bgCareer{background-color:#bfe9ff;background-image:linear-gradient(#ffffff44,#ffffff44),url(art/bg_career_cozy.jpg)}
+  html[data-theme=space] .bgCareer{background-color:#070a1c;background-image:linear-gradient(#05081a88,#05081a88),url(art/bg_career_space.jpg)}
+  html[data-theme=cozy] .bgLocker{background-color:#bfe9ff;background-image:linear-gradient(#ffffff33,#ffffff33),url(art/bg_locker_cozy.jpg)}
+  html[data-theme=space] .bgLocker{background-color:#070a1c;background-image:linear-gradient(#05081a88,#05081a88),url(art/bg_locker_space.jpg)}
+  h1,h2,h3{margin:0 0 8px;color:var(--title)} h2{font-size:28px} h3{font-size:19px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .sp{flex:1}
+  .topbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;padding-right:150px}
+  .coins{font-weight:900;font-size:20px;padding:6px 12px;display:flex;align-items:center;gap:6px}
+  .coins img{width:26px;height:26px}
+  /* title */
+  #title{position:fixed;inset:0;z-index:30;display:none;background:#9ad8ff center/cover}
+  #title.on{display:block}
+  html[data-theme=cozy] #title{background-image:url(art/cover_cozy.jpg)} html[data-theme=space] #title{background-image:url(art/cover_space.jpg);background-color:#070a1c}
+  #titleText{position:absolute;left:0;right:0;top:9%;text-align:center;font-size:clamp(44px,9vw,96px);font-weight:900;color:#fff;letter-spacing:2px;text-shadow:0 5px 0 #ff7a4a,0 9px 0 #2f5fd8,0 14px 24px #0005;display:none}
+  #title.noart #titleText{display:block}
+  #titleBtns{position:absolute;left:0;right:0;bottom:9%;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:0 16px}
+  /* menu tiles */
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tile{padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:118px;border-radius:16px}
+  .tile .e{font-size:34px;line-height:1} .tile b{font-size:20px} .tile span{font-weight:600;font-size:13px;color:var(--soft)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .stat{padding:6px 10px;font-weight:800;font-size:14px}
+  .stat i{display:inline-block;width:64px;height:8px;border-radius:4px;background:#0002;margin-left:6px;vertical-align:middle;overflow:hidden}
+  .stat i b{display:block;height:100%;background:var(--accent2)}
+  /* career */
+  .meet{padding:10px 12px;margin-bottom:10px}
+  .meet h3{display:flex;align-items:center;gap:8px}
+  .evs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ev{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px}
+  .ev img.medal{width:40px;height:40px;object-fit:contain} .ev .m0{width:40px;height:40px;border-radius:50%;border:2px dashed var(--edge);display:grid;place-items:center;font-size:20px}
+  .ev small{display:block;font-weight:600;color:var(--soft);font-size:12px}
+  .lock{opacity:.5}
+  /* portraits */
+  .por{width:44px;height:44px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 40%,#ffffff,#cfeefa);border:2px solid var(--edge);flex:none}
+  html[data-theme=space] .por{background:radial-gradient(circle at 50% 40%,#2a3a7a,#0b1330)}
+  .por.fb{display:grid;place-items:center;font-weight:900;color:#fff}
+  /* pre-race */
+  .lanes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+  .lane{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:14px}
+  .lane small{color:var(--soft);font-weight:600;display:block}
+  .lane.me{outline:3px solid var(--accent)}
+  .tips{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .tipRow{display:flex;gap:10px;align-items:center;padding:6px 10px;font-weight:600}
+  .tipRow b{font-size:16px;white-space:nowrap}
+  kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;border:2px solid var(--edge);background:var(--btn);font:inherit;font-weight:900;font-size:13px;text-align:center}
+  /* HUD */
+  .hud{position:fixed;z-index:5;pointer-events:none}
+  #hud{display:none}
+  body.racing #hud{display:block}
+  #hTL{left:10px;top:10px;padding:8px 12px;min-width:170px;font-weight:800}
+  #hTL .t1{font-size:15px} #hTL .t2{font-size:13px;color:var(--soft)}
+  #hTC{left:50%;top:10px;transform:translateX(-50%);text-align:center;padding:6px 18px}
+  #place{font-size:30px;font-weight:900;line-height:1} #clock{font-size:15px;font-weight:800;color:var(--soft)}
+  #hBtns{right:10px;top:10px;display:flex;gap:6px;pointer-events:auto}
+  #hBtns button{width:44px;height:44px;padding:0;font-size:20px}
+  #hTR{right:10px;top:62px;padding:6px 8px;width:190px;font-size:12px;font-weight:800}
+  .lp{display:flex;align-items:center;gap:5px;margin:2px 0}
+  .lp .bar{flex:1;height:7px;border-radius:4px;background:#0001;overflow:hidden} .lp .bar i{display:block;height:100%;border-radius:4px}
+  .lp.me{color:var(--accent)}
+  #hBL{left:10px;bottom:10px;padding:8px 12px;width:220px;font-weight:800;font-size:12px}
+  .meter{height:10px;border-radius:5px;background:#0001;margin:2px 0 6px;overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:5px;transition:width .1s}
+  #mSta i{background:linear-gradient(90deg,#ff6a5a,#ffd23a,#3fd07a)} #mAir i{background:linear-gradient(90deg,#9ad8ff,#2f8fe0)} #mFlow i{background:linear-gradient(90deg,#ffb03a,#ff4fd8)}
+  #speed{font-size:20px;font-weight:900} #sprintTag{display:none;color:var(--accent);font-weight:900} body.sprint #sprintTag{display:inline}
+  /* rhythm lane */
+  #rhythm{left:50%;bottom:14px;transform:translateX(-50%);width:min(460px,52vw);height:86px;padding:0}
+  #track{position:absolute;left:10px;right:10px;top:12px;height:62px;overflow:hidden;border-radius:14px}
+  #target{position:absolute;left:18px;top:3px;width:56px;height:56px;border-radius:50%;border:4px solid var(--accent2);box-shadow:0 0 10px var(--accent2)}
+  .note{position:absolute;top:6px;width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;background:#2f5fd8;box-shadow:0 3px 0 #0003;will-change:transform}
+  .note.L{background:#ff7a4a} .note.R{background:#2f8fe0} .note.LR{background:#9a5ae0;width:62px} .note.B{background:#2fb8a0;border-radius:50%} .note.S{background:#2fae6a}
+  .note.bub{width:34px;height:34px;top:14px;border-radius:50%;background:#bfe9ff;color:#1f4fa8;font-size:16px;border:2px solid #fff}
+  #qual{position:absolute;left:0;right:0;top:-30px;text-align:center;font-size:22px;font-weight:900;text-shadow:0 2px 0 #fff8;opacity:0;transition:opacity .15s}
+  html[data-theme=space] #qual{text-shadow:0 0 10px currentColor}
+  #msg{position:fixed;left:0;right:0;top:26%;text-align:center;font-size:40px;font-weight:900;color:#fff;text-shadow:0 3px 0 #1f3c7a,0 0 18px #0006;z-index:6;pointer-events:none;opacity:0;transition:opacity .2s;padding:0 12px}
+  #sub{position:fixed;left:0;right:0;top:calc(26% + 54px);text-align:center;font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 0 #1f3c7a;z-index:6;pointer-events:none;opacity:0;transition:opacity .2s;padding:0 12px}
+  #turnCue{left:50%;bottom:112px;transform:translateX(-50%);font-size:22px;font-weight:900;padding:6px 14px;display:none;color:#fff;background:#ff7a4a;border-radius:12px}
+  #turnCue.ok{background:#2fae6a}
+  #mini{right:10px;top:62px;padding:4px;border-radius:50%;display:none} #mini canvas{width:150px;height:150px;border-radius:50%;display:block}
+  body.oceanMode #mini{display:block} body.oceanMode #hTR{top:226px}
+  /* touch */
+  .tb{position:fixed;z-index:7;display:none;place-items:center;border-radius:50%;background:var(--panel);border:2px solid var(--edge);font-size:22px;font-weight:900;pointer-events:auto;touch-action:none;color:var(--ink);opacity:.92}
+  .tb.down{transform:scale(.92);background:var(--accent2);color:#fff}
+  body.touch.racing .tb{display:grid}
+  body.touch #hBL{bottom:auto;top:78px;width:160px;padding:5px 8px}
+  body.touch #rhythm{bottom:auto;top:auto;bottom:118px}
+  body.touch #turnCue{bottom:210px}
+  body.touch #hTR{display:none}
+  /* results */
+  .res{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:4px 0;font-weight:800}
+  .res .pl{width:34px;font-size:20px;text-align:center} .res .nm{flex:1} .res.me{outline:3px solid var(--accent)}
+  .res img.md{width:34px;height:34px}
+  #resBig{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+  #resBig img{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 10px #0003)}
+  /* locker */
+  #locker{background-color:transparent}
+  #lockerPanel{position:absolute;right:16px;top:64px;bottom:16px;width:min(440px,56vw);overflow:auto;padding:12px}
+  .tabs{display:flex;gap:6px;margin:8px 0}.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .item{padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;text-align:center}
+  .item img,.item .sw{width:72px;height:72px;object-fit:contain}
+  .item .sw{border-radius:50%}
+  .item small{color:var(--soft);font-weight:700}
+  .item.eq{outline:3px solid var(--good)}
+  .skins{display:flex;gap:6px;margin:6px 0}.skins button{width:34px;height:34px;border-radius:50%;padding:0}
+  #lockerBack{position:absolute;left:16px;top:16px}
+  /* training */
+  .trains{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .train{padding:12px;text-align:left}
+  /* overlays */
+  .ov{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:#0006;padding:16px}
+  .ov.on{display:grid}
+  .card{max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+  .hrow{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:700}
+  .hrow b{min-width:120px;text-align:right}
+  .ctab{width:100%;border-collapse:collapse;font-size:14px}.ctab td{padding:5px 6px;border-bottom:1px solid var(--edge)}.ctab td:first-child{font-weight:800;white-space:nowrap}
+  #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;padding:8px 16px;font-weight:800;display:none}
+  @media (max-width:760px),(max-height:500px){
+    .tiles{grid-template-columns:repeat(3,1fr);gap:8px}.tile{min-height:86px;padding:8px}.tile .e{font-size:24px}.tile b{font-size:15px}.tile span:not(.e){display:none}
+    .trains{grid-template-columns:1fr 1fr 1fr}.evs{grid-template-columns:1fr 1fr}
+    h2{font-size:22px}
+    #hTL{min-width:0;padding:5px 8px}#hTL .t1{font-size:12px}#hTL .t2{font-size:11px}
+    #place{font-size:22px}#clock{font-size:12px}
+    #rhythm{height:70px;width:min(360px,48vw)}#track{top:8px;height:54px}.note{width:42px;height:42px;font-size:16px;top:5px}.note.LR{width:52px}#target{width:48px;height:48px}
+    #msg{font-size:28px}#sub{font-size:14px;top:calc(26% + 40px)}
+    #mini canvas{width:104px;height:104px} body.oceanMode #hTR{top:180px}
+    .lanes{grid-template-columns:1fr 1fr}.lane{font-size:12px}
+  }
+</style></head><body>
+<div id="game"></div>
+
+<!-- title -->
+<div id="title" class="on"><div id="titleText">SPLASH DASH</div>
+  <div id="titleBtns"><button class="big" id="playBtn">▶ Play</button><button id="titleTheme" title="Switch look">🚀</button><button id="titleSound" title="Sound">🔊</button></div></div>
+
+<!-- hub -->
+<div id="menu" class="screen bgMenu"><div class="wrap">
+  <div class="topbar"><h2 style="margin:0">🌊 Splash Dash</h2><span class="sp"></span>
+    <div class="panel coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div>
+    <button class="themeBtn" title="Switch look">🚀</button><button class="soundBtn" title="Sound">🔊</button><button class="ctrlBtn" title="Controls">🎮</button></div>
+  <div class="stats panel" id="statRow" style="padding:8px;margin-bottom:12px"></div>
+  <div class="tiles">
+    <button class="tile panel" data-go="career"><span class="e">🏆</span><b>Career</b><span>From the local pool to the Grand Championship. Win medals!</span></button>
+    <button class="tile panel" data-go="quick"><span class="e">🏊</span><b>Quick Race</b><span>Pick a stroke and a distance.</span></button>
+    <button class="tile panel" data-go="oceanSel"><span class="e">🌊</span><b>Ocean Swim</b><span>Swim through rings, dodge jellyfish, ride with dolphins.</span></button>
+    <button class="tile panel" data-go="relaySel"><span class="e">🤝</span><b>Relay</b><span>Swim all four legs for your team. Time the take-offs!</span></button>
+    <button class="tile panel" data-go="train"><span class="e">💪</span><b>Training</b><span>Mini-games that make you faster, fitter and smoother.</span></button>
+    <button class="tile panel" data-go="locker"><span class="e">🎽</span><b>Locker</b><span>Swimsuits, caps and goggles. Some give little boosts.</span></button>
+  </div>
+</div></div>
+
+<div id="career" class="screen bgCareer"><div class="wrap">
+  <div class="topbar"><button class="back">◀ Back</button><h2 style="margin:0">🏆 Career</h2><span class="sp"></span><div class="panel coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div></div>
+  <div id="careerList"></div>
+</div></div>
+
+<div id="quick" class="screen bgMenu"><div class="wrap">
+  <div class="topbar"><button class="back">◀ Back</button><h2 style="margin:0">🏊 Quick Race</h2></div>
+  <div class="panel" style="padding:12px">
+    <h3>Stroke</h3><div class="row" id="qStroke"></div>
+    <h3 style="margin-top:12px">Distance</h3><div class="row" id="qDist"></div>
+    <h3 style="margin-top:12px">Rivals</h3><div class="row" id="qLevel"></div>
+    <div class="row" style="margin-top:14px"><button class="big" id="qGo">Go to the blocks ▶</button></div>
+  </div>
+</div></div>
+
+<div id="oceanSel" class="screen bgMenu"><div class="wrap">
+  <div class="topbar"><button class="back">◀ Back</button><h2 style="margin:0">🌊 Ocean Swim</h2></div>
+  <div class="tiles" id="oList"></div>
+</div></div>
+
+<div id="relaySel" class="screen bgMenu"><div class="wrap">
+  <div class="topbar"><button class="back">◀ Back</button><h2 style="margin:0">🤝 Relay</h2></div>
+  <div class="panel" style="padding:12px"><p style="margin-top:0;font-weight:700">You swim every leg! When your teammate touches the wall, press <kbd>Space</kbd> (or ↩ GO) to dive. Too early costs a 1-second penalty.</p>
+  <div class="row"><button class="big" data-relay="medley">Medley 🙃🐸🦋🏊</button><button class="big" data-relay="free">Freestyle 🏊×4</button></div>
+  <h3 style="margin-top:12px">Rivals</h3><div class="row" id="rLevel"></div></div>
+</div></div>
+
+<div id="train" class="screen bgMenu"><div class="wrap">
+  <div class="topbar"><button class="back">◀ Back</button><h2 style="margin:0">💪 Training</h2></div>
+  <div class="trains" id="trainList"></div>
+  <p class="panel" style="padding:8px 12px;font-weight:700">Each session gives practice points. 100 points = 1 level (up to 10). Better scores give more points.</p>
+</div></div>
+
+<div id="locker" class="screen"><button id="lockerBack" class="back">◀ Back</button>
+  <div id="lockerPanel" class="panel"><div class="row"><h2 style="margin:0">🎽 Locker</h2><span class="sp"></span><div class="coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div></div>
+    <div class="tabs" id="lTabs"></div><div class="items" id="lItems"></div>
+    <h3 style="margin-top:12px">Skin</h3><div class="skins" id="lSkins"></div>
+    <p id="lBonus" style="font-weight:700;color:var(--soft)"></p></div></div>
+
+<div id="pre" class="screen bgMenu"><div class="wrap"><div class="panel" style="padding:14px">
+  <div class="row" style="padding-right:140px"><button class="back">◀ Back</button><div class="sp"><h2 id="preTitle" style="margin:0"></h2><div id="preSub" style="font-weight:700;color:var(--soft)"></div></div><button class="big" id="preGo">Start ▶</button></div>
+  <div class="tips" id="preTips"></div>
+  <div class="lanes" id="preLanes"></div>
+  <div style="font-weight:700;color:var(--soft)" id="preHint"></div>
+</div></div></div>
+
+<div id="results" class="screen bgMenu"><div class="wrap"><div class="panel" style="padding:14px">
+  <div id="resBig"><img id="resImg" alt=""><div><h2 id="resTitle" style="margin:0"></h2><div id="resSub" style="font-weight:800;font-size:18px"></div><div id="resCoins" style="font-weight:800;color:var(--soft)"></div></div></div>
+  <div id="resList"></div>
+  <div class="row" style="margin-top:12px"><button class="big" id="resNext">Next ▶</button><button id="resRetry">↻ Try again</button><button id="resMenu">🏠 Menu</button></div>
+</div></div></div>
+
+<!-- race HUD -->
+<div id="hud">
+  <div class="hud panel" id="hTL"><div class="t1" id="hEvent"></div><div class="t2" id="hLap"></div></div>
+  <div class="hud panel" id="hTC"><div id="place">–</div><div id="clock">0.00</div></div>
+  <div class="hud" id="hBtns"><button id="hCtrl" title="Controls (K)">🎮</button><button id="hPause" title="Pause (Esc)">⏸</button></div>
+  <div class="hud panel" id="hTR"></div>
+  <div class="hud panel" id="mini"><canvas id="miniC" width="300" height="300"></canvas></div>
+  <div class="hud panel" id="hBL"><div><span id="speed">0.0</span> m/s <span id="sprintTag">⚡ SPRINT</span></div>
+    <div>❤️ STAMINA</div><div class="meter" id="mSta"><i></i></div>
+    <div id="airLbl">🫧 AIR</div><div class="meter" id="mAir"><i></i></div>
+    <div>🔥 FLOW</div><div class="meter" id="mFlow"><i></i></div></div>
+  <div class="hud panel" id="rhythm"><div id="qual"></div><div id="track"><div id="target"></div></div></div>
+  <div class="hud" id="turnCue">↩ TURN!</div>
+</div>
+<div id="msg"></div><div id="sub"></div>
+<div class="tb" id="tL" style="left:16px;bottom:18px;width:92px;height:92px">✋L</div>
+<div class="tb" id="tR" style="right:16px;bottom:18px;width:92px;height:92px">R✋</div>
+<div class="tb" id="tB" style="left:120px;bottom:30px;width:66px;height:66px;font-size:26px">🫧</div>
+<div class="tb" id="tAct" style="right:120px;bottom:30px;width:72px;height:72px;font-size:15px">↩ GO</div>
+<div class="tb" id="tSpr" style="right:22px;bottom:122px;width:60px;height:60px;font-size:24px">⚡</div>
+
+<!-- overlays -->
+<div class="ov" id="hint"><div class="card panel"><h2>How to swim</h2><div id="hintBody"></div><div class="row" style="margin-top:12px"><button class="big" id="hintOk">Got it!</button></div></div></div>
+<div class="ov" id="ctrl"><div class="card panel"><div class="row"><h2 style="margin:0">🎮 Controls</h2><span class="sp"></span><button id="ctrlClose">✕</button></div><div id="ctrlBody"></div></div></div>
+<div class="ov" id="pause"><div class="card panel" style="text-align:center"><h2>Paused</h2><div class="row" style="justify-content:center"><button class="big" id="pResume">▶ Resume</button><button id="pRestart">↻ Restart</button><button id="pQuit">🏠 Quit</button></div></div></div>
+<div class="panel" id="toast"></div>
+
+<script src="three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script>window.FEEDBACK_GAME="Splash Dash";window.FEEDBACK_POS={right:"112px",top:"10px"};</script>
+<script src="/track.js" defer></script>
+</body></html>
