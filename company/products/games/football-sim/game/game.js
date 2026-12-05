@@ -5002,7 +5002,7 @@ function executeRestart(r) {
   if (taker) ball.lastKicker = taker;
   allPlayers().forEach(function (pl) { if (pl !== taker) pl.setPieceLock = null; });
   beginFreeze(1.0, 'play', r.label, (r.team.isUser && (r.type === 'freekick' || r.type === 'penalty' || r.type === 'corner')) ?
-    (r.type === 'penalty' ? 'Aim with the stick · hold K to shoot' : 'Pass (SPACE / L) or shoot (K / E) — no dribbling') : r.sub);
+    (r.type === 'penalty' ? (touchMode ? 'Aim with the stick (up / down = which side of the goal) · hold SHOOT, let go in the green' : 'Aim: W = one side of the goal, S = the other · hold K, let go in the green · E = Panenka') : 'Pass (SPACE / L) or shoot (K / E) — no dribbling') : r.sub);
   whistle(1);
 }
 
@@ -8459,6 +8459,7 @@ function updateHUD(dt) {
   }
   if (justPressed['KeyH']) {
     el.controls.style.display = el.controls.style.display === 'none' ? 'block' : 'none';
+    var chH = document.getElementById('controls-hint'); if (chH) chH.style.display = el.controls.style.display === 'none' ? '' : 'none';
   }
   if (justPressed['KeyN'] && !menuOpen) {
     voiceEnabled = !voiceEnabled;

@@ -2854,7 +2854,7 @@ function pogoLand(){if(heldId()!==ID.POGOSTICK||P.fly||P.inWater||P.ride||keys.S
 const CAN_MAX=8;
 function canUse(){const s=SL[SEL],f=aim(true);if(!s)return false;if(f&&BL[f.b].water&&DIM!==1){s.w=CAN_MAX;pop(800,.3,.2);tone(300,500,.3,"sine",.04);toast(`💧 Watering can full (${CAN_MAX} waters).`,1600);saveSoon();return true;}
   const t=target;if(!t)return true;if(MODE!=="creative"&&!(s.w>0)){toast("💧 The watering can is empty — right-click some water to fill it.",1800);return true;}
-  const k=pk(t.x,t.y,t.z),b=t.b,up=get(t.x,t.y+1,t.z),ci=CROPS.indexOf(b);let msg="";
+  const k=pk(t.x,t.y,t.z),b=get(t.x,t.y,t.z),up=get(t.x,t.y+1,t.z),ci=CROPS.indexOf(b);let msg="";
   if(ci>=0&&ci<3)set(t.x,t.y,t.z,CROPS[ci+1]);
   else if(b===ID.SAPLING){const g=GROW.find(g=>g.x===t.x&&g.y===t.y&&g.z===t.z);if(g)g.at-=20000;else GROW.push({dim:DIM,x:t.x,y:t.y,z:t.z,at:Date.now()+20000});}
   else if((b===ID.TORCHBLOOMSPROUT||b===ID.JARSPROUT)&&META[k]&&META[k].gr)META[k].gr-=20000;
@@ -2884,7 +2884,7 @@ function bushTick(dt){bushScanT-=dt;if(bushScanT<=0){bushScanT=2;BUSHES=[];if(!D
   while(BUSHF.length<want){const b=BUSHES[BUSHF.length%BUSHES.length],m=new THREE.Mesh(flyG,flyM);m.position.set(b[0]+.5,b[1]+.8,b[2]+.5);scene.add(m);BUSHF.push({m,b,ph:Math.random()*9});}
   const now=performance.now()/1000;for(const f of BUSHF){const [x,y,z]=f.b;f.m.position.set(x+.5+Math.sin(now*.7+f.ph)*1.3,y+.9+Math.sin(now*1.1+f.ph*2)*.6,z+.5+Math.cos(now*.6+f.ph*1.7)*1.3);f.m.visible=Math.sin(now*2.5+f.ph)>-.2;}}
 // world: firefly bushes in swamps and along forest edges; cactus flowers are added on desert cacti when the land is made
-function v29Gen(X0,Z0,put){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+CS;z++){const r=h2(x*17-3,z*7+29);if(r>.006)continue;const bio=biome(x,z),h=heightAt(x,z);if(h<=SEA)continue;
+function v29Gen(X0,Z0,put){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+CS;z++){const r=h2(x*17-3,z*7+29);if(r>.01)continue;const bio=biome(x,z),h=heightAt(x,z);if(h<=SEA)continue;
     if(bio==="swamp"||(bio==="forest"&&r<.003))put(x,h+1,z,ID.FIREFLYBUSH,"soft");}}
 // hooks
 function v29Held(){const id=heldId();if(id===ID.WATERINGCAN)return canUse();if(id===ID.SPEAR){const mh=mobAim();if(mh&&mh.m.kind==="cloud")return false;return spearLunge();}return false;}
