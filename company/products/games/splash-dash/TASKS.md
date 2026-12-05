@@ -68,3 +68,9 @@
   - Shows the heat line-up with seed times, a running clock with lap counter and splits, places and final times with NEW REC/DQ/NS flags, and event results with points.
   - "NEXT UP" ticker; a small on-screen copy at the meet; used at every venue. Generated swimmers can be NS or DQ'd; meet records are kept.
   - Checked with board captures, the meet test, the distance test and phone frame time.
+- 2026-12-05 Fix for "I can't swim" at a meet:
+  - Every script now carries a version stamp, so a browser can never mix cached old files with new ones (the screenshot showed the old 6-lane pool with new meet code).
+  - A per-frame crash guard (`js/safety.js`) keeps the game running after an error.
+  - At a meet, if the world fails or your swimmer is missing, a "🏊 Go straight to your race" button appears.
+  - "⏩ To my event" now checks you in on the way and takes you straight to the blocks and your race.
+  - Tested at 1877×908 with an old save and a fresh one, plus forced crash and missing-swimmer cases.

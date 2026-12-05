@@ -386,6 +386,9 @@ $("gossip").addEventListener("pointerdown", e => { e.preventDefault(); listenIn(
 fillStands(null);
 
 // skip ahead / leave, for the new meet loop
-$("mtSkip").onclick = () => { const M2 = MEET; if (!M2 || M2.phase !== "walk") return; clearHeatSim(); const nm = nearestMine(); if (!nm || nm.num === M2.program[M2.cur].num) return;
-  while (M2.program[M2.cur].num < nm.num) { finishEvent(M2.program[M2.cur], null); M2.cur++; } M2.ep = "calls"; M2.et = 0; toast("⏩ Skipped ahead — your event is next! Go to marshalling."); };
+$("mtSkip").onclick = () => { const M2 = MEET; if (!M2 || M2.phase !== "walk") return; clearHeatSim(); const nm = nearestMine(); if (!nm) { toast("No more events for you — enjoy the meet!"); return; }
+  while (M2.program[M2.cur].num < nm.num) { finishEvent(M2.program[M2.cur], null); M2.cur++; } M2.ep = "calls"; M2.et = 0;
+  // walk past the check-in table if you haven't been, then straight to the blocks
+  const p = meetMe.g.position; if (!M2.checked) { p.set(SPOTS.checkin[0], p.y, SPOTS.checkin[2] - 1.2); checkIn(); $("seaMsg").classList.remove("on"); toast("✍️ Checked in on the way!"); }
+  p.set(SPOTS.marshal[0], p.y, SPOTS.marshal[2]); M2.phase = "race"; M2.pos = [p.x, p.z]; marshalCheck(nm); };
 $("mtHome").onclick = () => { const M2 = MEET; if (!M2) return; clearHeatSim(); for (const e of M2.program.slice(M2.cur)) { if (e.mine) { e.noShow = true; M2.results.push({ ev: e, noShow: true }); } else finishEvent(e, null); } M2.cur = M2.program.length; endMeet(); };
