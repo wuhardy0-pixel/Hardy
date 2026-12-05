@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.30
+- Pro camera (like FIFA's player-lock camera): press V until it says PRO. The camera sits low behind your player looking up the pitch, and the controls turn with it — up always runs toward their goal.
+- Coin toss: after the walkout the referee flips a gold coin in the centre circle (close-up camera). The winner kicks off; the other side kicks off the second half.
+- Press conference (like career mode): after a cup game or a big result (and some other games), pressing 6 opens a press conference. A reporter asks about the match and you pick one of three answers (1 / 2 / 3, or tap; Esc = no comment). Your answer sets team morale — 😁 Buzzing to 😞 Very low — which makes your players a touch sharper or duller next match (shown at kick-off).
+- Golden hour (own idea): about one dry day match in six is played at sunset — warm orange light, a pink-gold sky and long shadows across the pitch. Try it with ?dusk.
+
 ### Added in v2.29
 - Rabona: press R (phones: the pink RABONA button) with the ball. He wraps his kicking leg behind his standing leg — out wide near the box it is a cross to your runners, anywhere else a curling shot. Computer technical players try it too.
 - Kit clash (like FIFA): if the away team's shirts look too much like yours, they come out in a change kit (white, black, blue, yellow, green or purple — whichever stands out most). Test with ?clash.

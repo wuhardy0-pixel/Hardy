@@ -147,6 +147,7 @@ function rollWeather() {
   weather.night = Math.random() < 0.35;
   if (/[?&]storm/.test(location.search)) { weather.rain = true; weather.snow = false; }
   weather.storm = weather.rain && (Math.random() < 0.4 || /[?&]storm/.test(location.search));   // v2.22 thunder and lightning
+  if (/[?&]dusk/.test(location.search)) { weather.rain = weather.snow = weather.night = weather.storm = false; }
   weather.dusk = !weather.rain && !weather.snow && !weather.night && (Math.random() < 0.18 || /[?&]dusk/.test(location.search));   // v2.30 golden hour
   weather.fog = !weather.dusk && !weather.snow && !weather.storm && (Math.random() < 0.12 || /[?&]fog/.test(location.search));   // v2.27 fog rolls in
   // v2.19 wind: about one match in three is windy; it pushes balls in the air
@@ -173,8 +174,8 @@ function applyWeather() {
   // v2.30 golden hour: the sun low over the stand, warm orange light, long shadows, a pink-gold sky
   if (weather.dusk && !weather.fog && !weather.night) {
     scene.background = new THREE.Color(0x4a3350); scene.fog.color.set(0x6b4a52);
-    sun.color.set(0xffa860); sun.intensity = 1.9; sun.position.set(-95, 26, 55);
-    hemi.color.set(0xffd2b0); hemi.groundColor.set(0x2a2a14); hemi.intensity = 0.5;
+    sun.color.set(0xffb070); sun.intensity = 2.3; sun.position.set(-90, 48, 50);
+    hemi.color.set(0xffd9bd); hemi.groundColor.set(0x3a3520); hemi.intensity = 0.8;
     skyDome.material.color.set(0xffb38a);
   } else {
     sun.position.set(-60, 90, 40); hemi.color.set(0xcfe2ff); hemi.groundColor.set(0x1d3a14);
@@ -4823,7 +4824,7 @@ function startCoinToss() {
   match.firstKick = win;
   resetToFormation(win);
   if (!coinMesh) {
-    var gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.3 });
+    var gold = new THREE.MeshLambertMaterial({ color: 0xffc21a, emissive: 0x5a3c00 });
     coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 28), gold);
     scene.add(coinMesh);
   }
