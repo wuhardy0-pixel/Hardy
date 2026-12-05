@@ -67,3 +67,4 @@ History before 2026-09-10: see `../products/apps/bookkeep/TASKS.md` (the server 
 - 2026-12-03 Barbara: "post on website" — Siren Run hosted at /play/siren/ (HOSTED_GAMES, gated, login logsiren.hardywu.com), added to the Games list. Health OK after restart.
 - 2026-12-03 Lantern Keep (new tower defense) hosted at /play/keep/ (login logkeep.hardywu.com), on the Games page with its two covers. Health OK after restart.
 - 2026-12-05: every /play/ game page that does not load /track.js gets it added by the server, so every game has the 💬 feedback pop-up (Siren Run was missing it); the pop-up title stays white inside games whose own h2 style is dark. Siren Run sets its own button spot (beside the map) and ignores game keys while typing feedback.
+- 2026-12-05 Barbara: "put it on website" — Splash Dash (swimming game) hosted at /play/swim/ (HOSTED_GAMES, gated, login logswim.hardywu.com), on the Games page with its two covers. Health OK after restart.
