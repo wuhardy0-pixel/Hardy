@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.24
+- Extra time: cup, Club World Cup and World Cup knockout games that are level after 90 minutes now play two halves of 15 minutes (the clock shows ET1 / ET2, the players are tired) before going to penalties.
+- Trivela: press I (phones: the orange TRIVELA button) with the ball. He hits it with the outside of his boot — it starts inside the post and swerves away into the corner. Hard to master, lovely when it works. Computer players with good technique try it too.
+- The keeper comes up: one goal down with a corner in the last minute, the goalkeeper sprints up into the box to try to head it in — and races back if it is cleared. Works for both teams.
+- Club mascot (own idea): a big lion in the home team's shirt walks along the far touchline waving to the crowd, and jumps, spins and throws his arms up when the home side scores, at half time and after a home win.
+
 ### Added in v2.23
 - Chip shot: press O (phones: the purple CHIP button) with the ball. He scoops it high over the keeper. Brilliant when the keeper has come off his line (he can only backpedal); easy for him to catch if he is standing on his line. Computer strikers chip your keeper when he comes out too.
 - Diving header: when a low cross (knee to waist high) is just out of reach, hold K and your striker throws himself at it head first. Computer strikers and your team-mates do it too.
