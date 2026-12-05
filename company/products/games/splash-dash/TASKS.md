@@ -92,3 +92,8 @@
   - Stand spectators now sit on the front edge of each step (no legs over nothing).
   - Starting a meet always leaves the house cleanly.
   - New scanner test checks every character every 2 s through a whole meet and the awards: swim pose out of water, floating, stuck non-idle poses, frozen leftovers, fans off their steps. It comes out clean.
+- 2026-12-05 Air and rhythm:
+  - Running out of air now STOPS you: you pop up gasping for 1.2 s (Easy), 2 s (Normal) or 2.6 s (Hard), then carry on. Careless rivals sometimes run out too.
+  - The warning comes first: the air bar flashes, a gasp sound plays and a growing BREATHE! prompt shows.
+  - Rhythm: on the beat = full power, close = 0.7, off the beat = 0.35. Strokes faster than the beat are scaled down, so mashing never beats rhythm. Holding ↑ swims at 0.7. A rhythm meter sits under the beat ring, and the tips were updated.
+  - Tested (50 free / 100 fly): rhythm 22.1 s vs hold 32.8 s vs mash (too slow to finish). Never breathing costs about 8 s and 3 stops on Easy. The rhythm bot never runs out of air.

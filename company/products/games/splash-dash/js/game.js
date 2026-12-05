@@ -20,9 +20,9 @@ try {
 } catch (e) {}
 // difficulty: win = timing window size, q = how far sloppy strokes still push, air/sta = how fast they drain, rival = rival speed, catchup = help when behind
 const DIFFS = {
-  easy:   { name: "Easy",   emoji: "🐣", win: 2.0, beat: 1.1, q: { perfect: 1, good: 0.88, sloppy: 0.68, fast: 0.55, wrong: 0.4, half: 0.55 }, air: 0.5, gasp: 0.75, sta: 0.6, rival: 0.86, ramp: 0.014, catchup: 0.15, falseT: 0.3 },
-  normal: { name: "Normal", emoji: "🏊", win: 1.3, beat: 1.0, q: { perfect: 1, good: 0.82, sloppy: 0.55, fast: 0.42, wrong: 0.28, half: 0.42 }, air: 0.75, gasp: 0.6, sta: 0.8, rival: 0.975, ramp: 0.005, catchup: 0.05, falseT: 0.5 },
-  hard:   { name: "Hard",   emoji: "🦈", win: 1.0, beat: 1.0, q: { perfect: 1, good: 0.78, sloppy: 0.45, fast: 0.35, wrong: 0.2, half: 0.35 }, air: 1, gasp: 0.45, sta: 1, rival: 1.0, ramp: 0, catchup: 0, falseT: 0.6 }
+  easy:   { name: "Easy",   emoji: "🐣", win: 2.0, beat: 1.1, q: { perfect: 1, good: 0.75, sloppy: 0.4, fast: 0.38, wrong: 0.3, half: 0.4 }, air: 0.5, gasp: 0.75, sta: 0.6, rival: 0.86, ramp: 0.014, catchup: 0.15, falseT: 0.3 },
+  normal: { name: "Normal", emoji: "🏊", win: 1.3, beat: 1.0, q: { perfect: 1, good: 0.7, sloppy: 0.35, fast: 0.33, wrong: 0.25, half: 0.35 }, air: 0.75, gasp: 0.6, sta: 0.8, rival: 0.975, ramp: 0.005, catchup: 0.05, falseT: 0.5 },
+  hard:   { name: "Hard",   emoji: "🦈", win: 1.0, beat: 1.0, q: { perfect: 1, good: 0.65, sloppy: 0.3, fast: 0.28, wrong: 0.2, half: 0.3 }, air: 1, gasp: 0.45, sta: 1, rival: 1.0, ramp: 0, catchup: 0, falseT: 0.6 }
 };
 const DF = () => DIFFS[save.diff] || DIFFS.easy;
 const SIMPLE = () => save.ctrl !== "pro";
@@ -116,7 +116,7 @@ function beatLen() { return STROKES[curStroke()].beat * DF().beat * (held.spr ? 
 function strokeIn(sym, t) {
   const me = race.me; if (me.st !== "swim") return;
   const st = STROKES[curStroke()], pat = pattern(), want = pat[P.idx % pat.length], bt = beatLen(), md = mods();
-  let q;
+  const rr = P.lastT == null ? 1 : (t - P.lastT) / bt; let q;
   if (want !== sym) q = "wrong";
   else if (P.lastT == null) q = "good";
   else {
@@ -126,7 +126,7 @@ function strokeIn(sym, t) {
   if (q === "perfect") { P.flow = Math.min(1, P.flow + 0.12); P.maxFlow = Math.max(P.maxFlow || 0, P.flow); P.perfect++; SFX.perfect(); } else if (q === "good") { P.flow = Math.max(0, P.flow - 0.05); P.good++; SFX.good(); } else { P.flow = 0; P.sloppy++; SFX.bad(); }
   qual(...QTXT[q]);
   if (q !== "wrong") { P.idx++; P.lastT = t; }
-  commitStroke(q, st, md, sym);
+  commitStroke(q, st, md, sym, Math.min(1, rr));
 }
 function commitStroke(q, st, md, sym, mul = 1) {
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
@@ -239,16 +239,21 @@ function simpleInput(a, t) {
 }
 // one swim stroke in Simple controls: tapping near the swimmer's natural beat is best; mashing is weaker and tiring
 function simpleStroke(t, hold) {
-  const st = STROKES[curStroke()], bt = beatLen(), md = mods(), w = Math.min(1.6, DF().win), lo = 1 - 0.15 * w, hi = 1 + 0.25 * w;
-  let q = "good", mul = 1;
+  // power per stroke: on the beat 1.0 · close 0.7 · off-beat 0.35 — and strokes quicker than the beat are scaled down, so mashing never beats rhythm
+  const st = STROKES[curStroke()], bt = beatLen(), md = mods(), w = Math.min(2, DF().win), df = DF();
+  let q = "good", mul = 0.7 / df.q.good;
   if (P.lastT != null) {
     const r = (t - P.lastT) / bt; if (r < 0.15) return;
-    if (hold) q = "good";
-    else if (r < lo) { q = "fast"; mul = Math.pow(r / lo, 1.5) * DF().q.good / DF().q.fast; }
-    else if (r <= hi) q = "perfect"; else if (r > 1.9) P.flow = 0;
+    const e = Math.abs(r - 1), pw = 0.15 * w, cw = 0.38 * w;
+    if (hold) { q = "good"; mul = 0.7 / df.q.good; }
+    else if (e <= pw) { q = "perfect"; mul = 1; }
+    else if (e <= cw) { q = "good"; mul = 0.7 / df.q.good; }
+    else { q = r < 1 ? "fast" : "sloppy"; mul = 0.35 / df.q[q]; if (r > 1.9) P.flow = 0; }
+    mul *= Math.min(1, r);
   }
   if (q === "perfect") { P.flow = Math.min(1, P.flow + 0.1); P.maxFlow = Math.max(P.maxFlow || 0, P.flow); P.perfect++; if (P.flow > 0.25 && P.perfect % 4 === 0) qual("GREAT RHYTHM! 🔥", "#2fae6a"); }
-  else if (q === "fast") { P.flow = 0; P.sloppy++; if (P.sloppy % 3 === 1) qual("TOO FAST — tap a bit slower", "#e0a020"); }
+  else if (q === "fast") { P.flow = 0; P.sloppy++; if (P.sloppy % 3 === 1) qual("TOO FAST — tap with the ring!", "#e0a020"); }
+  else if (q === "sloppy") { P.flow = Math.max(0, P.flow - 0.1); P.sloppy++; if (P.sloppy % 3 === 1) qual("OFF THE BEAT — tap when the ring glows", "#e0a020"); }
   else { P.good++; P.flow = Math.max(0, P.flow - 0.04); }
   P.lastT = t; P.idx++;
   commitStroke(q, st, md, "S", mul);
@@ -414,7 +419,7 @@ function updateSwimmerPool(e, dt) {
     const dv = Math.min(P.pushQ, P.pushQ * dt / 0.1 + 0.0001); e.v += dv; P.pushQ -= dv;
     if (!race.slow) e.v -= e.v * DRAG * dt;
     if (race.wild) wildPlayerPhys(e, dt);
-    if (SIMPLE()) { if (held.B && (P.lastT == null || T - P.lastT >= beatLen() * 1.25)) simpleStroke(T, true); }
+    if (SIMPLE()) { if (held.B && (P.lastT == null || T - P.lastT >= beatLen() * 1.0)) simpleStroke(T, true); }
     if (P.combo && T - P.combo.t > 0.16) { P.combo = null; strokeInHalf(); }
   }
   // --- movement by state ---
@@ -688,7 +693,7 @@ function showHint(def) {
   else if (def.train === "sta") rows = [[k("<kbd>←</kbd> <kbd>→</kbd> or <kbd>↑</kbd>", "🏊 SWIM"), "kick! Tap left, right, left, right (or just ↑) as fast as you can for 10 seconds"]];
   else rows = [[k("<kbd>Space</kbd>", "↩ GO"), "dive right after the BEEP (not before!)"], [k("<kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd>", "✋L  R✋"), "left arm, right arm — press when each note reaches the ring"], [k("<kbd>W</kbd> / <kbd>↑</kbd>", "🫧"), "breathe when a bubble comes (breaststroke: kick)"], [k("<kbd>Space</kbd>", "↩ GO"), "flip turn just before the wall (when it says TURN NOW)"], [k("<kbd>Shift</kbd> (hold)", "⚡"), "sprint: faster beat, but tires you out"]];
   if (SIMPLE() && def.kind !== "dive" && def.kind !== "synchro" && def.train !== "sta") {
-    rows = [[k("<kbd>↑</kbd> after the BEEP", "🏊 SWIM"), "dive in! Diving BEFORE the beep is a false start = disqualified 🚩"], [k("tap <kbd>↑</kbd> (or <kbd>W</kbd>)", "🏊 SWIM"), "swim! Tap in a steady rhythm — when the ring glows. Holding ↑ swims too, but slower."], [k("<kbd>Space</kbd>", "🫧"), "breathe when the 🫧 BREATHE! sign shows (running out of air slows you down)"]];
+    rows = [[k("<kbd>↑</kbd> after the BEEP", "🏊 SWIM"), "dive in! Diving BEFORE the beep is a false start = disqualified 🚩"], [k("tap <kbd>↑</kbd> (or <kbd>W</kbd>)", "🏊 SWIM"), "swim! Tap in RHYTHM — when the ring glows. On the beat = full speed · close = 70% · off the beat or mashing = only 35%. Holding ↑ swims at 70%."], [k("<kbd>Space</kbd>", "🫧"), "breathe when the 🫧 BREATHE! sign shows — if your air runs out you must STOP and gasp for a few seconds!"]];
     if (def.kind === "ocean") rows.push([k("<kbd>←</kbd> <kbd>→</kbd>", "◀ ▶"), "steer · swim through the rings · dodge jellyfish · grab shells · swim beside dolphins"]);
     else rows.push([k("<kbd>Space</kbd> at the wall", "↩ / 🙌"), "freestyle & backstroke: FLIP turn. Breaststroke & butterfly: TWO-HAND touch (or <kbd>←</kbd>+<kbd>→</kbd> together) — at every wall AND the finish, or you're disqualified"], [k("<kbd>←</kbd> <kbd>→</kbd>", "🏊"), "also swim (tap them in turn if you like)"], [k("hold <kbd>Shift</kbd>", "⚡"), "sprint (tires you out)"]);
     if (def.wild) rows.push([k("<kbd>S</kbd> / <kbd>↓</kbd>", "⬇ DUCK"), "duck under ducks, beach balls, cannonballs and tidal waves"]);
