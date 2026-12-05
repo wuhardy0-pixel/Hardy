@@ -18,3 +18,14 @@
   - Easy / Normal / Hard, with Easy as the default for everyone.
   - Slow swimmers always get to finish.
   - Balance checked with the human-like test player.
+- 2026-12-05 round 2 ("make more fun"):
+  - New modes: Wild Race, Animal Cup, Diving, Synchro Show.
+  - Daily challenges with a treasure chest, photo finish, emotes, pets, silly suits, secret items and achievements.
+  - 30 new Gemini pictures.
+- 2026-12-05 Simple controls (the default): arrows swim, Space breathes when prompted. Pro keeps the old rhythm notes.
+- 2026-12-05 Real rules:
+  - Diving before the beep is disqualified, with a single warning the very first time on Easy.
+  - Freestyle and backstroke flip turns.
+  - Breaststroke and butterfly need two-hand touches at every wall and the finish. On Easy, the first mistake in a race is only a warning.
+  - Rivals can false-start.
+  - Tested with players that follow and that break the rules.

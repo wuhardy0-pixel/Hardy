@@ -119,6 +119,12 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #resWrap{margin:0 0 0 auto;max-width:min(600px,62vw)}
   .diffs{display:inline-flex;gap:4px}.diffs button{padding:4px 10px;font-size:14px}.diffs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   .bgDive{background-color:#bfe9ff;background-image:linear-gradient(#ffffff44,#ffffff44),url(art/bg_dive.jpg)} .bgSyn{background-color:#1a1050;background-image:linear-gradient(#0a082044,#0a082044),url(art/bg_synchro.jpg)}
+  #simpleTip{position:absolute;left:84px;right:8px;top:0;bottom:0;display:flex;align-items:center;font-weight:900;font-size:17px}
+  #simpleTip.bub{color:#fff;background:#2fb8a0;border-radius:12px;padding:0 10px;animation:pulse .5s infinite alternate}
+  @keyframes pulse{to{transform:scale(1.05)}}
+  #target{transition:transform .08s} #target.go{background:var(--accent2);box-shadow:0 0 22px var(--accent2)}
+  body.simple #tAct{width:110px!important;height:110px!important;font-size:18px!important;right:16px!important;bottom:18px!important} body.simple #tR{right:136px!important;width:70px!important;height:70px!important} body.simple #tL{width:70px!important;height:70px!important}
+  body.simple #tB{left:100px!important;width:76px!important;height:76px!important;font-size:30px!important}
   .daily{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin-bottom:8px;font-weight:700;font-size:14px}
   .dch{color:var(--soft)} .dch.ok{color:var(--good)}
   .achGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -196,7 +202,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     <button class="themeBtn" title="Switch look">🚀</button><button class="soundBtn" title="Sound">🔊</button><button class="ctrlBtn" title="Controls">🎮</button></div>
   <div class="panel daily" id="dailyBox"></div>
   <div class="stats panel" id="statRow" style="padding:8px;margin-bottom:8px"></div>
-  <div class="row panel" style="padding:6px 10px;margin-bottom:12px;font-weight:800">Difficulty <span class="diffs" id="menuDiff"></span><span style="color:var(--soft);font-weight:700;font-size:13px" id="diffTip"></span></div>
+  <div class="row panel" style="padding:6px 10px;margin-bottom:12px;font-weight:800">Difficulty <span class="diffs" id="menuDiff"></span><span style="color:var(--soft);font-weight:700;font-size:13px" id="diffTip"></span><span class="sp"></span>Controls <span class="diffs" id="menuCtrl"></span></div>
   <div class="tiles">
     <button class="tile panel" data-go="career"><span class="e">🏆</span><b>Career</b><span>From the local pool to the Grand Championship. Win medals!</span></button>
     <button class="tile panel" data-go="quick"><span class="e">🏊</span><b>Quick Race</b><span>Pick a stroke and a distance.</span></button>
@@ -261,7 +267,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="row" style="padding-right:140px"><button class="back">◀ Back</button><div class="sp"><h2 id="preTitle" style="margin:0"></h2><div id="preSub" style="font-weight:700;color:var(--soft)"></div></div><button class="big" id="preGo">Start ▶</button></div>
   <div class="tips" id="preTips"></div>
   <div class="lanes" id="preLanes"></div>
-  <div class="row" style="font-weight:800;margin-top:6px">Difficulty <span class="diffs" id="preDiff"></span></div>
+  <div class="row" style="font-weight:800;margin-top:6px">Difficulty <span class="diffs" id="preDiff"></span> Controls <span class="diffs" id="preCtrl"></span></div>
   <div style="font-weight:700;color:var(--soft)" id="preHint"></div>
 </div></div></div>
 
@@ -282,7 +288,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     <div>❤️ STAMINA</div><div class="meter" id="mSta"><i></i></div>
     <div id="airLbl">🫧 AIR</div><div class="meter" id="mAir"><i></i></div>
     <div>🔥 FLOW</div><div class="meter" id="mFlow"><i></i></div></div>
-  <div class="hud panel" id="rhythm"><div id="qual"></div><div id="track"><div id="target"></div></div></div>
+  <div class="hud panel" id="rhythm"><div id="qual"></div><div id="track"><div id="target"></div><div id="simpleTip"></div></div></div>
   <div class="hud" id="turnCue">↩ TURN!</div>
 </div>
 <div id="msg"></div><div id="sub"></div>

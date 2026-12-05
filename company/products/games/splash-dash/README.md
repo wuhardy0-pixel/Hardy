@@ -7,33 +7,53 @@ train your swimmer and buy swimsuits, caps and goggles. Cozy and Space looks, li
 Not on the website yet. The coordinator posts it, using `/play/<name>/` in server.py.
 The folder is self-contained.
 
-## How to play
+## Controls
 
-**Pool races:**
-- **Start:** press **Space** right after the BEEP to dive. Pressing it before the beep is a false start, so you start late.
-- **Strokes:** press the arm keys when each note reaches the ring on the rhythm bar.
-  - **Freestyle:** A/D or ←/→ in turn. Breathe with W/↑ when the 🫧 bubble comes, every 3 strokes.
-  - **Backstroke:** A/D in turn. No breathing needed.
-  - **Breaststroke:** A+D together, then W/↑ to breathe and kick.
-  - **Butterfly:** A+D together on every beat. Breathe every 2 strokes. It tires you out fast.
-- **Timing:** PERFECT, GOOD or SLOPPY sets how far each stroke pushes you. PERFECT strokes in a row build 🔥 FLOW, which gives up to +15% speed.
-- **Stamina:** goes down with every stroke and refills slowly. When it is low you swim weaker.
-- **Air:** if it runs out, you swim at half power until you breathe.
-- **Sprint:** hold **Shift**. The beat gets faster, but stamina drains about 2.6× quicker. Save it for the end.
-- **Turns:** press **Space** just before the wall when the cue says TURN NOW, for a flip turn. If you miss it, you do a slow touch turn.
+There are two control schemes. The default is 🕹️ **Simple**, for everyone including old saves. 🎼 **Pro** (the original rhythm notes) can be picked on the menu or before a race.
 
-**Relay (4×25 m):** you swim every leg. Press **Space** when your teammate touches the wall. Going too early adds a 1-second penalty.
+**Simple:**
+- **Dive:** tap ↑ (or W) right after the BEEP. Diving before the beep is a false start, and that means disqualified 🚩. On Easy, the very first time is only a warning.
+- **Swim:** tap ↑ in a steady rhythm; the ring glows when it's a good time. Holding ↑ also swims, but slower. In the pool, ← and → swim too.
+  - Tapping too fast (mashing) is weaker and drains stamina.
+  - The same keys work for every stroke; the game animates the right one.
+- **Breathe:** press Space when the 🫧 BREATHE! sign shows. The window is wide. Running out of air only slows you, more so on Normal and Hard. Backstroke needs no breathing, and breaststroke breathes every 2 strokes.
+- **At the wall (real rules):**
+  - Freestyle and backstroke: press Space for a **flip turn**. Good timing gives a fast push-off; missing it is a slow bump.
+  - Breaststroke and butterfly: a **two-hand touch** at every wall *and* at the finish, with Space or ← and → together.
+  - A flip or a one-hand touch in breaststroke or butterfly gets you disqualified. On Easy, the first mistake in each race is only a warning.
+  - Medley races and relays follow each leg's stroke.
+- **Relays:** tap ↑ when your teammate touches.
+- **Ocean:** ↑ swims, ← and → steer, Space breathes.
+- **Other keys:** ↓ / S ducks in the Wild Race. Shift sprints. 1–4 send emotes. C switches the camera, Esc pauses and K opens the controls panel.
+- **Phone:** a big 🏊 SWIM button, 🫧 (which turns into ↩ or 🙌 at the wall), ⬇ to duck or tuck, ⚡ to sprint, and ◀ ▶ to steer in the ocean.
+- **Game controller:** RT or Y swims, A breathes or does the wall action, and the left stick steers.
 
-**Ocean:**
-- **Start and strokes:** Space starts you, then tap Space on the beat to stroke.
-- **Steering:** A/D or ←/→. Breathe with W/↑.
-- **Rings:** swim through every ring in order. The yellow arrow and the round map point to the next one.
-- **Things in the water:** jellyfish sting (you slow down and lose stamina), shells are worth 3 coins each, and swimming beside a dolphin gives a boost. Currents push you around in Kelp Bay and Storm Point.
+**Rivals** sometimes false-start too, and get disqualified. Disqualifications show on the scoreboard and on the results, with the reason.
 
-**Other controls:**
-- C switches the camera, Esc or P pauses, and K opens the controls panel.
-- Phone: on-screen ✋L / R✋, 🫧, ↩ GO and ⚡ buttons (◀ ▶ steer in the ocean).
-- Game controller: LB/RB for the arms, A to dive, turn or stroke, Y to breathe, X to sprint, B for the camera. The left stick steers in the ocean.
+**Pro:** the rhythm notes from the first version, with per-stroke key patterns.
+- Left and right arms; A+D together for breaststroke and butterfly; W to breathe.
+- Space flips at the wall. L+R together near the wall makes the two-hand touch.
+- The same false-start and wall rules apply.
+
+## Fun modes (round 2)
+
+- 🎉 **Wild Race:** pool races with things to grab and dodge.
+  - Power-ups: 🦈 shark fin (speed), 🫧 bubble shield and 🏄 wave rider.
+  - Hazards to duck under: 🦆 rubber ducks, 🏐 beach balls, 🦩 flamingo floats, 💣 cannonball jumpers and 🌊 tidal waves.
+- 🐬 **Animal Cup:** 5 races against a dolphin, turtle, penguin, shark and otter (Gemini art). Each star animal has a trick: the otter is a backstroke ace, the turtle never tires, the penguin rockets off the start, the shark finishes strong, and the dolphin stops to show off. Winning the final unlocks a secret pet.
+- 🤸 **Diving:** a 3 m springboard, a 10 m platform and a cannonball splash contest.
+  - Jump at the top of the bar, hold ↓ to tuck and flip, tap ← → to twist, and let go so you go in head-first.
+  - Rip entries, pencil dives, belly flops and cannonballs all count.
+  - Three Gemini judges (crab, seagull, walrus) give scores, multiplied by how hard the dive was.
+- 💃 **Synchro Show:** a rhythm water dance in 3 routines with generated music. Your team copies your moves, and someone goes splat when you miss.
+- 📅 **Daily challenges:** 3 a day, worth 40 coins each. Doing all 3 opens a 🎁 treasure chest with a prize wheel.
+- 📸 **Photo finish:** close finishes go slow-motion, with a finish-line camera and the winning margin. There's confetti when you win.
+- 😄 **Emotes:** keys 1–4 or the 😄 button. Rivals reply.
+- 🐾 **Pets** follow you: Ducky, Inky the octopus, Twinkle the starfish, and a secret Baby Shelly.
+- **New swimsuits:** Rubber Ducky, Shark Attack, Astronaut and Pizza Party.
+- **Secret items:** the Champion Gold cap (win the Grand Final) and Rocket Goggles (land a 3½ somersault dive).
+- 🏅 **20 achievements**, some secret, each paying coins.
+- **New-look characters:** chibi swimmers with faces, hair under the cap, goggles, hands and feet, toon shading and an outline. They blink, idle, celebrate and look sad, and the results screen shows yours. Each rival's hair, skin and cap match their portrait.
 
 ## Progress
 

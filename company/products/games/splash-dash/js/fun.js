@@ -245,7 +245,7 @@ function newDive() {
 }
 function diveInput(a) {
   const dv = race.dv; if (!dv) return;
-  if (a === "act" && dv.phase === "ready") jump(false);
+  if ((a === "act" || a === "B") && dv.phase === "ready") jump(false);
   else if ((a === "L" || a === "R") && dv.phase === "air") { dv.twT += 0.5; qual("TWIST ½", "#9a5ae0"); }
 }
 function meterVal(t) { return (Math.sin(t * 2.6 - Math.PI / 2) + 1) / 2; }
