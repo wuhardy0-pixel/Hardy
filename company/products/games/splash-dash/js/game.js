@@ -805,7 +805,7 @@ function clearView(target) {
   for (const h of camRay.intersectObjects(roots, true)) { const o = h.object; if (!o.isMesh || o.geometry.type === "PlaneGeometry" || o === undefined) continue; if (o.material && o.material.transparent && o.material.depthWrite === false) continue; o.visible = false; hiddenProps.add(o); }
 }
 function updateCamera(dt) {
-  if (state === "meet" && meetMe) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 6.5, p.z - 8.5); tmpL.set(p.x, p.y + 0.8, p.z + 2); }
+  if (state === "meet" && meetMe) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 4.6, p.z - 6.2); tmpL.set(p.x, p.y + 0.9, p.z + 1.5); }
   else if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "dive") { const H = DIVES[race.def.ev].H, dv = race.dv, y = dv ? Math.max(2.6, dv.y) : H, z = dv ? dv.z : 1; tmpV.set(6.5 + H * 0.25, y * 0.8 + 1.6, z + 3.2); tmpL.set(0, y * 0.85, z + 0.6); }
   else if (race && race.kind === "slide") { const st = race.st, u = clamp(st.d / SLIDE_LEN, 0, 0.999), ub = clamp((st.d - 2.6) / SLIDE_LEN, 0, 0.999), p = new THREE.Vector3(); slidePos(st, p); if (race.flying && race.flyPos) p.copy(race.flyPos);

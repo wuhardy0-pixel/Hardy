@@ -646,9 +646,12 @@ function makeRigSwimmer(look) {
 }
 function poseRig(sw, stroke, mode, t, dt, extra) {
   const b = sw.body, B = sw.bones, ph = sw.phase; b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); sw.board.visible = false;
-  const land = { stand: "Idle", wave: "Cheer", celebrate: "Cheer", sad: "Sit_Floor_Idle", tread: "Unarmed_Idle", walk: "Walking_A", run: "Running_A" }[mode];
+  const land = { stand: "Idle", wave: "Cheer", celebrate: "Cheer", sad: "Sit_Floor_Idle", sit: "Sit_Floor_Idle", stretch: "Spellcast_Raise", look: "Interact", tread: "Unarmed_Idle", walk: "Walking_A", run: "Running_A" }[mode];
   sw.gogUp(!!land || mode === "ready"); sw.mood(mode === "celebrate" ? "open" : mode === "sad" ? "sad" : "smile");
-  if (land) { sw.play(land); b.position.y = RIG_CHEST * RIG_S + (mode === "tread" ? -0.95 : 0); sw.mixer.update(dt || 0); return; }
+  if (land) { sw.play(land); b.position.y = RIG_CHEST * RIG_S + (mode === "tread" ? -0.95 : 0);
+    // walk/run cycles are sped up or slowed down to match how fast the swimmer really moves, so feet don't slide
+    if ((mode === "walk" || mode === "run") && sw.acts[land]) sw.acts[land].timeScale = clamp((sw.moveSpeed || (mode === "run" ? 4 : 2.2)) / (mode === "run" ? 3.9 : 2.0), 0.5, 1.8);
+    sw.mixer.update(dt || 0); return; }
   if (mode === "ready") { sw.play("PickUp", { once: true, speed: 0.001 }); const a = sw.acts.PickUp; if (a) a.time = 0.42; b.position.y = RIG_CHEST * RIG_S; sw.mixer.update(0); return; }
   sw.toManual();
   for (const k in B) B[k].quaternion.copy(B[k].userData.rest);

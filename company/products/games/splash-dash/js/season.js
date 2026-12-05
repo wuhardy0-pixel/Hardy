@@ -149,14 +149,13 @@ function updateMeet(dt) {
   // walking
   const jx = (held.L ? 1 : 0) - (held.R ? 1 : 0) + (joy.x || 0), jz = (held.B ? 1 : 0) - (held.duck ? 1 : 0) + (joy.z || 0), len = Math.hypot(jx, jz);
   const g = meetMe.g; let mode = "stand";
-  if (len > 0.1 && M2.phase === "walk") { const sp = (held.spr ? 4.6 : 2.8) * Math.min(1, len); g.position.x += jx / len * sp * dt; g.position.z += jz / len * sp * dt; meetMe.h = Math.atan2(jx, jz); mode = held.spr ? "run" : "walk"; }
-  // keep out of the big pool, stay on the deck
-  const p = g.position; p.x = clamp(p.x, -21, 9.5); p.z = clamp(p.z, -13.5, 32);
-  if (Math.abs(p.x) < 8.1 && p.z > -0.35 && p.z < 25.4) { const dx = Math.abs(p.x) - 8.1, dz1 = p.z + 0.35, dz2 = 25.4 - p.z; if (-dx < Math.min(dz1, dz2)) p.x = Math.sign(p.x || 1) * 8.1; else if (dz1 < dz2) p.z = -0.35; else p.z = 25.4; }
+  const run = held.spr || len > 1.6;
+  if (len > 0.1 && M2.phase === "walk") { const sp = (run ? 4.4 : 2.4) * Math.min(1, len); g.position.x += jx / len * sp * dt; g.position.z += jz / len * sp * dt; meetMe.h = Math.atan2(jx, jz); mode = run ? "run" : "walk"; meetMe.moveSpeed = sp; }
+  const p = g.position; deckClamp(p);
   g.rotation.y += angDiff(g.rotation.y, meetMe.h) * Math.min(1, dt * 10); p.y = 0.15;
   poseSwimmer(meetMe, "free", mode, tWorld, dt);
   if (M2.warmT > 0) { M2.warmT -= dt; if (Math.random() < 0.3) splash(SPOTS.warm[0] + rnd(-2, 2), 0.3, SPOTS.warm[2] + rnd(-3, 3), 3, 1, 1.5); }
-  for (const n of meetNPCs) { if (n.coach) { poseAnimal(n.m, "free", "stand", tWorld, dt); continue; } poseSwimmer(n.m, "free", "stand", tWorld + n.m.g.position.x, dt); if ((n.say -= dt) <= 0) { n.say = rnd(8, 16); say(pick(["Good luck! 🍀", "I'm so nervous 😬", "Did you hear the call?", "Snack bar has pizza 🍕", "My goggles keep fogging 😅", "Let's goooo! 💪", "Is it my event yet?", "Coach said: two hands on breaststroke!"]), n.m); } }
+  for (const n of meetNPCs) { if (n.coach) { poseAnimal(n.m, "free", "stand", tWorld, dt); continue; } npcLife(n, dt); if (n.say != null && (n.say -= dt) <= 0) { n.say = rnd(8, 16); say(pick(["Good luck! 🍀", "I'm so nervous 😬", "Did you hear the call?", "Snack bar has pizza 🍕", "My goggles keep fogging 😅", "Let's goooo! 💪", "Is it my event yet?", "Coach said: two hands on breaststroke!"]), n.m); } }
   // meet clock
   if (M2.phase === "walk") M2.t += dt;
   const T = M2.t, evT = T - M2.cur * M2.evLen;   // time inside the current event slot
@@ -178,14 +177,38 @@ function updateMeet(dt) {
   if (evT >= M2.evLen && M2.phase === "walk") { M2.cur++; M2.started = false; if (M2.cur >= M2.program.length) { endMeet(); return; } }
   // background races: simple swimmers in the pool
   if (M2.sim) { const s2 = M2.sim; s2.t += dt; for (const r of s2.sw) { r.d += r.v * dt; const lap = Math.floor(r.d / 25), sd = r.d - lap * 25; const z = lap % 2 ? 25 - sd : sd;
-      r.m.g.position.set(laneX(r.lane), 0, clamp(z, 0.3, 24.7)); r.m.g.rotation.y = lap % 2 ? Math.PI : 0; r.m.phase += dt * 7; poseSwimmer(r.m, s2.st === "im" ? "free" : s2.st, r.d >= s2.dist ? "tread" : "swim", tWorld, dt); if (r.d >= s2.dist) r.v = 0; }
+      r.m.g.position.set(laneX(r.lane), 0, clamp(z, 0.3, 24.7)); r.m.g.rotation.y = lap % 2 ? Math.PI : 0; r.m.phase += dt * 7; poseSwimmer(r.m, s2.st === "im" ? "free" : s2.st, r.d >= s2.dist ? "tread" : "swim", tWorld, dt); if (r.d >= s2.dist) r.v = 0;
+      else { const n2 = Math.floor(r.m.phase / Math.PI); if (n2 !== r.sp) { r.sp = n2; splash(laneX(r.lane) + rnd(-0.3, 0.3), 0.05, r.m.g.position.z + (lap % 2 ? -0.7 : 0.7), 5, 1.2, 1.8); } if (Math.random() < dt * 4) ripple(laneX(r.lane), 0, r.m.g.position.z, 0.6); } }
     if (s2.sw.every(r => r.v === 0) && !s2.done) { s2.done = true; } }
   meetHUD(ev, evT, nextMine);
+}
+// keep walkers on the deck and out of the competition pool
+function deckClamp(p) {
+  p.x = clamp(p.x, -21, 9.5); p.z = clamp(p.z, -13.5, 32);
+  if (Math.abs(p.x) < 8.1 && p.z > -0.35 && p.z < 25.4) { const dx = Math.abs(p.x) - 8.1, dz1 = p.z + 0.35, dz2 = 25.4 - p.z; if (-dx < Math.min(dz1, dz2)) p.x = Math.sign(p.x || 1) * 8.1; else if (dz1 < dz2) p.z = -0.35; else p.z = 25.4; }
+}
+// other swimmers have a little life: walk somewhere, then cheer, sit, stretch or look around, then walk again
+const NPC_SPOTS = [[-12, -4.5], [-12.5, 3.5], [-14.5, 13.2], [-3.5, -5.6], [4, -4.2], [-6, -2], [9, 4], [9, 14], [-17, 8], [-9, 22], [1, -9], [-18, -9]];
+function npcLife(n, dt) {
+  const g = n.m.g, p = g.position;
+  if (!n.path || (!n.path.length && (n.act -= dt) <= 0)) {
+    n.act = rnd(3, 8); n.doing = pick(["stand", "stand", "celebrate", "sit", "stretch", "look"]);
+    const to = pick(NPC_SPOTS), tx = to[0] + rnd(-1, 1), tz = to[1] + rnd(-1, 1);
+    n.path = []; if ((p.x < -8 && tx > 8) || (p.x > 8 && tx < -8) || (Math.abs(p.x) < 8.1 && Math.abs(tx) < 8.1)) { n.path.push([p.x < 0 ? -9 : 9, -2.4]); n.path.push([tx < 0 ? -9 : 9, -2.4]); }
+    n.path.push([tx, tz]); n.speed = n.runner ? 3.8 : rnd(1.2, 2);
+  }
+  let mode = n.doing || "stand";
+  if (n.path.length) {
+    const [tx, tz] = n.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+    if (d < 0.3) n.path.shift(); else { const sp = n.speed; p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; n.h = Math.atan2(dx, dz); mode = sp > 3 ? "run" : "walk"; n.m.moveSpeed = sp; }
+  }
+  deckClamp(p); p.y = 0.15; g.rotation.y += angDiff(g.rotation.y, n.h || 0) * Math.min(1, dt * 8);
+  poseSwimmer(n.m, "free", mode, tWorld + p.x, dt);
 }
 function simulateOther(ev, mineMissed) {
   const M2 = MEET; if (M2.sim) for (const r of M2.sim.sw) { scene.remove(r.m.g); const i = models.indexOf(r.m); if (i >= 0) models.splice(i, 1); }
   const pace = ev.group.pace * 0.9, dist = ev.n * 25, sw = [];
-  for (let i = 0; i < 6; i++) { const m = makeCodeSwimmer(rivalLook("x" + ev.num + i, [0xe8453c, 0xffd23a, 0x2f5fd8, 0x5ad06a, 0xff8a2a, 0x9a5ae0][i])); scene.add(m.g); models.push(m); sw.push({ m, lane: i, d: 0, v: pace * rnd(0.9, 1.05) * (dist / Math.max(dist, M2.evLen * pace * 0.8)) * 2.2 }); }
+  for (let i = 0; i < 6; i++) { const m = makeSwimmer(rivalLook("x" + ev.num + i, [0xe8453c, 0xffd23a, 0x2f5fd8, 0x5ad06a, 0xff8a2a, 0x9a5ae0][i])); scene.add(m.g); models.push(m); sw.push({ m, lane: i, d: 0, v: pace * rnd(0.9, 1.05) * (dist / Math.max(dist, M2.evLen * pace * 0.8)) * 2.2 }); }
   M2.sim = { sw, st: ev.st, dist, t: 0 };
   if (mineMissed) { const pts = [9, 7, 6, 5, 4]; M2.rivals.forEach((id, i) => { M2.pts[id] += pts[i] || 2; }); }
 }
