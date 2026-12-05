@@ -151,7 +151,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #mtNext{position:fixed;left:10px;top:52px;z-index:6;padding:6px 12px;font-weight:700;font-size:14px;max-width:62vw}#mtNext .hot{color:#e0574a;font-weight:900}#mtNext .hint{color:var(--accent);font-weight:900}
   #mtBtns{position:fixed;right:10px;bottom:10px;z-index:6}#mtArrow{position:fixed;left:50%;top:110px;z-index:6;font-size:40px;color:#2fae6a;text-shadow:0 2px 0 #fff;transition:transform .1s}
   #joyPad{display:none;position:fixed;left:24px;bottom:24px;z-index:7;width:120px;height:120px;border-radius:50%;background:#fff6;border:2px solid var(--edge);touch-action:none}
-  body.touch.meetMode #joyPad{display:block}#joyKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--accent);pointer-events:none}
+  body.touch.meetMode #joyPad,body.touch.houseMode #joyPad{display:block}
+  #houseHud{display:none} body.houseMode #houseHud{display:block} #hsInfo{position:fixed;left:10px;top:10px;z-index:6;padding:6px 12px;font-weight:800;font-size:14px;max-width:70vw} #hsBtns{position:fixed;right:10px;bottom:10px;z-index:6}
+  #hsLabel{display:none;position:fixed;z-index:8;transform:translate(-50%,-100%);background:#fff;color:#1f3358;font-weight:900;padding:6px 12px;border-radius:12px;box-shadow:0 4px 0 #0002;cursor:pointer;white-space:nowrap;text-align:center} #hsLabel small{display:block;font-size:11px;color:#ff7a4a}
+  #fade{position:fixed;inset:0;z-index:90;background:#0b0d26;opacity:0;pointer-events:none;transition:opacity .8s} #fade.on{opacity:1}#joyKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--accent);pointer-events:none}
   .emo.say{width:auto;height:auto;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:800;max-width:220px;white-space:normal}
   .daily{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin-bottom:8px;font-weight:700;font-size:14px}
   .dch{color:var(--soft)} .dch.ok{color:var(--good)}
@@ -330,7 +333,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div id="announce"></div>
 <div id="meetHud"><div class="panel" id="mtTop"></div><div class="panel" id="mtNext"></div><div id="mtArrow">⬆</div>
   <div class="row" id="mtBtns"><button id="mtSheet">📋 Heat sheet</button><button id="mtSkip">⏩ To my event</button><button id="mtHome">🏠 Leave</button></div>
-  <div id="joyPad"><div id="joyKnob"></div></div></div>
+</div>
+<div id="joyPad"><div id="joyKnob"></div></div>
+<div id="houseHud"><div class="panel" id="hsInfo"></div><div class="row" id="hsBtns"><button id="hsList">📋 List view</button><button id="hsMenu">🏠 Main menu</button></div></div>
+<div id="hsLabel"></div><div id="fade"></div>
 <div class="ov" id="seaMsg"><div class="card panel" style="text-align:center"><h2 id="seaMsgT"></h2><p id="seaMsgB" style="font-weight:700"></p><button class="big" id="seaMsgOk">OK!</button></div></div>
 <div class="ov" id="snackOv"><div class="card panel" style="text-align:center"><h2>🍌 Snack bar</h2><p style="font-weight:700;color:var(--soft)">Healthy food = steady energy. Junk food = quick burst, then a crash. Too much = tummy ache!</p><div id="snackList" class="snackGrid"></div><button class="big" id="snackOk">Done</button></div></div>
 <div class="ov" id="heatOv"><div class="card panel"><h2>📋 Heat sheet</h2><div id="heatList"></div><button class="big" id="heatOk" style="margin-top:10px">Got it</button></div></div>
@@ -363,6 +369,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <script src="js/fun.js"></script>
 <script src="js/fun2.js"></script>
 <script src="js/season.js"></script>
+<script src="js/house.js"></script>
 <script>window.FEEDBACK_GAME="Splash Dash";window.FEEDBACK_POS={right:"112px",top:"10px"};</script>
 <script src="/track.js" defer></script>
 </body></html>

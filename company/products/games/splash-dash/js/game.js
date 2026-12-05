@@ -56,7 +56,7 @@ function oAdd(o) { ocean.add(o); oceanBits.push(o); return o; }
 function showWorld(w) { pool.visible = w === "pool"; ocean.visible = w === "ocean"; fxPts.visible = true; applyMood(); }
 
 // ---------------- input ----------------
-const ACT = { L: ["a", "arrowleft"], R: ["d", "arrowright"], B: ["w", "arrowup"], act: [" "], spr: ["shift"], cam: ["c"], pause: ["escape", "p"], ctrl: ["k"], sheet: ["h"], duck: ["s", "arrowdown"], e1: ["1"], e2: ["2"], e3: ["3"], e4: ["4"] };
+const ACT = { L: ["a", "arrowleft"], R: ["d", "arrowright"], B: ["w", "arrowup"], act: [" ", "e"], spr: ["shift"], cam: ["c"], pause: ["escape", "p"], ctrl: ["k"], sheet: ["h"], duck: ["s", "arrowdown"], e1: ["1"], e2: ["2"], e3: ["3"], e4: ["4"] };
 const held = {};
 const keyAct = k => { for (const a in ACT) if (ACT[a].includes(k)) return a; return null; };
 addEventListener("keydown", e => {
@@ -91,6 +91,7 @@ function press(a) {
   if (a === "pause") { if ($("ctrl").classList.contains("on")) { closeCtrl(); return; } if (state === "race" && !$("hint").classList.contains("on")) setPause(!paused); return; }
   if (a[0] === "e" && a.length === 2) { if (state === "race" || state === "results") emote(+a[1] - 1); return; }
   if (state === "meet") { if (a === "sheet") openHeatSheet(); else meetInput(a); return; }
+  if (state === "house") { if (a === "act") houseUse(); return; }
   if (a === "cam") { camMode = camMode === "chase" ? "tv" : "chase"; toast(camMode === "tv" ? "📺 TV camera" : "🎥 Chase camera"); return; }
   if (state === "race" && !paused && race && !$("hint").classList.contains("on")) raceInput(a);
 }
@@ -800,12 +801,13 @@ const camRay = new THREE.Raycaster(), hiddenProps = new Set(), _cv = new THREE.V
 function clearView(target) {
   for (const o of hiddenProps) o.visible = true; hiddenProps.clear();
   if (!target) return;
-  _cv.copy(target).sub(camera.position); const dist = _cv.length(); camRay.set(camera.position, _cv.normalize()); camRay.far = dist - 0.25;
-  const roots = [pool]; if (typeof diveRig !== "undefined" && diveRig.visible) roots.push(diveRig); if (typeof parkG !== "undefined" && parkG.visible) roots.push(parkG);
+  _cv.copy(target).sub(camera.position); const dist = _cv.length(); camRay.set(camera.position, _cv.normalize()); camRay.far = dist - 0.25; camRay.camera = camera;
+  const roots = [pool]; if (typeof houseG !== "undefined" && houseG.visible) roots.push(houseG); if (typeof diveRig !== "undefined" && diveRig.visible) roots.push(diveRig); if (typeof parkG !== "undefined" && parkG.visible) roots.push(parkG);
   for (const h of camRay.intersectObjects(roots, true)) { const o = h.object; if (!o.isMesh || o.geometry.type === "PlaneGeometry" || o === undefined) continue; if (o.material && o.material.transparent && o.material.depthWrite === false) continue; o.visible = false; hiddenProps.add(o); }
 }
 function updateCamera(dt) {
-  if (state === "meet" && meetMe) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 4.6, p.z - 6.2); tmpL.set(p.x, p.y + 0.9, p.z + 1.5); }
+  if (state === "house" && houseMe) { const p = houseMe.g.position; tmpV.set(p.x, p.y + 6.2, p.z - 6.6); tmpL.set(p.x, p.y + 0.8, p.z + 0.8); }
+  else if (state === "meet" && meetMe) { const p = meetMe.g.position; tmpV.set(p.x, p.y + 4.6, p.z - 6.2); tmpL.set(p.x, p.y + 0.9, p.z + 1.5); }
   else if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "dive") { const H = DIVES[race.def.ev].H, dv = race.dv, y = dv ? Math.max(2.6, dv.y) : H, z = dv ? dv.z : 1; tmpV.set(6.5 + H * 0.25, y * 0.8 + 1.6, z + 3.2); tmpL.set(0, y * 0.85, z + 0.6); }
   else if (race && race.kind === "slide") { const st = race.st, u = clamp(st.d / SLIDE_LEN, 0, 0.999), ub = clamp((st.d - 2.6) / SLIDE_LEN, 0, 0.999), p = new THREE.Vector3(); slidePos(st, p); if (race.flying && race.flyPos) p.copy(race.flyPos);
@@ -827,7 +829,7 @@ function updateCamera(dt) {
   if (!camInit) { camPos.copy(tmpV); camLook.copy(tmpL); camInit = true; }
   const k = Math.min(1, dt * 3); camPos.lerp(tmpV, k); camLook.lerp(tmpL, k);
   camera.position.copy(camPos); camera.lookAt(camLook);
-  const focus = (state === "locker" && lockerModel) || (state === "results" && stageModel) || (state === "race" && race && race.me && race.me.model && race.T < 0 && race.kind !== "dive" && race.kind !== "slide" ? (lockerModel && state === "locker" ? lockerModel : race && race.me && race.me.model) : null);
+  const focus = (state === "house" && houseMe) || (state === "locker" && lockerModel) || (state === "results" && stageModel) || (state === "race" && race && race.me && race.me.model && race.T < 0 && race.kind !== "dive" && race.kind !== "slide" ? (lockerModel && state === "locker" ? lockerModel : race && race.me && race.me.model) : null);
   if (focus && focus.g) { _cv.set(0, 0.8, 0); focus.g.localToWorld(_cv); clearView(_cv.clone()); } else if (hiddenProps.size) clearView(null);
 }
 
@@ -928,9 +930,10 @@ function fixImgs(root) {
   root.querySelectorAll("img[data-fbc]").forEach(im => im.addEventListener("error", () => { const d = document.createElement("div"); d.className = "por fb"; d.style.background = im.dataset.fbc; d.textContent = im.dataset.fbt; im.replaceWith(d); }, { once: true }));
   root.querySelectorAll("img[data-fb]").forEach(im => im.addEventListener("error", () => { const s = document.createElement("span"); s.textContent = im.dataset.fb; s.style.fontSize = "28px"; im.replaceWith(s); }, { once: true }));
 }
-const FUN_SCREENS = { home: () => renderHome(), pool: () => renderPoolParty(), stickers: () => renderStickers(), party: () => renderParty(), season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
+const FUN_SCREENS = { home: () => enterHouse(), pool: () => renderPoolParty(), stickers: () => renderStickers(), party: () => renderParty(), season: () => renderSeason(), cup: () => renderCup(), diveSel: () => renderDiveSel(), synSel: () => renderSynSel(), ach: () => renderAch() };
 function go(id) {
   if (race && state === "race") leaveRace();
+  if (state === "house" && typeof leaveHouse === "function") leaveHouse();
   if (FUN_SCREENS[id]) { state = "menu"; showScreen("fun"); refreshCoins(); FUN_SCREENS[id](); return; }
   state = id === "locker" ? "locker" : "menu"; showScreen(id); refreshCoins(); camInit = false;
   if (id === "menu") renderMenu(); if (id === "career") renderCareer(); if (id === "quick") renderQuick(); if (id === "oceanSel") renderOceanSel(); if (id === "relaySel") renderRelay(); if (id === "train") renderTrain(); if (id === "locker") renderLocker();
@@ -946,7 +949,7 @@ function renderMenu() {
   $("statRow").innerHTML = ["spd", "sta", "tec"].map(statBar).join("") + `<span class="sp"></span><span class="stat">🥇 ${g} · 🏅 ${medals.length} / ${CAREER.length}</span>`;
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { SFX.init(); if (b.dataset.go === "wild") { preFrom = "menu"; openPre({ kind: "pool", wild: true, title: "🎉 Wild Race · 50 m Freestyle", laps: L("free", 2), rivals: meetRivals(Math.min(topMeet(), 2)), meet: Math.min(topMeet(), 2), id: "w_free50" }); return; } go(b.dataset.go); });
-document.querySelectorAll(".back").forEach(b => b.onclick = () => { const s = b.closest(".screen"); if (s && s.id === "pre" && preFrom) go(preFrom); else go("menu"); });
+document.querySelectorAll(".back").forEach(b => b.onclick = () => { if (typeof houseReturn !== "undefined" && houseReturn) { houseReturn = false; go("home"); return; } const s = b.closest(".screen"); if (s && s.id === "pre" && preFrom) go(preFrom); else go("menu"); });
 const STAGE_NAMES = { heat: "Heat", semi: "Semi-final", final: "Final" };
 function renderSeason() {
   const ids = ["you", ...Object.keys(RIVALS)], rows = ids.map(id => ({ id, name: id === "you" ? "You" : RIVALS[id].name, pts: save.season[id] || 0 })).sort((a, b) => b.pts - a.pts);
@@ -1087,7 +1090,7 @@ function step(dt) {
   const realDt = dt; if (state === "race" && race && race.slow > 0) dt *= 0.3;
   tWorld += dt;
   if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else if (race.kind === "dive") updateDive(dt); else if (race.kind === "synchro") updateSynchro(dt); else if (race.kind === "slide") updateSlide(dt); else if (race.kind === "rings") updateRingDive(dt); else if (race.kind === "joust") updateJoust(dt); else if (race.kind === "petrace") updatePetRace(dt); else updatePool(dt); }
-  funTick(dt, realDt); fun2Tick(dt); if (state === "meet") updateMeet(dt);
+  funTick(dt, realDt); fun2Tick(dt); if (state === "meet") updateMeet(dt); if (state === "house") updateHouse(dt);
   if (state === "results" && stageModel) poseSwimmer(stageModel, "free", stageMood, tWorld, dt);
   if (state === "locker" && lockerModel) { poseSwimmer(lockerModel, "free", "stand", tWorld, dt); }
   if (!paused || state !== "race") updateFx(dt);
@@ -1103,7 +1106,7 @@ function musicTick(dt) {
   if (state === "race" && race) {
     const k = race.kind; th = k === "ocean" ? "ocean" : k === "dive" ? "dive" : k === "synchro" ? null : race.def && race.def.wild ? "wild" : (k === "slide" || k === "rings" || k === "joust" || k === "petrace") ? "park" : "race";
     if (th === "race" && race.me && race.laps) { const me = race.me; if (me.lap >= race.laps.length - 1 && race.kind !== "relay") I = 0.6; if (race.sw && race.sw.some(e => !e.isMe && Math.abs(e.dist - me.dist) < 1.2 && me.st === "swim")) I = 1; if (race.kind === "relay" && me.leg >= 3) I = 0.8; }
-  } else if (state === "locker") th = "locker";
+  } else if (state === "locker" || state === "house") th = "locker";
   else if ($("fun").classList.contains("on") && /Party|Pool/.test($("funTitle").textContent)) th = "park";
   Music.set(th); Music.intensity(I);
 }

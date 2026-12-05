@@ -61,6 +61,7 @@ function renderHome() {
     $("hRest").onclick = () => endDay("rest"); $("hFun").onclick = () => { S.funPending = true; go("pool"); };
   }
   $("hShelf").onclick = () => renderShelf(); $("hLocker").onclick = () => go("locker");
+  $("funBody").insertAdjacentHTML("afterbegin", `<button class="big" id="hWalk" style="margin-bottom:8px">🚶 Walk around my house</button>`); $("hWalk").onclick = () => enterHouse();
 }
 function renderAgePick() {
   funScreen("🏠 My Season", `<div class="panel" style="padding:18px;text-align:center"><h2>How old is your swimmer?</h2><p style="font-weight:700">Swimmers race against kids their own age. Younger groups swim shorter races. Each new season is a birthday — you move up!</p>
@@ -72,7 +73,7 @@ function renderShelf() {
   const S = sea();
   funScreen("🏆 Trophy shelf", `<div class="shelf">${S.trophies.length ? S.trophies.map(t => `<div class="tro"><img src="art/${TROPHY_ART[t.tier]}.webp" alt="" data-fb="🏆"><b>${t.name}</b><small>Season ${t.season} · age ${t.age}</small></div>`).join("") :
     `<p style="font-weight:700;padding:20px">No trophies yet — win a meet (most points in your age group) to fill this shelf!</p>`}</div><div class="row" style="margin-top:10px"><button class="big" id="shelfHome">🏠 Back home</button></div>`, "bgHome");
-  $("shelfHome").onclick = () => renderHome();
+  $("shelfHome").onclick = () => go("home");
 }
 function endDay(kind) {
   const S = sea(); S.log[S.day] = kind;
@@ -227,10 +228,13 @@ function meetInput(a) {
   if (a === "act") { if (nearSpot("snack")) openSnack(); else if (nearSpot("warm", 4)) warmUp(); else if (nearSpot("board")) openHeatSheet(); }
 }
 function warmUp() { const M2 = MEET; M2.warm++; M2.warmT = 2.5; try { SFX.splash(1); } catch (e) {} toast(M2.warm <= 2 ? "🌊 Warm-up lap " + M2.warm + " — your muscles feel ready!" : "😮‍💨 Lap " + M2.warm + " — careful, you're getting tired!"); }
-function openSnack() {
-  $("snackList").innerHTML = Object.keys(FOODS).map(k => { const F = FOODS[k]; return `<button class="snack panel" data-f="${k}"><img src="art/f_${k}.webp" alt="" data-fb="🍽️"><b>${F.name}</b><small>${F.tip}</small><span>🪙 ${F.cost}</span></button>`; }).join("");
+function openSnack(home) {
+  const price = F => home ? Math.max(1, Math.ceil(F.cost / 2)) : F.cost;
+  $("snackList").innerHTML = Object.keys(FOODS).map(k => { const F = FOODS[k]; return `<button class="snack panel" data-f="${k}"><img src="art/f_${k}.webp" alt="" data-fb="🍽️"><b>${F.name}</b><small>${home ? (F.kind === "junk" ? "Tasty! A bit of energy, but too much = tummy ache" : "Gives you energy") : F.tip}</small><span>🪙 ${price(F)}</span></button>`; }).join("");
   fixImgs($("snackList")); $("snackOv").classList.add("on");
-  $("snackList").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { const F = FOODS[b.dataset.f]; if (save.coins < F.cost) { toast("Not enough coins 🪙"); return; } save.coins -= F.cost; persist(); refreshCoins(); MEET.food.push(b.dataset.f);
+  $("snackList").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { const F = FOODS[b.dataset.f]; if (save.coins < price(F)) { toast("Not enough coins 🪙"); return; } save.coins -= price(F); persist(); refreshCoins();
+    if (home) { const S = sea(); S.ate = (S.ateDay === S.day ? S.ate || 0 : 0) + 1; S.ateDay = S.day; if (S.ate > 3) { S.energy = Math.max(0, S.energy - 10); toast("🤢 Tummy ache… too many snacks today!"); } else { S.energy = Math.min(100, S.energy + (F.kind === "junk" ? 6 : F.kind === "burst" ? 8 : 10)); toast("😋 " + F.name + " — energy up!"); } persist(); try { SFX.coin(); } catch (e) {} return; }
+    MEET.food.push(b.dataset.f);
     toast(MEET.food.length > 3 ? "🤢 Uh oh… that's a lot of food. Tummy ache coming!" : "😋 Yum! " + F.name); try { SFX.coin(); } catch (e) {} });
 }
 function openHeatSheet() {

@@ -61,3 +61,4 @@
   - Walkable meets: clock, announcements, heat sheet, marshalling (miss it = no show), snack bar effects, warm-up pool, coach reminders.
   - Meet trophies and season finals.
   - Tested with a walking test player: race in time, a deliberate no-show, snacks, a trophy win, phone joystick.
+- 2026-12-05 Moving animation everywhere (speed-matched walk/run, wandering meet rivals, animated heats) and a walkable 3D house (bed, calendar, trophy shelf, wardrobe, computer, kitchen, pet bowl, car, backyard pool, coach phone call), with the list view kept.

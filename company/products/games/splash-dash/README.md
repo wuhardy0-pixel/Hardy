@@ -51,6 +51,22 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - Rivals improve every day. Being very tired makes you slower, and too tired to practise.
 - The trophy shelf, locker and pets live at home.
 
+**Walkable house** (`js/house.js`, the default Home):
+- Walk with the arrows, WASD or the phone joystick. Walk up to something to see a floating label, then press Space or E, or tap the label.
+- What's there:
+  - the bed (sleep = rest day)
+  - a wall calendar
+  - the trophy shelf (with your real trophies)
+  - a wardrobe (locker)
+  - a computer (sticker book)
+  - a kitchen (cheaper snacks for energy)
+  - a pet bowl
+  - the front door and car (practice, or the meet on meet day)
+  - the backyard pool (have fun)
+- Coach Splash phones once a day about the next meet. Your pet follows you around.
+- The Space look turns the house into space-station quarters.
+- "📋 List view" keeps the older menu-style home.
+
 **Swim meets** (days 4, 8 and 11) and a season final on day 14 ("Sectionals", then "Junior Championships", then "Grand Final"):
 - **Walking:** you walk around the venue (arrows or WASD, joystick on phones). There's a team tent with the coach, a warm-up pool, a snack bar, a marshalling area, a heat sheet board and chatty rivals.
 - **Clock and calls:** a meet clock runs 12 events, about 8 minutes. Announcements give first, second and final calls. Coach Splash reminds you 3 events before yours, and an arrow points to marshalling when your event is near.

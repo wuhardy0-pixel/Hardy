@@ -110,7 +110,7 @@ let petSp = null, petId = null;
 function petTick(dt) {
   const id = save.eq.pet || "none";
   let owner = null, side = 0.9, behind = 1.1;
-  if (state === "locker") owner = lockerModel; else if (state === "results") owner = stageModel;
+  if (state === "locker") owner = lockerModel; else if (state === "results") owner = stageModel; else if (state === "house") owner = typeof houseMe !== "undefined" ? houseMe : null;
   else if (state === "race" && race && race.me && race.me.model && (race.kind === "pool" || race.kind === "relay" || race.kind === "ocean" || race.kind === "train")) owner = race.me.model;
   if (id === "none" || !owner || !owner.g.parent) { if (petSp) petSp.visible = false; return; }
   if (!petSp || petId !== id) {
