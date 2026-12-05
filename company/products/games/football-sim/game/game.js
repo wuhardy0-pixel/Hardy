@@ -5887,8 +5887,8 @@ function trivelaShot(p, aimDir) {
   if (p.human && p.human.isModel) p.anim.foot = side * p.team.attackDir > 0 ? 'L' : 'R';   // outside of the boot: swerves away from that foot
   // swerve outward — and a skilled player swerves it more exactly into the corner
   var sw = inward * rand(0.8, 1.2) * (0.85 + skill * 0.2);
-  ball.curveZ = side * 2 * sw / (t * t);
-  ball.curveT = t * 1.2;
+  ball.curveZ = side * 2 * sw / (t * t) * 0.62;        // drag slows it, so it keeps swerving longer than t
+  ball.curveT = t * 1.05;
   ball.wasShot = true; ball.shotPerfect = Math.random() < skill * 0.45;
   exciteCrowd(0.45);
   if (p === controlledPlayer) flashPowerLabel('🌪 TRIVELA', '#ffab40');
