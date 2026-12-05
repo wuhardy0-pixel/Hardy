@@ -6075,7 +6075,8 @@ function pkComposure(p) {
 function startPk(taker, team) {
   var gk = otherTeam(team).keeper();
   match.pk = { taker: taker, team: team, gk: gk, ad: team.attackDir, spot: ball.pos.clone(), aimZ: 0, aimY: 1.0, t: 0, phase: 'aim',
-    user: team.isUser, comp: pkComposure(taker), ft: 0 };
+    user: team.isUser, comp: pkComposure(taker), ft: 0, gkZ: 0 };
+  if (!team.isUser) setTimeout(function () { flashPowerLabel(touchMode ? '🧤 stick = move · CURL + stick = dive' : '🧤 ← → move · E + arrow = dive (↖ ↗ = high)', '#7ed957'); }, 60);
 }
 function pkDrift(pk) {
   var A = (1 - pk.comp) * 1.0;
@@ -6113,39 +6114,78 @@ function pkStrike(p) {
   ball.wasShot = true; ball.saveTried = true; ball.shotPerfect = pk.perfect;
   if (teams.length && match.state === 'play' && !match.shootout) statsFor(p.team).shots++;
   kickSound(12); exciteCrowd(0.5);
-  // the keeper goes as the ball is struck
-  var gk = pk.gk, dive = 0, high = false;
+  pk.phase = 'flight'; pk.ft = 0;
+  var gk = pk.gk;
   if (pk.user) {
-    var read = Math.random() < 0.18 + ((gk.defSkill || 60) - 60) / 400;                   // computer keeper reads him...
-    dive = read ? (Math.abs(pk.tz) < 0.9 ? 0 : Math.sign(pk.tz)) : (Math.random() < 0.16 ? 0 : (Math.random() < 0.5 ? -1 : 1));   // ...or guesses
-    high = read ? pk.ty > 1.5 : Math.random() < 0.3;
-  } else {
-    var inp = inputDir();                                         // YOU pick the dive: screen left / right, up = high
-    dive = Math.abs(inp.x) > 0.3 ? Math.sign(inp.x) * pk.ad : 0;   // behind the taker, screen-right is +z * attackDir
-    high = inp.z < -0.5;
-  }
-  pk.dive = dive; pk.high = high;
-  var right = dive === 0 ? Math.abs(pk.tz) < 1.0 : Math.sign(pk.tz) === dive && Math.abs(pk.tz) > 0.5;
-  var saveP = 0;
-  if (right) {
-    saveP = dive === 0 ? 0.88 - Math.max(0, pk.ty - 1.6) * 0.5 :
-      clamp(0.86 - Math.max(0, Math.abs(pk.tz) - 1.3) * 0.26 - Math.max(0, pk.ty - 1.55) * (high ? 0.15 : 0.6) - Math.max(0, 0.6 - pk.ty) * (high ? 0.5 : 0), 0.08, 0.9);
-    saveP = clamp(saveP + ((gk.defSkill || 60) - 70) / 250 - (pk.speed - 24) * 0.02 - (pk.perfect ? 0.12 : 0), 0.05, 0.92);
-  } else if (Math.abs(pk.tz) < 0.55 && pk.ty < 0.8) saveP = 0.3;    // a trailing leg
-  pk.save = Math.random() < saveP;
-  if (Math.abs(pk.tz) > GOAL_W / 2 - 0.1 || pk.ty > GOAL_H - 0.1) pk.save = false;   // it is going wide / over anyway
+    // the computer keeper goes as the ball is struck: he reads it, or guesses
+    var read = Math.random() < 0.18 + ((gk.defSkill || 60) - 60) / 400;
+    var dive = read ? (Math.abs(pk.tz) < 0.9 ? 0 : Math.sign(pk.tz)) : (Math.random() < 0.16 ? 0 : (Math.random() < 0.5 ? -1 : 1));
+    var high = read ? pk.ty > 1.5 : Math.random() < 0.3;
+    pkKeeperGo(pk, dive, high);
+    pkResolve(pk, dive, high, 0, 0);
+  } else if (pk.uDive) {
+    pkResolve(pk, pk.uDive.dive, pk.uDive.high, pk.uDive.z, 0);    // YOU went before the strike
+  } else pk.waitUser = true;                                        // YOU can still react for a split second (E)
+}
+// v2.27 the keeper launches: sideways dive (low or high), a jump straight up, or he stands
+function pkKeeperGo(pk, dive, high) {
+  var gk = pk.gk;
   gk.panT = 1.4;
   if (dive) {
     gk.vel.set(0, 0, dive * (high ? 7.5 : 8.5)); setAnim(gk, 'dive', 0.95, dive * (gk.team.attackDir >= 0 ? 1 : -1));
-  } else { gk.vel.set(0, 0, 0); setAnim(gk, 'header', 0.5); }
-  pk.phase = 'flight'; pk.ft = 0;
-  if (window.__fsDebug) (window.__fsDebug.pkLog = window.__fsDebug.pkLog || []).push({ user: pk.user, tz: +pk.tz.toFixed(2), ty: +pk.ty.toFixed(2), dive: dive, high: high, saveP: +saveP.toFixed(2), save: pk.save });
+    if (gk.anim) gk.anim.high = high;
+  } else if (high) { gk.vel.set(0, 0, 0); setAnim(gk, 'header', 0.7); }
+  else { gk.vel.set(0, 0, 0); setAnim(gk, 'stumble', 0.5, 1); }
+}
+// decide the save: did he go the right way, how far is the ball from where he started, how high, how late
+function pkResolve(pk, dive, high, gz, late) {
+  var gk = pk.gk;
+  pk.dive = dive; pk.high = high; pk.waitUser = false;
+  var rel = pk.tz - (gz || 0);
+  var right = dive === 0 ? (Math.abs(rel) < (high ? 1.1 : 0.95) && (!high || pk.ty > 1.0)) : Math.sign(rel) === dive && Math.abs(rel) > 0.3 && Math.abs(rel) < 4.0;
+  var saveP = 0;
+  if (right) {
+    saveP = dive === 0 ? (high ? 0.85 - Math.max(0, pk.ty - 2.2) * 0.8 : 0.88 - Math.max(0, pk.ty - 1.6) * 0.5) :
+      clamp(0.86 - Math.max(0, Math.abs(rel) - 1.3) * 0.26 - Math.max(0, pk.ty - 1.55) * (high ? 0.15 : 0.6) - Math.max(0, 0.6 - pk.ty) * (high ? 0.5 : 0), 0.08, 0.9);
+    saveP = clamp(saveP + ((gk.defSkill || 60) - 70) / 250 - (pk.speed - 24) * 0.02 - (pk.perfect ? 0.12 : 0), 0.05, 0.92);
+    if (late > 0) saveP *= clamp(1 - late * 1.9, 0, 1);          // reacting after the strike: less time to get there
+  } else if (Math.abs(rel) < 0.55 && pk.ty < 0.8) saveP = 0.3;     // a trailing leg
+  pk.save = Math.random() < saveP;
+  if (Math.abs(pk.tz) > GOAL_W / 2 - 0.1 || pk.ty > GOAL_H - 0.1) pk.save = false;   // it is going wide / over anyway
+  if (window.__fsDebug) (window.__fsDebug.pkLog = window.__fsDebug.pkLog || []).push({ user: pk.user, tz: +pk.tz.toFixed(2), ty: +pk.ty.toFixed(2), gz: +(gz || 0).toFixed(2), dive: dive, high: high, late: +late.toFixed(2), saveP: +saveP.toFixed(2), save: pk.save });
+}
+// v2.27 YOU in goal on their penalty: arrows (or WASD / the stick) slide you along the line,
+// E dives the way you are pushing — push up and to the side for a high dive, just up to jump, nothing to stay big in the middle.
+// Go too early and the taker sees it and puts it the other way.
+function pkUserKeeper(dt) {
+  var pk = match.pk;
+  if (!pk || pk.user || !pk.gk || pk.skip) return false;
+  if (pk.phase === 'flight' && pk.ft > 1.0) return false;
+  var inp = inputDir();
+  if (!pk.uDive && pk.phase !== 'flight') {
+    pk.gkZ = clamp((pk.gkZ || 0) + inp.x * pk.ad * 3.4 * dt, -GOAL_W / 2 + 0.6, GOAL_W / 2 - 0.6);
+  }
+  if (justPressed['KeyE'] && !pk.uDive && !(pk.phase === 'flight' && !pk.waitUser)) {
+    var dv = Math.abs(inp.x) > 0.3 ? Math.sign(inp.x) * pk.ad : 0, hi = inp.z < -0.4;
+    pk.uDive = { dive: dv, high: hi, z: pk.gk.pos.z, when: pk.phase };
+    pkKeeperGo(pk, dv, hi);
+    if (pk.phase === 'flight') pkResolve(pk, dv, hi, pk.uDive.z, pk.ft);
+    else if (pk.phase === 'runup' && dv && pk.rt < 0.45 && Math.random() < 0.65) {
+      pk.tz = -dv * rand(1.2, 2.8);          // he sees you go early — and rolls it the other way
+      if (Math.random() < 0.7) say(pickT(['The keeper went early — and ' + pk.taker.name + ' saw it!', 'Too early from the keeper!']), 1, 'excited');
+    }
+  }
+  if (pk.gk === controlledPlayer) aiKeeper(pk.gk, dt);
+  return true;
 }
 function aiPkTake(p) {
   // the computer taker: a corner most of the time, sometimes down the middle, height varies; the odd one goes wide
   var r = Math.random(), side = Math.random() < 0.5 ? -1 : 1;
   var z = r < 0.14 ? rand(-0.5, 0.5) : side * rand(1.5, 3.3), y = Math.random() < 0.3 ? rand(1.4, 2.2) : rand(0.25, 1.1);
   if (Math.random() < 0.08 * (1.2 - p.shootSkill)) { z = side * rand(3.7, 4.4); }
+  var pk0 = match.pk;
+  if (pk0 && pk0.uDive && pk0.uDive.dive && Math.random() < 0.8) z = -pk0.uDive.dive * rand(1.3, 3.0);     // you went before he even ran up
+  else if (pk0 && Math.abs(pk0.gkZ || 0) > 0.6 && Math.random() < 0.55) z = -Math.sign(pk0.gkZ) * rand(1.6, 3.2);   // you moved off centre: the bigger side
   startPkRunup(p, rand(0.5, 0.8), Math.random() < p.shootSkill * 0.5, { z: z, y: y });
 }
 function updatePk(dt) {
@@ -6178,6 +6218,7 @@ function updatePk(dt) {
     if (u >= 1) pkStrike(p);
   } else if (pk.phase === 'flight') {
     pk.ft += dt;
+    if (pk.waitUser && pk.ft > 0.32) { pkKeeperGo(pk, 0, false); pkResolve(pk, 0, false, pk.gk.pos.z, 0.6); }
     if (!pk.skip && !pk.saved && pk.ft < 1.2) { ball.saveTried = true; if (pk.gk) pk.gk.panT = Math.max(pk.gk.panT || 0, 0.15); }
     if (!pk.skip && pk.save && !pk.saved && ball.pos.x * pk.ad >= HALF_L - 0.75 && !ball.carrier) {
       pk.saved = true;
@@ -6814,7 +6855,7 @@ function applyModelAction(p, a, u) {
     var d = Math.min(1, u * 2.2);
     var side = a.dir >= 0 ? 1 : -1;
     p.mesh.rotation.z = side * 1.3 * d * (u > 0.75 ? (1 - (u - 0.75) / 0.25) : 1);
-    p.mesh.position.y = 0.25 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 0.35 * d * (u > 0.75 ? (1 - (u - 0.75) / 0.25) : 1);
+    p.mesh.position.y = 0.25 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 0.35 * d * (u > 0.75 ? (1 - (u - 0.75) / 0.25) : 1) + (a.high ? 0.85 * Math.sin(Math.min(1, u * 1.5) * Math.PI) : 0);
     poseKF(h, POSE.dive, u, side > 0);
   } else if (a.type === 'header') {
     p.mesh.position.y = 0.42 * Math.sin(u * Math.PI);
@@ -7419,7 +7460,9 @@ function aiKeeper(p, dt) {
   if (match.pk && match.pk.gk === p && (match.pk.phase === 'aim' || match.pk.phase === 'runup')) {
     // v2.26 facing a penalty: he stays on his line, bouncing side to side to put the taker off — he goes when it is struck
     var pkK = match.pk;
-    p.pos.set(pkK.ad * (HALF_L - 0.4), 0, Math.sin(pkK.t * 2.4) * 0.45); p.vel.set(0, 0, 0); p.facing.set(-pkK.ad, 0, 0);
+    if (pkK.uDive) { p.panT -= dt; p.vel.multiplyScalar(1 - 2.5 * dt); p.pos.addScaledVector(p.vel, dt); return; }
+    var bz = pkK.user ? Math.sin(pkK.t * 2.4) * 0.45 : (pkK.gkZ || 0) + Math.sin(pkK.t * 5) * 0.06;
+    p.pos.set(pkK.ad * (HALF_L - 0.4), 0, bz); p.vel.set(0, 0, 0); p.facing.set(-pkK.ad, 0, 0);
     return;
   }
   if (p.panT > 0) { p.panT -= dt; p.vel.multiplyScalar(1 - 2.5 * dt); p.pos.addScaledVector(p.vel, dt); return; }
@@ -7591,6 +7634,7 @@ function pickControlledPlayer() {
 }
 
 function updateUser(dt) {
+  if (match.pk && !match.pk.user && pkUserKeeper(dt)) return;
   if (justPressed['KeyC']) {
     var sorted = home.players.filter(function (p) { return p.role !== 'GK' && p !== controlledPlayer; })
       .sort(function (a, b) {

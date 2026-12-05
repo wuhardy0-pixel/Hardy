@@ -2891,9 +2891,9 @@ function musicBox(t){const k=pk(t.x,t.y,t.z),M=META[k]||(META[k]={}),i=(M.mb||0)
   for(const m of MOBS){const p=m.g.position;if(Math.hypot(p.x-t.x,p.z-t.z)<9&&(m.K.animal||m.tamed)&&!m.angry){for(let j=0;j<3;j++)setTimeout(()=>{if(m.hp>0)m.vy=6;},400+j*700+Math.random()*200);}}
   toast(`🎵 The music box plays “${nm}”.`,2000);swing=1;saveSoon();return true;}
 // spear: right-click to lunge forward and hit what's in your way (a second to get ready again)
-function spearLunge(){if(ME.spearCD>0||P.ride)return true;ME.spearCD=1.1;ME.lunge=.3;ME.lungeHit=new Set();ME.lungeDir=[-Math.sin(P.yaw),-Math.cos(P.yaw)];if(P.ground)P.vy=Math.max(P.vy,3.5);swing=1;tone(500,180,.2,"sawtooth",.04);return true;}
+function spearLunge(){if(ME.spearCD>0||P.ride)return true;ME.spearCD=1.1;ME.lunge=.35;ME.lungeHit=new Set();ME.lungeDir=[-Math.sin(P.yaw),-Math.cos(P.yaw)];if(P.ground)P.vy=Math.max(P.vy,3.5);swing=1;tone(500,180,.2,"sawtooth",.04);return true;}
 function spearTick(dt){if(ME.spearCD>0)ME.spearCD-=dt;if(!(ME.lunge>0))return;ME.lunge-=dt;const [dx,dz]=ME.lungeDir;P.vx=dx*15;P.vz=dz*15;
-  for(const m of MOBS.slice()){if(m.tamed||ME.lungeHit.has(m)||m.hp<=0)continue;const p=m.g.position,ox=p.x-P.x,oz=p.z-P.z;if(Math.hypot(ox,oz)<(m.K.hw||.4)+1.3&&p.y>P.y-1.5&&p.y<P.y+2&&ox*dx+oz*dz>-.3){ME.lungeHit.add(m);hitMob(m,8,dx,dz);burstColor(p.x,p.y+1,p.z,0xffffff,6);pop(1500,.1,.3);}}
+  for(const m of MOBS.slice()){if(m.tamed||ME.lungeHit.has(m)||m.hp<=0)continue;const p=m.g.position,ox=p.x-P.x,oz=p.z-P.z;if(Math.hypot(ox,oz)<(m.K.hw||.4)+1.6&&p.y>P.y-1.5&&p.y<P.y+2&&ox*dx+oz*dz>-.3){ME.lungeHit.add(m);hitMob(m,8,dx,dz);burstColor(p.x,p.y+1,p.z,0xffffff,6);pop(1500,.1,.3);}}
   if(ME.lunge<=0){P.vx*=.3;P.vz*=.3;}}
 // firefly bushes: at night little lights buzz around them
 const BUSHF=[];let bushScanT=0,BUSHES=[];
