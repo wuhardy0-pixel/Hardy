@@ -321,7 +321,7 @@ function setupPool(def) {
   me.team = def.myTeam || null; race.sw.push(me);
   const pace = MEET_PACE[def.meet || 0];
   if (def.field) { const mix = def.laps.reduce((a, s) => a + STROKE_PACE[s], 0) / def.laps.length;
-    for (const f of def.field) { const e = mkEnt(f.id, f.name, f.lane, false, [f.look]); e.team = f.team; e.pers = f.pers; e.pace = f.pace / mix * DF().rival; e.react = rnd(0.14, 0.32); race.sw.push(e); } }
+    for (const f of def.field) { const e = mkEnt(f.id, f.name, f.lane, false, [f.look]); e.team = f.team; e.seed = f.seed; e.pers = f.pers; e.pace = f.pace / mix * DF().rival; e.react = rnd(0.14, 0.32); race.sw.push(e); } }
   (def.field ? [] : def.rivals || []).forEach((rid, i) => {
     const R = RIVALS[rid] || ANIMALS[rid]; const looks = [rivalLook(rid, R.cap)];
     if (ANIMALS[rid]) { const e = { id: rid, name: R.name, lane: rivalLanes[i], isMe: false, mods: [addAnimal(rid)], lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(rivalLanes[i]), wild: 1, wildT: 0, lastSplash: 0, animal: true, trickT: rnd(4, 7) };

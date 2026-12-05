@@ -97,6 +97,14 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
   - Every heat of every event is swum. Heats you don't watch are swum length by length without being drawn.
   - When you touch, the others still finish their lengths, sped up so you don't wait.
 - **Lap counter and splits:** a lap counter, a "LAP n/N" on the board, and every lane's split as they touch, with your splits along the bottom.
+- **Real-meet scoreboard** (`js/board.js`, at every venue): a black LED dot panel with amber and white text.
+  - Before each heat: "EVENT 4  MIXED 9–10 100 FREE · HEAT 2 OF 3", with every lane's name, team code and seed time.
+  - During the heat: a running clock, "LAP n/N", and each lane's split as they touch.
+  - After the heat: places and final times, with flags for NEW REC, DQ and NS (no show). Then the next heat's line-up.
+  - After the event: final results with points.
+  - A scrolling "NEXT UP" ticker sits under the board (next events, heat counts, team scores).
+  - A small copy of the board shows on screen at the meet, and before and after your own race.
+  - Other swimmers sometimes don't show up (NS) or get DQ'd. Meet records are kept per age group and event.
 - **Fast-forward:**
   - ⏩ 1×/2×/4× in races of 100 m or more lets an autopilot swim for you, while the clock still shows real race time.
   - The meet clock goes up to 8×.

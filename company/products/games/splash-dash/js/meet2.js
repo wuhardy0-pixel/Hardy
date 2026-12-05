@@ -180,7 +180,7 @@ updateMeet = function (dt) {
   if (M2.phase !== "walk") return;
   const sdt = dt * M2.speed; M2.t += sdt; M2.et += sdt;
   if (M2.ep === "calls") {
-    if (!M2.calls[ev.num]) { M2.calls[ev.num] = 1; const nx = M2.program[M2.cur + 1], nx2 = M2.program[M2.cur + 2];
+    if (!M2.calls[ev.num]) { M2.calls[ev.num] = 1; heatPreBoard(ev, ev.mine ? ev.myHeat : 0); const nx = M2.program[M2.cur + 1], nx2 = M2.program[M2.cur + 2];
       announce(`Event ${ev.num}, ${ev.group.name} mixed ${evName(ev.st, ev.n)} — final call, swimmers behind the blocks!`);
       if (nx) setTimeout(() => announce(`Event ${nx.num}, ${nx.group.name} ${evName(nx.st, nx.n)}, second call${nx2 ? ` · Event ${nx2.num}, first call` : ""}`), simMode ? 0 : 2400);
       const nm = M2.program.slice(M2.cur).find(e => e.mine); if (nm && nm.num - ev.num === 2 && !M2.reminded[nm.num]) { M2.reminded[nm.num] = 1; say("Your " + evName(nm.st, nm.n) + " is in 2 events! 🏊", meetNPCs[0].m); toast("🦭 Coach: your " + evName(nm.st, nm.n) + " is coming up — Event " + nm.num + "!"); } }
@@ -195,9 +195,10 @@ updateMeet = function (dt) {
       M2.ep = "racing"; M2.hi = 0; startHeatSim(ev, ev.heats[0], 1);
     }
   } else if (M2.ep === "racing") { if (simHeatTick(sdt)) { const H = ev.heats, nx = (M2.hi || 0) + 1, show = H.findIndex((h, i) => i >= nx && !(ev.mine && i === ev.myHeat));
-      if (show >= 0) { M2.hi = show; const hn = show + 1; if (simMode) startHeatSim(ev, H[show], hn); else { M2.ep = "between"; M2.et = 0; M2.nextHeat = show; } }
+      if (show >= 0) { M2.hi = show; const hn = show + 1; if (simMode) startHeatSim(ev, H[show], hn); else { M2.ep = "between"; M2.et = 0; M2.nextHeat = show; M2.preShown = false; } }
       else { finishEvent(ev, null); clearHeatSim(); M2.ep = "results"; M2.et = 0; } } }
-  else if (M2.ep === "between" && M2.et > 2.5) { M2.ep = "racing"; startHeatSim(ev, ev.heats[M2.nextHeat], M2.nextHeat + 1); }
+  else if (M2.ep === "between" && M2.et > 4 && !M2.preShown) { M2.preShown = true; clearHeatSim(); heatPreBoard(ev, M2.nextHeat); }
+  else if (M2.ep === "between" && M2.et > 8) { M2.ep = "racing"; startHeatSim(ev, ev.heats[M2.nextHeat], M2.nextHeat + 1); }
   else if (M2.ep === "results" && M2.et > 6) { M2.cur++; M2.ep = "calls"; M2.et = 0; if (M2.cur >= M2.program.length) { awards(); return; } }
   meetHUD(ev, nearestMine());
 };
@@ -214,11 +215,11 @@ function marshalCheck(ev) {
   if (simMode) startMeetRace(ev); else setTimeout(() => startMeetRace(ev), 1400);
 }
 // a heat swum properly: every length, real turns per stroke (flip or two-hand touch), finishing at the right wall
-function simRunner(e, laps) { return { e, lane: e.lane, d: 0, lap: 0, turn: 0, v: 0, target: (laps.length * 25) / Math.max(5, e.entry * (0.97 + Math.random() * 0.06) - 1.2), time: null, touches: 0, splits: [] }; }
+function simRunner(e, laps) { const two = laps.some(s => TWO_HAND(s)); return { ns: Math.random() < 0.03, dq: Math.random() < (two ? 0.03 : 0.012), e, lane: e.lane, d: 0, lap: 0, turn: 0, v: 0, target: (laps.length * 25) / Math.max(5, e.entry * (0.97 + Math.random() * 0.06) - 1.2), time: null, touches: 0, splits: [] }; }
 // one swimmer's physics for one tick — shared by the heats you watch and the ones swum while you are away
 function simStep(r, laps, dt, T) {
   const L2 = laps.length, stroke = laps[Math.min(r.lap, L2 - 1)];
-  if (r.time != null) return true;
+  if (r.time != null || r.ns) return true;
   if (r.turn > 0) { r.turn -= dt; if (r.turn <= 0) { r.lap++; r.d = r.lap * 25 + 0.05; r.v = r.target * 1.1; } return false; }
   r.v += (r.target * STROKE_PACE[stroke] / (laps.reduce((a, s) => a + STROKE_PACE[s], 0) / L2) - r.v) * Math.min(1, dt * 1.5); if (T < 0.6) r.v = r.target * 1.3; r.d += r.v * dt;
   const wall = (r.lap + 1) * 25;
@@ -229,7 +230,7 @@ function simStep(r, laps, dt, T) {
 function headlessHeat(ev, heat) {
   const laps = evLaps(ev.st, ev.n), rs = heat.filter(e => !e.me && e.simTime == null).map(e => simRunner(e, laps)); let T = 0;
   while (rs.some(r => r.time == null) && T < 900) { T += 0.05; for (const r of rs) simStep(r, laps, 0.05, T); }
-  for (const r of rs) { r.e.simTime = r.time; r.e.splits = r.splits; r.e.touches = r.touches; }
+  for (const r of rs) { r.e.simTime = r.time; r.e.splits = r.splits; r.e.touches = r.touches; r.e.simNS = r.ns; r.e.simDQ = r.dq; }
   return rs;
 }
 // a heat swum properly in front of you: every length, real turns per stroke (flip or two-hand touch), finishing at the right wall
@@ -248,7 +249,8 @@ function simHeatTick(dt) {
   let done = true; const L2 = S2.laps.length;
   for (const r of S2.sw) {
     const was = r.touches; if (!simStep(r, S2.laps, dt, T)) done = false;
-    if (r.touches > was) { r.e.simTime = r.time; r.e.splits = r.splits; r.e.touches = r.touches; splash(laneX(r.lane), 0.1, r.lap % 2 ? 0.3 : 24.7, r.time != null ? 18 : 8, 2, 2.5); }
+    if (r.ns) { r.m.g.visible = false; r.e.simNS = true; continue; }
+    if (r.touches > was) { r.e.simTime = r.time; r.e.splits = r.splits; r.e.touches = r.touches; r.e.simDQ = r.dq; if (r.time != null && !r.dq) { const rk = recKey(S2.ev), best = sea().recs && sea().recs[rk]; if (best && r.time < best) r.rec = true; } splash(laneX(r.lane), 0.1, r.lap % 2 ? 0.3 : 24.7, r.time != null ? 18 : 8, 2, 2.5); }
     const stroke = S2.laps[Math.min(r.lap, L2 - 1)], lap = Math.min(r.lap, L2 - 1), sd = r.d - lap * 25, z = lap % 2 ? 25 - sd : sd;
     r.m.g.position.set(laneX(r.lane), 0, clamp(z, 0.3, 24.7)); r.m.g.rotation.y = lap % 2 ? Math.PI : 0;
     if (r.time != null) poseSwimmer(r.m, "free", "tread", tWorld, dt);
@@ -257,7 +259,7 @@ function simHeatTick(dt) {
       const n2 = Math.floor(r.m.phase / Math.PI); if (n2 !== r.sp) { r.sp = n2; splash(laneX(r.lane) + rnd(-0.3, 0.3), 0.05, r.m.g.position.z + (lap % 2 ? -0.7 : 0.7), 5, 1.2, 1.8); } }
   }
   if ((S2.bt -= dt) <= 0) { S2.bt = 0.4; heatBoard(S2); }
-  if (done) crowd.hype = 1;
+  if (done) { crowd.hype = 1; if (!S2.finalDrawn) { S2.finalDrawn = true; heatBoard(S2); } }
   return done && T > 1;
 }
 // live scoreboard while a heat swims: lap counter, every lane's last split, finish times
@@ -271,14 +273,16 @@ function heatBoard(S2) {
   board.tex.needsUpdate = true;
 }
 // work out every heat's results for an event, give points, announce the winner
+const recKey = ev => ev.group.id + "_" + ev.st + ev.n;
 function finishEvent(ev, myResult) {
   const M2 = MEET, all = [];
   for (const h of ev.heats) if (h.some(e => !e.me && e.simTime == null)) headlessHeat(ev, h);
   for (const h of ev.heats) for (const e of h) {
     if (e.me) { if (myResult && myResult.time != null && !myResult.dq) all.push({ e, time: myResult.time }); continue; }
-    all.push({ e, time: e.simTime });
+    if (e.simNS || e.simDQ || e.simTime == null) continue; all.push({ e, time: e.simTime });
   }
   all.sort((a, b) => a.time - b.time); const pts = [9, 7, 6, 5, 4, 3, 2, 1];
+  { const S = sea(), rk = recKey(ev); S.recs = S.recs || {}; const best = S.recs[rk]; if (all[0] && (best == null || all[0].time < best)) { if (best != null) { all[0].rec = true; setTimeout(() => announce(`⭐ NEW MEET RECORD! ${all[0].e.me ? meName() : all[0].e.name} (${all[0].e.club}) — ${fmtT(all[0].time)}`), simMode ? 0 : 3000); } S.recs[rk] = all[0].time; } }
   all.forEach((x, i) => { const p = pts[i] || 0; if (!p) return; const key = x.e.me ? "you" : x.e.id; M2.pts[key] = M2.pts[key] || { name: x.e.name, club: x.e.club, group: ev.group.id, pts: 0 }; M2.pts[key].pts += p; M2.teamPts[x.e.club] = (M2.teamPts[x.e.club] || 0) + p; });
   ev.results = all; const w = all[0];
   if (w) { M2.lastWinner = { name: w.e.name, club: w.e.club, time: w.time, ev: ev.num }; announce(`Winner of Event ${ev.num}, ${ev.group.name} ${evName(ev.st, ev.n)}: ${w.e.name} (${w.e.club}), ${fmtT(w.time)} — 9 points!`); }
@@ -321,7 +325,7 @@ openHeatSheet = function () {
 startMeetRace = function (ev) {
   clearHeatSim();
   const M2 = MEET, S = sea(); leaveMeetWorld();
-  const heat = ev.heats[ev.myHeat], field = heat.filter(e => !e.me).map(e => ({ id: e.id, name: e.name, team: e.club, look: lookOf(e), lane: e.lane, pace: (ev.n * 25) / Math.max(5, e.entry - 1.2), pers: e.pers || "steady", story: e.story }));
+  const heat = ev.heats[ev.myHeat], field = heat.filter(e => !e.me).map(e => ({ id: e.id, name: e.name, team: e.club, look: lookOf(e), lane: e.lane, seed: e.entry, pace: (ev.n * 25) / Math.max(5, e.entry - 1.2), pers: e.pers || "steady", story: e.story }));
   const me = heat.find(e => e.me);
   const def = { kind: "pool", seasonMeet: true, ageK: M2.G.pace / 1.5, laps: evLaps(ev.st, ev.n), title: `Event ${ev.num} · Heat ${ev.heat} · ${M2.G.name} ${evName(ev.st, ev.n)}`, field, myLane: me.lane, myTeam: myClub().code, meet: 0, id: "sea_" + M2.G.id + ev.st + ev.n, night: M2.final, ev };
   beginRace(def);
