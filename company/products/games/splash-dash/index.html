@@ -116,6 +116,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .res img.md{width:34px;height:34px}
   #resBig{display:flex;align-items:center;gap:16px;margin-bottom:8px}
   #resBig img{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 10px #0003)}
+  #resWrap{margin:0 0 0 auto;max-width:min(600px,62vw)}
   /* locker */
   #locker{background-color:transparent}
   #lockerPanel{position:absolute;right:16px;top:64px;bottom:16px;width:min(440px,56vw);overflow:auto;padding:12px}
@@ -210,6 +211,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div id="lockerPanel" class="panel"><div class="row"><h2 style="margin:0">🎽 Locker</h2><span class="sp"></span><div class="coins"><img src="art/m_coin.webp" alt="" onerror="this.replaceWith('🪙')"><span class="cn">0</span></div></div>
     <div class="tabs" id="lTabs"></div><div class="items" id="lItems"></div>
     <h3 style="margin-top:12px">Skin</h3><div class="skins" id="lSkins"></div>
+    <h3 style="margin-top:8px">Hair</h3><div class="skins" id="lHair"></div>
     <p id="lBonus" style="font-weight:700;color:var(--soft)"></p></div></div>
 
 <div id="pre" class="screen bgMenu"><div class="wrap"><div class="panel" style="padding:14px">
@@ -219,7 +221,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div style="font-weight:700;color:var(--soft)" id="preHint"></div>
 </div></div></div>
 
-<div id="results" class="screen bgMenu"><div class="wrap"><div class="panel" style="padding:14px">
+<div id="results" class="screen"><div class="wrap" id="resWrap"><div class="panel" style="padding:14px">
   <div id="resBig"><img id="resImg" alt=""><div><h2 id="resTitle" style="margin:0"></h2><div id="resSub" style="font-weight:800;font-size:18px"></div><div id="resCoins" style="font-weight:800;color:var(--soft)"></div></div></div>
   <div id="resList"></div>
   <div class="row" style="margin-top:12px"><button class="big" id="resNext">Next ▶</button><button id="resRetry">↻ Try again</button><button id="resMenu">🏠 Menu</button></div>

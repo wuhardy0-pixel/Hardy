@@ -267,53 +267,104 @@ function patternTex(c1, c2, pat) {
     else if (pat === "duck") { g.fillRect(0, 40, w, 6); g.fillStyle = "#222"; g.beginPath(); g.arc(22, 24, 3, 0, 7); g.arc(42, 24, 3, 0, 7); g.fill(); }
   });
 }
+const TAU = Math.PI * 2;
+// ---------- chibi characters: big round head, eyes, cheeks, hair under the cap, goggles, hands and feet, toon shading + outline ----------
+const toonGrad = (() => { const d = new Uint8Array([175, 225, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const toon = (color, extra) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: toonGrad }, extra || {}));
+const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x2a2440, side: THREE.BackSide });
+const HEAD_R = 0.31, HEAD_Z = 0.52;
 const geo = {
-  torso: new THREE.CapsuleGeometry(0.2, 0.55, 4, 10), head: new THREE.SphereGeometry(0.16, 14, 10),
-  cap: new THREE.SphereGeometry(0.168, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
-  arm: new THREE.CapsuleGeometry(0.065, 0.5, 3, 6), leg: new THREE.CapsuleGeometry(0.085, 0.62, 3, 6), lens: new THREE.SphereGeometry(0.045, 8, 6),
-  board: new THREE.BoxGeometry(0.5, 0.05, 0.7)
+  torso: new THREE.CapsuleGeometry(0.2, 0.18, 6, 16), head: new THREE.SphereGeometry(HEAD_R, 28, 20),
+  cap: new THREE.SphereGeometry(HEAD_R + 0.02, 28, 14, 0, TAU, 0, Math.PI * 0.56),
+  arm: new THREE.CapsuleGeometry(0.068, 0.2, 4, 10), hand: new THREE.SphereGeometry(0.08, 14, 10),
+  leg: new THREE.CapsuleGeometry(0.088, 0.2, 4, 10), foot: new THREE.SphereGeometry(0.09, 14, 10),
+  eye: new THREE.SphereGeometry(0.072, 18, 14), pupil: new THREE.SphereGeometry(0.05, 16, 12), shine: new THREE.SphereGeometry(0.018, 8, 6),
+  cheek: new THREE.SphereGeometry(0.048, 14, 10), ear: new THREE.SphereGeometry(0.062, 14, 10), nose: new THREE.SphereGeometry(0.03, 12, 10),
+  smile: new THREE.TorusGeometry(0.055, 0.014, 8, 16, Math.PI), mouthO: new THREE.SphereGeometry(0.05, 14, 10),
+  rim: new THREE.TorusGeometry(0.09, 0.011, 8, 24), lens: new THREE.CircleGeometry(0.088, 24), strap: new THREE.TorusGeometry(HEAD_R + 0.014, 0.016, 6, 30, Math.PI),
+  bridge: new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), tuft: new THREE.SphereGeometry(0.055, 12, 10), board: new THREE.BoxGeometry(0.5, 0.05, 0.7)
 };
 geo.torso.rotateX(Math.PI / 2);
-geo.arm.translate(0, 0.32, 0); geo.arm.rotateX(Math.PI / 2);     // arm points along +z from its pivot
-geo.leg.translate(0, -0.38, 0); geo.leg.rotateX(Math.PI / 2);    // leg points along -z
+geo.arm.translate(0, 0.168, 0); geo.arm.rotateX(Math.PI / 2);     // arm points along +z from its pivot
+geo.leg.translate(0, -0.188, 0); geo.leg.rotateX(Math.PI / 2);   // leg points along -z
+geo.smile.rotateX(-Math.PI / 2);                                // arc in the face plane, curving towards the chin
+const HAIR = [0x5a3a22, 0x2a1c14, 0x8a5a2a, 0xc8602a, 0xe8c070, 0x1a1a22];
+// a point on the face: u = right/left, v = up (towards the crown); the face looks along -y when swimming
+function onHead(u, v, out = 0) { const y = -Math.sqrt(Math.max(0, HEAD_R * HEAD_R - u * u - v * v)); const n = new THREE.Vector3(u, y, v).normalize(); return { p: n.clone().multiplyScalar(HEAD_R + out), n }; }
 function makeSwimmer(look) {
-  const sw = { g: new THREE.Group(), body: new THREE.Group() }; sw.g.add(sw.body);
-  sw.skinMat = new THREE.MeshStandardMaterial({ color: look.skin != null ? look.skin : SKINS[0], roughness: 0.55 });
-  sw.suitMat = new THREE.MeshStandardMaterial({ roughness: 0.45 }); sw.capMat = new THREE.MeshStandardMaterial({ roughness: 0.3 });
-  sw.lensMat = new THREE.MeshStandardMaterial({ roughness: 0.1, metalness: 0.5 });
-  const torso = new THREE.Mesh(geo.torso, sw.suitMat); sw.body.add(torso);
-  const head = new THREE.Mesh(geo.head, sw.skinMat); head.position.set(0, 0.03, 0.55); sw.body.add(head);
-  const cap = new THREE.Mesh(geo.cap, sw.capMat); cap.position.copy(head.position); cap.rotation.x = 0.75; sw.body.add(cap);   // cap on the crown and back of the head
-  for (const s of [-1, 1]) { const l = new THREE.Mesh(geo.lens, sw.lensMat); l.position.set(s * 0.062, -0.11, 0.63); l.scale.set(1, 0.55, 0.85); sw.body.add(l); }   // face looks down at the pool floor
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 4, 10, Math.PI), new THREE.MeshBasicMaterial({ color: 0x8a3a3a })); mouth.position.set(0, -0.14, 0.5); mouth.rotation.set(-Math.PI / 2, 0, 0); sw.body.add(mouth);
+  const sw = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), eyes: [], seed: Math.random() * 10 }; sw.g.add(sw.body);
+  sw.skinMat = toon(0xf6d2b0); sw.suitMat = toon(0xffffff); sw.capMat = toon(0xffffff); sw.hairMat = toon(0x5a3a22);
+  sw.rimMat = toon(0x2a6ad8); sw.lensMat = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.32, depthWrite: false });
+  const add = (parent, g, m, x, y, z, sx = 1, sy = 1, sz = 1, outline = 0) => { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); parent.add(me);
+    if (outline) { const o = new THREE.Mesh(g, OUTLINE); o.position.copy(me.position); o.scale.set(sx * outline, sy * outline, sz * outline); parent.add(o); } return me; };
+  add(sw.body, geo.torso, sw.suitMat, 0, 0, 0, 1, 0.92, 1, 1.07);
+  sw.head.position.set(0, 0, HEAD_Z); sw.body.add(sw.head);
+  const H = sw.head;
+  add(H, geo.head, sw.skinMat, 0, 0, 0, 1, 1, 1, 1.055);
+  const cap = add(H, geo.cap, sw.capMat, 0, 0, 0); cap.rotation.x = 1.035;          // cap on the crown and back of the head
+  for (const s of [-1, 1]) add(H, geo.ear, sw.skinMat, s * HEAD_R * 0.97, 0.02, -0.03, 0.45, 1, 1.15);
+  // hair poking out under the cap rim
+  const pole = new THREE.Vector3(0, 0.51, 0.86).normalize(), ax = new THREE.Vector3(1, 0, 0), bx = new THREE.Vector3().crossVectors(pole, ax);
+  const rimPt = (phi, alpha) => pole.clone().multiplyScalar(Math.cos(alpha)).add(ax.clone().multiplyScalar(Math.cos(phi) * Math.sin(alpha))).add(bx.clone().multiplyScalar(Math.sin(phi) * Math.sin(alpha)));
+  const tufts = [[-1.57, 1.69, 1.1], [-1.3, 1.70, 1], [-1.84, 1.70, 1], [-1.05, 1.73, 0.85], [-2.09, 1.73, 0.85]];
+  for (let k = 0; k < 7; k++) { const ph = -0.45 + k * (4.05 / 6); tufts.push([ph, 1.8, 0.95]); }
+  for (const [phi, al, sc] of tufts) {
+    const d = rimPt(phi, al); add(H, geo.tuft, sw.hairMat, d.x * HEAD_R * 0.98, d.y * HEAD_R * 0.98, d.z * HEAD_R * 0.98, sc, sc, sc);
+  }
+  // eyes (with a shine), goggles over them
+  for (const s of [-1, 1]) {
+    const eg = new THREE.Group(); const e = onHead(s * 0.105, -0.025, -0.035); eg.position.copy(e.p); eg.lookAt(e.p.clone().add(e.n)); H.add(eg); sw.eyes.push(eg);
+    add(eg, geo.eye, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 0, 0, 1, 1.18, 0.5);
+    add(eg, geo.pupil, new THREE.MeshBasicMaterial({ color: 0x2a1a14 }), 0, -0.004, 0.03, 1, 1.12, 0.45);
+    add(eg, geo.shine, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.02, 0.024, 0.055);
+    const r = onHead(s * 0.105, -0.025, 0.006); const rim = new THREE.Mesh(geo.rim, sw.rimMat); rim.position.copy(r.p); rim.lookAt(r.p.clone().add(r.n)); H.add(rim);
+    const ln = new THREE.Mesh(geo.lens, sw.lensMat); ln.position.copy(r.p).addScaledVector(r.n, 0.004); ln.lookAt(r.p.clone().add(r.n)); ln.renderOrder = 4; H.add(ln);
+    const ck = onHead(s * 0.18, -0.115, -0.02); add(H, geo.cheek, toon(0xff98a8), ck.p.x, ck.p.y, ck.p.z, 1, 0.4, 0.7);
+  }
+  const strap = add(H, geo.strap, sw.rimMat, 0, 0, -0.025); strap.rotation.z = 0;      // around the back of the head
+  const br = onHead(0, -0.02, 0.006); const bridge = add(H, geo.bridge, sw.rimMat, br.p.x, br.p.y, br.p.z); bridge.rotation.z = Math.PI / 2;
+  const no = onHead(0, -0.085, -0.01); add(H, geo.nose, sw.skinMat, no.p.x, no.p.y, no.p.z);
+  const mo = onHead(0, -0.15, -0.004); sw.smile = add(H, geo.smile, new THREE.MeshBasicMaterial({ color: 0x8a2a3a }), mo.p.x, mo.p.y, mo.p.z);
+  sw.mouthO = add(H, geo.mouthO, new THREE.MeshBasicMaterial({ color: 0x8a2a3a }), mo.p.x, mo.p.y + 0.012, mo.p.z - 0.01, 1, 0.5, 0.75); sw.mouthO.visible = false;
+  // arms with hands, legs with feet
   sw.arms = []; sw.legs = [];
   for (const s of [-1, 1]) {
-    const a = new THREE.Group(); a.position.set(s * 0.25, 0.02, 0.32); a.add(new THREE.Mesh(geo.arm, sw.skinMat)); a.rotation.order = "YXZ"; sw.body.add(a); sw.arms.push(a);
-    const l = new THREE.Group(); l.position.set(s * 0.1, 0, -0.38); l.add(new THREE.Mesh(geo.leg, sw.skinMat)); l.rotation.order = "YXZ"; sw.body.add(l); sw.legs.push(l);
+    const a = new THREE.Group(); a.position.set(s * 0.25, 0.01, 0.16); a.rotation.order = "YXZ"; sw.body.add(a); sw.arms.push(a);
+    add(a, geo.arm, sw.skinMat, 0, 0, 0, 1, 1, 1, 1.12); add(a, geo.hand, sw.skinMat, 0, 0, 0.37, 1, 0.8, 1, 1.1);
+    const l = new THREE.Group(); l.position.set(s * 0.1, 0, -0.24); l.rotation.order = "YXZ"; sw.body.add(l); sw.legs.push(l);
+    add(l, geo.leg, sw.skinMat, 0, 0, 0, 1, 1, 1, 1.1); add(l, geo.foot, sw.skinMat, 0, -0.05, -0.42, 0.9, 1.5, 0.7, 1.1);
   }
-  sw.board = new THREE.Mesh(geo.board, new THREE.MeshStandardMaterial({ color: 0xffd23a })); sw.board.position.set(0, 0.02, 1.15); sw.board.visible = false; sw.body.add(sw.board);
+  sw.board = new THREE.Mesh(geo.board, toon(0xffd23a)); sw.board.position.set(0, 0.02, 1.15); sw.board.visible = false; sw.body.add(sw.board);
   sw.setLook = (lk) => {
     if (lk.skin != null) sw.skinMat.color.setHex(lk.skin);
-    const su = lk.suit || { c1: 0x24346e, c2: 0x3a5ab0, pat: "solid" }; sw.suitMat.map = patternTex(su.c1, su.c2, su.pat); sw.suitMat.needsUpdate = true;
+    sw.hairMat.color.setHex(lk.hair != null ? lk.hair : HAIR[0]);
+    const su = lk.suit || { c1: 0x24346e, c2: 0x3a5ab0, pat: "solid" }; sw.suitMat.map = patternTex(su.c1, su.c2, su.pat, true); sw.suitMat.needsUpdate = true;
     const cp = lk.cap || { c1: 0xffffff, c2: 0xdddddd, pat: "solid" }; sw.capMat.map = patternTex(cp.c1, cp.c2, cp.pat); sw.capMat.needsUpdate = true;
-    const gg = lk.gog || { c1: 0xbfe8ff }; sw.lensMat.color.setHex(gg.c1);
+    const gg = lk.gog || { c1: 0xbfe8ff, c2: 0x2a6ad8 }; sw.lensMat.color.setHex(gg.c1); sw.rimMat.color.setHex(gg.c2 != null ? gg.c2 : 0x2a6ad8);
   };
+  sw.mood = (m) => { sw.smile.visible = m !== "open"; sw.mouthO.visible = m === "open"; sw.smile.rotation.y = m === "sad" ? Math.PI : 0; };
   sw.setLook(look); sw.phase = 0; sw.kick = 0; return sw;
 }
-const TAU = Math.PI * 2;
-// pose a swimmer. mode: swim | stand | ready | dive | flip | tread | board | wave
+// pose a swimmer. mode: swim | stand | ready | dive | flip | tread | board | wave | celebrate | sad | tuck | straight
 function poseSwimmer(sw, stroke, mode, t, dt, extra = 0) {
   const b = sw.body, [aL, aR] = sw.arms, [lL, lR] = sw.legs, ph = sw.phase;
-  b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); sw.board.visible = false;
+  b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); b.scale.set(1, 1, 1); sw.board.visible = false; sw.head.rotation.set(0, 0, 0);
   for (const a of sw.arms) a.rotation.set(0, 0, 0); for (const l of sw.legs) l.rotation.set(0, 0, 0);
-  if (mode === "stand" || mode === "ready" || mode === "wave") {
-    b.rotation.x = -Math.PI / 2 + (mode === "ready" ? 0.9 : 0); b.position.y = mode === "ready" ? 0.55 : 0.75;
-    aL.rotation.x = aR.rotation.x = mode === "ready" ? Math.PI * 0.55 : Math.PI * 0.95;
-    if (mode === "wave") { aR.rotation.x = Math.PI * 1.75 + Math.sin(t * 8) * 0.25; aR.rotation.y = 0.4; }
-    if (mode === "ready") { lL.rotation.x = lR.rotation.x = -0.9; b.position.z = -0.1; }
-    if (mode === "stand") { b.rotation.y = Math.sin(t * 1.2) * 0.12; aL.rotation.z = 0.15; aR.rotation.z = -0.15; }
+  // blink now and then
+  const bl = ((t * 0.9 + sw.seed) % 3.3) < 0.12 ? 0.12 : 1; for (const e of sw.eyes) e.scale.y = bl;
+  sw.mood(mode === "celebrate" ? "open" : mode === "sad" ? "sad" : "smile");
+  if (mode === "stand" || mode === "ready" || mode === "wave" || mode === "celebrate" || mode === "sad") {
+    b.rotation.x = -Math.PI / 2 + (mode === "ready" ? 0.85 : mode === "sad" ? 0.18 : 0); b.position.y = mode === "ready" ? 0.56 : 0.72;
+    aL.rotation.x = aR.rotation.x = mode === "ready" ? Math.PI * 0.6 : Math.PI * 0.97; aL.rotation.y = 0.16; aR.rotation.y = -0.16;
+    if (mode === "ready") { lL.rotation.x = lR.rotation.x = -0.85; b.position.z = -0.12; sw.head.rotation.x = -0.5; }
+    if (mode === "stand") { b.position.y += Math.sin(t * 2.2 + sw.seed) * 0.012; b.rotation.y = Math.sin(t * 0.8 + sw.seed) * 0.08; sw.head.rotation.y = Math.sin(t * 0.6 + sw.seed) * 0.12; sw.head.rotation.x = Math.sin(t * 1.1) * 0.06; aL.rotation.x += Math.sin(t * 1.4) * 0.05; aR.rotation.x -= Math.sin(t * 1.4) * 0.05; }
+    if (mode === "wave") { aR.rotation.x = 0.15; aR.rotation.y = 0.6 + Math.sin(t * 9) * 0.35; sw.head.rotation.y = 0.15; }
+    if (mode === "celebrate") { const j = Math.abs(Math.sin(t * 5.5)); b.position.y += j * 0.22; aL.rotation.x = aR.rotation.x = 0.1; aL.rotation.y = -0.6 - Math.sin(t * 11) * 0.2; aR.rotation.y = 0.6 + Math.sin(t * 11) * 0.2; lL.rotation.x = -j * 0.4; lR.rotation.x = j * 0.2; sw.head.rotation.x = 0.2; }
+    if (mode === "sad") { sw.head.rotation.x = -0.35; aL.rotation.y = 0.05; aR.rotation.y = -0.05; b.position.y -= 0.03; }
     return;
   }
+  if (mode === "tuck") { b.rotation.x = -Math.PI / 2; b.position.y = 0.5; lL.rotation.x = lR.rotation.x = -2.2; aL.rotation.x = aR.rotation.x = Math.PI * 0.72; aL.rotation.y = 0.5; aR.rotation.y = -0.5; sw.head.rotation.x = -0.4; return; }
+  if (mode === "straight") { b.rotation.x = -Math.PI / 2; b.position.y = 0.84; aL.rotation.x = aR.rotation.x = 0.05; return; }
   if (mode === "dive") { b.rotation.x = -0.7 + extra * 0.9; aL.rotation.x = aR.rotation.x = 0; lL.rotation.x = lR.rotation.x = 0; return; }
   if (mode === "flip") { b.rotation.x = extra * TAU; aL.rotation.x = aR.rotation.x = Math.PI; lL.rotation.x = lR.rotation.x = -1.2 * Math.sin(extra * Math.PI); return; }
   if (mode === "tread") { b.rotation.x = -1.1; b.position.y = 0.1 + Math.sin(t * 3) * 0.04; aL.rotation.x = aR.rotation.x = Math.PI * 0.5; aL.rotation.y = Math.sin(t * 4) * 0.6; aR.rotation.y = -Math.sin(t * 4) * 0.6; lL.rotation.x = Math.sin(t * 5) * 0.4; lR.rotation.x = -Math.sin(t * 5) * 0.4; return; }

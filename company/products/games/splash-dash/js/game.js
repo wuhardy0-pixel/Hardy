@@ -11,7 +11,7 @@ const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (
 // ---------------- save ----------------
 const SAVE_KEY = "splashdash.save";
 const save = { v: 1, coins: 0, stats: { spd: 0, sta: 0, tec: 0 }, xp: { spd: 0, sta: 0, tec: 0 }, owned: { suit: ["navy"], cap: ["white"], gog: ["basic"] },
-  eq: { suit: "navy", cap: "white", gog: "basic" }, skin: 0, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
+  eq: { suit: "navy", cap: "white", gog: "basic" }, skin: 0, hair: 0, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
   if (s && typeof s === "object") for (const k in save) if (s[k] !== undefined && s[k] !== null) {
@@ -21,14 +21,16 @@ try {
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const item = (cat, id) => SHOP[cat].find(i => i.id === id) || SHOP[cat][0];
 function gear() { let spd = 0, sta = 0, tec = 0; for (const c of ["suit", "cap", "gog"]) { const it = item(c, save.eq[c]); spd += it.spd || 0; sta += it.sta || 0; tec += it.tec || 0; } return { spd, sta, tec }; }
-const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0] });
+const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0], hair: HAIR[save.hair] != null ? HAIR[save.hair] : HAIR[0] });
 function mods() {
   const g = gear(), s = save.stats;
   return { spd: 1 + 0.015 * s.spd + g.spd, cost: (1 - 0.04 * s.sta) * (1 - g.sta), regen: 0.03 + 0.003 * s.sta,
     winP: (0.065 + 0.0035 * s.tec) * (1 + g.tec), winG: (0.15 + 0.005 * s.tec) * (1 + g.tec), turn: 1 + 0.02 * s.tec + g.tec };
 }
 const RIVAL_SKIN = { marlo: 0, pippa: 4, otto: 2, zara: 1, benny: 5, kai: 2, nori: 0, luca: 1, ivy: 0, dex: 4, sunny: 1, tomo: 3, mia: 1, leo: 3, ava: 2 };
-function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: cap, pat: "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0] }; }
+const RIVAL_HAIR = { marlo: 3, pippa: 1, otto: 1, zara: 0, benny: 2, kai: 1, nori: 5, luca: 1, ivy: 3, dex: 5, sunny: 0, tomo: 5, mia: 0, leo: 1, ava: 0 };
+const RIVAL_CAPPAT = { zara: "dots", nori: "stripes", luca: "stripes", sunny: "dots", ivy: "dots" };
+function rivalLook(id, cap) { const r = rng(id.length * 97 + id.charCodeAt(0)); return { suit: SHOP.suit[(r() * 4) | 0], cap: { c1: cap, c2: RIVAL_CAPPAT[id] ? 0xffffff : cap, pat: RIVAL_CAPPAT[id] || "solid" }, gog: SHOP.gog[(r() * 4) | 0], skin: SKINS[RIVAL_SKIN[id] || 0], hair: HAIR[RIVAL_HAIR[id] != null ? RIVAL_HAIR[id] : (r() * 6) | 0] }; }
 const unlocked = i => i === 0 || !!save.medals[CAREER[i - 1].id];
 const topMeet = () => { let m = 0; CAREER.forEach((c, i) => { if (unlocked(i)) m = Math.max(m, c.meet); }); return m; };
 const oceanOpen = id => id === "coral" || (id === "kelp" && save.medals.c4) || (id === "storm" && save.medals.c8);
@@ -529,7 +531,9 @@ $("pRestart").onclick = () => { setPause(false); beginRace(race.def); };
 $("pQuit").onclick = () => { setPause(false); leaveRace(); go("menu"); };
 $("hPause").onclick = () => setPause(true);
 $("hCtrl").onclick = () => openCtrl();
-function leaveRace() { state = "menu"; race = null; document.body.classList.remove("racing", "oceanMode"); SFX.ambient(null); clearModels(); }
+let stageModel = null, stageMood = "stand";
+function showStage(mood) { clearOcean(); for (const m of models) m.g.visible = false; showWorld("pool"); applyMood(); stageModel = addModel(myLook()); stageModel.g.position.set(-1.2, 0.15, -2.2); stageModel.g.rotation.y = Math.PI; stageMood = mood; camInit = false; }
+function leaveRace() { stageModel = null; state = "menu"; race = null; document.body.classList.remove("racing", "oceanMode"); SFX.ambient(null); clearModels(); }
 function endRace() {
   if (!race || race.ended) return; race.ended = true;
   const def = race.def, me = race.me, sw = race.sw;
@@ -566,7 +570,7 @@ function endRace() {
   $("resNext").onclick = () => openPre(careerDef(CAREER[nextI]));
   $("resRetry").onclick = () => openPre(def); $("resMenu").onclick = () => { leaveRace(); go(career ? "career" : "menu"); };
   if (place === 1) { SFX.fanfare(); } else if (!place) SFX.sad();
-  showScreen("results"); state = "results";
+  showStage(place && place <= 3 ? "celebrate" : "sad"); showScreen("results"); state = "results";
 }
 
 // ---------------- training ----------------
@@ -591,13 +595,13 @@ function trainResults() {
   $("resCoins").textContent = gained ? `⬆️ ${STATS[t].name} level ${before} → ${save.stats[t]}!  ·  🪙 +5` : save.stats[t] >= 10 ? `${STATS[t].name} is already maxed (10)!  ·  🪙 +5` : `${STATS[t].name} practice: ${save.xp[t]} / 100 to the next level  ·  🪙 +5`;
   $("resList").innerHTML = ""; $("resNext").style.display = "none";
   $("resRetry").onclick = () => beginRace(TRAIN[t]()); $("resMenu").onclick = () => { leaveRace(); go("train"); };
-  if (gained) SFX.fanfare(); showScreen("results"); state = "results";
+  if (gained) SFX.fanfare(); showStage(score >= 50 ? "celebrate" : "stand"); showScreen("results"); state = "results";
 }
 
 // ---------------- camera ----------------
 let camInit = false; const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 function updateCamera(dt) {
-  if (state === "locker") { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? -2.6 : -1.75, 0.95, -2.2); }
+  if (state === "locker" || (state === "results" && stageModel)) { const narrow = innerWidth < 900; tmpV.set(0.3, 1.2, narrow ? -5.6 : -5.0); tmpL.set(narrow ? (state === "results" ? -3.4 : -2.6) : -1.75, 0.95, -2.2); }
   else if (race && race.kind === "ocean") { const me = race.me; tmpV.set(me.x - Math.sin(me.h) * 7.2, 3.6, me.z - Math.cos(me.h) * 7.2); tmpL.set(me.x + Math.sin(me.h) * 6, 0, me.z + Math.cos(me.h) * 6); }
   else if (race) {
     const me = race.me, p = me.model.g.position, f = me.model.g.rotation.y === 0 ? 1 : -1;
@@ -768,6 +772,8 @@ function renderLocker() {
   $("lItems").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const it = item(lCat, b.dataset.buy); if (save.coins < it.cost) return; save.coins -= it.cost; save.owned[lCat].push(it.id); save.eq[lCat] = it.id; persist(); SFX.coin(); toast("🛍️ " + it.name + "!"); renderLocker(); refreshCoins(); });
   $("lSkins").innerHTML = SKINS.map((c, i) => `<button data-sk="${i}" style="background:${hex(c)};${i === save.skin ? "outline:3px solid var(--accent)" : ""}"></button>`).join("");
   $("lSkins").querySelectorAll("button").forEach(b => b.onclick = () => { save.skin = +b.dataset.sk; persist(); renderLocker(); });
+  $("lHair").innerHTML = HAIR.map((c, i) => `<button data-hr="${i}" style="background:${hex(c)};${i === save.hair ? "outline:3px solid var(--accent)" : ""}"></button>`).join("");
+  $("lHair").querySelectorAll("button").forEach(b => b.onclick = () => { save.hair = +b.dataset.hr; persist(); renderLocker(); });
   const g = gear(); $("lBonus").textContent = `Wearing: 💨 +${Math.round(g.spd * 100)}% speed · ❤️ −${Math.round(g.sta * 100)}% tiredness · 🎯 +${Math.round(g.tec * 100)}% timing`;
   refreshCoins();
 }
@@ -802,6 +808,7 @@ let last = performance.now();
 function step(dt) {
   tWorld += dt;
   if (state === "race" && race && !paused) { if (race.kind === "ocean") updateOcean(dt); else updatePool(dt); }
+  if (state === "results" && stageModel) poseSwimmer(stageModel, "free", stageMood, tWorld, dt);
   if (state === "locker" && lockerModel) { poseSwimmer(lockerModel, "free", "stand", tWorld, dt); }
   if (!paused || state !== "race") updateFx(dt);
   if (pool.visible) animCrowd(tWorld);
@@ -813,8 +820,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; frameStamp = now;
   pollPad();
   if (!simMode) step(dt);
-  const covered = ["title", "menu", "career", "quick", "oceanSel", "relaySel", "train", "pre", "results"].some(s => $(s).classList.contains("on"));
-  if (!covered || state === "locker") { updateCamera(dt); if (state === "race") updateHUD(); renderer.render(scene, camera); }
+  const covered = ["title", "menu", "career", "quick", "oceanSel", "relaySel", "train", "pre"].some(s => $(s).classList.contains("on"));
+  if (!covered || state === "locker" || state === "results") { updateCamera(dt); if (state === "race") updateHUD(); renderer.render(scene, camera); }
 }
 requestAnimationFrame(frame);
 
