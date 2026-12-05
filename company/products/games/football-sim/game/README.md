@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.31
+- Last-man red card (like the real rule in FIFA): foul an attacker who is clean through on goal with no other defender covering, and it is a straight red for denying a goal-scoring chance. Inside the box it is a penalty and a yellow.
+- Long throw: on a throw-in near their box, press K and your player launches a flat, fast throw into the six-yard box for your big men to attack. Computer sides with strong throwers do it too.
+- Matchday mascots (own idea): at the line-up before kick-off a child in the club's colours stands in front of every player, fidgeting with excitement.
+- Floodlight failure (own idea): now and then at a night match the lights go out. Play stops, thousands of phone torches light up all round the stadium, then the floodlights flicker back on to a big cheer. Try it with ?blackout on a night match.
+
 ### Added in v2.30
 - Pro camera (like FIFA's player-lock camera): press V until it says PRO. The camera sits low behind your player looking up the pitch, and the controls turn with it — up always runs toward their goal.
 - Coin toss: after the walkout the referee flips a gold coin in the centre circle (close-up camera). The winner kicks off; the other side kicks off the second half.

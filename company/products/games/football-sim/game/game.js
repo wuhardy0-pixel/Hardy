@@ -4845,7 +4845,7 @@ function buildPhoneLights() {
     else { var xs = side === 2 ? 1 : -1; pos[i * 3] = xs * (HALF_L + 7 + u); pos[i * 3 + 1] = y; pos[i * 3 + 2] = along * (HALF_W + 6); }
   }
   var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  phoneLights = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.55, map: SPARK_TEX, color: 0xeaf4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  phoneLights = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.0, map: SPARK_TEX, color: 0xeaf4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   phoneLights.frustumCulled = false; phoneLights.visible = false;
   scene.add(phoneLights);
 }
