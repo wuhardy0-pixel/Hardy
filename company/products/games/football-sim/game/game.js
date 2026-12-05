@@ -5984,8 +5984,8 @@ function updatePk(dt) {
     if (ball.carrier !== pk.taker && match.state === 'play' && pk.t > 0.5) { match.pk = null; pkRet.g.visible = false; return; }
     if (pk.user) {
       var inp = inputDir();
-      pk.aimZ = clamp(pk.aimZ + inp.x * pk.ad * 3.4 * dt, -4.3, 4.3);
-      pk.aimY = clamp(pk.aimY - inp.z * 2.0 * dt, 0.2, 2.9);
+      pk.aimZ = clamp(pk.aimZ + inp.x * pk.ad * 5.0 * dt, -4.3, 4.3);
+      pk.aimY = clamp(pk.aimY - inp.z * 2.8 * dt, 0.2, 2.9);
       var dr = pkDrift(pk);
       pkRet.g.visible = true;
       pkRet.g.position.set(pk.ad * (HALF_L - 0.02), clamp(pk.aimY + dr.y, 0.1, 3.2), pk.aimZ + dr.z);
