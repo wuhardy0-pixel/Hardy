@@ -2597,6 +2597,7 @@ function setupMatch() {
     home.build(save.squad, save.formation);
   }
   away = new Team(oppDef, -1, false);
+  resetMatchMaps();
   setTimeout(updateTacticChip, 0);
   away.tactic = clubTactic(oppDef.name);
   var oppSquad = genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
@@ -4376,6 +4377,105 @@ function renderStatsPanel(title) {
   }
   el.statsPanel.innerHTML = html;
   el.statsPanel.style.display = 'block';
+  if (teams.length && !trainingMode && !penaltyMode) drawMatchMaps(title);
+}
+// ---------- v2.27 HEAT MAP + SHOT MAP (like the post-match analysis screen) ----------
+// Everything is stored as if the team attacks to the right (+x), so both halves read the same way.
+var HEAT_NX = 24, HEAT_NZ = 16, heatTick = 0;
+function resetMatchMaps() {
+  match.shotLog = []; match.lastShotN = -1;
+  match.heat = { h: new Float32Array(HEAT_NX * HEAT_NZ), a: new Float32Array(HEAT_NX * HEAT_NZ) };
+}
+function trackMatchMaps(dt) {
+  if (!teams.length || trainingMode || penaltyMode || match.shootout || !match.shotLog) return;
+  if (ball.wasShot && ball.lastKicker && ball.kickN !== match.lastShotN && !ball.lastKicker.sentOff) {
+    match.lastShotN = ball.kickN;
+    var k = ball.lastKicker, ad = k.team.attackDir;
+    match.shotLog.push({ h: k.team === home, x: k.pos.x * ad, z: k.pos.z * ad, res: 'off', n: ball.kickN, name: k.name, min: minuteLabel() });
+  }
+  heatTick -= dt;
+  if (heatTick > 0) return;
+  heatTick = 0.5;
+  [home, away].forEach(function (t) {
+    var g = match.heat[t === home ? 'h' : 'a'];
+    t.players.forEach(function (p) {
+      if (p.sentOff || p.role === 'GK') return;
+      var nx = Math.floor((p.pos.x * t.attackDir + HALF_L) / (2 * HALF_L) * HEAT_NX), nz = Math.floor((p.pos.z * t.attackDir + HALF_W) / (2 * HALF_W) * HEAT_NZ);
+      if (nx >= 0 && nx < HEAT_NX && nz >= 0 && nz < HEAT_NZ) g[nz * HEAT_NX + nx] += 1;
+    });
+  });
+}
+function markShot(team, res, ownGoal) {
+  if (!match.shotLog || ownGoal) return;
+  for (var i = match.shotLog.length - 1; i >= 0 && i >= match.shotLog.length - 3; i--) {
+    var e = match.shotLog[i];
+    if (e.h === (team === home) && ball.kickN - e.n <= 3) { if (e.res !== 'goal') e.res = res; return; }
+  }
+}
+function pitchLines(g, W, H, mirror) {
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1;
+  g.strokeRect(0.5, 0.5, W - 1, H - 1);
+  g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke();
+  g.beginPath(); g.arc(W / 2, H / 2, H * 0.135, 0, Math.PI * 2); g.stroke();
+  var bw = W * 16.5 / (2 * HALF_L), bh = H * 40.3 / (2 * HALF_W), sw = W * 5.5 / (2 * HALF_L), sh = H * 18.3 / (2 * HALF_W);
+  [0, W].forEach(function (x0) {
+    var dir = x0 === 0 ? 1 : -1;
+    g.strokeRect(x0 === 0 ? 0.5 : W - bw - 0.5, (H - bh) / 2, bw, bh);
+    g.strokeRect(x0 === 0 ? 0.5 : W - sw - 0.5, (H - sh) / 2, sw, sh);
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.fillRect(x0 === 0 ? 0 : W - 3, H / 2 - H * GOAL_W / (4 * HALF_W), 3, H * GOAL_W / (2 * HALF_W));
+  });
+}
+function drawMatchMaps(title) {
+  if (!match.heat || window.innerWidth < 760) return;
+  var mine = home.isUser ? home : away, mk = mine === home ? 'h' : 'a';
+  var mp = document.getElementById('maps-panel');
+  if (!mp) {
+    mp = document.createElement('div'); mp.id = 'maps-panel';
+    mp.style.cssText = 'position:absolute;left:12px;top:176px;max-height:calc(100% - 190px);overflow-y:auto;background:linear-gradient(150deg,rgba(10,16,28,.93),rgba(16,26,44,.93));border-radius:12px;padding:10px 12px;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:12px;z-index:6;width:252px';
+    (el.statsPanel.parentNode || document.body).appendChild(mp);
+  }
+  var W = 252, H = Math.round(W * HALF_W / HALF_L);
+  mp.innerHTML = '<div style="font-size:11px;letter-spacing:1.5px;color:#ffd54f;text-align:center;font-weight:700">HEAT MAP — ' + mine.short + '</div>' +
+    '<div style="text-align:center;color:#90a4ae;font-size:10px;margin-bottom:3px">where your players spent the ' + (title === 'HALF TIME' ? 'half' : 'match') + ' · attacking ➜</div>' +
+    '<canvas id="heat-cv" width="' + W + '" height="' + H + '" style="display:block;border-radius:6px"></canvas>' +
+    '<div style="font-size:11px;letter-spacing:1.5px;color:#ffd54f;text-align:center;font-weight:700;margin-top:9px">SHOT MAP</div>' +
+    '<div style="text-align:center;color:#90a4ae;font-size:10px;margin-bottom:3px">' + home.short + ' shoot ➜ · ⬅ ' + away.short + ' shoot</div>' +
+    '<canvas id="shot-cv" width="' + W + '" height="' + H + '" style="display:block;border-radius:6px"></canvas>' +
+    '<div style="display:flex;justify-content:center;gap:10px;margin-top:5px;font-size:10px;color:#cfd8dc"><span><b style="color:#ffd54f">●</b> goal</span><span><b style="color:#fff">◍</b> saved</span><span><b style="color:#ef9a9a">○</b> missed / blocked</span></div>';
+  mp.style.display = 'block';
+  // heat: paint the grid small, let the browser smooth it as it scales up, then colour it
+  var cv = document.getElementById('heat-cv'), g = cv.getContext('2d');
+  g.fillStyle = '#1e5b2a'; g.fillRect(0, 0, W, H);
+  var grid = match.heat[mk], mx = 0;
+  for (var i = 0; i < grid.length; i++) mx = Math.max(mx, grid[i]);
+  if (mx > 0) {
+    var sm = document.createElement('canvas'); sm.width = HEAT_NX; sm.height = HEAT_NZ;
+    var sg = sm.getContext('2d'), img = sg.createImageData(HEAT_NX, HEAT_NZ);
+    for (var z = 0; z < HEAT_NZ; z++) for (var x = 0; x < HEAT_NX; x++) {
+      var v = Math.sqrt(grid[z * HEAT_NX + x] / mx), o = (z * HEAT_NX + x) * 4;
+      // green → yellow → orange → red
+      var r = v < 0.5 ? 255 * v * 2 : 255, gg = v < 0.5 ? 220 : 220 - (v - 0.5) * 2 * 190;
+      img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = 40; img.data[o + 3] = Math.round(Math.min(1, v * 1.25) * 215);
+    }
+    sg.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(sm, 0, 0, W, H);
+  }
+  pitchLines(g, W, H);
+  // shots
+  var sc = document.getElementById('shot-cv'), s2 = sc.getContext('2d');
+  s2.fillStyle = '#1e5b2a'; s2.fillRect(0, 0, W, H);
+  pitchLines(s2, W, H);
+  (match.shotLog || []).forEach(function (e) {
+    var sx = e.h ? e.x : -e.x, sz = e.h ? e.z : -e.z;      // home shoot right, away shoot left
+    var px = (sx + HALF_L) / (2 * HALF_L) * W, pz = (sz + HALF_W) / (2 * HALF_W) * H;
+    var col = '#' + new THREE.Color((e.h ? home : away).def.color || 0xffffff).getHexString();
+    s2.beginPath(); s2.arc(px, pz, e.res === 'goal' ? 5 : 3.6, 0, Math.PI * 2);
+    if (e.res === 'goal') { s2.fillStyle = '#ffd54f'; s2.fill(); s2.strokeStyle = '#000'; s2.lineWidth = 1; s2.stroke(); }
+    else if (e.res === 'saved') { s2.fillStyle = 'rgba(255,255,255,0.9)'; s2.fill(); s2.strokeStyle = col; s2.lineWidth = 1.5; s2.stroke(); }
+    else { s2.strokeStyle = '#ef9a9a'; s2.lineWidth = 1.5; s2.stroke(); }
+  });
 }
 // rating out of 10: what he did, plus the result, a clean sheet and goals let in for the back line
 function finalRating(p) {
@@ -4389,7 +4489,7 @@ function finalRating(p) {
   }
   return clamp(Math.round(r * 10) / 10, 3, 10);
 }
-function hideStatsPanel() { el.statsPanel.style.display = 'none'; var rp = document.getElementById('ratings-panel'); if (rp) rp.style.display = 'none'; }
+function hideStatsPanel() { el.statsPanel.style.display = 'none'; var rp = document.getElementById('ratings-panel'); if (rp) rp.style.display = 'none'; var mp = document.getElementById('maps-panel'); if (mp) mp.style.display = 'none'; }
 var pendingRestart = null;
 var pendingSendOff = null;
 
@@ -4633,6 +4733,7 @@ function scoreGoal(scoringTeam, scorer) {
   exciteCrowd(scoringTeam.isUser ? 1.0 : 0.75, scoringTeam === home ? 'home' : 'away'); flashBoards(scoringTeam);
   whistle(1);
   statsFor(scoringTeam).onT++;
+  markShot(scoringTeam, 'goal', !!(scorer && scorer.team !== scoringTeam));
   match.stoppages++;
   if (scorer) {
     match.scorerCounts = match.scorerCounts || {};
@@ -7382,6 +7483,7 @@ function aiKeeper(p, dt) {
       }
       if (ball.lastKicker && ball.lastKicker.team !== p.team && match.state === 'play') {
         statsFor(ball.lastKicker.team).onT++;
+        markShot(ball.lastKicker.team, 'saved');
       }
       if (Math.random() < saveChance) {
         if (!(p.diveT > 0)) setAnim(p, 'dive', 0.75, Math.sign(ball.pos.z - p.pos.z) * (p.team.attackDir >= 0 ? 1 : -1) || 1);
@@ -8861,6 +8963,7 @@ function frame(now) {
       separatePlayers();
       updatePossession();
       updateBall(dt);
+      trackMatchMaps(dt);
       updateReferee(dt, false);
       recordReplayFrame();
       // possession clock

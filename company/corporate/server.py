@@ -2907,6 +2907,15 @@ GAME_GUIDES = {"/play/fifa/": "fifa", "/play/nova": "nova", "/play/quest": "ques
 
 @app.after_request
 def _add_controls_guide(resp):
+    # 2026-12-05 (Barbara: "add the feedback pop up for every game"): any game page that does not load
+    # /track.js (which carries the 💬 feedback button) gets it added here, so every game has feedback.
+    if (request.path.startswith("/play/") and resp.status_code == 200 and resp.mimetype == "text/html"):
+        resp.direct_passthrough = False
+        html = resp.get_data(as_text=True)
+        if "/track.js" not in html:
+            tag = '<script src="/track.js" defer></script>'
+            html = html.replace("</body>", tag + "</body>", 1) if "</body>" in html else html + tag
+            resp.set_data(html)
     g = GAME_GUIDES.get(request.path)
     if g and resp.status_code == 200 and resp.mimetype == "text/html":
         resp.direct_passthrough = False
