@@ -44,3 +44,8 @@
   - season standings and records
   - 6 new rivals with Gemini portraits
 - 2026-12-05 "add music": original background music made in code (menu, race that speeds up near the end, ocean, locker, Wild Race, diving, water park), win and loss jingles, crossfades, ducking under announcements, crowd swell near the finish, a 🎵 on/off button and music/sound volume sliders (saved).
+- 2026-12-05 Round 3:
+  - Pool Party: Water Slide, Ring Dive, Noodle Joust, Pet Race, Party Mode (2–4 players) and pet tricks.
+  - Kraken boss race, sticker book, night races with fireworks, glow suits and ragdoll wipeouts.
+  - 10 new Gemini pictures.
+  - Lost duels no longer show a silver medal. Wild Races don't count for records.

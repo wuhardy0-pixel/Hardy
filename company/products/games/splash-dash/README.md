@@ -65,6 +65,24 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - Fully trained with decent timing: wins the National tier and medals at the World Championships.
 - Untrained: doesn't get through the World heats.
 
+## Round 3 fun
+
+- 🎈 **Pool Party** (menu tile):
+  - 🛝 **Water Slide:** a twisty tube. Steer ← → to stay in; take a fast turn without steering and you fly out in a ragdoll wipeout. You race 3 rivals' times.
+  - 💍 **Ring Dive:** swim with the arrows, grab 10 rings off the pool floor in 35 s, and press Space to come up for air.
+  - 🥊 **Noodle Joust:** best-of-5 on floats. Press ↑ to swing when the bar is full, and ↓ to dodge when the rival shows ❗. The loser tumbles into the pool.
+  - 🐾 **Pet Race:** cheer your pet by tapping ↑ steadily. Tapping too fast makes it dizzy.
+  - 🎊 **Party Mode:** 2–4 players take turns on one device through Slide, Ring Dive, Joust and Kickboard, scoring 3/2/1 points, then a podium.
+  - 🎪 **Pet tricks** from the Locker.
+- 🐙 **Kraken Boss** (Ocean Swim): race King Kraken. From ring 4 tentacles rise ahead of you (a hit slaps you to a slow crawl), and from ring 7 a whirlpool pulls you in.
+- 🎴 **Sticker book:** 43 stickers (swimmers, animals, pets, judges, coach, power-ups).
+  - Get them from gold medals and packs (40 coins each); 10% are shiny.
+  - A full page pays 150 coins, and the whole book earns an achievement.
+- 🌙 **Night races** (Quick Race toggle) with fireworks. Night and stadium meets have fireworks at the finish.
+- **Glow-in-the-dark suits:** Glow Stripes and Neon Zigzag.
+- **Ragdoll wipeouts:** in the slide, the Wild Race and the joust.
+- **New achievements:** Kraken Tamer, Slide Pro, Ring Master, Noodle Knight, Sticker Star and Party Champion.
+
 ## Fun modes (round 2)
 
 - 🎉 **Wild Race:** pool races with things to grab and dodge.
