@@ -4353,14 +4353,19 @@ function updateScorers() {
   });
   box.innerHTML = html; box.style.display = 'block';
 }
+// v2.24 extra time: halves 3 and 4 are 15 minutes each (a third of a normal half)
+function halfLen() { return match.half >= 3 ? HALF_REAL_SECONDS / 3 : HALF_REAL_SECONDS; }
+function halfBase() { return [0, 0, 45, 90, 105][match.half] || 0; }
+function halfMins() { return match.half >= 3 ? 15 : 45; }
+function matchMinute() { return halfBase() + halfMins() * clamp(match.clock / halfLen(), 0, 1.2); }
 function displayClock() {
-  var base = match.half === 1 ? 0 : 45;
-  if (match.clock > HALF_REAL_SECONDS) {
-    var overMin = Math.max(1, Math.ceil((match.clock - HALF_REAL_SECONDS) / (HALF_REAL_SECONDS / 45)));
-    return (base + 45) + "+" + overMin + "'";
+  var base = halfBase(), HL = halfLen(), HM = halfMins();
+  if (match.clock > HL) {
+    var overMin = Math.max(1, Math.ceil((match.clock - HL) / (HALF_REAL_SECONDS / 45)));
+    return (base + HM) + "+" + overMin + "'";
   }
-  var frac = clamp(match.clock / HALF_REAL_SECONDS, 0, 1);
-  var mins = base + frac * 45;
+  var frac = clamp(match.clock / HL, 0, 1);
+  var mins = base + frac * HM;
   var m = Math.floor(mins), s = Math.floor((mins - m) * 60);
   return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
 }
@@ -7543,6 +7548,31 @@ function shootoutOrder(t) {
   return t.players.filter(function (p) { return p.role !== 'GK' && !p.sentOff; })
     .sort(function (a, b) { return (b.shootSkill || 0) - (a.shootSkill || 0); });
 }
+function newHalf(h) {
+  match.half = h; match.clock = 0; match.injSet = false; match.injReal = 0; match.stoppages = 0;
+}
+function startExtraTime() {
+  match.etDone = true;
+  whistle(2);
+  newHalf(3);
+  pendingRestart = null;
+  // tired legs: everybody is running on empty now
+  allPlayers().forEach(function (p) { p.stamina = Math.min(p.stamina, 62 + Math.random() * 10); });
+  teams.forEach(function (t) { t.attackDir *= -1; });
+  resetToFormation(home);
+  beginFreeze(4.2, 'play', '⏱ EXTRA TIME', 'Level after 90 minutes — two halves of 15 minutes, then penalties');
+  say(pickT(['Level after ninety minutes — we are going to extra time!', 'Nothing to separate them. Thirty more minutes!']), 3, 'tense');
+  exciteCrowd(0.5);
+  if (window.__fsDebug) window.__fsDebug.extraTime = (window.__fsDebug.extraTime || 0) + 1;
+}
+function etHalfTime() {
+  whistle(2);
+  newHalf(4);
+  teams.forEach(function (t) { t.attackDir *= -1; });
+  resetToFormation(away);
+  beginFreeze(3.0, 'play', 'EXTRA TIME — SECOND HALF', home.name + ' ' + home.score + ' – ' + away.score + ' ' + away.name + ' · 15 minutes left');
+  say('They change ends. Fifteen minutes to settle it.', 2, 'tense');
+}
 function startShootout() {
   whistle(3);
   pendingRestart = null; pendingSendOff = null; match.dissent = null;
@@ -7921,7 +7951,7 @@ function startNextMatch() {
   match.half = 1;
   match.clock = 0;
   match.recorded = false;
-  match.shootout = null; match.shootoutDone = false; match.shootoutWinner = null; match.penScore = null; match.skipShootout = false;
+  match.shootout = null; match.shootoutDone = false; match.shootoutWinner = null; match.penScore = null; match.skipShootout = false; match.etDone = false;
   match.injury = null;
   match.subsUsed = 0;
   match.stoppages = 0; match.varPending = null; match.var = null;
@@ -7950,15 +7980,17 @@ function updateMatch(dt) {
   if (match.state === 'play' && match.shootout) { updateShootout(dt); return; }
   if (match.state === 'play') {
     if (!trainingMode) match.clock += dt;
-    if (match.clock >= HALF_REAL_SECONDS && !match.injSet) {
+    if (match.clock >= halfLen() && !match.injSet) {
       // added time based on stoppages this half
       match.injSet = true;
-      var injMin = clamp(1 + Math.floor(match.stoppages / 3), 1, 5);
+      var injMin = clamp(1 + Math.floor(match.stoppages / 3), 1, match.half >= 3 ? 2 : 5);
       match.injReal = injMin * (HALF_REAL_SECONDS / 45);
       showLedBoard(injMin);
       say('The board goes up: ' + injMin + ' added minute' + (injMin === 1 ? '' : 's') + '.', 2, 'tense', ['addedtime']);
     }
-    if (match.clock >= HALF_REAL_SECONDS + match.injReal) {
+    if (match.clock >= halfLen() + match.injReal) {
+      if (match.half === 2 && needsShootout() && !match.etDone && !match.shootout) { startExtraTime(); return; }
+      if (match.half === 3) { etHalfTime(); return; }
       if (match.half === 1) {
         match.state = 'halftime';
         whistle(2);
@@ -8055,7 +8087,7 @@ function cycleTactic() {
 // the computer manager reacts to the score late on
 function aiManager() {
   if (!away || !home || match.state !== 'play' || match.shootout) return;
-  var minute = (match.half === 1 ? 0 : 45) + 45 * clamp(match.clock / HALF_REAL_SECONDS, 0, 1.2);
+  var minute = matchMinute();
   var want = 'balanced', diff = away.score - home.score;
   if (minute > 70 && diff < 0) want = diff <= -2 || minute > 82 ? 'allout' : 'attacking';
   else if (minute > 75 && diff === 1) want = 'bus';
@@ -8213,7 +8245,7 @@ function updateDog(dt) {
     // about one match in four, somewhere between the 15th and 80th minute, in open play
     if (!match.dogDone && match.state === 'play' && teams.length && !trainingMode && !match.shootout && match.dogAt === undefined) match.dogAt = Math.random() < 0.25 ? rand(15, 80) : -1;
     if (!match.dogDone && match.dogAt > 0 && match.state === 'play' && !match.shootout && !ball.wasShot) {
-      var minute = (match.half === 1 ? 0 : 45) + 45 * clamp(match.clock / HALF_REAL_SECONDS, 0, 1);
+      var minute = matchMinute();
       if (minute >= match.dogAt && Math.abs(ball.pos.x) < 30) startDog();
     }
     return;
@@ -8250,7 +8282,7 @@ function updateDog(dt) {
 function updateHUD(dt) {
   updateMomentum(dt);
   if (match.state === 'play') aiManager();
-  el.clock.textContent = displayClock() + (match.half === 2 ? '  2H' : '  1H') +
+  el.clock.textContent = displayClock() + ['', '  1H', '  2H', '  ET1', '  ET2'][match.half] +
     (match.fixture && match.fixture.type === 'cup' ? ' 🏆' : '');
   if (controlledPlayer) {
     el.pName.textContent = controlledPlayer.name;
