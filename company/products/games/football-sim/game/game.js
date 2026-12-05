@@ -7768,6 +7768,7 @@ function shootoutResult(scored) {
   match.penScore = hg + '–' + ag;
   match.shootoutDone = true;
   allPlayers().forEach(function (p) { p.soHold = false; });
+  match.lastBoard = shootoutBoard();
   var w = match.shootoutWinner;
   say(w.name + ' win the shoot-out ' + hg + ' – ' + ag + '!', 3, w === home ? 'excited' : 'sad');
   if (w === home) crowdReact('cheer', 1);
@@ -7778,7 +7779,7 @@ function shootoutResult(scored) {
     match.penWins = (match.penWins || 0) + (w === home ? 1 : 0); match.penPlayed = (match.penPlayed || 0) + 1;
     if (w === home) startFireworks(6, home);
     showMessage(w === home ? '🏆 YOU WIN THE SHOOT-OUT  ' + hg + ' – ' + ag : '😞 ' + w.name.toUpperCase() + ' WIN IT  ' + hg + ' – ' + ag,
-      shootoutBoard() + '   ·   shoot-outs won: ' + match.penWins + ' of ' + match.penPlayed + '   ·   ' + (touchMode ? 'tap SHOOT to go again' : 'press K or 6 to go again'), 9999);
+      match.lastBoard + '   ·   shoot-outs won: ' + match.penWins + ' of ' + match.penPlayed + '   ·   ' + (touchMode ? 'tap SHOOT to go again' : 'press K or 6 to go again'), 9999);
     return;
   }
   finishMatch();
