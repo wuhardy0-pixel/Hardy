@@ -104,7 +104,7 @@ function buildMeetDeck() {
   for (const [x, z] of [[-POOL_W / 2 - 1, -1], [POOL_W / 2 + 1, -1], [-POOL_W / 2 - 1, 26], [POOL_W / 2 + 1, 26]]) addPerson({ x, y: 0.15, z, ry: x < 0 ? Math.PI / 2 : -Math.PI / 2, pose: "clipboard", shirt: 0xffffff, pants: 0xffffff });
   m(new THREE.BoxGeometry(1, 0.7, 1), 0x24346e, POOL_W / 2 + 1.8, 0.5, -2.6); addPerson({ x: POOL_W / 2 + 1.8, y: 0.85, z: -2.6, ry: -Math.PI / 2, pose: "stand", shirt: 0xffffff, hat: 0xe8453c });
   // swimmers queuing behind the blocks
-  for (let i = 0; i < LANES; i++) for (let k = 0; k < 2; k++) addPerson({ x: laneX(i) + rnd(-0.2, 0.2), y: 0.15, z: -2.6 - k * 0.9, ry: 0, kid: true, pose: pick(["stand", "stretch", "stand"]), shirt: pick(clubs).c1 });
+  for (let i = 0; i < LANES; i++) for (let k = 0; k < 2; k++) addPerson({ x: laneX(i) + rnd(-0.2, 0.2), y: 0.15, z: -2.6 - k * 0.9, ry: 0, kid: true, pose: pick(["stand", "wave", "stand"]), shirt: pick(clubs).c1 });
   // snack stand workers and a queue; info table + volunteer; check-in table with volunteers and a queue
   const [sx, , sz] = SPOTS.snack; for (const dx of [-0.8, 0.8]) addPerson({ x: sx + dx, y: 0.15, z: sz + 0.9, ry: Math.PI, pose: pick(["clipboard", "eat"]), shirt: 0xff6aa8, hat: 0xffffff });
   for (let k = 0; k < 4; k++) addPerson({ x: sx + rnd(-0.3, 0.3), y: 0.15, z: sz - 1.2 - k * 0.8, ry: Math.PI, pose: k ? "stand" : "phone", kid: k % 2 === 0, shirt: pick(clubs).c1 });

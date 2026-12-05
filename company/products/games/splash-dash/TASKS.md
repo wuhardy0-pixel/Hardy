@@ -109,3 +109,8 @@
   - At home: pyjamas in the morning, home clothes after breakfast (pick one of 4 in the wardrobe), swimsuit in the backyard pool.
   - At meets you wear your team hoodie on deck; it comes off at the blocks before "take your marks".
   - Tested: outfit changes, Mom walking (leg bones move every frame), the pose scanner, the house and meet regressions.
+- 2026-12-05 Lying-on-the-deck fix, part 2:
+  - Any pose name the rig does not know now becomes "stand" (before, it fell through to the horizontal swimming body).
+  - The no-swimming-on-land guard now also covers pool races (nobody uses a swim pose outside the pool rectangle).
+  - The queue behind the blocks no longer uses the stiff arms-up stretch.
+  - The scanner now checks body orientation (head above hips) for everyone on land.

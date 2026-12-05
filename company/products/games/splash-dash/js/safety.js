@@ -28,6 +28,9 @@ function safeMeetWatch(dt) {
 // ---- nobody swims on dry land, nobody is left frozen in the raw rig pose ----
 let poseFrame = 0;
 const LAND_STATES = { meet: 1, house: 1 }, WATER_MODES = { swim: 1, flip: 1, board: 1 };
+// every pose name the rig understands; anything else would fall through to the horizontal swimming body, so it becomes "stand"
+const KNOWN_MODES = { stand: 1, wave: 1, celebrate: 1, sad: 1, sit: 1, stretch: 1, look: 1, tread: 1, walk: 1, run: 1, ready: 1, swim: 1, flip: 1, dive: 1, tuck: 1, straight: 1, board: 1 };
+const poolRace = () => state === "race" && race && (race.kind === "pool" || race.kind === "relay");
 function inWaterAt(m) {
   const p = m.g.position; if (p.y > 0.35) return false;
   if (state === "house") return p.x > 9.8 && p.x < 15.4 && Math.abs(p.z) < 3.7;
@@ -35,7 +38,7 @@ function inWaterAt(m) {
   return typeof SPOTS !== "undefined" && SPOTS.warm && Math.hypot(p.x - SPOTS.warm[0], p.z - SPOTS.warm[2]) < 4.5;
 }
 { const _ps = poseSwimmer; poseSwimmer = function (m, stroke, mode, t, dt, extra) {
-    if (m) { m._posedAt = poseFrame; if (LAND_STATES[state] && WATER_MODES[mode] && m.g && !inWaterAt(m)) mode = "stand"; }
+    if (m) { m._posedAt = poseFrame; if (m.isRig && !KNOWN_MODES[mode]) mode = "stand"; if ((LAND_STATES[state] || poolRace()) && WATER_MODES[mode] && m.g && !inWaterAt(m)) mode = "stand"; }
     return _ps.call(this, m, stroke, mode, t, dt, extra); }; }
 { const _pa = poseAnimal; poseAnimal = function (m) { if (m) m._posedAt = poseFrame; return _pa.apply(this, arguments); }; }
 function poseLeftovers(dt) {
