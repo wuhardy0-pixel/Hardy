@@ -16,11 +16,8 @@ const MODES = (() => {
     expedition: "🧭 Expedition: 8 short maps in a row. Your lives carry over. After each map pick 1 of 3 rewards. Relics are strong but have a catch!",
     puzzle: "🧩 Puzzle: fixed gold and set pieces, one fight. Plan carefully — there's no extra gold. Fewer towers and no leaks earn more stars.",
     orders: "🎖️ Command points (top bar): +1 each wave. Spend them on orders — tap a tower for 🔥 Overcharge or 🛡️ Fortify, use 🎯 Mark in your bar on a tough enemy, or 🚧 close a road on fork maps. 🏰 upgrades your keep, and each tower can switch stance (Overwatch = longer reach, Rapid = faster).",
-    contract: "📜 Contract offered! Sign it in the planning panel for extra gold or command points — but the wave gets harder. Only sign what your defence can handle.",
-    elite: "⭐ Elite enemy coming: double health, 4× gold, and a special trait shown in the wave preview (e.g. 💚 heals unless burning, 🔮 shrugs off magic). Pick towers that answer the trait.",
+    elite: "⭐ Elite enemy coming: +70% health, 4× gold, and a special trait shown in the wave preview (e.g. 💚 heals unless burning, 🔮 shrugs off magic). Pick towers that answer the trait.",
     rout: "😱 Rout! Knocking out 5 enemies close together in 2 seconds makes the others nearby turn and flee for a moment. Bunch your damage to chain routs (bosses and elites are brave).",
-    keep: "🏰 Keep upgrades cost gold you could spend on towers. A ballista or oil helps as a last line; the treasury pays off on long maps; the bell gives command points.",
-    stance: "⚖️ Stances: Overwatch reaches further but fires slower — good on high ground or behind others. Rapid fires faster but closer — good at chokepoints.",
     stats: "📊 After each map you can open the stats: damage by tower, leaks by wave and gold spent — great for spotting your weak spots.",
   };
   function tip(id) {

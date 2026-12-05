@@ -29,6 +29,7 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
   - the world map and before-map setup (tower loadout, hero, blessings, mode, help toggles)
   - research, hero skills, achievements, endless leaderboard, guide
   - the look switch and title cover
+- `js/strat.js`: round 5 strategy (doctrines, command points + orders, contracts, elites, rout, keep upgrades, stances). Loaded before `game.js`, which calls `STRAT.*` at a few hooks.
 - `js/modes.js`: round 4 extra modes:
   - Versus with the rival AI
   - Expedition: run, rewards, events
@@ -188,3 +189,24 @@ New systems explain themselves with a short tip the first time they appear. Thes
 - **🌟 Legendary forms:** at level 3, pay 450 to pick one of 2 forms per tower, each with its own mechanic. Examples: Gatling / Ballista, Volcano / Cluster, Glacier / Blizzard Eye, Eagle Eye / Assassin, Knight Hall / Ranger Lodge.
 - **📊 Stats** after every map: damage by tower (with damage per gold), lives lost by wave, and gold earned and spent.
 - **New map:** Misty Marsh / Nebula Fog, with fog, a power grid and a hidden path. That makes 13 maps.
+
+## Round 5: command and risk (2026-12-05)
+
+Only three new one-time tips (command points at wave 3, first elite, first rout); the other new panels explain themselves in place.
+
+- **📜 Doctrines** (setup screen, after 2 maps won; campaign and endless only): one rule for all your towers this map.
+  - ⚖️ Balanced; 💥 Artillery (splash +25%, single-target −10%); 🐝 Swarm (towers −20% cost, −12% damage); 👑 Elite Guard (+25% cost, +30% damage, rank up twice as fast); 🔮 Arcane (magic/fire/frost +20%, physical −20%); 💰 Merchant (interest and limit doubled, −8% damage); 🎖️ Warlord (+2 command points a wave, up to 7; towers +10% cost).
+- **🎖️ Command points** (top bar): start with 1, +1 each wave, up to 5. Spent on orders:
+  - 🔥 **Overcharge** (tower panel, 1): fires twice as fast for 8 s, then overheats for 3 s.
+  - 🛡️ **Fortify** (tower panel, 1): +15% range for 20 s and can't be stunned by EMP or rams.
+  - 🎯 **Mark** (bar button, key M, 1): tap an enemy; towers in range aim at it and it takes +25% damage for 10 s.
+  - 🚧 **Close a road** (planning panel, fork maps, 2): one branch is shut for the next wave, everyone walks the other way. Tap again to undo.
+- **⚖️ Tower stances** (tower panel): Balanced, 🔭 Overwatch (+20% range, 20% slower), ⚡ Rapid (25% faster, −20% range).
+- **📜 Wave contracts** (every other wave from wave 3, campaign and endless; in the planning panel or the wave preview): optional risk for reward.
+  - 🐜 Horde (+40% enemies → +60% knock-out gold, +1 🎖️), 💨 Swift (+20% speed → gold), 🪨 Iron (+3 armour → gold), 🧹 Clean Sweep (no leaks → gold + 🎖️, a leak costs 50), 👑 Bounty (an elite captain → big bounty). Paid when every enemy from that wave is gone, even if the next wave already started.
+- **⭐ Elite enemies** (campaign and endless, from wave 6, not on Meadow Lane, never hidden ones): +70% health, 4× gold and one trait shown in the preview: ⚡ Hasty, 💚 Regenerating (stops while burning), 🪨 Unstoppable (no slows, stuns or rout), 🔮 Spellward (magic ×0.3), 🗿 Stoneskin (physical ×0.5). Two per wave from wave 13.
+- **😱 Rout:** 5 knock-outs within 2 s close together make nearby walkers flee backwards for 1.6 s (8 s cooldown; bosses, phase bosses, flyers and Unstoppable elites don't flee).
+- **🏰 Keep upgrades** (top bar, one-time each per map): 🏹 Ballista 200 (shoots near the keep), 🔥 Oil 150 (burns enemies at the gate), 💰 Treasury 180 (interest +1%, limit +25), 🔔 Watch Bell 120 (+1 🎖️ now and max, reveals hidden near the keep), 🛡️ Iron Gate 250 (+4 lives).
+- Puzzles hide all of this; Versus and Expedition get orders, stances and keep upgrades but no doctrines, contracts or elites.
+- The after-map stats show orders, routs, elites, contracts and keep upgrades.
+- **Save fix:** a brand-new player's save was stamped version 3 under the version-4 key, so progress vanished on reload. Fixed, and such saves are now read back.

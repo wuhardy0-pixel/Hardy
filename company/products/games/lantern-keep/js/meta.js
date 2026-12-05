@@ -3,14 +3,14 @@
 "use strict";
 const META = (() => {
   const KEY = "lk.save.v4";
-  const fresh = () => ({ v: 3, stars: Array(MAPS.length).fill(0), unlocked: 1, wins: 0, hint: 0, spent: 0,
+  const fresh = () => ({ v: 4, stars: Array(MAPS.length).fill(0), unlocked: 1, wins: 0, hint: 0, spent: 0,
     research: { arch: 0, alch: 0, arca: 0, logi: 0 }, hero: "knight", heroes: { knight: { won: 0, sk: [0, 0, 0] }, mage: { won: 0, sk: [0, 0, 0] }, ranger: { won: 0, sk: [0, 0, 0] } },
     badges: {}, ach: {}, totals: { kills: 0, built: 0, bosses: 0, powers: 0 }, diff: "normal", board: [], lastName: "", blessings: [],
     settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {}, sel: 0, tips: {}, puzzles: {}, exp: null, expBest: 0, expWins: 0, vs: {} });
   let save = fresh();
   try {
     const s4 = JSON.parse(localStorage.getItem(KEY) || "null"), s3 = JSON.parse(localStorage.getItem("lk.save.v3") || "null"), s2 = JSON.parse(localStorage.getItem("lk.save.v2") || "null"), s1 = JSON.parse(localStorage.getItem("lk.save.v1") || "null");
-    if (s4 && s4.v === 4) save = Object.assign(fresh(), s4);
+    if (s4 && (s4.v === 4 || s4.v === 3)) save = Object.assign(fresh(), s4, { v: 4 }); // v:3 here = a new player's save from before 2026-12-05 (fresh() was stamped 3)
     else if (s3 && s3.v === 3) save = Object.assign(fresh(), s3, { v: 4 });
     else if (s2 && s2.v === 2) save = Object.assign(fresh(), s2, { v: 4, settings: { plan: true, advisor: true }, world: { threat: {}, fallen: {} }, side: {}, loadout: {} });
     else if (s1 && Array.isArray(s1.stars)) { s1.stars.forEach((v, i) => save.stars[i] = v || 0); save.wins = s1.wins || 0; save.hint = s1.hint || 0; }

@@ -126,3 +126,42 @@
       - both looks, phone landscape
     - The round-3 suite (47 checks) still passes. No page errors.
   - **Not tested:** real phones and sound; Versus and Expedition feel and fairness for a person (the rival's defence is simulated as numbers); Hard and Easy in the new modes.
+- 2026-12-05 Barbara: "add more strategy" (round 5).
+  - **Added** (new file js/strat.js plus hooks in game.js):
+    - 7 doctrines picked before a map (after 2 wins).
+    - Command points with 4 orders: Overcharge, Fortify, Mark, Close a road.
+    - Tower stances (Overwatch / Rapid).
+    - Optional wave contracts with risk and reward.
+    - Elite enemies with 5 traits.
+    - Rout after a burst of knock-outs.
+    - 5 keep upgrades.
+    - A stats line for all of it.
+  - **Fixed:**
+    - A brand-new player's progress was lost on reload (fresh save stamped v3 under the v4 key). Now stamped v4, and old v3-stamped saves are read back.
+    - Contracts never paid if the next wave started before the field cleared. Enemies are now tagged with their wave.
+    - River paths crashed road picking after the close-a-road change.
+    - Tips for keep, contract and stance covered the panels they explained, so that wording now lives in the panels.
+  - **Balance:**
+    - Elites started at +120% health on wave 5 and cost a bot that ignored the new tools Snowdrift and Castle. Now +70% health, from wave 6, 2 per wave only from wave 13, and never a hidden enemy.
+  - **Tested headless** (Playwright, http.server on company/products/games):
+    - A bot that also uses orders and keep upgrades won all 13 maps on Normal (Castle 6 lives, Snowdrift 5, Twin Keeps 3/10, Shrine Labyrinth 12).
+    - The round-4 bot without the new tools still wins Snowdrift (2 lives) and Castle (5).
+    - All 15 puzzles are solved by their solutions and lost with an empty board.
+    - Versus: the strong player beats all 3 rivals and doing nothing loses.
+    - Expedition: 3 of 3 seeded runs cleared.
+    - The round-3 (47) and round-4 suites still pass.
+    - 47 new round-5 checks pass, covering:
+      - old save loading
+      - doctrine: shown/hidden, saved, numbers
+      - command points: gain and cap
+      - Overcharge, Fortify, Mark, Close a road
+      - all 5 contracts, plus a broken Clean Sweep
+      - elite traits, rout
+      - keep upgrades, stances
+      - tip once, puzzles hiding it, stats
+      - both looks on phone landscape
+    - No page errors.
+  - **Not tested:**
+    - real phones and sound
+    - how a person feels about contracts and elites, and whether doctrines are balanced against each other (only their numbers were checked)
+    - Hard and Easy with elites
