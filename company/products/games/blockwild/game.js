@@ -705,7 +705,7 @@ BL.push({n:"Magnifying glass",tex:"magnifier",item:true,stack:1},{n:"Wind chimes
 BL.push({n:"Fish trap",tex:"fish_trap",hard:.6,see:true},{n:"Snow globe",tex:"snow_globe",item:true,stack:1},{n:"Village finder",tex:"village_finder",item:true,stack:1},
  {n:"Powder snow",tex:"powder_snow",hard:.25,see:true,powder:true,drop:"Snowball"},{n:"Suspicious gravel",tex:"sus_gravel",hard:.6,drop:null});
 BL.push({n:"Leaf blower",tex:"leaf_blower",item:true,stack:1},{n:"Sprinkler",tex:["sprinkler_top","sprinkler_side","sprinkler_side"],hard:1},{n:"Paper plane",tex:"paper_plane",item:true,stack:16},
- {n:"Conduit",tex:"conduit",hard:1.5,glow:true,light:true},{n:"Chiseled bookshelf",tex:["planks","cbook_side","planks"],hard:1.5},{n:"Chiseled bookshelf half",tex:["planks","cbook_half","planks"],hard:1.5,hide:true,drop:"Chiseled bookshelf"},{n:"Chiseled bookshelf full",tex:["planks","cbook_full","planks"],hard:1.5,hide:true,drop:"Chiseled bookshelf"});
+ {n:"Conduit",tex:"conduit",hard:1.5,glow:true,light:true},{n:"Chiseled bookshelf",tex:["oak_planks","cbook_side","oak_planks"],hard:1.5},{n:"Chiseled bookshelf half",tex:["oak_planks","cbook_half","oak_planks"],hard:1.5,hide:true,drop:"Chiseled bookshelf"},{n:"Chiseled bookshelf full",tex:["oak_planks","cbook_full","oak_planks"],hard:1.5,hide:true,drop:"Chiseled bookshelf"});
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -3207,7 +3207,7 @@ function planeMesh(){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({co
 function planeThrow(){if(!(count(ID.PAPERPLANE)>0))return true;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),g=planeMesh();g.position.set(P.x+fx*.6,P.y+EYE-.1,P.z+fz*.6);g.rotation.y=P.yaw;scene.add(g);
   PLANES.push({g,v:new THREE.Vector3(fx*9,Math.max(-2,Math.sin(P.pitch)*6)+1,fz*9),age:0,landed:false});takeHeld(1);swing=1;pop(2200,.15,.1);return true;}
 function planeTick(dt){for(let i=PLANES.length-1;i>=0;i--){const L=PLANES[i],p=L.g.position;L.age+=dt;
-    if(!L.landed){L.v.y+=(-.7-L.v.y)*Math.min(1,dt*1.2);L.v.x*=1-dt*.05;L.v.z*=1-dt*.05;const np=p.clone().addScaledVector(L.v,dt);if(solid(get(Math.floor(np.x),Math.floor(np.y-.05),Math.floor(np.z)))||BL[get(Math.floor(np.x),Math.floor(np.y),Math.floor(np.z))].water){L.landed=true;L.g.rotation.z=.2;pop(2600,.05,.05);}else{p.copy(np);L.g.rotation.z=Math.sin(L.age*3)*.25;}}
+    if(!L.landed){L.v.y+=(-1.3-L.v.y)*Math.min(1,dt*1.2);L.v.x*=1-dt*.05;L.v.z*=1-dt*.05;const np=p.clone().addScaledVector(L.v,dt);if(solid(get(Math.floor(np.x),Math.floor(np.y-.05),Math.floor(np.z)))||BL[get(Math.floor(np.x),Math.floor(np.y),Math.floor(np.z))].water){L.landed=true;L.g.rotation.z=.2;pop(2600,.05,.05);}else{p.copy(np);L.g.rotation.z=Math.sin(L.age*3)*.25;}}
     if(p.y<-10||(L.age>.8&&Math.hypot(p.x-P.x,p.y-(P.y+.6),p.z-P.z)<1.4)){scene.remove(L.g);PLANES.splice(i,1);if(p.y>=-10){give(ID.PAPERPLANE,1);pop(1800,.05,.1);}}}}
 // conduit: put it in water. While you swim within 16 blocks of it you never run out of air, and it zaps underwater monsters close by
 let condT=0,CONDS=[];
