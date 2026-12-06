@@ -3,7 +3,7 @@
 // Walking is relative to the camera (up = away from the camera). Zoom is remembered per place.
 const CAMF = { yaw: 0, pitch: 0, zoom: 1, place: null, ptrs: new Map(), drag: null, pinch: null, preset: 0 };
 const CAM_PLACES = { house: 1, meet: 1, race: 1, drive: 0 };
-const camPlace = () => state === "race" && race ? "race" : state;
+const camPlace = () => state === "race" && race ? "race" : state === "ride" ? "park" : state;
 function camLoadPlace() { const p = camPlace(); if (p === CAMF.place) return; CAMF.place = p; CAMF.yaw = 0; CAMF.pitch = 0; CAMF.zoom = (save.camZoom && save.camZoom[p]) || 1; }
 function camSaveZoom() { save.camZoom = save.camZoom || {}; save.camZoom[CAMF.place] = +CAMF.zoom.toFixed(2); persist(); }
 const camActive = () => CAM_PLACES[camPlace()] && !$("seaMsg").classList.contains("on");
@@ -44,7 +44,7 @@ const _camO = new THREE.Vector3(), _camF = new THREE.Vector3();
     const pads = navigator.getGamepads ? navigator.getGamepads() : []; const gp = pads && [...pads].find(x => x);
     if (gp && on) { const ax = gp.axes[2] || 0, ay = gp.axes[3] || 0; if (Math.abs(ax) > 0.2) CAMF.yaw -= ax * dt * 2.2; if (Math.abs(ay) > 0.2) CAMF.pitch += ay * dt * 1.5; camClamp(); }
     if (CAMF.keyRot && on) CAMF.yaw += CAMF.keyRot * dt * 1.8;
-    if (!on || !changed) return;
+    if (!on || !changed || state === "park" || state === "ride") return;   // the water park camera applies the orbit itself
     // only orbit the normal camera (the racing TV / overhead / underwater shots and the replay keep their framing)
     if (state === "race" && (camera.position.distanceToSquared(camPos) > 1e-6 || (race && race.rp))) return;
     _camF.copy(camLook); _camO.copy(camPos).sub(camLook);

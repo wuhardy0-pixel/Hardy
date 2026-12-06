@@ -186,3 +186,12 @@
   - New chase camera, lower and closer from behind and to the side so you see your arms (backstroke a bit higher). It shakes lightly and shows speed lines at top speed. Free camera and TV/other modes still win.
   - "✨ NICE RHYTHM!" with a gold glow on the rhythm panel when strokes are evenly timed. Clear prompts: "↩ FLIP NOW!" and "👋 LUNGE FOR THE WALL!".
   - Tested: all four strokes in a quick race (screenshots), a dual meet, and the breathing, arm, distance, race-feel and air checks again.
+- 2026-12-06 Water park rides you really ride + free camera (js/parkrides.js, park.js, camfree.js):
+  - Walk up to any ride and the label says "E to ride" (or "E to use"); on a phone, tap the label.
+  - The four slides are real open channels on the slide tower; the Speed Drop has its own tall tower. You slide down the actual path, lean ← → into the banks (the right line is fastest, too high and you scrape), and grab 10 coins along the way. You land with a splash in the pool. Results show time, top speed in km/h, coins and record.
+  - Twisty Racer: you race two friends down the same slide and get a place. Family Raft: friends ride on the raft with you.
+  - New diving pool with a 1 m and a 3 m springboard. The cliff jump now happens in the park too: time the bounce, hold ↑ to flip, ↓ to back-flip, ← → to twist, and let go to straighten. A clean head-first entry, a pencil jump or a SPLAT gives points and a splash to match.
+  - The splash pad has a rope: pull it (E) and the big bucket tips 2 seconds later, soaking whoever stands underneath.
+  - The wave pool surface really rolls, with a foam line on the crest, and the wave-pool ride camera no longer sits inside the sign. The lazy river float has a ring.
+  - Free camera in the park while walking and riding: drag or right-drag to orbit, scroll or pinch to zoom, Q/R to turn, ⟲ to reset. (It was never switched on there because park.js loads before camfree.js.)
+  - Tested: every ride starts, finishes and returns you to walking; the camera moves while walking and while riding; the bucket soaks you; the old park walk-through test passes.

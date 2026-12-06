@@ -23,7 +23,7 @@ function buildPark() {
   const sign = (txt, x, y, z, w = 6) => { const t = canvasTex(512, 128, g => { g.fillStyle = "#ffffff"; g.fillRect(0, 0, 512, 128); g.strokeStyle = "#ff6aa8"; g.lineWidth = 10; g.strokeRect(5, 5, 502, 118); g.fillStyle = "#1f3358"; g.font = "bold 60px Trebuchet MS"; g.textAlign = "center"; g.fillText(txt, 256, 86); }); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); s.scale.set(w, w / 4, 1); s.position.set(x, y, z); G.add(s); return s; };
   // slide tower with four coloured tubes
   mk(new THREE.BoxGeometry(6, 14, 6), 0xffd23a, -24, 7, 22); mk(new THREE.BoxGeometry(7, 0.6, 7), 0xff6aa8, -24, 14.3, 22);
-  [[0xe8453c, 0], [0x2f8fe0, 1.6], [0x3fae6a, 3.2], [0x9a5ae0, 4.7]].forEach(([c, a]) => { for (let k = 0; k < 9; k++) { const t = k / 9, r = 6 + t * 5, ang = a + t * 4; const seg = mk(new THREE.TorusGeometry(1.1, 0.35, 8, 12), c, -24 + Math.cos(ang) * r, 13 - t * 12.5, 22 + Math.sin(ang) * r); seg.rotation.x = Math.PI / 2; } });
+  // the slide channels themselves are built in parkrides.js
   water(10, 8, -24, 10); sign("🛝 SLIDES", -24, 17, 22, 8);
   PARK.solid.push([-27.5, -20.5, 18.5, 25.5], [-29, -19, 6, 14]);
   // lazy river ring around a palm island
@@ -98,7 +98,7 @@ function updatePark(dt) {
   // nearest thing to use
   let best = null, bd = 2.6; for (const it of PARK.items) { const d = Math.hypot(it.at[0] - p.x, it.at[1] - p.z); if (d < bd) { bd = d; best = it; } }
   parkNear = best; const lab = $("hsLabel");
-  if (best) { _v.set(best.at[0], 2.4, best.at[1]).project(camera); lab.style.display = "block"; lab.style.left = ((_v.x + 1) / 2 * innerWidth) + "px"; lab.style.top = ((1 - _v.y) / 2 * innerHeight) + "px"; const R = RIDES[best.id], rec = R && parkSave().rec[best.id]; lab.innerHTML = best.label + (rec != null ? ` <small>record ${rec}</small>` : "") + `<small>${document.body.classList.contains("touch") ? "tap here" : "Space / E"}</small>`; }
+  if (best) { _v.set(best.at[0], 2.4, best.at[1]).project(camera); lab.style.display = "block"; lab.style.left = ((_v.x + 1) / 2 * innerWidth) + "px"; lab.style.top = ((1 - _v.y) / 2 * innerHeight) + "px"; const R = RIDES[best.id], rec = R && parkSave().rec[best.id]; lab.innerHTML = best.label + (rec != null ? ` <small>record ${rec}</small>` : "") + `<small>${document.body.classList.contains("touch") ? "tap here" : RIDES[best.id] ? "E to ride" : "E to use"}</small>`; }
   else lab.style.display = "none";
   parkWorldTick(dt);
 }

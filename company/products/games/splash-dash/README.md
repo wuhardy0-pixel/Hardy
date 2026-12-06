@@ -343,6 +343,10 @@ Doing nothing never finishes.
 - js/swimfx.js adds the chase camera that shows your arms, a light shake and speed lines at top speed, splashes and sound on each pull, kick splashes, a speed-scaled wake, breath/underwater bubbles and the "nice rhythm" glow.
 - The swimmer pose (world.js poseRig) has the arm recovery above the water, body roll, the head turn on breaths, the butterfly wave and the frog kick.
 
+## Water park rides (2026-12-06)
+- js/parkrides.js has the real slide channels (ridden in the park with steering, coins, speed and a splash landing), the Speed Drop tower, the diving boards and in-park cliff jump with tricks, the bucket rope, the rolling wave pool and the park/ride camera orbit.
+- The camera: drag or right-drag to orbit, scroll or pinch to zoom, Q/R to turn. CAM_PLACES.park is set in parkrides.js, which loads after camfree.js.
+
 ## Characters (3D models)
 
 - **Body and animations:** swimmers use the **KayKit "Adventurers" character pack by Kay Lousberg** (CC0 / public domain). The skeleton and animations come from the "Rogue" model, trimmed to 15 clips (Idle, Walking, Running, Cheer, Sit, Jump and more) in `models/swimmer.glb`.
