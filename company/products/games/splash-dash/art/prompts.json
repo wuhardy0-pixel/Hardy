@@ -845,5 +845,344 @@
   "aspect": "1:1",
   "ref": "cover_cozy",
   "made": false
+ },
+ {
+  "name": "r_mom",
+  "prompt": "Head-and-shoulders character portrait of a kind, funny mom in her late 30s with warm light-tan skin and a brown ponytail, wearing a teal t-shirt, big proud smile, one eyebrow raised playfully. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_dad",
+  "prompt": "Head-and-shoulders character portrait of a cheerful dad in his 40s with medium-brown skin, short dark hair and a short beard, wearing a casual orange hoodie and sunglasses pushed up on his head. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_grandma",
+  "prompt": "Head-and-shoulders character portrait of a sweet grandma with light skin, curly silver hair, round glasses and a lilac cardigan, holding knitting needles, gentle smile. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_grandpa",
+  "prompt": "Head-and-shoulders character portrait of a jolly grandpa with dark brown skin, white moustache, a navy flat cap and a striped polo shirt, thumbs up. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_sibling",
+  "prompt": "Head-and-shoulders character portrait of a little brother about 6 years old with light-brown skin and messy black hair, wearing a dinosaur t-shirt, cheeky grin. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_coach",
+  "prompt": "Head-and-shoulders character portrait of a swim coach in his 30s with tan skin and short sandy hair, wearing a navy coach polo shirt with a silver whistle on a lanyard and a baseball cap, holding a clipboard, encouraging grin. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_coach2",
+  "prompt": "Head-and-shoulders character portrait of a swim coach woman in her 40s with dark brown skin and short curly hair, wearing a red club polo with a whistle on a lanyard and a stopwatch, confident smile. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_official",
+  "prompt": "Head-and-shoulders character portrait of a swim meet official in an all-white polo shirt and white cap, light skin, grey hair, holding a clipboard, fair and friendly expression. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_starter",
+  "prompt": "Head-and-shoulders character portrait of a swim meet starter in an all-white uniform holding a microphone and a starting beeper device, medium skin, bald head, focused friendly look. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_timer",
+  "prompt": "Head-and-shoulders character portrait of a volunteer lane timer teenager in a white polo shirt holding a stopwatch, light-brown skin, braided hair, concentrating smile. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_snack",
+  "prompt": "Head-and-shoulders character portrait of a snack-stand worker in a striped apron and a little paper hat, olive skin, curly black hair, holding a slice of pizza, big welcoming smile. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_clerk",
+  "prompt": "Head-and-shoulders character portrait of a check-in table volunteer with a name lanyard and a bright green volunteer t-shirt, East Asian features, neat black bob haircut, holding a pen and clipboard, helpful smile. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_lifeguard",
+  "prompt": "Head-and-shoulders character portrait of a teenage lifeguard in a red lifeguard t-shirt with a white cross, a whistle and sunglasses, sun-tanned skin, wavy blond hair, alert happy look. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_announcer",
+  "prompt": "Head-and-shoulders character portrait of a meet announcer wearing a headset microphone and a bright yellow polo shirt, dark skin, short twists, enthusiastic open-mouthed cheer. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_fan_dad",
+  "prompt": "Head-and-shoulders character portrait of a sports-fan dad in the stands with a team-colour t-shirt, face paint stripes on the cheeks and a foam finger, light skin, ginger hair, shouting happily. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_fan_mom",
+  "prompt": "Head-and-shoulders character portrait of a sports-fan mom in the stands with a big floppy sun hat and sunglasses, waving a small team flag, medium-dark skin, laughing. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_fan_kid",
+  "prompt": "Head-and-shoulders character portrait of a little kid fan in the stands with a team-colour hoodie and a homemade cardboard sign, light skin, red pigtails, excited. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "r_parkstaff",
+  "prompt": "Head-and-shoulders character portrait of a water park staff member in a yellow staff t-shirt and a bucket hat, holding a ride-height measuring sign, South Asian features, friendly grin. Facing the viewer. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true
+ },
+ {
+  "name": "d_mom",
+  "prompt": "Full-body character design reference sheet (front view and side view, standing, T-shirt proportions like a chibi kids' game character \u2014 grown-ups taller with smaller heads than kids) of a kind, funny mom in her late 30s with warm light-tan skin and a brown ponytail, teal t-shirt, light blue jeans and white sneakers. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "design reference sheet (not shipped)"
+ },
+ {
+  "name": "d_coach",
+  "prompt": "Full-body character design reference sheet (front view and side view, standing, T-shirt proportions like a chibi kids' game character \u2014 grown-ups taller with smaller heads than kids) of a swim coach with tan skin and sandy hair, navy coach polo with whistle on a lanyard, navy shorts, sneakers, baseball cap, clipboard. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "design reference sheet (not shipped)"
+ },
+ {
+  "name": "d_official",
+  "prompt": "Full-body character design reference sheet (front view and side view, standing, T-shirt proportions like a chibi kids' game character \u2014 grown-ups taller with smaller heads than kids) of a swim meet official in an all-white polo, white trousers, white cap and white shoes, clipboard. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "design reference sheet (not shipped)"
+ },
+ {
+  "name": "d_lifeguard",
+  "prompt": "Full-body character design reference sheet (front view and side view, standing, T-shirt proportions like a chibi kids' game character \u2014 grown-ups taller with smaller heads than kids) of a teenage lifeguard in a red t-shirt with a white cross, red shorts, sunglasses, whistle, flip-flops. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "design reference sheet (not shipped)"
+ },
+ {
+  "name": "d_snack",
+  "prompt": "Full-body character design reference sheet (front view and side view, standing, T-shirt proportions like a chibi kids' game character \u2014 grown-ups taller with smaller heads than kids) of a snack-stand worker in a striped apron over a white t-shirt, jeans, paper hat. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "design reference sheet (not shipped)"
+ },
+ {
+  "name": "d_kid_home",
+  "prompt": "Full-body character design reference sheet (front view and side view, standing, T-shirt proportions like a chibi kids' game character \u2014 grown-ups taller with smaller heads than kids) of a 10-year-old kid at home in a comfy t-shirt and shorts with socks, and the same kid in star-pattern pyjamas, side by side. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference portrait's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Isolated and centered on a flat, pure #00FF00 chroma-green background that fills the whole image, no shadow on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "design reference sheet (not shipped)"
+ },
+ {
+  "name": "c_dad",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a dad in his 40s with medium-brown skin and short dark hair, wearing a t-shirt, khaki shorts and sneakers. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_fan_dad",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_mom",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a mom in her 30s with light-tan skin and a brown ponytail, wearing a t-shirt, light blue jeans and sneakers, sunglasses on her head. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_mom",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_grandma",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a grandma with light skin, curly silver hair and round glasses, wearing a cardigan over the t-shirt, a skirt and comfy shoes. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_grandma",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_grandpa",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a grandpa with dark brown skin and a white moustache, a navy flat cap, polo shirt, trousers and loafers. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_grandpa",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_teen_girl",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a teenage girl with dark skin and long braids, wearing a t-shirt, denim shorts and sneakers. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_fan_kid",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_teen_boy",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a teenage boy with East Asian features and messy black hair, wearing a hoodie, joggers and sneakers. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_sibling",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_kid_girl",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a little girl about 6 with light skin and red pigtails, wearing a t-shirt, a skirt and sandals. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_fan_kid",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_kid_boy",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a little boy about 6 with brown skin and curly hair, wearing a t-shirt, shorts and sneakers. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_sibling",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_fan",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a super-fan with face-paint stripes on the cheeks and a foam finger, light skin, ginger hair, wearing a t-shirt, jeans and sneakers. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_fan_dad",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_fan2",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a fan woman with medium-dark skin wearing a big floppy sun hat, a t-shirt, shorts and sandals, waving a small flag. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_fan_mom",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_swim_girl",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a girl swimmer about 10 wearing a zipped team parka over her swimsuit, bare legs, flip-flops, a swim cap and goggles on her forehead. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_swim_boy",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a boy swimmer about 10 wearing a zipped team parka over his swimsuit, bare legs, flip-flops, a swim cap and goggles on his forehead. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_coach",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a swim coach with tan skin and sandy hair, wearing a polo shirt, navy shorts, sneakers and a baseball cap, a whistle on a lanyard and a clipboard. The t-shirt / top is solid bright MAGENTA (#FF00FF) with soft shading so it can be recoloured \u2014 keep it pure magenta. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_coach",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_official",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a swim meet official in an all-white polo, white trousers, white cap and white shoes, holding a clipboard. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_official",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_timer",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a teenage lane timer in a white polo shirt, navy shorts and sneakers, holding a stopwatch. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_timer",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_snack",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a snack-stand worker in a red-and-white striped apron over a white t-shirt, jeans and a paper hat. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_snack",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_volunteer",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a meet volunteer in a bright yellow volunteer t-shirt (NOT green) with a lanyard, jeans and sneakers, holding a clipboard. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_clerk",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_lifeguard",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a teenage lifeguard in a red t-shirt with a white cross, red shorts, flip-flops, sunglasses and a whistle. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_lifeguard",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_park_kid",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is a kid about 8 at a water park in a swimsuit with a pool noodle, bare feet. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "c_park_adult",
+  "prompt": "Character pose sheet: the SAME character drawn 6 times in one row, evenly spaced, each full body from head to feet and facing the viewer, all the same size, not overlapping, with clear background gaps between them; left to right: (1) standing relaxed, arms down; (2) walking, left foot forward, arms swinging; (3) walking, right foot forward, arms swinging; (4) cheering with both arms raised high and a big open-mouth smile; (5) sitting on the edge of a bench seen from the front, knees bent, lower legs hanging straight down, hands on knees; (6) clapping hands in front of the chest. The character is an adult at a water park in swim shorts and a tank top, sunglasses and flip-flops, holding a towel. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, exactly matching the reference image's style: soft lighting, rounded chibi proportions, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no shadows on the background, no text, no border.",
+  "aspect": "16:9",
+  "ref": "ref_fan_dad",
+  "made": true,
+  "note": "crowd pose sheet \u2192 cut into art/crowd_atlas.webp (6 poses per character; magenta shirts recoloured in the shader)"
+ },
+ {
+  "name": "crowd_atlas",
+  "prompt": "(built from the c_* pose sheets: chroma-keyed, cut at the emptiest columns, stray blobs removed, 128x256 cells, 16 columns)",
+  "made": true
  }
 ]

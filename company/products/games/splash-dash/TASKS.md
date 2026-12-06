@@ -127,3 +127,8 @@
     - Fully trained + perfect rhythm wins c13–c16 on Normal and Hard; untrained loses c12 and c16 (6th); a careless untrained swimmer on Easy wins c1–c4; mashing and holding lose.
     - Age-group times are realistic (see README).
 - 2026-12-05 Choices: meet entry screen (pick events up to the limit, best times and seeds, coach suggests), scratch at the meet, practice stroke, season setup (main stroke, difficulty, home clothes) any time, every activity as a day card. Career clocks now kid-realistic: you and career rivals both swim at CAREER_K 0.68 (50 free 29–38 s), balance unchanged. Tested all choice flows; quick-meet, hub, meet and scanner regressions pass.
+- 2026-12-05 Painted crowds:
+  - 20 Gemini pose sheets cut into a 731 KB sprite atlas: one draw call for all crowds, with team-colour shirts recoloured in the shader and fans seated on step edges.
+  - 18 role portraits shipped (98 KB) and shown in the toasts and announcements; all prompts recorded in art/prompts.json.
+  - The old baked-3D crowd attempt was dropped.
+  - Checked: 12 random screenshots in a long meet at 1877×908, the pose scanner, the meet and house regressions, and phone frame time (unchanged).

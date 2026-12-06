@@ -114,6 +114,14 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 
 **New art (Gemini):** home and meet backgrounds, 4 trophies and 6 snacks.
 
+**Painted crowds** (`js/crowdsprites.js`, `art/crowd_atlas.webp`):
+- Every spectator, deck helper and queue person is a Gemini-painted character, in the same style as the swimmer portraits.
+  - 20 characters: families, grandparents, teens, kids, fans, deck swimmers in parkas, coaches, officials, timers, snack staff, volunteers, lifeguards and water-park visitors.
+  - 6 poses each: stand, two walk steps, cheer, sit on a bench, clap.
+- They are drawn as camera-facing sprites in one instanced draw call. Magenta-painted shirts are recoloured per person in team colours.
+- Seated fans sit on the front edge of their step.
+- Gemini role portraits (Mom, coach, official, clerk, lifeguard, announcer…) show in the speech bubbles and announcements.
+
 **Busy meets** (`js/meet2.js`, `js/people.js`, added 2026-12-05):
 - **Clubs:** 10 clubs, each with a name, a 3-letter code, colours and a logo, plus your own club (name and colours picked at season start). The team code shows next to every racer: scoreboard, heat sheet, lane intros, race sidebar, results, announcements, awards and points tables.
 - **Swimmers:** about 130 generated swimmers who keep their looks and age with you. Each meet brings a different mix of clubs; story rivals turn up only sometimes.
