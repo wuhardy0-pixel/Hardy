@@ -141,6 +141,15 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .olList div small{opacity:.75;flex:1} .olList div b{margin-left:auto} .olList .me{border-color:var(--accent);font-weight:800} .olList .off{opacity:.55;border-style:dashed}
   #olBody button.on{background:var(--accent);color:#fff}
   @media (max-width:700px){ #netBox{max-width:170px;font-size:11px} #netBox .nt{font-size:16px} }
+  #netBar{right:10px;bottom:10px;display:none;gap:6px;pointer-events:auto;flex-direction:column} #netBar button{font-size:20px;padding:6px 10px} #olUse{font-size:26px!important;background:#7a3cff!important;color:#fff} #olUse:disabled{opacity:.45}
+  body.touch #netBar{right:auto;left:50%;transform:translateX(-50%);bottom:8px;flex-direction:row}
+  #netBig{left:50%;top:46%;transform:translate(-50%,-50%);font-size:84px;font-weight:900;color:#fff;text-shadow:0 4px 0 #0006,0 0 24px #ff4fd8;display:none;white-space:nowrap}
+  #netRadio{left:50%;bottom:70px;transform:translateX(-50%);padding:6px 14px;font-weight:800;font-size:14px;display:none;max-width:80vw;text-align:center;border-color:#2a6bff}
+  #netBox .ni{font-weight:900;margin:2px 0;color:#7a3cff} html[data-theme=space] #netBox .ni{color:#c9a8ff} #netBox .nr i{font-style:normal;font-weight:900;color:#e0574a;font-size:11px}
+  .olModes,.olPaint{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0} .olPaint button{width:30px;height:30px;padding:0;border-radius:50%;color:#fff}
+  .olAwards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:10px 0} .olAwards div{border:2px solid var(--edge);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center}
+  .olAwards b{font-size:28px} .olAwards span{font-weight:900} .olAwards i{font-style:normal;font-weight:800;color:var(--accent)} .olAwards small{opacity:.75;font-size:11px} .olAwards .me{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  @media (max-width:700px){ #netBig{font-size:54px} }
 </style></head><body>
 <div id="game"></div>
 <div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
@@ -158,6 +167,8 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="hud" id="toasts"></div>
 <div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button> <button id="radioBtn" title="Radio (N)">📻</button><button id="ctrlBtn" title="Controls (K)">🎮</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button><button id="netLeave" title="Leave the online chase">🚪 Leave</button></div>
 <div class="hud panel" id="netBox"></div>
+<div class="hud" id="netBar"><button id="olUse" title="Use your power-up (E or 1)">🎁</button><button data-e="😂">😂</button><button data-e="😎">😎</button><button data-e="👋">👋</button><button data-e="📯" title="Horn">📯</button></div>
+<div class="hud" id="netBig"></div><div class="hud panel" id="netRadio"></div>
 <div id="touch">
   <div id="tStick"><div id="tKnob"></div></div>
   <div class="tb" id="tL" style="left:14px;bottom:20px">◀</div><div class="tb" id="tR" style="left:98px;bottom:20px">▶</div>

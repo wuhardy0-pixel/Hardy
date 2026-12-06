@@ -3249,7 +3249,14 @@ def zsy_state(code):
 # Each player posts its car about 10 times a second to /tick and gets everyone back. The server decides busts,
 # cash pick-ups, the clock and the winner so every screen agrees; the host's browser drives the computer cars.
 SR_ROOMS, _sr_lock = {}, threading.Lock()
-SR_MAX, SR_ROUND, SR_HEAD, SR_BUST_R, SR_BUST_T, SR_CASH_R, SR_FILL = 8, 180, 5, 9.0, 2.0, 7.0, 6
+SR_MAX, SR_ROUND, SR_HEAD, SR_COUNT, SR_BUST_R, SR_BUST_T, SR_CASH_R, SR_FILL = 8, 180, 5, 3, 9.0, 2.0, 7.0, 6
+# 2026-12-06 round 2 (Barbara: "make multiplayer more fun"): modes, power-up boxes, jail + jailbreak, a getaway vault,
+# combo points, stats for the awards screen, emotes, a police radio line from the host's computer police, a countdown.
+import math as _math
+SR_MODES = ("classic", "heist", "infection", "last")
+SR_ITEMS = {"robber": ["spike", "oil", "smoke", "emp", "boost"], "cop": ["roadblock", "spike", "radar"]}
+SR_EMOTES = ("😂", "😎", "👋", "🙏", "📯")
+SR_HZ_LIFE = {"spike": 20, "oil": 15, "smoke": 7, "roadblock": 14}
 SR_BOT_NAMES = ["Rusty", "Mabel", "Turbo", "Pickles", "Dot", "Biscuit", "Nugget", "Sprocket", "Waffles", "Bean"]
 
 def _sr_code():
@@ -3275,12 +3282,21 @@ def _sr_new_player(r, name, look, pick="any", bot=False):
     p = {"id": pid, "name": name, "car": look[0], "cz": look[1], "sp": look[2], "pick": pick, "team": None, "bot": bot,
          "token": None if bot else _secrets.token_urlsafe(12), "seen": _time.time(), "s": None, "st": 0.0,
          "busted": False, "bust": 0.0, "score": 0.0, "cash": 0, "busts": 0, "spawn": None, "left": False}
+    _sr_reset(p); p["last_team"] = None; p["emote_t"] = 0.0
     r["players"].append(p); return p
+def _sr_reset(p):
+    p.update(busted=False, jailed=False, bust=0.0, score=0.0, cash=0, busts=0, carry=0, item=None, combo=1, combo_t=0.0, safe=0.0,
+             stats={"cash": 0, "banked": 0, "busts": 0, "frees": 0, "items": 0, "free_time": 0.0, "jailed": 0})
+def _sr_points(p, base, now):
+    """Combo: another score within 8 seconds multiplies it (up to ×5)."""
+    p["combo"] = min(5, p["combo"] + 1) if now - p["combo_t"] < 8 else 1
+    p["combo_t"] = now; pts = base * p["combo"]; p["score"] += pts; return pts
+def _sr_d(a, b): return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
 def _sr_humans(r, now=None):
     now = now or _time.time()
     return [p for p in r["players"] if not p["bot"] and not p["left"] and now - p["seen"] < 15]
-def _sr_event(r, text, kind="info", who=None):
-    r["ev_n"] += 1; r["events"] = (r["events"] + [{"n": r["ev_n"], "t": text, "k": kind, "who": who}])[-30:]
+def _sr_event(r, text, kind="info", who=None, **extra):
+    r["ev_n"] += 1; r["events"] = (r["events"] + [dict({"n": r["ev_n"], "t": text, "k": kind, "who": who}, **extra)])[-30:]
 def _sr_far_spot(r, avoid, used):
     pool = r["pool"] or [[0.0, 0.0]]
     best, bd = pool[0], -1.0
@@ -3289,19 +3305,21 @@ def _sr_far_spot(r, avoid, used):
         d = min([((q[0] - a[0]) ** 2 + (q[1] - a[1]) ** 2) ** .5 for a in avoid] or [999.0])
         if d > bd: best, bd = q, d
     return best
-def _sr_new_cash(r, i):
-    others = [c for k, c in enumerate(r["cash"]) if k != i]
+def _sr_new_cash(r, i, key="cash"):
+    others = [c for k, c in enumerate(r[key]) if k != i] + [c for c in r.get("cash" if key != "cash" else "items", [])]
     near = [p["s"][:2] for p in r["players"] if p["s"] and not p["left"]]
     for _ in range(30):
         q = _random.choice(r["pool"])
         if all(((q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2) ** .5 > 90 for c in others) and all(((q[0] - a[0]) ** 2 + (q[1] - a[1]) ** 2) ** .5 > 60 for a in near):
             return list(q)
     return list(_random.choice(r["pool"]))
-def _sr_start(r):
+def _sr_start(r, swap=False, jail=None, vault=None):
     now = _time.time()
     humans = _sr_humans(r, now)
     for p in [p for p in r["players"] if p["bot"] or p["left"] or p not in humans]: r["players"].remove(p)
-    for p in humans: p.update(team=None, busted=False, bust=0.0, score=0.0, cash=0, busts=0, s=None, st=0.0)
+    for p in humans:
+        if swap and p.get("last_team") in ("cop", "robber"): p["pick"] = "robber" if p["last_team"] == "cop" else "cop"
+        _sr_reset(p); p.update(team=None, s=None, st=0.0)
     total = max(SR_FILL, len(humans))
     ncop = max(1, round(total * 0.34))
     cops = [p for p in humans if p["pick"] == "cop"]; robbers = [p for p in humans if p["pick"] == "robber"]
@@ -3326,47 +3344,123 @@ def _sr_start(r):
     rob = list(used)
     for p in [p for p in r["players"] if p["team"] == "cop"]:
         q = _sr_far_spot(r, rob, used); p["spawn"] = list(q); used.append(q)
-    r["cash"] = []
+    r["cash"], r["items"] = [], []
     for i in range(5): r["cash"].append(_sr_new_cash(r, len(r["cash"])))
-    r.update(status="play", round=r["round"] + 1, began=now, ends=now + SR_HEAD + SR_ROUND, last=now, winner=None)
-    _sr_event(r, f"🚨 Round {r['round']}! Robbers have a {SR_HEAD}-second head start.", "start")
-def _sr_end(r, winner):
+    for i in range(6): r["items"].append(_sr_new_cash(r, len(r["items"]), "items"))
+    nrob = len([p for p in r["players"] if p["team"] == "robber"])
+    jail = jail or list(_random.choice(pool))
+    if r["mode"] == "heist" and not vault: vault = list(_sr_far_spot(r, [jail], []))
+    r.update(jail=jail, vault=vault if r["mode"] == "heist" else None, hazards=[], hz_n=0, radar_until=0.0, bank=0,
+             target=2 + 2 * nrob, last_one=None, robbers0=nrob, radio_t=0.0)
+    for p in r["players"]: p["last_team"] = p["team"]
+    began = now + SR_COUNT
+    r.update(status="play", round=r["round"] + 1, began=began, ends=began + SR_HEAD + SR_ROUND, last=began, winner=None)
+    goal = {"classic": "Last 3 minutes — busted robbers go to jail; free them by driving through it!",
+            "heist": f"Bank {r['target']} cash bags at the 🏦 getaway vault!",
+            "infection": "Busted robbers turn into police!",
+            "last": "No jailbreaks — be the last robber standing!"}[r["mode"]]
+    _sr_event(r, f"🚨 Round {r['round']}: {SR_MODE_NAMES[r['mode']]}. {goal}", "start")
+SR_MODE_NAMES = {"classic": "🚓 Classic chase", "heist": "🏦 Heist", "infection": "🧟 Infection", "last": "🏁 Last robber standing"}
+def _sr_end(r, winner, why=""):
     r["status"], r["winner"] = "over", winner
-    _sr_event(r, "👮 The police caught everybody!" if winner == "cops" else "🦝 Time's up — the robbers got away!", "end")
+    _sr_event(r, why or ("👮 The police caught everybody!" if winner == "cops" else "🦝 Time's up — the robbers got away!"), "end")
+def _sr_use(r, p, now):
+    """Use the power-up this player holds, at its car."""
+    k = p["item"]
+    if not k or not p["s"]: return
+    p["item"] = None; p["stats"]["items"] += 1
+    x, z, h = p["s"][0], p["s"][1], p["s"][3]; fx, fz = _math.sin(h), _math.cos(h)
+    nm = p["name"]
+    if k in ("spike", "oil", "smoke", "roadblock"):
+        ahead = 26 if k == "roadblock" else (16 if p["team"] == "cop" else -7) if k == "spike" else -6 if k == "oil" else 0
+        r["hz_n"] += 1
+        r["hazards"].append({"n": r["hz_n"], "k": k, "x": round(x + fx * ahead, 2), "z": round(z + fz * ahead, 2), "h": round(h, 3),
+                             "team": p["team"], "until": now + SR_HZ_LIFE[k]})
+        _sr_event(r, {"spike": f"📌 {nm} threw down a spike strip!", "oil": f"🛢️ {nm} dropped an oil slick!",
+                      "smoke": f"💨 {nm} vanished in a smoke screen!", "roadblock": f"🚧 {nm} put up a roadblock!"}[k], "use", p["id"], item=k)
+    elif k == "emp":
+        _sr_event(r, f"⚡ {nm} set off an EMP!", "emp", p["id"], item=k, x=x, z=z, team=p["team"])
+    elif k == "radar":
+        r["radar_until"] = now + 8; _sr_event(r, f"📡 {nm} pinged the radar — every robber shows on the police map!", "use", p["id"], item=k)
+    elif k == "boost":
+        _sr_event(r, f"🚀 {nm} hit a speed boost!", "use", p["id"], item=k)
 def _sr_step(r, now):
     if r["status"] != "play": return
+    if now < r["began"]: return                                 # the 3-2-1 countdown: nobody moves yet
     dt = max(0.0, min(0.5, now - r["last"])); r["last"] = now
-    if now < r["began"] + SR_HEAD: return
+    r["hazards"] = [h for h in r["hazards"] if h["until"] > now]
     live = [p for p in r["players"] if not p["left"] and p["s"] and now - p["st"] < 2.5 and (p["bot"] or now - p["seen"] < 15)]
-    cops = [p for p in live if p["team"] == "cop"]
+    mode = r["mode"]
+    # power-up boxes: anyone can grab one if their hands are empty
     for p in live:
-        if p["team"] != "robber" or p["busted"]: continue
-        x, z = p["s"][0], p["s"][1]
-        near = sorted(((((c["s"][0] - x) ** 2 + (c["s"][1] - z) ** 2) ** .5, c) for c in cops), key=lambda t: t[0])
-        if near and near[0][0] < SR_BUST_R:
+        if p["item"] or p["jailed"] or p["busted"]: continue
+        for i, q in enumerate(r["items"]):
+            if _sr_d(p["s"], q) < 6.5:
+                p["item"] = _random.choice(SR_ITEMS[p["team"]]); r["items"][i] = _sr_new_cash(r, i, "items")
+                _sr_event(r, f"🎁 {p['name']} got a power-up", "item", p["id"], item=p["item"]); break
+    head = now < r["began"] + SR_HEAD                           # robbers' head start: they can grab cash, nobody can be busted
+    cops = [p for p in live if p["team"] == "cop"]
+    jailed = [p for p in r["players"] if p["jailed"] and not p["left"]]
+    for p in live:
+        if p["team"] != "robber" or p["busted"] or p["jailed"]: continue
+        x, z = p["s"][0], p["s"][1]; p["stats"]["free_time"] += dt
+        near = sorted(((_sr_d(c["s"], p["s"]), c) for c in cops), key=lambda t: t[0])
+        if near and near[0][0] < SR_BUST_R and now >= p["safe"] and not head:
             p["bust"] = min(1.0, p["bust"] + dt / SR_BUST_T)
             if p["bust"] >= 1.0:
-                c = near[0][1]; p.update(busted=True, team="cop", bust=0.0); c["busts"] += 1; c["score"] += 250
-                _sr_event(r, f"🚔 {c['name']} busted {p['name']}! {p['name']} joins the police.", "bust", p["id"])
-                cops.append(p); continue
+                c = near[0][1]; c["busts"] += 1; c["stats"]["busts"] += 1; pts = _sr_points(c, 250, now)
+                lost = f" and lost {p['carry']} bag{'s' if p['carry'] != 1 else ''}" if p["carry"] else ""
+                p.update(bust=0.0, carry=0); p["stats"]["jailed"] += 1
+                if mode == "infection":
+                    p.update(busted=True, team="cop"); cops.append(p)
+                    _sr_event(r, f"🚔 {c['name']} busted {p['name']}{lost}! {p['name']} turns into police. (+{pts})", "bust", p["id"], by=c["id"])
+                else:
+                    p["jailed"] = True; jailed.append(p)
+                    tail = " (no jailbreaks this round)" if mode == "last" else " — free them by driving through the jail!"
+                    _sr_event(r, f"🚔 {c['name']} busted {p['name']}{lost}! Off to jail{tail} (+{pts})", "bust", p["id"], by=c["id"])
+                continue
         else: p["bust"] = max(0.0, p["bust"] - dt * 0.6)
         p["score"] += dt * 2
         for i, q in enumerate(r["cash"]):
-            if ((q[0] - x) ** 2 + (q[1] - z) ** 2) ** .5 < SR_CASH_R:
-                p["cash"] += 1; p["score"] += 100; r["cash"][i] = _sr_new_cash(r, i)
-                _sr_event(r, f"💰 {p['name']} grabbed a cash bag!", "cash", p["id"])
-    robbers_left = [p for p in r["players"] if p["team"] == "robber" and not p["busted"] and not p["left"] and (p["bot"] or now - p["seen"] < 15)]
-    if not robbers_left: _sr_end(r, "cops")
-    elif now >= r["ends"]: _sr_end(r, "robbers")
+            if _sr_d(p["s"], q) < SR_CASH_R:
+                p["cash"] += 1; p["stats"]["cash"] += 1; r["cash"][i] = _sr_new_cash(r, i)
+                if mode == "heist":
+                    p["carry"] += 1; pts = _sr_points(p, 50, now)
+                    _sr_event(r, f"💰 {p['name']} is carrying {p['carry']} bag{'s' if p['carry'] > 1 else ''} — get to the 🏦 vault! (+{pts})", "cash", p["id"])
+                else:
+                    pts = _sr_points(p, 100, now); _sr_event(r, f"💰 {p['name']} grabbed a cash bag! (+{pts})", "cash", p["id"])
+        if mode == "heist" and p["carry"] and r["vault"] and _sr_d(p["s"], r["vault"]) < 11:
+            n = p["carry"]; r["bank"] += n; p["stats"]["banked"] += n; p["carry"] = 0; pts = _sr_points(p, 150 * n, now)
+            _sr_event(r, f"🏦 {p['name']} banked {n} bag{'s' if n > 1 else ''}! {r['bank']}/{r['target']} (+{pts})", "bank", p["id"])
+            if r["bank"] >= r["target"]: _sr_end(r, "robbers", "🏦 The robbers filled the vault — heist complete!"); return
+        if jailed and mode != "last" and _sr_d(p["s"], r["jail"]) < 11:
+            for q in jailed: q.update(jailed=False, safe=now + 4, bust=0.0)
+            p["stats"]["frees"] += len(jailed); pts = _sr_points(p, 200 * len(jailed), now)
+            _sr_event(r, f"🗝️ JAILBREAK! {p['name']} freed {', '.join(q['name'] for q in jailed)}! (+{pts})", "free", p["id"], freed=[q["id"] for q in jailed])
+            jailed = []
+    free = [p for p in r["players"] if p["team"] == "robber" and not p["busted"] and not p["jailed"] and not p["left"] and (p["bot"] or now - p["seen"] < 15)]
+    if not free: _sr_end(r, "cops", "👮 The police caught every robber!")
+    elif mode == "last" and r["robbers0"] >= 2 and len(free) == 1:
+        w = free[0]; r["last_one"] = w["id"]; w["score"] += 500
+        _sr_end(r, "robbers", f"🏁 {w['name']} is the last robber standing! (+500)")
+    elif now >= r["ends"]:
+        if mode == "heist": _sr_end(r, "cops", f"⏰ Time's up — the vault only got {r['bank']}/{r['target']} bags. Police win!")
+        else: _sr_end(r, "robbers")
 def _sr_view(r, me):
     now = _time.time(); host = r["host"]
     return {"code": r["code"], "status": r["status"], "round": r["round"], "you": me["id"], "host": host == me["id"], "public": r["public"],
             "now": now, "start_in": max(0.0, r.get("began", 0) + SR_HEAD - now) if r["status"] == "play" else 0,
+            "count_in": max(0.0, r.get("began", 0) - now) if r["status"] == "play" else 0,
             "ends_in": max(0.0, r.get("ends", 0) - now) if r["status"] == "play" else 0, "winner": r.get("winner"),
+            "mode": r["mode"], "jail": r.get("jail"), "vault": r.get("vault"), "bank": r.get("bank", 0), "target": r.get("target", 0),
+            "last_one": r.get("last_one"), "radar": max(0.0, r.get("radar_until", 0) - now),
+            "items": r.get("items", []) if r["status"] == "play" else [], "hazards": r.get("hazards", []) if r["status"] == "play" else [],
             "cash": r["cash"] if r["status"] == "play" else [], "events": r["events"], "max": SR_MAX,
             "players": [{"id": p["id"], "name": p["name"], "car": p["car"], "cz": p["cz"], "sp": p["sp"], "team": p["team"], "pick": p["pick"],
-                         "bot": p["bot"], "busted": p["busted"], "bust": round(p["bust"], 2), "score": int(p["score"]), "cash": p["cash"],
+                         "bot": p["bot"], "busted": p["busted"], "jailed": p["jailed"], "bust": round(p["bust"], 2), "score": int(p["score"]), "cash": p["cash"],
                          "busts": p["busts"], "online": p["bot"] or now - p["seen"] < 15, "host": p["id"] == host,
+                         "carry": p["carry"], "item": p["item"], "combo": p["combo"] if now - p["combo_t"] < 8 else 1,
+                         "safe": max(0.0, p["safe"] - now), "stats": p["stats"], "last_team": p.get("last_team"),
                          "spawn": p["spawn"], "s": p["s"], "st": p["st"]} for p in r["players"] if not p["left"]]}
 def _sr_auth(code, x):
     r = SR_ROOMS.get((code or "").upper()[:6])
@@ -3384,7 +3478,8 @@ def _sr_make(x, public):
     if len(SR_ROOMS) > 200: return None, None
     code = _sr_code()
     r = SR_ROOMS[code] = {"code": code, "public": bool(public), "status": "lobby", "round": 0, "players": [], "next_id": 1, "host": 1,
-                          "touched": _time.time(), "events": [], "ev_n": 0, "cash": [], "pool": [], "winner": None}
+                          "touched": _time.time(), "events": [], "ev_n": 0, "cash": [], "pool": [], "winner": None,
+                          "mode": "classic", "items": [], "hazards": [], "hz_n": 0, "jail": None, "vault": None}
     me = _sr_new_player(r, _sr_name(x, "Driver"), _sr_look(x), str(x.get("pick") or "any")); r["host"] = me["id"]
     return r, me
 def _sr_add(r, x):
@@ -3444,7 +3539,19 @@ def sr_start(code):
         if r["status"] == "play": return jsonify(error="Already chasing."), 409
         pool = [[_sr_num(q[0], 5000), _sr_num(q[1], 5000)] for q in (x.get("pool") or [])[:200] if isinstance(q, list) and len(q) >= 2]
         if len(pool) < 10: return jsonify(error="The town map didn't load — reload the page."), 400
-        r["pool"] = pool; _sr_start(r)
+        pt = lambda q: [_sr_num(q[0], 5000), _sr_num(q[1], 5000)] if isinstance(q, list) and len(q) >= 2 else None
+        r["pool"] = pool; _sr_start(r, bool(x.get("swap")), pt(x.get("jail")), pt(x.get("vault")))
+        return jsonify(ok=True, view=_sr_view(r, me))
+@app.post("/api/siren/<code>/mode")
+def sr_mode(code):
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r, me, err = _sr_auth(code, x)
+        if err: return err
+        _sr_fix_host(r)
+        if r["host"] != me["id"]: return jsonify(error="Only the host picks the mode."), 403
+        if r["status"] == "play": return jsonify(error="Wait for this chase to end."), 409
+        if x.get("mode") in SR_MODES: r["mode"] = x["mode"]; _sr_event(r, f"🎮 Next chase: {SR_MODE_NAMES[r['mode']]}")
         return jsonify(ok=True, view=_sr_view(r, me))
 @app.post("/api/siren/<code>/tick")
 def sr_tick(code):
@@ -3460,6 +3567,18 @@ def sr_tick(code):
                 if p["bot"]:
                     bs = _sr_state(x["bots"].get(str(p["id"])))
                     if bs: p["s"], p["st"], p["seen"] = bs, now, now
+        if r["status"] == "play" and now >= r["began"]:
+            if x.get("use") and me["item"] and not me["jailed"]: _sr_use(r, me, now)
+            if r["host"] == me["id"]:
+                for bid in (x.get("bot_use") or [])[:8]:
+                    b = next((p for p in r["players"] if p["bot"] and p["id"] == bid), None)
+                    if b and b["item"] and not b["jailed"]: _sr_use(r, b, now)
+                rt = str(x.get("radio") or "")[:90]
+                if rt and now - r.get("radio_t", 0) > 2.5:
+                    r["radio_t"] = now; _sr_event(r, re.sub(r"[<>&\"\x00-\x1f]", "", rt), "radio")
+        em = x.get("emote")
+        if em in SR_EMOTES and now - me["emote_t"] > 1.2:
+            me["emote_t"] = now; _sr_event(r, em, "emote", me["id"])
         _sr_step(r, now)
         return jsonify(ok=True, view=_sr_view(r, me))
 @app.post("/api/siren/<code>/leave")

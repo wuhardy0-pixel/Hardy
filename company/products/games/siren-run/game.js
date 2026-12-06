@@ -685,7 +685,7 @@ addEventListener('keydown',e=>{const k=normKey(e);if(!k)return;
 addEventListener('keyup',e=>{const k=normKey(e);if(k)key[k]=false;});
 addEventListener('blur',()=>{for(const k in key)key[k]=false;});
 function doAction(a){if(!a)return;
-  if(net&&net.live&&(a==='garage'||/^g[1-4]$/.test(a)||a==='prog'))return;if(net&&net.live&&a==='horn'&&net.me&&net.me.team==='cop'){net.siren=!net.siren;msg(net.siren?'🚨 Siren on':'🔕 Siren off',1);return;}
+  if(net&&net.live){if(a==='garage'||a==='prog')return;if(/^g[1-4]$/.test(a)){netUse();return;}if(a==='horn'){if(net.team==='cop'){net.siren=!net.siren;msg(net.siren?'🚨 Siren on':'🔕 Siren off',1);}else netSendEmote('📯');return;}}
   if(a==='reset'){if(state==='play')resetCar();}else if(a==='garage'){if(state==='play')openGarage();}else if(a==='mute')toggleMute();else if(a==='horn'){if(state==='play')honk();}
   else if(/^g[1-4]$/.test(a)){if(state==='play')useGadget(GKEYS[+a[1]-1]);}
   else if(a==='prog'){if(state==='prog')closeProg();else openProg();}else if(a==='radio')setRadio(radio+1);
@@ -1877,23 +1877,46 @@ spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',8]])for(l
 for(let k=0;k<2;k++){const c=spawnCopNear(100,300,'patrol');if(c)c.mode='wander';}
 // ================= 2026-12-06: ONLINE CHASE — cops and robbers with friends (Barbara: "add multiplayer") =================
 // Rooms live on hardywu.com (/api/siren/...). About 10 times a second we post our car and get everyone back; the server
-// decides busts, cash bags, the clock and the winner. The host's browser drives the computer cars that fill empty places.
+// decides busts, jail, cash bags, power-up boxes, the clock and the winner. The host's browser drives the computer cars.
+// Round 2 (Barbara: "make police smarter and multiplayer more fun", for the online chase): computer police share what they
+// see, cut you off at the next crossing, take the parallel street, box you in, search your last known spot and talk on the
+// radio; power-ups, jail + jailbreak, a heist vault, four modes, combo points, awards, rematch with sides swapped, emotes,
+// car colours, a 3-2-1 countdown with a camera fly-in and a BUSTED! replay.
 let net=null;
 const NET_TICK=.1,COP_SPEC={max:41,acc:26,grip:9,turn:2.8,mass:1.3,r:2.2,hp:180,armour:.8,nitroCap:4,nitroRegen:.3},BOT_COP={max:37,acc:24,grip:9,turn:2.8},BOT_ROB={max:36,acc:23,grip:8.6,turn:2.7};
+const NET_MODES={classic:['🚓 Classic','Last 3 minutes. Busted robbers go to jail — a free robber drives through the jail to break them out.'],
+  heist:['🏦 Heist','Robbers carry cash bags to the getaway vault. Fill it before time runs out. Jail + jailbreaks.'],
+  infection:['🧟 Infection','Every busted robber turns into police. Can anyone last 3 minutes?'],
+  last:['🏁 Last robber standing','Busted robbers stay in jail — no jailbreaks. The last free robber wins big.']};
+const ITEM_INFO={spike:['📌','Spike strip'],oil:['🛢️','Oil slick'],smoke:['💨','Smoke screen'],emp:['⚡','EMP blast'],boost:['🚀','Speed boost'],roadblock:['🚧','Roadblock'],radar:['📡','Radar ping']};
+const EMOTES=['😂','😎','👋','📯'];
+const NS_N=['Oak','Pine','Maple','Cedar','Birch','Elm','Willow','Ash','Cherry','Poplar','Hazel','Juniper','Spruce'],EW_N=['Harbor','Market','Station','Mill','Bridge','Park','River','King','Queen','Garden','Canal','Hill','Ocean'];
+function roadAt(x,z,vx,vz){if(Math.abs(vz)>=Math.abs(vx)){const i=Math.round(x/BL);if(i>=0&&i<=N&&Math.abs(x-i*BL)<14&&z>-20&&z<WORLD+20)return NS_N[i]+' Street';}
+  else{const j=Math.round(z/BL);if(j>=0&&j<=N&&Math.abs(z-j*BL)<14&&x>-20&&x<WORLD+20)return EW_N[j]+' Avenue';}
+  return x<-20||x>WORLD+20||z<-20||z>WORLD+20?'the outer loop':'the back streets';}
+const dirWord=(vx,vz)=>Math.abs(vz)>=Math.abs(vx)?(vz<0?'north':'south'):(vx>0?'east':'west');
+const crossName=(x,z)=>NS_N[clamp(Math.round(x/BL),0,N)]+' and '+EW_N[clamp(Math.round(z/BL),0,N)];
 function netApi(path,body){return fetch('/api/siren/'+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(body||{})})
   .then(async r=>{const j=await r.json().catch(()=>({error:'Lost the connection.'}));if(!r.ok)throw new Error(j.error||'Something went wrong.');return j;});}
 const netNow=()=>Date.now()/1000+(net?net.off:0);
 const netStartIn=()=>net&&net.beganAt?net.beganAt-netNow():0;
+const netCountIn=()=>net&&net.goAt?net.goAt-netNow():0;
 function netName(){let n='';try{n=localStorage.getItem('sirenrun.name')||'';}catch(e){}return n;}
-function netLook(){const c=carCols(save.sel);return{car:save.sel,cz:c.cozy,sp:c.space,name:($('olName')&&$('olName').value.trim())||netName()};}
+function netPaint(){let i=-1;try{i=+(localStorage.getItem('sirenrun.olpaint')??-1);}catch(e){}return PAINTS[i]?i:-1;}
+function netLook(){const i=netPaint(),c=i>=0?PAINTS[i]:carCols(save.sel);return{car:save.sel,cz:c.cozy,sp:c.space,name:($('olName')&&$('olName').value.trim())||netName()};}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function netEnter(j){net={code:j.code,id:j.player,token:j.token,view:null,live:false,me:null,cars:new Map(),round:0,team:null,siren:true,evN:0,fresh:false,busy:false,off:0,first:true,cashM:[],stall:0};
+function netEnter(j){net={code:j.code,id:j.player,token:j.token,view:null,live:false,me:null,cars:new Map(),round:0,team:null,siren:true,evN:0,fresh:false,busy:false,off:0,first:true,
+    cashM:[],itemM:[],hz:new Map(),hit:new Set(),stall:0,slow:0,oil:0,boost:0,useReq:false,emote:null,botUse:[],radioQ:[],radioT:0,known:{},roleT:0,buf:[],bufT:0,replay:null,emo:[],big:null,inJail:false};
   try{sessionStorage.setItem('sirenrun.room',JSON.stringify({code:j.code,player:j.player,token:j.token}));}catch(e){}
   if(j.view)netApply(j.view);netLoop();}
 function netLoop(){const my=net;if(!my)return;
   const go=()=>{if(net!==my)return;const body={player:my.id,token:my.token};
     if(my.live&&state==='play'){const P=player;body.s=[P.x,P.z,P.y,P.h,P.vx,P.vz,P.steer||0,(P.nitroOn?1:0)|(my.siren&&my.team==='cop'?2:0)];
-      if(my.isHost){body.bots={};for(const c of my.cars.values())if(c.bot&&c.sim)body.bots[c.id]=[c.x,c.z,c.y,c.h,c.vx,c.vz,c.steer||0,c.team==='cop'?2:0];}}
+      if(my.useReq){body.use=1;my.useReq=false;}
+      if(my.isHost){body.bots={};for(const c of my.cars.values())if(c.bot&&c.sim)body.bots[c.id]=[c.x,c.z,c.y,c.h,c.vx,c.vz,c.steer||0,c.team==='cop'?2:0];
+        if(my.botUse.length){body.bot_use=my.botUse;my.botUse=[];}
+        if(my.radioQ.length&&performance.now()-my.radioT>2700){body.radio=my.radioQ.shift();my.radioT=performance.now();}}}
+    if(my.emote){body.emote=my.emote;my.emote=null;}
     const t0=performance.now();
     netApi(my.code+'/tick',body).then(j=>{if(net!==my)return;my.fail=0;my.rtt=performance.now()-t0;netApply(j.view);})
       .catch(e=>{if(net!==my)return;my.fail=(my.fail||0)+1;if(/gone|isn't yours|Join the room/.test(e.message)){netQuit('🚪 '+e.message);return;}if(my.fail===5)msg('📶 Connection trouble — trying again…',2);})
@@ -1901,35 +1924,49 @@ function netLoop(){const my=net;if(!my)return;
   go();}
 function netApply(v){const my=net;if(!my)return;my.view=v;my.isHost=v.host;
   const off=v.now-Date.now()/1000-(my.rtt||0)/2000;my.off=my.first?off:my.off*.9+off*.1;my.first=false;
-  my.beganAt=v.status==='play'?v.now+v.start_in:0;my.endsAt=v.status==='play'?v.now+v.ends_in:0;
+  my.beganAt=v.status==='play'&&v.start_in>0?v.now+v.start_in:0;my.goAt=v.status==='play'&&v.count_in>0?v.now+v.count_in:0;my.endsAt=v.status==='play'?v.now+v.ends_in:0;
   const me=v.players.find(p=>p.id===v.you);my.me=me;if(!me)return;
-  for(const e of v.events){if(e.n<=my.evN)continue;my.evN=e.n;if(my.fresh)netEvent(e);}my.fresh=true;
   if(v.status==='play'&&v.round!==my.round&&me.team)netRoundStart(v);
-  else if(my.live&&v.status!=='play')netRoundOver(v);
+  for(const e of v.events){if(e.n<=my.evN)continue;my.evN=e.n;if(my.fresh)netEvent(e);}my.fresh=true;
+  if(my.live&&v.status!=='play')netRoundOver(v);
   else if(my.live&&me.team!==my.team)netBuildMe(me.team);
-  if(my.live)netSyncCars(v);else netPanel();}
-function netEvent(e){const mine=net&&e.who===net.id;
-  if(e.k==='bust'){if(mine){msg('🚔 BUSTED! Now you are police — catch the others!',3.2);jingle([7,4,0,-5],'square',.08,.18);shake=.5;}else{pop(e.t);tone(330,.15,'square',.05);}}
-  else if(e.k==='cash'){if(mine){msg('💰 Cash bag! +100',1.4);jingle([0,7,12],'triangle',.1);}else pop(e.t);}
-  else if(e.k==='end'||e.k==='start')msg(e.t,2.5);else pop(e.t);}
+  if(my.live){netSyncCars(v);netSyncWorld(v);netJailCheck();}else netPanel();}
+function netEvent(e){const my=net,mine=e.who===my.id;
+  if(e.k==='bust'){if(mine){msg('🚔 BUSTED!',2);jingle([7,4,0,-5],'square',.08,.18);shake=.5;netStartReplay(e);}
+    else if(e.by===my.id){netBig('🚔 BUSTED!',1.6);jingle([0,4,7,12],'triangle',.1,.07);pop(e.t);}else{pop(e.t);tone(330,.15,'square',.05);}}
+  else if(e.k==='cash'||e.k==='bank'){if(mine){msg(e.t.replace(my.me.name,'You'),1.8);jingle(e.k==='bank'?[0,4,7,12,16]:[0,7,12],'triangle',.1);}else pop(e.t);}
+  else if(e.k==='free'){if((e.freed||[]).includes(my.id)){msg('🗝️ JAILBREAK! You\'re free — get out of here!',2.6);jingle([0,4,7,12,16,19],'triangle',.1,.07);}else if(mine){netBig('🗝️ JAILBREAK!',1.6);jingle([0,4,7,12],'triangle',.1);}else msg(e.t,2.4);}
+  else if(e.k==='item'){if(mine){const I=ITEM_INFO[e.item]||['🎁',''];msg(`🎁 ${I[0]} ${I[1]}! Press E or 1 (or the 🎁 button) to use it`,2.4);tone(880,.12,'triangle',.08);tone(1320,.14,'triangle',.07,.1);}}
+  else if(e.k==='use'||e.k==='emp'){if(e.item==='boost'&&mine){my.boost=4;player.nitro=player.spec.nitroCap;}
+    if(e.k==='emp'){burst(e.x,1.5,e.z,90,[0x6bd5ff,0xffffff,0x9b7bff],18,4,0,.7);tone(140,.5,'sawtooth',.06);
+      if(e.team!==my.team&&Math.hypot(player.x-e.x,player.z-e.z)<35&&!mine){my.stall=2.5;msg('⚡ EMP! Your engine cut out!',1.8);}
+      if(my.isHost)for(const c of my.cars.values())if(c.sim&&c.team!==e.team&&Math.hypot(c.x-e.x,c.z-e.z)<35)c.stallT=2.5;}
+    if(e.item==='radar'&&my.team==='robber')msg('📡 Police radar ping — they can see you on the map!',2);
+    if(!mine)pop(e.t);else if(e.k==='use'||e.k==='emp')pop(e.t.replace(my.me.name,'You'));}
+  else if(e.k==='emote')netEmote(e.who,e.t);
+  else if(e.k==='radio'){const el=$('netRadio');el.textContent=e.t;el.style.display='block';my.radioShow=5;tone(1800,.04,'square',.02);tone(1500,.04,'square',.02,.06);}
+  else if(e.k==='end'||e.k==='start')msg(e.t,3);else pop(e.t);}
+function netBig(t,secs){const el=$('netBig');el.textContent=t;el.style.display='block';net.big=secs;}
 function netClearSolo(){endRace();removeRival();unhook();clearRings();clearGadgets();if(job&&job.boards)for(const p of job.boards)removeProp(p);
   job=null;heat=0;angry=false;bustT=0;hideMarker.visible=false;pickMarker.visible=false;clearChase();for(const m of crooks)m.visible=false;if(heistTruck)heistTruck.visible=false;
   while(cops.length)removeCop(cops[0]);for(const p of pickups)p.g.visible=false;updateJobHud();}
 function netCopSpec(v){let mx=BOT_ROB.max,ac=BOT_ROB.acc;for(const p of v.players)if(p.team==='robber'&&!p.bot){const C=CARS[p.car]||CARS.bubble;mx=Math.max(mx,C.max,40);ac=Math.max(ac,C.acc,25);}
   return{max:mx*1.08,acc:ac*1.08,grip:9,turn:2.8};}
-function netRoundStart(v){const my=net,me=my.me;my.round=v.round;my.live=true;my.stall=0;my.siren=true;my.copSpec=netCopSpec(v);
-  netClearSolo();for(const c of my.cars.values())netRemoveCar(c);my.cars.clear();
+function netRoundStart(v){const my=net,me=my.me;my.round=v.round;my.live=true;my.stall=my.slow=my.oil=my.boost=0;my.siren=true;my.copSpec=netCopSpec(v);my.known={};my.hit.clear();my.inJail=false;my.replay=null;my.buf=[];my.flyGo=false;
+  netClearSolo();for(const c of my.cars.values())netRemoveCar(c);my.cars.clear();netClearWorld();
   my.team=null;netBuildMe(me.team);
   const sp=me.spawn||[GARAGE.x,GARAGE.z];Object.assign(player,{x:sp[0],z:sp[1],y:heightAt(sp[0],sp[1]),vy:0,vx:0,vz:0,h:Math.atan2(WORLD/2-sp[0],WORLD/2-sp[1]),health:player.spec.hp,nitro:player.spec.nitroCap});camInit=false;
   for(const id of ['title','garage','busted','prog','online','hint'])$(id).classList.remove('on');
   document.body.classList.add('online');state='play';audioInit();
-  while(my.cashM.length<5)my.cashM.push(netCashMesh());
-  netSyncCars(v);
-  msg(me.team==='cop'?'🚓 You are POLICE! Stay close to a robber for 2 seconds to bust them.':'🦝 You are a ROBBER! Grab 💰 cash bags and don\'t get caught.',4);}
-function netRoundOver(v){const my=net;my.live=false;state='title';$('bust').style.display='none';for(const g of my.cashM)g.visible=false;
+  netBuildWorld(v);netSyncCars(v);
+  const M=NET_MODES[v.mode]||NET_MODES.classic;
+  msg((me.team==='cop'?'🚓 You are POLICE! Stay next to a robber for 2 seconds to bust them.':'🦝 You are a ROBBER! '+(v.mode==='heist'?'Carry 💰 bags to the 🏦 vault.':'Grab 💰 cash and don\'t get caught.'))+' · '+M[0],4.5);}
+function netRoundOver(v){const my=net;my.live=false;state='title';$('bust').style.display='none';$('netBig').style.display='none';$('netRadio').style.display='none';my.replay=null;
+  netClearWorld();for(const c of my.cars.values())c.mesh.visible=false;
   const won=my.me&&((v.winner==='cops')===(my.me.team==='cop'));jingle(won?[0,4,7,12,16,19,24]:[7,4,0,-5],won?'triangle':'square',.1,.08);netPanel();}
 function netBuildMe(team){const my=net;if(!team||my.team===team)return;my.team=team;
-  buildPlayer(true);const P=player;
+  const keep=save.paint[save.sel],pi=netPaint();if(pi>=0)save.paint[save.sel]=pi;buildPlayer(true);if(keep==null)delete save.paint[save.sel];else save.paint[save.sel]=keep;
+  const P=player;
   if(team==='cop'){scene.remove(P.mesh);P.mesh=makeCar('sedan',0xffffff,0x9aa8ff,{police:true});P.spec=Object.assign({},COP_SPEC,my.copSpec?{max:my.copSpec.max,acc:my.copSpec.acc}:{});P.mass=COP_SPEC.mass;P.r=COP_SPEC.r;}
   else P.spec=Object.assign({},P.spec,{max:Math.max(P.spec.max,40),acc:Math.max(P.spec.acc,25)});
   P.health=P.spec.hp;P.nitro=P.spec.nitroCap;}
@@ -1937,6 +1974,9 @@ function netTag(name,team,bot){const c=document.createElement('canvas');c.width=
   x.fillStyle=cop?'#1d3a8add':'#9a4a12dd';x.fillRect(0,0,320,64);x.strokeStyle=cop?'#8fb8ff':'#ffc07a';x.lineWidth=5;x.strokeRect(3,3,314,58);
   x.fillStyle='#fff';x.font='900 30px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((cop?'👮 ':'🦝 ')+name+(bot?' 🤖':''),160,34);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(8,1.6,1);s.renderOrder=1000;s.position.y=3.9;return s;}
+function textSprite(t,w,h,px){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.font=`900 ${px}px Trebuchet MS, sans-serif`;x.textAlign='center';x.textBaseline='middle';
+  x.lineWidth=8;x.strokeStyle='#1a1a2a';x.strokeText(t,w/2,h/2+2);x.fillStyle='#fff';x.fillText(t,w/2,h/2+2);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.renderOrder=1001;return s;}
 function netCarFor(p){const my=net;let c=my.cars.get(p.id);const look=p.team==='cop'?'cop':p.bot?'bot':p.car+'|'+p.cz+'|'+p.sp;
   if(c&&c.look===look&&c.pname===p.name)return c;const old=c;let mesh;
   if(p.team==='cop')mesh=makeCar('sedan',0xffffff,0x9aa8ff,{police:true});
@@ -1951,8 +1991,8 @@ function netCarFor(p){const my=net;let c=my.cars.get(p.id);const look=p.team==='
 function netRemoveCar(c){scene.remove(c.mesh);const i=others.indexOf(c);if(i>=0)others.splice(i,1);}
 function netSyncCars(v){const my=net,seen=new Set();
   for(const p of v.players){if(p.id===v.you||!p.team)continue;seen.add(p.id);const c=netCarFor(p);
-    Object.assign(c,{team:p.team,busted:p.busted,bust:p.bust,online:p.online});c.mesh.visible=p.online;
-    if(my.isHost&&p.bot){if(!c.sim){c.sim=true;c.wpN=null;c.snaps.length=0;}continue;}
+    Object.assign(c,{team:p.team,busted:p.busted,jailed:p.jailed,bust:p.bust,online:p.online,item:p.item,carry:p.carry,safe:p.safe});c.mesh.visible=p.online;
+    if(my.isHost&&p.bot){if(!c.sim){c.sim=true;c.wpN=null;c.snaps.length=0;}if(!p.item)c.itemAsk=false;continue;}
     c.sim=false;if(p.s&&p.st&&!(p.st<=c.lastSt)){c.lastSt=p.st;c.snaps.push({t:p.st,s:p.s});if(c.snaps.length>12)c.snaps.shift();if(!c.placed){c.x=p.s[0];c.z=p.s[1];c.h=p.s[3];c.placed=true;}}}
   for(const [id,c] of my.cars)if(!seen.has(id)){netRemoveCar(c);my.cars.delete(id);}}
 function netInterp(c,tR){const S=c.snaps;if(!S.length)return;let a=null,b=null;
@@ -1962,32 +2002,165 @@ function netInterp(c,tR){const S=c.snaps;if(!S.length)return;let a=null,b=null;
   else if(b){const k=(tR-a.t)/Math.max(1e-3,b.t-a.t),B=b.s;A=a.s;x=A[0]+(B[0]-A[0])*k;z=A[1]+(B[1]-A[1])*k;y=A[2]+(B[2]-A[2])*k;h=A[3]+wrap(B[3]-A[3])*k;vx=A[4]+(B[4]-A[4])*k;vz=A[5]+(B[5]-A[5])*k;A=B;}
   else{A=a.s;const e=Math.min(.35,tR-a.t);x=A[0]+A[4]*e;z=A[1]+A[5]*e;y=A[2];h=A[3];vx=A[4];vz=A[5];}
   Object.assign(c,{x,z,y,h,vx,vz,steer:A[6],flags:A[7],nitroOn:!!(A[7]&1),onGround:true});c.vf=vx*Math.sin(h)+vz*Math.cos(h);}
-function netBots(dt,frozen){const my=net,all=[...my.cars.values()],me=my.me;
-  const runners=[],chasers=[];if(me&&my.team==='robber')runners.push(player);if(me&&my.team==='cop')chasers.push(player);
-  for(const c of all){if(c.online===false)continue;if(c.team==='robber')runners.push(c);else if(c.team==='cop')chasers.push(c);}
-  for(const c of all){if(!c.sim)continue;let tg,spec,urgent=true;c.y=c.y||0;
-    if(c.team==='cop'){spec=my.copSpec||BOT_COP;if(frozen){c.vx=c.vz=0;continue;}
-      let best=null,bd=1e9;for(const r of runners){const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<bd){bd=d;best=r;}}
-      if(best){const lead=bd<25?.45:.3;tg=routeTo(c,best.x+best.vx*lead,best.z+best.vz*lead,bd<45);}else{tg=wander(c);urgent=false;}}
-    else{spec=BOT_ROB;let th=null,td=1e9;for(const k of chasers){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<td){td=d;th=k;}}
-      if(th&&td<70&&!frozen){c.fleeT=(c.fleeT||0)-dt;
-        if(c.fleeN==null||Math.hypot(GN[c.fleeN].x-c.x,GN[c.fleeN].z-c.z)<12||c.fleeT<=0){const n=gNearest(c.x,c.z);let bn=null,bs=-1e9;
-          for(const e of GN[n].nb){if(e.tag==='db'&&dbBlocked)continue;const q=GN[e.n];const sc=Math.hypot(q.x-th.x,q.z-th.z)-Math.hypot(q.x-c.x,q.z-c.z)*.2+Math.random()*12;if(sc>bs){bs=sc;bn=e.n;}}
-          c.fleeN=bn;c.fleeT=4;}
-        tg=c.fleeN!=null?[GN[c.fleeN].x,GN[c.fleeN].z]:wander(c);c.wpN=null;}
-      else{c.fleeN=null;let bq=null,bd=1e9;for(const q of my.view.cash){const d=Math.hypot(q[0]-c.x,q[1]-c.z);if(d<bd){bd=d;bq=q;}}
-        tg=bq?routeTo(c,bq[0],bq[1],bd<40):wander(c);urgent=!!bq;}}
-    if(c.spin>0){c.spin-=dt;c.h+=dt*7*Math.min(1,c.spin);stepCar(c,{gas:false,brake:true,steer:0},spec,dt);continue;}
-    stepCar(c,aiDrive(c,tg[0],tg[1],dt,urgent),spec,dt);crossingBlock(c);dbPush(c);c.vf=c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h);
-    if(c.x>BAY.x0&&c.x<BAY.x1&&!BRIDGES.some(z=>Math.abs(c.z-z)<LRH+1)){const L=c.x-BAY.x0<BAY.x1-c.x;Object.assign(c,{x:L?BAY.x0-6:BAY.x1+6,vx:0,vz:0,wpN:null,fleeN:null});}}}
-function netCashMesh(){const g=new THREE.Group(),b=new THREE.Mesh(PUG.bag,PUM.cash);b.scale.set(1.6,1.45,1.6);g.add(b);
+// ---- the world pieces of a round: cash bags, ? boxes, jail, vault, hazards ----
+function netCashMesh(col){const g=new THREE.Group(),b=new THREE.Mesh(PUG.bag,PUM.cash);b.scale.set(1.6,1.45,1.6);g.add(b);
   const k=new THREE.Mesh(PUG.coin,goldMat);k.rotation.x=Math.PI/2;k.position.set(0,0,1.18);k.scale.setScalar(1.7);g.add(k);
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,46,12,1,true),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.22,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));beam.position.y=23;g.add(beam);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,46,12,1,true),new THREE.MeshBasicMaterial({color:col||0xffd23a,transparent:true,opacity:.22,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));beam.position.y=23;g.add(beam);
   g.visible=false;scene.add(g);return g;}
+let BOX_MAT=null;
+function netItemMesh(){if(!BOX_MAT){const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#7a3cff';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#fff';g.font='900 90px Trebuchet MS';g.textAlign='center';g.textBaseline='middle';g.fillText('?',w/2,h/2+6);});
+    t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;BOX_MAT=new THREE.MeshStandardMaterial({map:t,emissive:0x5a2acf,emissiveIntensity:.5});}
+  const g=new THREE.Group(),b=new THREE.Mesh(boxG(1.8,1.8,1.8),BOX_MAT);g.add(b);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,30,10,1,true),new THREE.MeshBasicMaterial({color:0xb38bff,transparent:true,opacity:.2,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));beam.position.y=15;g.add(beam);
+  g.visible=false;scene.add(g);return g;}
+function netZone(x,z,col,label){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(11,.45,8,48),new THREE.MeshBasicMaterial({color:col,toneMapped:false}));ring.rotation.x=Math.PI/2;ring.position.y=.3;g.add(ring);
+  const fill=new THREE.Mesh(new THREE.CircleGeometry(11,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.18,depthWrite:false,toneMapped:false}));fill.rotation.x=-Math.PI/2;fill.position.y=.08;g.add(fill);
+  const s=textSprite(label,512,128,64);s.scale.set(16,4,1);s.position.y=12;g.add(s);g.position.set(x,heightAt(x,z),z);scene.add(g);return g;}
+function netBuildWorld(v){const my=net;while(my.cashM.length<5)my.cashM.push(netCashMesh());while(my.itemM.length<6)my.itemM.push(netItemMesh());
+  if(v.jail){my.jailM=netZone(v.jail[0],v.jail[1],0xff4a5a,'🔒 JAIL');const bars=new THREE.Group();for(let k=0;k<12;k++){const a=k/12*Math.PI*2,m=new THREE.Mesh(cylG(.18,4,6),darkMat);m.position.set(Math.cos(a)*11,2,Math.sin(a)*11);bars.add(m);}my.jailM.add(bars);
+    if(v.mode==='infection')my.jailM.visible=false;}
+  if(v.vault)my.vaultM=netZone(v.vault[0],v.vault[1],0x3fdc7a,'🏦 VAULT');}
+function netClearWorld(){const my=net;if(!my)return;for(const g of [...my.cashM,...my.itemM])g.visible=false;if(my.jailM){scene.remove(my.jailM);my.jailM=null;}if(my.vaultM){scene.remove(my.vaultM);my.vaultM=null;}
+  for(const H of my.hz.values())netDropHz(H);my.hz.clear();for(const e of my.emo)e.s.parent&&e.s.parent.remove(e.s);my.emo=[];}
+function netHzMesh(h){const g=new THREE.Group(),objs=[];
+  if(h.k==='spike'){const bar=new THREE.Mesh(boxG(9,.18,.9),darkMat);bar.position.y=.1;g.add(bar);for(let k=-4;k<=4;k++){const c=new THREE.Mesh(PROP_GEO.cone,propMats.cone);c.scale.set(.35,.4,.35);c.position.set(k,.25,0);g.add(c);}}
+  else if(h.k==='oil'){const m=new THREE.Mesh(new THREE.CircleGeometry(4.5,24),new THREE.MeshStandardMaterial({color:0x111118,roughness:.05,metalness:.6,transparent:true,opacity:.92,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.06;g.add(m);}
+  else if(h.k==='smoke'){for(let k=0;k<9;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(rnd(3,5),10,8),new THREE.MeshBasicMaterial({color:0xcfcfd8,transparent:true,opacity:.55,depthWrite:false}));m.position.set(rnd(-6,6),rnd(1,5),rnd(-6,6));g.add(m);}}
+  else if(h.k==='roadblock'){for(const sx of [-3.2,3.2]){const c=newVehicle({type:'net',x:0,z:0,h:0,mass:40,r:2.4,mesh:makeCar('sedan',0xffffff,0x9aa8ff,{police:true}),parkedBlock:true});objs.push({c,ox:sx});others.push(c);}
+    for(const sx of [-7,0,7]){const b=new THREE.Mesh(PROP_GEO.barrier||boxG(3,1.2,.4),propMats.barrier||propMats.box);b.position.set(sx,.6,1.5);g.add(b);}}
+  g.position.set(h.x,heightAt(h.x,h.z),h.z);g.rotation.y=h.h;scene.add(g);
+  for(const o of objs){const fx=Math.sin(h.h),fz=Math.cos(h.h);Object.assign(o.c,{x:h.x+fz*o.ox,z:h.z-fx*o.ox,h:h.h+Math.PI/2,y:0,vx:0,vz:0});}
+  return{h,g,objs,t:0};}
+function netDropHz(H){scene.remove(H.g);for(const o of H.objs){scene.remove(o.c.mesh);const i=others.indexOf(o.c);if(i>=0)others.splice(i,1);}}
+function netSyncWorld(v){const my=net,live=new Set();
+  for(const h of v.hazards){live.add(h.n);if(!my.hz.has(h.n))my.hz.set(h.n,netHzMesh(h));}
+  for(const [n,H] of my.hz)if(!live.has(n)){netDropHz(H);my.hz.delete(n);}}
+function netJailCheck(){const my=net,me=my.me,v=my.view;if(!me||!v.jail)return;
+  if(me.jailed&&!my.inJail){my.inJail=true;const a=(my.id%6)/6*Math.PI*2;my.jailSpot=[v.jail[0]+Math.cos(a)*5,v.jail[1]+Math.sin(a)*5];
+    setTimeout(()=>{if(net===my&&my.inJail){Object.assign(player,{x:my.jailSpot[0],z:my.jailSpot[1],vx:0,vz:0});camInit=false;
+      msg(v.mode==='last'?'🔒 In jail for the rest of the round — cheer on the others!':'🔒 You\'re in jail! A free robber can break you out by driving through it.',3.5);}},my.replay?3800:200);}
+  else if(!me.jailed&&my.inJail){my.inJail=false;}}
+// ---- the replay buffer: where every car was over the last few seconds ----
+function netRecord(dt){const my=net;if(my.replay)return;my.bufT-=dt;if(my.bufT>0)return;my.bufT=1/15;
+  const f={t:netNow(),me:[player.x,player.z,player.y,player.h],cars:{}};for(const c of my.cars.values())f.cars[c.id]=[c.x,c.z,c.y,c.h];my.buf.push(f);while(my.buf.length&&f.t-my.buf[0].t>4.5)my.buf.shift();}
+function netStartReplay(e){const my=net;if(my.buf.length<10)return;my.replay={frames:my.buf.slice(),k:0,dur:3.6,by:e.by,ang:Math.random()*6};my.stall=Math.max(my.stall,3.8);netBig('📼 BUSTED! — replay',3.6);}
+function netReplayFrame(dt){const my=net,R=my.replay;R.k+=dt;if(R.k>=R.dur){my.replay=null;camInit=false;return;}
+  const F=R.frames,t1=F[F.length-1].t,t=t1-3+R.k*(3/R.dur);let i=0;while(i<F.length-2&&F[i+1].t<t)i++;const a=F[i],b=F[i+1]||a,k=clamp((t-a.t)/Math.max(1e-3,b.t-a.t),0,1);
+  const L=(A,B)=>[A[0]+(B[0]-A[0])*k,A[1]+(B[1]-A[1])*k,A[2]+(B[2]-A[2])*k,A[3]+wrap(B[3]-A[3])*k];
+  const put=(m,q)=>{m.position.set(q[0],q[2],q[1]);m.rotation.set(0,q[3],0);};
+  const meQ=L(a.me,b.me);put(player.mesh,meQ);for(const c of my.cars.values()){const A=a.cars[c.id],B=b.cars[c.id]||A;if(A)put(c.mesh,L(A,B));}
+  R.ang+=dt*.6;camera.position.set(meQ[0]+Math.cos(R.ang)*15,meQ[2]+6,meQ[1]+Math.sin(R.ang)*15);camera.lookAt(meQ[0],meQ[2]+1,meQ[1]);}
+// ---- smarter computer cars (host only) ----
+function aheadNode(x,z,vx,vz,dmin,dmax){const sp=Math.hypot(vx,vz);if(sp<4)return null;const fx=vx/sp,fz=vz/sp;let best=null,bs=-1e9;dmin=Math.max(dmin,sp*1.2);
+  for(let k=0;k<GN.length;k++){const dx=GN[k].x-x,dz=GN[k].z-z,al=dx*fx+dz*fz;if(al<dmin||al>dmax)continue;const lat=Math.abs(-dx*fz+dz*fx);if(lat>14)continue;const sc=-al*.2-lat;if(sc>bs){bs=sc;best=k;}}return best;}
+function sideNode(n,vx,vz,side){const sp=Math.hypot(vx,vz)||1,fx=vx/sp,fz=vz/sp;let best=null,bs=-1e9;
+  for(const e of GN[n].nb){const q=GN[e.n],dx=q.x-GN[n].x,dz=q.z-GN[n].z,l=Math.hypot(dx,dz)||1,lat=(dx*fz-dz*fx)/l*side,al=Math.abs(dx*fx+dz*fz)/l;const sc=lat-al;if(sc>bs){bs=sc;best=e.n;}}return best;}
+function netDrive(c,tx,tz,dt,urgent){const inp=aiDrive(c,tx,tz,dt,urgent),sp=Math.hypot(c.vx,c.vz);
+  if(sp>6&&!(c.rev>0)){const L=7+sp*.35;for(const s of [-1,1]){const a=c.h+s*.35,b=insideSolid(c.x+Math.sin(a)*L,c.z+Math.cos(a)*L);if(b&&b.h>1.5)inp.steer=clamp(inp.steer+s*.9,-1,1);}
+    const fx=Math.sin(c.h),fz=Math.cos(c.h);for(const o of net.cars.values()){if(o===c||!o.sim)continue;const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);if(d>7||dx*fx+dz*fz<0)continue;const lat=dx*fz-dz*fx;inp.steer=clamp(inp.steer+(lat>0?1:-1)*.6*(1-d/7),-1,1);}}
+  if(sp<2&&c.onGround&&c.stuck>.75&&!(c.rev>0)){c.rev=.9;c.stuck=0;}
+  return inp;}
+function netSay(t){const q=net.radioQ;if(q.includes(t))return;q.push(t);if(q.length>3)q.shift();}
+function netKnow(dt){const my=net,v=my.view,now=clock,radar=v.radar>0;
+  const copEyes=[];if(my.team==='cop')copEyes.push(player);for(const c of my.cars.values())if(c.team==='cop'&&c.online!==false)copEyes.push(c);
+  const smokes=v.hazards.filter(h=>h.k==='smoke');
+  const robs=[];if(my.team==='robber'&&!my.inJail)robs.push({id:my.id,x:player.x,z:player.z,vx:player.vx,vz:player.vz,name:my.me.name});
+  for(const c of my.cars.values())if(c.team==='robber'&&!c.jailed&&c.online!==false)robs.push({id:c.id,x:c.x,z:c.z,vx:c.vx,vz:c.vz,name:c.pname});
+  for(const R of robs){const hidden=smokes.some(h=>Math.hypot(h.x-R.x,h.z-R.z)<12);let seer=null;
+    if(!hidden)for(const e of copEyes){const d=Math.hypot(e.x-R.x,e.z-R.z);if(d<170&&los(e.x,e.z,R.x,R.z)){seer=e;break;}}
+    const K=my.known[R.id];
+    if(seer||radar){if(K&&now-K.t>4&&seer&&seer.pname)netSay(`📻 ${seer.pname}: eyes on ${R.name} — heading ${dirWord(R.vx,R.vz)} on ${roadAt(R.x,R.z,R.vx,R.vz)}!`);
+      my.known[R.id]={x:R.x,z:R.z,vx:R.vx,vz:R.vz,t:now,name:R.name,said:K?K.said:0,lost:false};}
+    else if(K&&!K.lost&&now-K.t>2.5){K.lost=true;const u=[...my.cars.values()].find(c=>c.sim&&c.team==='cop');if(u)netSay(`📻 ${u.pname}: lost ${K.name} near ${crossName(K.x,K.z)} — spreading out.`);}}
+  for(const id in my.known)if(!robs.some(R=>String(R.id)===id))delete my.known[id];}
+function netRoles(){const my=net,v=my.view,now=clock,cops=[...my.cars.values()].filter(c=>c.sim&&c.team==='cop'&&c.online!==false);
+  const fresh=Object.entries(my.known).filter(([,K])=>now-K.t<.8);
+  const jailed=v.players.some(p=>p.jailed)&&v.mode!=='last'&&v.mode!=='infection';
+  for(const c of cops){c.prevRole=c.role;c.role=null;c.tgt=null;}
+  let pool=[...cops];
+  if(jailed&&cops.length>=2&&v.jail){pool.sort((a,b)=>Math.hypot(b.x-v.jail[0],b.z-v.jail[1])-Math.hypot(a.x-v.jail[0],a.z-v.jail[1]));const g=pool.pop();g.role='guard';if(g.prevRole!=='guard')netSay(`📻 ${g.pname}: I'll guard the jail.`);}
+  const groups={};for(const c of pool){let best=null,bd=1e9;for(const [id,K] of fresh){const d=Math.hypot(K.x-c.x,K.z-c.z);if(d<bd){bd=d;best=id;}}if(best){(groups[best]=groups[best]||[]).push(c);c.tgt=best;}}
+  for(const id in groups){const K=my.known[id],g=groups[id].sort((a,b)=>Math.hypot(a.x-K.x,a.z-K.z)-Math.hypot(b.x-K.x,b.z-K.z)),sp=Math.hypot(K.vx,K.vz);
+    g.forEach((c,i)=>{const d=Math.hypot(c.x-K.x,c.z-K.z);
+      if(sp<8&&d<40){c.role='box';c.slot=i;if(c.prevRole!=='box'&&i===0)netSay(`📻 ${c.pname}: boxing ${K.name} in!`);return;}
+      if(i===0){c.role='tail';return;}
+      if(i===1){const n=aheadNode(K.x,K.z,K.vx,K.vz,50,170);if(n!=null&&Math.hypot(GN[n].x-c.x,GN[n].z-c.z)<Math.hypot(GN[n].x-K.x,GN[n].z-K.z)*1.6){c.role='cut';if(c.cutN!==n&&c.prevRole!=='cut')netSay(`📻 ${c.pname}: cutting ${K.name} off at ${crossName(GN[n].x,GN[n].z)}.`);c.cutN=n;return;}}
+      if(i===2||i===3){const n=aheadNode(K.x,K.z,K.vx,K.vz,90,220);const s=n!=null?sideNode(n,K.vx,K.vz,i===2?1:-1):null;if(s!=null){c.role='flank';if(c.prevRole!=='flank')netSay(`📻 ${c.pname}: taking the parallel street.`);c.cutN=s;return;}}
+      c.role='tail';});
+    if(now-(K.said||0)>9&&g.length){K.said=now;netSay(`📻 Dispatch: ${K.name} ${sp>6?'heading '+dirWord(K.vx,K.vz)+' on '+roadAt(K.x,K.z,K.vx,K.vz):'stopped near '+crossName(K.x,K.z)}.`);}}
+  for(const c of pool)if(!c.role){c.role='search';}}
+function netCopGoal(c,dt){const my=net,v=my.view,now=clock;
+  if(c.role==='guard'){const J=v.jail;let thr=null,td=1e9;for(const K of Object.values(my.known)){if(now-K.t>1.5)continue;const d=Math.hypot(K.x-J[0],K.z-J[1]);if(d<80&&d<td){td=d;thr=K;}}
+    if(thr)return{tg:routeTo(c,thr.x+thr.vx*.4,thr.z+thr.vz*.4,true),urgent:true};const d=Math.hypot(c.x-J[0],c.z-J[1]);if(d<16)return{hold:true,tg:[J[0],J[1]]};return{tg:routeTo(c,J[0]+14,J[1],d<40),urgent:false};}
+  const K=c.tgt?my.known[c.tgt]:null;
+  if(K&&(c.role==='tail'||c.role==='box'||c.role==='cut'||c.role==='flank')){const d=Math.hypot(K.x-c.x,K.z-c.z);
+    if(c.role==='box'){const h=Math.atan2(K.vx,K.vz)||0,fx=Math.sin(h),fz=Math.cos(h),off=[[0,7],[6,0],[-6,0],[0,-7]][c.slot%4];return{tg:routeTo(c,K.x+fx*off[1]+fz*off[0],K.z+fz*off[1]-fx*off[0],true),urgent:true};}
+    if((c.role==='cut'||c.role==='flank')&&c.cutN!=null){const q=GN[c.cutN],dq=Math.hypot(q.x-c.x,q.z-c.z),toward=((q.x-K.x)*K.vx+(q.z-K.z)*K.vz)>0,dp=Math.hypot(q.x-K.x,q.z-K.z);
+      if(toward&&dp>10){if(dq<8)return{hold:true,tg:[K.x,K.z]};return{tg:routeTo(c,q.x,q.z,dq<40),urgent:true};}}
+    const lead=d<25?.45:.3;return{tg:routeTo(c,K.x+K.vx*lead,K.z+K.vz*lead,d<45),urgent:true};}
+  // search: the last place anyone saw a robber, spreading out
+  let best=null,bt=-1;for(const K of Object.values(my.known))if(K.t>bt){bt=K.t;best=K;}
+  if(best&&now-best.t<30){if(!c.sp||c.spT<=0||Math.hypot(c.sp[0]-c.x,c.sp[1]-c.z)<14||c.spFor!==best){c.spN=c.spFor===best?(c.spN||0)+1:0;c.spFor=best;const a=c.id*2.1+c.spN*1.3,rr=c.spN===0?8:30+c.spN*18;
+      c.sp=[best.x+best.vx*2.5+Math.sin(a)*rr,best.z+best.vz*2.5+Math.cos(a)*rr];c.spT=10;}c.spT-=dt;return{tg:routeTo(c,c.sp[0],c.sp[1],false),urgent:true};}
+  // nothing known: patrol between the cash bags (robbers go there)
+  const cs=v.cash;if(cs.length){if(c.patrol==null||Math.hypot(cs[c.patrol%cs.length][0]-c.x,cs[c.patrol%cs.length][1]-c.z)<20)c.patrol=Math.floor(Math.random()*cs.length);const q=cs[c.patrol%cs.length];return{tg:routeTo(c,q[0],q[1],false),urgent:false};}
+  return{tg:wander(c),urgent:false};}
+function netRobGoal(c,dt,chasers){const my=net,v=my.view;let th=null,td=1e9;for(const k of chasers){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<td){td=d;th=k;}}
+  if(th&&td<70){c.fleeT=(c.fleeT||0)-dt;
+    if(c.fleeN==null||Math.hypot(GN[c.fleeN].x-c.x,GN[c.fleeN].z-c.z)<12||c.fleeT<=0){const n=gNearest(c.x,c.z);let bn=null,bs=-1e9;
+      for(const e of GN[n].nb){if(e.tag==='db'&&dbBlocked)continue;const q=GN[e.n];const sc=Math.hypot(q.x-th.x,q.z-th.z)-Math.hypot(q.x-c.x,q.z-c.z)*.2+Math.random()*12;if(sc>bs){bs=sc;bn=e.n;}}
+      c.fleeN=bn;c.fleeT=4;}
+    c.wpN=null;return{tg:c.fleeN!=null?[GN[c.fleeN].x,GN[c.fleeN].z]:wander(c),urgent:true,th,td};}
+  c.fleeN=null;
+  const left=my.endsAt-netNow();
+  if(v.mode==='heist'&&v.vault&&c.carry&&(c.carry>=2||left<45))return{tg:routeTo(c,v.vault[0],v.vault[1],Math.hypot(v.vault[0]-c.x,v.vault[1]-c.z)<40),urgent:true,th,td};
+  if(v.jail&&v.mode!=='last'&&v.mode!=='infection'&&v.players.some(p=>p.jailed)){const d=Math.hypot(v.jail[0]-c.x,v.jail[1]-c.z);if(d<320)return{tg:routeTo(c,v.jail[0],v.jail[1],d<40),urgent:true,th,td};}
+  let bq=null,bd=1e9;for(const q of v.cash){const d=Math.hypot(q[0]-c.x,q[1]-c.z);if(d<bd){bd=d;bq=q;}}
+  if(!c.item)for(const q of v.items){const d=Math.hypot(q[0]-c.x,q[1]-c.z)*1.3;if(d<bd){bd=d;bq=q;}}
+  return{tg:bq?routeTo(c,bq[0],bq[1],bd<40):wander(c),urgent:!!bq,th,td};}
+function netBotItem(c,goal){const my=net;if(!c.item||c.itemAsk)return;let use=false;const fx=Math.sin(c.h),fz=Math.cos(c.h);
+  if(c.team==='robber'){const th=goal.th,td=goal.td;if(!th)return;const behind=((th.x-c.x)*fx+(th.z-c.z)*fz)<0;
+    use=c.item==='boost'?td<45:c.item==='emp'?td<22:c.item==='smoke'?td<40:(c.item==='spike'||c.item==='oil')?behind&&td<30:false;}
+  else{const K=c.tgt?my.known[c.tgt]:null;
+    if(c.item==='radar')use=!Object.values(my.known).some(K=>clock-K.t<6);
+    else if(K){const d=Math.hypot(K.x-c.x,K.z-c.z),ahead=((K.x-c.x)*fx+(K.z-c.z)*fz)>0;use=ahead&&d<70&&d>15;}}
+  if(use){c.itemAsk=true;my.botUse.push(c.id);if(c.team==='cop'&&c.item==='roadblock')netSay(`📻 ${c.pname}: roadblock going up on ${roadAt(c.x,c.z,c.vx,c.vz)}!`);}}
+function netBots(dt,frozen){const my=net,v=my.view,all=[...my.cars.values()];
+  netKnow(dt);my.roleT-=dt;if(my.roleT<=0){my.roleT=.7;netRoles();}
+  const chasers=[];if(my.team==='cop')chasers.push(player);for(const c of all)if(c.team==='cop'&&c.online!==false)chasers.push(c);
+  for(const c of all){if(!c.sim)continue;c.y=c.y||0;
+    if(c.jailed&&v.jail){const a=(c.id%6)/6*Math.PI*2;Object.assign(c,{x:v.jail[0]+Math.cos(a)*5,z:v.jail[1]+Math.sin(a)*5,vx:0,vz:0,vf:0});continue;}
+    if(frozen||(c.team==='cop'&&netStartIn()>0)){c.vx=c.vz=0;c.vf=0;continue;}
+    let spec=c.team==='cop'?(my.copSpec||BOT_COP):BOT_ROB;
+    if(c.slowT>0){c.slowT-=dt;spec=Object.assign({},spec,{max:spec.max*.55,grip:spec.grip*.7});}
+    if(c.boostT>0){c.boostT-=dt;spec=Object.assign({},spec,{max:spec.max*1.3,acc:spec.acc*1.5});}
+    if(c.stallT>0){c.stallT-=dt;stepCar(c,{gas:false,brake:true,steer:0},spec,dt);continue;}
+    if(c.spin>0){c.spin-=dt;c.h+=dt*7*Math.min(1,c.spin);stepCar(c,{gas:false,brake:true,steer:0},spec,dt);continue;}
+    const goal=c.team==='cop'?netCopGoal(c,dt):netRobGoal(c,dt,chasers);
+    netBotItem(c,goal);
+    const inp=goal.hold?{gas:false,brake:true,steer:clamp(-wrap(Math.atan2(goal.tg[0]-c.x,goal.tg[1]-c.z)-c.h)*2,-1,1)}:netDrive(c,goal.tg[0],goal.tg[1],dt,goal.urgent);
+    stepCar(c,inp,spec,dt);crossingBlock(c);dbPush(c);c.vf=c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h);
+    if(c.x>BAY.x0&&c.x<BAY.x1&&!BRIDGES.some(z=>Math.abs(c.z-z)<LRH+1)){const L=c.x-BAY.x0<BAY.x1-c.x;Object.assign(c,{x:L?BAY.x0-6:BAY.x1+6,vx:0,vz:0,wpN:null,fleeN:null});}
+    netHzHit(c,c.team,k=>{if(k==='spike')c.slowT=5;else if(k==='oil')c.spin=1.2;});}}
+// a hazard of the other team under this car? (each hazard hits each car once)
+function netHzHit(c,team,fx){const my=net;for(const H of my.hz.values()){const h=H.h;if(h.team===team||h.k==='smoke'||h.k==='roadblock')continue;const key=h.n+':'+(c===player?'me':c.id);if(my.hit.has(key))continue;
+  const dx=c.x-h.x,dz=c.z-h.z,s=Math.sin(h.h),co=Math.cos(h.h),al=dx*s+dz*co,ac=dx*co-dz*s;
+  const hitIt=h.k==='spike'?Math.abs(al)<1.6&&Math.abs(ac)<5:Math.hypot(dx,dz)<4.6;if(hitIt&&(c.y||0)<1.2){my.hit.add(key);fx(h.k);burst(c.x,.6,c.z,16,h.k==='oil'?[0x111118,0x444455]:[0xffd35a,0xff8a3a],4,3,12,.4);}}}
+function netUse(){const my=net;if(!my||!my.live||!my.me||!my.me.item||my.inJail)return;my.useReq=true;tone(700,.08,'square',.05);}
+function netSendEmote(e){const my=net;if(!my||!my.live)return;my.emote=e;netEmote(my.id,e);}
+function netEmote(id,e){const my=net,c=id===my.id?player:my.cars.get(id);if(!c||!c.mesh)return;
+  for(const o of my.emo.filter(o=>o.id===id)){o.s.parent&&o.s.parent.remove(o.s);}my.emo=my.emo.filter(o=>o.id!==id);
+  const s=textSprite(e,128,128,96);s.scale.set(3.6,3.6,1);s.position.y=6.2;c.mesh.add(s);my.emo.push({id,s,t:2.6});
+  if(e==='📯'){const d=Math.hypot(c.x-player.x,c.z-player.z);if(d<160){const v=.06*clamp(1-d/160,.15,1);tone(392,.22,'square',v);tone(494,.22,'square',v*.9,.25);}}else if(id!==my.id)tone(990,.06,'sine',.04);}
 function netUpdate(dt){clock+=dt;const my=net,P=player,inp=playerInput();lookBack=held('look')||!!(pad&&pad.look);let s=P.spec;
-  const frozen=netStartIn()>0;if(frozen&&my.team==='cop'){inp.gas=false;inp.brake=true;inp.nitro=false;}
+  const counting=netCountIn()>0,frozen=counting||(netStartIn()>0&&my.team==='cop')||my.inJail||!!my.replay;
+  if(frozen){inp.gas=false;inp.brake=true;inp.nitro=false;if(counting||my.inJail){P.vx*=.8;P.vz*=.8;}}
+  if(my.inJail&&my.jailSpot&&!my.replay&&Math.hypot(P.x-my.jailSpot[0],P.z-my.jailSpot[1])>3){P.x=my.jailSpot[0];P.z=my.jailSpot[1];}
   if((rain>.05||snow>.05)&&!s.rainGrip)s=Object.assign({},s,{grip:s.grip*(1-.25*rain)*(1-.32*snow)});
   if(my.stall>0){my.stall-=dt;inp.gas=false;inp.nitro=false;}
+  if(my.slow>0){my.slow-=dt;s=Object.assign({},s,{max:s.max*.6,grip:s.grip*.7,acc:s.acc*.75});inp.steer=clamp(inp.steer+Math.sin(clock*11)*.2,-1,1);}
+  if(my.oil>0){my.oil-=dt;s=Object.assign({},s,{grip:s.grip*.25});inp.steer=clamp(inp.steer+Math.sin(clock*7)*.8,-1,1);}
+  if(my.boost>0){my.boost-=dt;s=Object.assign({},s,{max:s.max*1.3,acc:s.acc*1.6});if(Math.random()<.5)burst(P.x-Math.sin(P.h)*2.4,.8,P.z-Math.cos(P.h)*2.4,2,[0xffb020,0xff4fd8],3,2,0,.4);}
   if(P.nitroOn)P.nitro=Math.max(0,P.nitro-dt);else P.nitro=Math.min(P.spec.nitroCap,P.nitro+P.spec.nitroRegen*dt);
   const r=stepCar(P,inp,s,dt);dbPush(P);
   if(P.x>BAY.x0&&P.x<BAY.x1&&P.y<.6&&!BRIDGES.some(z=>Math.abs(P.z-z)<LRH+1)){burst(P.x,.5,P.z,60,[0x8fd3ff,0xffffff],8,10,14,1);crashSnd(.4);
@@ -1995,38 +2168,79 @@ function netUpdate(dt){clock+=dt;const my=net,P=player,inp=playerInput();lookBac
   if(r.hit>6){P.health-=(r.hit-6)*.35*(P.spec.armour||1);P.hitT=clock;shake=Math.max(shake,clamp(r.hit/40,0,.6));crashSnd(r.hit/50);burst(r.hx,1,r.hz,Math.min(26,r.hit|0),[0xffd35a,0xff8a3a,0xffffff],5,4,14,.5);}
   if(P.health<=0){P.health=P.spec.hp*.6;my.stall=2;msg('💥 Engine stalled — 2 seconds!',1.6);}else P.health=Math.min(P.spec.hp,P.health+dt*2);
   if(P.onGround&&(Math.abs(P.vl)>4.5||(inp.brake&&P.vf>12))){const fx=Math.sin(P.h),fz=Math.cos(P.h);for(const sx of [-.95,.95])skid(P.x-fx*1.4-fz*sx,P.z-fz*1.4+fx*sx,P.h,P.y);}
+  netHzHit(P,my.team,k=>{if(k==='spike'){my.slow=5;msg('📌 Spikes! Flat tyres for 5 seconds',1.6);}else if(k==='oil'){my.oil=1.6;msg('🛢️ Oil! Sliiiide…',1.2);}crashSnd(.25);});
   const spd=Math.hypot(P.vx,P.vz),tR=netNow()-.2;
   for(const c of my.cars.values())if(!c.sim)netInterp(c,tR);
-  if(my.isHost)netBots(dt,frozen);
+  for(const H of my.hz.values())for(const o of H.objs){const fx=Math.sin(H.h.h),fz=Math.cos(H.h.h);Object.assign(o.c,{x:H.h.x+fz*o.ox,z:H.h.z-fx*o.ox,vx:0,vz:0,vf:0});}
+  if(my.isHost)netBots(dt,counting);
   stepTraffic(dt,P,spd);
   const all=[P,...traffic,...others];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)carHit(all[i],all[j]);
-  stepProps(dt);updateTrain(dt,all);updateDB(dt);
-  const cash=my.view?my.view.cash:[];my.cashM.forEach((g,i)=>{const q=cash[i];g.visible=!!q;if(q){g.position.set(q[0],1.4+Math.sin(clock*3+i)*.3,q[1]);g.children[0].rotation.y+=dt*2;}});}
-function netMap(dot){const my=net;for(const q of my.view?my.view.cash:[])dot(q[0],q[1],'#ffd23a',6,true,true);
-  const fl=Math.floor(clock*6)%2;for(const c of my.cars.values())if(c.mesh.visible)dot(c.x,c.z,c.team==='cop'?(fl?'#ff2a3a':'#2a6bff'):'#ff9a3a',c.bot?5:7,true,!c.bot);}
+  stepProps(dt);updateTrain(dt,all);updateDB(dt);netRecord(dt);
+  const v=my.view;if(v){my.cashM.forEach((g,i)=>{const q=v.cash[i];g.visible=!!q;if(q){g.position.set(q[0],1.4+Math.sin(clock*3+i)*.3,q[1]);g.children[0].rotation.y+=dt*2;}});
+    my.itemM.forEach((g,i)=>{const q=v.items[i];g.visible=!!q;if(q){g.position.set(q[0],1.6+Math.sin(clock*2.5+i)*.3,q[1]);g.children[0].rotation.set(clock*.7,clock*1.3,0);}});}
+  for(const H of my.hz.values())if(H.h.k==='smoke'){H.t+=dt;for(const m of H.g.children){m.scale.setScalar(1+H.t*.12);m.material.opacity=Math.max(0,.55*(1-H.t/7));}}
+  for(const o of my.emo)o.t-=dt;for(const o of my.emo.filter(o=>o.t<=0))o.s.parent&&o.s.parent.remove(o.s);my.emo=my.emo.filter(o=>o.t>0);}
+function netMap(dot){const my=net,v=my.view;if(!v)return;const fl=Math.floor(clock*6)%2;
+  if(v.jail&&v.mode!=='infection')dot(v.jail[0],v.jail[1],'#ff4a5a',8,true,true);if(v.vault)dot(v.vault[0],v.vault[1],'#3fdc7a',9,true,true);
+  for(const q of v.items)dot(q[0],q[1],'#b38bff',4.5,false,false);
+  for(const q of v.cash)dot(q[0],q[1],'#ffd23a',6,true,true);
+  const smokes=v.hazards.filter(h=>h.k==='smoke'&&h.team==='robber');
+  for(const c of my.cars.values()){if(!c.mesh.visible)continue;let show=true;const d=Math.hypot(c.x-player.x,c.z-player.z);
+    if(c.team!==my.team){if(my.team==='cop')show=v.radar>0||(d<150&&!smokes.some(h=>Math.hypot(h.x-c.x,h.z-c.z)<12));else show=d<220;}
+    if(show)dot(c.x,c.z,c.team==='cop'?(fl?'#ff2a3a':'#2a6bff'):c.jailed?'#888':'#ff9a3a',c.bot?5:7,c.team===my.team||v.radar>0,!c.bot);}}
 function netSiren(){const my=net,P=player;let g=0,f=900+350*Math.sin(clock*Math.PI*.7);
   if(my.team==='cop'&&my.siren)g=.03;
   for(const c of my.cars.values())if(c.team==='cop'&&(c.flags&2||c.sim)){const d=Math.hypot(c.x-P.x,c.z-P.z);g=Math.max(g,.06*clamp(1-d/170,0,1));}
   siren.o.frequency.setTargetAtTime(f,AC.currentTime,.03);siren.g.gain.setTargetAtTime(g,AC.currentTime,.1);}
-function netHud(){const my=net,box=$('netBox');if(!my||!my.live||!my.view){box.style.display='none';return;}box.style.display='block';
-  const v=my.view,me=my.me,left=Math.max(0,my.endsAt-netNow()),hs=netStartIn();const t=Math.ceil(left),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
-  const rob=v.players.filter(p=>p.team==='robber'&&!p.busted).length;
-  const rows=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score).slice(0,8).map(p=>`<div class="nr ${p.id===v.you?'me':''} ${p.team}">${p.team==='cop'?'👮':'🦝'} <span>${esc(p.name)}${p.bot?' 🤖':''}</span><b>${p.score}</b></div>`).join('');
-  box.innerHTML=`<div class="nt ${my.team}">${my.team==='cop'?'🚓 POLICE':'🦝 ROBBER'}</div><div class="nc">⏱ ${mm}:${ss} · 🦝 ${rob} left · room ${v.code}</div>`+
-    (hs>0?`<div class="nh">🚦 ${my.team==='cop'?'Wait —':'Go!'} robbers' head start ${Math.ceil(hs)}</div>`:'')+rows;
+let netLastF=performance.now();
+function netHud(){const now=performance.now(),dt=Math.min(.1,(now-netLastF)/1000);netLastF=now;
+  const my=net,box=$('netBox'),bar=$('netBar');if(!my||!my.live||!my.view){box.style.display='none';bar.style.display='none';return;}box.style.display='block';bar.style.display='flex';
+  const v=my.view,me=my.me,left=Math.max(0,my.endsAt-netNow()),hs=netStartIn(),cd=netCountIn();const t=Math.ceil(left),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
+  const rob=v.players.filter(p=>p.team==='robber'&&!p.busted&&!p.jailed).length,M=NET_MODES[v.mode]||NET_MODES.classic;
+  const rows=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score).slice(0,8).map(p=>`<div class="nr ${p.id===v.you?'me':''} ${p.team}">${p.team==='cop'?'👮':p.jailed?'🔒':'🦝'} <span>${esc(p.name)}${p.bot?' 🤖':''}${p.carry?' 💰'+p.carry:''}</span>${p.combo>1?`<i>x${p.combo}</i>`:''}<b>${p.score}</b></div>`).join('');
+  const I=me.item?ITEM_INFO[me.item]:null;
+  box.innerHTML=`<div class="nt ${my.team}">${my.team==='cop'?'🚓 POLICE':my.inJail?'🔒 IN JAIL':'🦝 ROBBER'}</div><div class="nc">${M[0]} · ⏱ ${mm}:${ss} · 🦝 ${rob} free</div>`+
+    (v.mode==='heist'?`<div class="nc">🏦 Vault ${v.bank}/${v.target}${me.carry?` · you carry 💰${me.carry}`:''}</div>`:'')+
+    (cd<=0&&hs>0?`<div class="nh">🚦 ${my.team==='cop'?'Wait —':'Go!'} robbers' head start ${Math.ceil(hs)}</div>`:'')+
+    (me.safe>0?`<div class="nh" style="background:#3fae6acc">🛡️ Safe for ${Math.ceil(me.safe)}</div>`:'')+
+    (I?`<div class="ni">🎁 ${I[0]} ${I[1]} — <kbd>E</kbd>/<kbd>1</kbd></div>`:'')+(me.combo>1?`<div class="ni">🔥 COMBO x${me.combo}</div>`:'')+(v.radar>0?`<div class="ni">📡 Radar ${Math.ceil(v.radar)}</div>`:'')+rows;
+  $('olUse').textContent=I?I[0]:'🎁';$('olUse').disabled=!I;
   const b=$('bust');
-  if(my.team==='robber'&&me.bust>0.02){b.style.display='block';b.textContent='🚔 Getting busted… '+Math.round(me.bust*100)+'% — get away!';}
+  if(my.team==='robber'&&me.bust>0.02&&!my.inJail){b.style.display='block';b.textContent='🚔 Getting busted… '+Math.round(me.bust*100)+'% — get away!';}
   else if(my.team==='cop'){let best=null;for(const c of my.cars.values())if(c.team==='robber'&&c.bust>0.02&&Math.hypot(c.x-player.x,c.z-player.z)<14&&(!best||c.bust>best.bust))best=c;
     if(best){b.style.display='block';b.textContent='👮 Catching '+best.pname+'… '+Math.round(best.bust*100)+'% — stay close!';}else b.style.display='none';}
-  else b.style.display='none';}
+  else b.style.display='none';
+  // radio line, big banner
+  if(my.radioShow>0){my.radioShow-=dt;if(my.radioShow<=0)$('netRadio').style.display='none';}
+  const big=$('netBig');
+  if(cd>0){big.style.display='block';big.textContent=cd>2.2?'3':cd>1.1?'2':'1';my.flyGo=true;}
+  else if(my.flyGo){my.flyGo=false;netBig('GO!',.9);tone(990,.3,'square',.08);}
+  else if(my.big>0){my.big-=dt;if(my.big<=0)big.style.display='none';}
+  else if(!my.replay)big.style.display='none';
+  // camera: fly down from the sky during the countdown, or the replay
+  if(my.replay)netReplayFrame(dt);
+  else if(cd>0){const P=player,k=clamp(1-cd/3,0,1),e=k*k*(3-2*k),a=1.2+k*1.6;
+    const hx=P.x+Math.cos(a)*160*(1-e),hy=P.y+170*(1-e),hz=P.z+Math.sin(a)*160*(1-e);
+    camera.position.set(hx+(camera.position.x-hx)*e,hy+(camera.position.y-hy)*e,hz+(camera.position.z-hz)*e);camera.lookAt(P.x,P.y+1,P.z);}}
 // the online menu: join, lobby and results
 function openOnline(){audioInit();if(state==='ctrl')closeCtrl();$('title').classList.remove('on');$('online').classList.add('on');netPanel();}
 function closeOnline(){$('online').classList.remove('on');$('title').classList.add('on');}
+function netAwards(list){const A=[],has=(f,t,ic,sub)=>{const best=[...list].sort((a,b)=>f(b)-f(a))[0];if(best&&f(best)>0)A.push({ic,t,p:best,sub:sub(best)});};
+  has(p=>p.score,'MVP','🏆',p=>p.score+' points');
+  has(p=>p.stats.cash,'Sticky Fingers','💰',p=>p.stats.cash+' cash bag'+(p.stats.cash>1?'s':''));
+  has(p=>p.stats.banked,'Vault Goblin','🏦',p=>p.stats.banked+' banked');
+  has(p=>p.stats.busts,'Handcuff Hero','🚔',p=>p.stats.busts+' bust'+(p.stats.busts>1?'s':''));
+  has(p=>p.stats.frees,'Key Master','🗝️',p=>p.stats.frees+' freed from jail');
+  has(p=>p.stats.items,'Gadget Gremlin','🧰',p=>p.stats.items+' power-up'+(p.stats.items>1?'s':''));
+  has(p=>p.last_team==='robber'?p.stats.free_time:0,'Slippery Eel','🐍',p=>Math.round(p.stats.free_time)+' s on the run');
+  has(p=>p.stats.jailed,'Frequent Jailbird','🐦',p=>p.stats.jailed+' trip'+(p.stats.jailed>1?'s':'')+' to jail');
+  if(list.length>=3){const low=[...list].sort((a,b)=>a.score-b.score)[0];A.push({ic:'🍩',t:'Donut Break',p:low,sub:'lowest score — snacks first'});}
+  return A.slice(0,6);}
 function netPanel(){const el=$('olBody');if(!el)return;const my=net;
   if(!my){if(el.dataset.v==='join')return;el.dataset.v='join';const lk=save.sel;
-    el.innerHTML=`<h2>🌐 Online chase</h2><p>Cops and robbers with friends. 🦝 Robbers grab 💰 cash bags and try to last 3 minutes. 🚓 Police stay right next to a robber for 2 seconds to bust them — busted robbers join the police.</p>
+    el.innerHTML=`<h2>🌐 Online chase</h2><p>Cops and robbers with friends. 🦝 Robbers grab 💰 cash and 🎁 power-ups and try not to get caught. 🚓 Police stay right next to a robber for 2 seconds to bust them — then it's off to 🔒 jail, unless a friend breaks them out.</p>
     <p><label>Your name <input id="olName" class="olIn" maxlength="14" placeholder="Driver" value="${esc(netName())}"></label></p>
-    <p class="keys">Robbers drive your own car (${esc(CARS[lk].name)}). Police get a patrol car. Empty places are filled with 🤖 computer cars.</p>
+    <p class="keys">Robbers drive your own car (${esc(CARS[lk].name)}). Police get a patrol car. Empty places are filled with 🤖 computer cars, so you can play on your own too.</p>
     <p><button class="big" id="olQuick">⚡ Quick play</button> <button id="olNew">➕ Private room</button></p>
     <p><input id="olCode" class="olIn" maxlength="4" placeholder="CODE" style="width:110px;text-transform:uppercase;letter-spacing:4px;text-align:center"> <button id="olJoin">Join a friend's room</button></p>
     <p id="olErr" class="olErr"></p><p><button id="olBack">← Back</button></p>`;
@@ -2037,29 +2251,49 @@ function netPanel(){const el=$('olBody');if(!el)return;const my=net;
     $('olBack').onclick=closeOnline;return;}
   const v=my.view;if(!v){el.dataset.v='';el.innerHTML='<h2>🌐 Connecting…</h2>';return;}
   $('online').classList.add('on');$('title').classList.remove('on');
-  const me=v.players.find(p=>p.id===v.you)||{};const humans=v.players.filter(p=>!p.bot);
-  const sig=JSON.stringify([v.status,v.round,v.winner,v.host,v.players.map(p=>[p.id,p.name,p.pick,p.online,p.team,p.score,p.host])]);if(el.dataset.v===sig)return;el.dataset.v=sig;
+  const me=v.players.find(p=>p.id===v.you)||{};const humans=v.players.filter(p=>!p.bot);const pi=netPaint();
+  const sig=JSON.stringify([v.status,v.round,v.winner,v.host,v.mode,pi,v.players.map(p=>[p.id,p.name,p.pick,p.online,p.team,p.score,p.host,p.cz])]);if(el.dataset.v===sig)return;el.dataset.v=sig;
   const tick=(t,ic)=>`<button data-t="${t}" class="${me.pick===t?'on':''}">${ic}</button>`;
-  if(v.status==='over'){const won=v.winner==='cops';const list=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score);
-    el.innerHTML=`<h2>${won?'👮 The police win!':'🦝 The robbers got away!'}</h2><div class="olList">${list.map((p,i)=>`<div class="${p.id===v.you?'me':''}">${i===0?'🏆':i+1+'.'} ${p.team==='cop'?'👮':'🦝'} ${esc(p.name)}${p.bot?' 🤖':''} <small>${p.cash?'💰'+p.cash+' ':''}${p.busts?'🚔'+p.busts+' ':''}${p.busted?'(busted)':''}</small><b>${p.score}</b></div>`).join('')}</div>
-      <p>Next chase as: ${tick('robber','🦝 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>
-      <p>${v.host?'<button class="big" id="olStart">▶ Play again</button>':'Waiting for the host to start the next chase…'} <button id="olLeave">🚪 Leave</button></p><p id="olErr" class="olErr"></p>`;}
+  const M=NET_MODES[v.mode]||NET_MODES.classic;
+  const modes=v.host?`<div class="olModes">${Object.entries(NET_MODES).map(([k,m])=>`<button data-m="${k}" class="${v.mode===k?'on':''}">${m[0]}</button>`).join('')}</div>`:'';
+  const hex=n=>'#'+(n>>>0).toString(16).padStart(6,'0').slice(-6);
+  const paints=`<div class="olPaint">🎨 <button data-p="-1" class="${pi<0?'on':''}" style="background:${hex(carCols(save.sel)[THEME])}" title="Your garage colour">★</button>${PAINTS.map((p,i)=>`<button data-p="${i}" class="${pi===i?'on':''}" style="background:${hex(p[THEME])}" title="${p.n}"></button>`).join('')}</div>`;
+  const pickRow=lbl=>`<p>${lbl} ${tick('robber','🦝 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>`;
+  if(v.status==='over'){const list=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score);const lastEv=[...v.events].reverse().find(e=>e.k==='end');
+    const aw=netAwards(list);
+    el.innerHTML=`<h2>${v.winner==='cops'?'👮 The police win!':'🦝 The robbers win!'}</h2>${lastEv?`<p>${esc(lastEv.t)}</p>`:''}
+      <div class="olAwards">${aw.map(a=>`<div class="${a.p.id===v.you?'me':''}"><b>${a.ic}</b><span>${a.t}</span><i>${esc(a.p.name)}${a.p.bot?' 🤖':''}</i><small>${a.sub}</small></div>`).join('')}</div>
+      <div class="olList">${list.map((p,i)=>`<div class="${p.id===v.you?'me':''}">${i+1}. ${p.last_team==='cop'?'👮':'🦝'} ${esc(p.name)}${p.bot?' 🤖':''} <small>${p.stats.cash?'💰'+p.stats.cash+' ':''}${p.stats.busts?'🚔'+p.stats.busts+' ':''}${p.stats.frees?'🗝️'+p.stats.frees+' ':''}${p.jailed?'(in jail)':p.busted?'(busted)':''}</small><b>${p.score}</b></div>`).join('')}</div>
+      ${pickRow('Next chase as:')}${modes||`<p class="keys">Next mode: ${M[0]}</p>`}${paints}
+      <p>${v.host?'<button class="big" id="olStart">▶ Play again</button> <button id="olSwap">🔁 Rematch — swap sides</button>':'Waiting for the host to start the next chase…'} <button id="olLeave">🚪 Leave</button></p><p id="olErr" class="olErr"></p>`;}
   else{const link=location.origin+location.pathname+'?room='+v.code;
     el.innerHTML=`<h2>🌐 Room <span class="olCode">${v.code}</span></h2><p class="keys">Tell friends the code, or send <a href="${link}" target="_blank">this link</a>.${v.public?' Anyone pressing Quick play can join too.':' Only people with the code can join.'}</p>
       <div class="olList">${humans.map(p=>`<div class="${p.id===v.you?'me':''}">${p.host?'⭐':'🧑'} ${esc(p.name)}${p.online?'':' (away)'} <small>${p.pick==='cop'?'🚓 wants police':p.pick==='robber'?'🦝 wants robber':'🎲 either'}</small></div>`).join('')}
       ${Array.from({length:Math.max(0,6-humans.length)},()=>'<div class="off">🤖 computer car</div>').join('')}</div>
-      <p>I want to be: ${tick('robber','🦝 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>
+      <p class="keys"><b>${M[0]}</b> — ${M[1]}</p>${modes}
+      ${pickRow('I want to be:')}${paints}
+      <p class="keys">In the chase: <kbd>E</kbd>/<kbd>1</kbd> use a 🎁 power-up · <kbd>5</kbd>–<kbd>8</kbd> 😂 😎 👋 📯 · <kbd>H</kbd> horn (police: siren)</p>
       <p>${v.host?'<button class="big" id="olStart">▶ Start the chase</button>':'Waiting for the host to start…'} <button id="olLeave">🚪 Leave</button></p><p id="olErr" class="olErr"></p>`;}
-  [...el.querySelectorAll('button[data-t]')].forEach(b=>b.onclick=()=>netApi(my.code+'/pick',Object.assign({player:my.id,token:my.token,team:b.dataset.t},netLook())).then(j=>{if(net===my)netApply(j.view);}).catch(e=>$('olErr').textContent=e.message));
-  if($('olStart'))$('olStart').onclick=()=>{const pool=GN.filter(n=>!(n.x>BAY.x0-12&&n.x<BAY.x1+12)&&!insideSolid(n.x,n.z)).map(n=>[Math.round(n.x),Math.round(n.z)]);
-    netApi(my.code+'/start',{player:my.id,token:my.token,pool:pool.sort(()=>Math.random()-.5).slice(0,200)}).then(j=>{if(net===my)netApply(j.view);}).catch(e=>$('olErr').textContent=e.message);};
+  const fail=e=>{if($('olErr'))$('olErr').textContent=e.message;};
+  [...el.querySelectorAll('button[data-t]')].forEach(b=>b.onclick=()=>netApi(my.code+'/pick',Object.assign({player:my.id,token:my.token,team:b.dataset.t},netLook())).then(j=>{if(net===my)netApply(j.view);}).catch(fail));
+  [...el.querySelectorAll('button[data-m]')].forEach(b=>b.onclick=()=>netApi(my.code+'/mode',{player:my.id,token:my.token,mode:b.dataset.m}).then(j=>{if(net===my)netApply(j.view);}).catch(fail));
+  [...el.querySelectorAll('button[data-p]')].forEach(b=>b.onclick=()=>{try{localStorage.setItem('sirenrun.olpaint',b.dataset.p);}catch(e){}el.dataset.v='';
+    netApi(my.code+'/pick',Object.assign({player:my.id,token:my.token,team:me.pick},netLook())).then(j=>{if(net===my)netApply(j.view);}).catch(fail);netPanel();});
+  const start=swap=>{const pool=GN.filter(n=>!(n.x>BAY.x0-12&&n.x<BAY.x1+12)&&!insideSolid(n.x,n.z)).map(n=>[Math.round(n.x),Math.round(n.z)]);
+    const c=[WORLD/2,WORLD/2],jail=[...pool].sort((a,b)=>Math.hypot(a[0]-c[0],a[1]-c[1])-Math.hypot(b[0]-c[0],b[1]-c[1]))[Math.floor(Math.random()*4)];
+    const far=pool.filter(q=>Math.hypot(q[0]-jail[0],q[1]-jail[1])>260&&q[0]>-20&&q[0]<WORLD+20&&q[1]>-20&&q[1]<WORLD+20);const vault=far.length?far[Math.floor(Math.random()*far.length)]:null;
+    netApi(my.code+'/start',{player:my.id,token:my.token,pool:pool.sort(()=>Math.random()-.5).slice(0,200),jail,vault,swap}).then(j=>{if(net===my)netApply(j.view);}).catch(fail);};
+  if($('olStart'))$('olStart').onclick=()=>start(false);if($('olSwap'))$('olSwap').onclick=()=>start(true);
   $('olLeave').onclick=()=>netQuit();}
-function netQuit(why){const my=net;if(!my)return;net=null;netApi(my.code+'/leave',{player:my.id,token:my.token}).catch(()=>{});try{sessionStorage.removeItem('sirenrun.room');}catch(e){}
-  for(const c of my.cars.values())netRemoveCar(c);for(const g of my.cashM)scene.remove(g);
-  document.body.classList.remove('online');$('online').classList.remove('on');$('bust').style.display='none';$('netBox').style.display='none';
+function netQuit(why){const my=net;if(!my)return;netClearWorld();net=null;netApi(my.code+'/leave',{player:my.id,token:my.token}).catch(()=>{});try{sessionStorage.removeItem('sirenrun.room');}catch(e){}
+  for(const c of my.cars.values())netRemoveCar(c);for(const g of [...my.cashM,...my.itemM])scene.remove(g);
+  document.body.classList.remove('online');$('online').classList.remove('on');for(const id of ['bust','netBox','netBar','netBig','netRadio'])$(id).style.display='none';
   buildPlayer(false);for(const p of pickups)placePickup(p);bustT=0;
   state='title';$('title').classList.add('on');camInit=false;$('olBody').dataset.v='';if(why)msg(why,3);}
 $('onlineBtn').onclick=openOnline;$('netLeave').onclick=()=>{if(confirm('Leave the online chase?'))netQuit();};
+$('olUse').onclick=()=>{audioInit();netUse();};[...document.querySelectorAll('#netBar button[data-e]')].forEach(b=>b.onclick=()=>{audioInit();netSendEmote(b.dataset.e);});
+addEventListener('keydown',e=>{if(!net||!net.live||e.repeat)return;if(e.target&&/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))return;const k=normKey(e);
+  if(k==='e')netUse();else if(k>='5'&&k<='8')netSendEmote(EMOTES[+k-5]);});
 {let saved=null;try{saved=JSON.parse(sessionStorage.getItem('sirenrun.room')||'null');}catch(e){}
  const q=new URLSearchParams(location.search).get('room');
  if(saved&&saved.code){$('title').classList.remove('on');$('online').classList.add('on');netEnter({code:saved.code,player:saved.player,token:saved.token});}
