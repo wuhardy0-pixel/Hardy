@@ -148,6 +148,19 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
   - The board shows each team with the swimmer in the water now; the announcer introduces all 4 names.
 - **Fast to play:** ⚡ quick mode runs events outside your age group instantly (the results flash on the board) and shows only the fastest heat in your own group; 👀 "watch all" shows everything.
 
+**The Water Park** (`js/park.js`): drive there with Mom and walk around (same controls, joystick and free camera).
+- **Rides:**
+  - Slides: Tube Slide, Speed Drop (steep and fast), Twisty Racer vs your friends, Family Raft (no wipeouts).
+  - Lazy River: steer to grab ducks and coins, splash friends.
+  - Wave Pool: tap as the wave reaches you to ride it.
+  - Splash Pad: a giant bucket tips every 9 s and soaks you.
+  - Cliff Jumps (splash contest), Zip Line (let go over the moving ring), Rope Swing (release at the top for distance).
+  - Pirate Ship water cannons (aim and fire at targets), Obstacle Course (jump the bumps), Ring Dive and Noodle Joust.
+- **Around the park:** short lines with a wait bar, ride photos to buy, snack stand, lockers, lifeguards (no running!), a map board with ride completion and records, and a wristband.
+- **People:** lots of painted visitors, plus your best friend and teammates walking around and chatting.
+- **Evening:** after 6 rides on the same day the park turns to evening.
+- **Achievements:** "Water Park Legend" (every ride) and "Mega Splash".
+
 **Busy meets** (`js/meet2.js`, `js/people.js`, added 2026-12-05):
 - **Clubs:** 10 clubs, each with a name, a 3-letter code, colours and a logo, plus your own club (name and colours picked at season start). The team code shows next to every racer: scoreboard, heat sheet, lane intros, race sidebar, results, announcements, awards and points tables.
 - **Swimmers:** about 130 generated swimmers who keep their looks and age with you. Each meet brings a different mix of clubs; story rivals turn up only sometimes.

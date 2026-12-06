@@ -146,3 +146,7 @@
   - Rosters grew to 44 (your club) and 30 (other clubs) so every group can field relays; programs now have 64–76 events.
   - Tested: my relays in dual, invitational and championship meets (all 8 lengths with correct legs), the classic relay mode, and all regressions.
 - 2026-12-05 Names match girls/boys events: separate girl and boy first-name lists, and mismatched names are fixed per swimmer id (pool, roster, existing saved rosters, club squads). Checked 1745 entries at the championships: 0 mismatched; names stay the same between meets.
+- 2026-12-05 Walkable water park (`js/park.js`):
+  - 14 rides/attractions, each reachable and playable (slides reuse the slide game with variants; ring dive, joust and diving reused; lazy river, wave pool, zip line, rope swing, pirate cannons and obstacle course are new).
+  - Lines, photos, snacks, lockers, lifeguards, map with records, painted visitors and friends, evening light, two achievements.
+  - Tested: every ride from its spot in the park to a result and back, bucket soak, map 14/14 + achievement, the drive there and home; house, choices and scanner regressions pass.
