@@ -153,3 +153,4 @@
 - 2026-12-05 Deep Dive + Sea-Life Journal:
   - Air management with depth, safe float, crafting (tanks, flippers, torch, scooter), sunken ship and cave, 54 creatures from 6 Gemini sheets (217 KB atlas, prompts recorded), night/storm rares, page suits, friends dive.
   - Tested: pick-ups, scanning, air drain, warning and safe float, dark trench without torch, crafting, journal, night dive with friends; house regression passes.
+- 2026-12-05 Beach Shack: dives collect sea grapes and seaweed; 60 s evening shop with queues, patience, blending, tips; upgrades from shells, sea glass and treasure; best evening. Tested: dive → ingredients → upgrades → evening (8 served, 80 coins), deep-dive regression passes.

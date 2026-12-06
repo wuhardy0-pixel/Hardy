@@ -33,7 +33,7 @@ const GEAR = {
 };
 const DD = { g: new THREE.Group(), on: false, built: false, items: [], life: [], friends: [] };
 DD.g.visible = false; scene.add(DD.g);
-const diveSave = () => save.dive || (save.dive = { gear: {}, inv: { shell: 0, glass: 0, lost: 0 }, journal: {}, dives: 0 });
+const diveSave = () => { const D = save.dive || (save.dive = { gear: {}, inv: { shell: 0, glass: 0, lost: 0 }, journal: {}, dives: 0 }); for (const k of ["shell", "glass", "lost", "grapes", "seaweed"]) D.inv[k] = D.inv[k] || 0; return D; };
 const seabedY = (x, z) => { const zz = Math.max(0, z); const base = zz < 50 ? -4 - zz * 0.12 : zz < 100 ? -10 - (zz - 50) * 0.18 : -19 - Math.min(21, (zz - 100) * 0.5); return base + Math.sin(x * 0.15) * 0.8 + Math.cos(z * 0.11 + x * 0.05) * 0.6; };
 const zoneAt = (y) => -y < 10 ? "reef" : -y < 20 ? "kelp" : "trench";
 // ---------- the sea ----------
@@ -71,11 +71,11 @@ function startDive(opts = {}) {
   buildSea(); const D = diveSave(), r = rng((Date.now() / 1000) | 0);
   hideScreens(); clearModels(); clearOcean(); clearFun(); pool.visible = false; ocean.visible = false; if (typeof PARK !== "undefined") PARK.g.visible = false; if (typeof houseG !== "undefined") houseG.visible = false;
   DD.g.visible = true; state = "dive"; document.body.classList.add("diveMode"); DD.on = true; DD.night = !!opts.night; DD.storm = !!opts.storm || Math.random() < 0.15;
-  DD.me = addModel(myLook()); DD.p = new THREE.Vector3(0, -0.5, 2); DD.h = 0; DD.v = 0; DD.vy = 0; DD.air = DD.maxAir = 60 + (D.gear.tank1 ? 30 : 0) + (D.gear.tank2 ? 30 : 0); DD.t = 0; DD.found = { shell: 0, glass: 0, lost: 0 }; DD.newScans = 0; DD.scanT = 0; DD.scanI = -1; DD.popping = 0;
+  DD.me = addModel(myLook()); DD.p = new THREE.Vector3(0, -0.5, 2); DD.h = 0; DD.v = 0; DD.vy = 0; DD.air = DD.maxAir = 60 + (D.gear.tank1 ? 30 : 0) + (D.gear.tank2 ? 30 : 0); DD.t = 0; DD.found = { shell: 0, glass: 0, lost: 0, grapes: 0, seaweed: 0 }; DD.newScans = 0; DD.scanT = 0; DD.scanI = -1; DD.popping = 0;
   // treasures for this dive
   for (const it of DD.items) DD.g.remove(it.sp); DD.items = [];
   const put = (kind, emoji, n, zmin, zmax) => { for (let k = 0; k < n; k++) { const x = (r() - 0.5) * 100, z = zmin + r() * (zmax - zmin), y = seabedY(x, z) + 0.5; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(emoji), transparent: true })); sp.scale.set(0.9, 0.9, 1); sp.position.set(x, y, z); DD.g.add(sp); DD.items.push({ sp, kind }); } };
-  put("shell", "🐚", 16, 2, 50); put("glass", "💎", 10, 40, 140); put("lost", pick(["🪙", "💍", "🧸", "⌚"]), 2, 95, 140);
+  put("shell", "🐚", 16, 2, 50); put("glass", "💎", 10, 40, 140); put("grapes", "🫐", 10, 2, 48); put("seaweed", "🌿", 10, 52, 98);   // smoothie ingredients for the Beach Shack put("lost", pick(["🪙", "💍", "🧸", "⌚"]), 2, 95, 140);
   for (let k = 0; k < 2; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(pick(["🪙", "👑", "💍"])), transparent: true })); sp.scale.set(1, 1, 1); sp.position.copy(DD.ship).add(new THREE.Vector3(rnd(-1, 1), 0.5, rnd(-3, 3))); DD.g.add(sp); DD.items.push({ sp, kind: "lost" }); }
   { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex("👑"), transparent: true })); sp.position.copy(DD.cave).add(new THREE.Vector3(0, 1, 0)); DD.g.add(sp); DD.items.push({ sp, kind: "lost", cave: true }); }
   // sea life: everyone in their zone; rare ones only at night / in a storm / sometimes
@@ -119,12 +119,12 @@ function diveTick(dt) {
   const low = DD.air / DD.maxAir < 0.3 && depth > 0.8; $("ddWarn").style.display = low && Math.sin(DD.t * 8) > 0 ? "" : "none"; $("ddAir").style.width = Math.max(0, DD.air / DD.maxAir * 100) + "%"; $("ddAir").style.background = low ? "#e8453c" : "linear-gradient(90deg,#9ad8ff,#2f8fe0)";
   if (low && (DD.beepT = (DD.beepT || 0) - dt) <= 0) { DD.beepT = 1.4; try { SFX.beep(false); } catch (e) {} }
   $("ddAirT").textContent = Math.max(0, DD.air).toFixed(0) + " s"; $("ddZone").textContent = `${Z.name} · ${depth.toFixed(1)} m${DD.night ? " · 🌙" : ""}${DD.storm ? " · ⛈️" : ""}`;
-  $("ddInv").textContent = `🐚 ${D.inv.shell + DD.found.shell} · 💎 ${D.inv.glass + DD.found.glass} · 🪙 ${D.inv.lost + DD.found.lost} · 📔 ${Object.keys(D.journal).length}/${SEA_LIFE.length}`;
+  $("ddInv").textContent = `🐚 ${D.inv.shell + DD.found.shell} · 💎 ${D.inv.glass + DD.found.glass} · 🪙 ${D.inv.lost + DD.found.lost} · 🫐 ${D.inv.grapes + DD.found.grapes} · 🌿 ${D.inv.seaweed + DD.found.seaweed} · 📔 ${Object.keys(D.journal).length}/${SEA_LIFE.length}`;
   // light and fog by depth (the torch lets you see in the trench and the cave)
   const dark = zone === "trench" && !D.gear.torch, fogFar = dark ? 7 : Z.fog * (DD.night ? 0.55 : 1) * (DD.storm ? 0.8 : 1);
   scene.fog = new THREE.Fog(Z.col, 1, fogFar); scene.background = new THREE.Color(Z.col); if (dark && (DD.darkT = (DD.darkT || 0) - dt) <= 0) { DD.darkT = 8; toast("🔦 It's too dark down here — craft a torch at the beach hut!"); }
   // pick things up
-  for (const it of DD.items) if (it.sp.visible && it.sp.position.distanceTo(p) < 1.4) { if (it.cave && !D.gear.torch) continue; it.sp.visible = false; DD.found[it.kind]++; try { SFX.coin(); } catch (e) {} qual(`+1 ${{ shell: "🐚", glass: "💎", lost: "🪙 treasure!" }[it.kind]}`, "#2fae6a"); }
+  for (const it of DD.items) if (it.sp.visible && it.sp.position.distanceTo(p) < 1.4) { if (it.cave && !D.gear.torch) continue; it.sp.visible = false; DD.found[it.kind]++; try { SFX.coin(); } catch (e) {} qual(`+1 ${{ shell: "🐚", glass: "💎", lost: "🪙 treasure!", grapes: "🫐 sea grapes", seaweed: "🌿 seaweed" }[it.kind]}`, "#2fae6a"); }
   // creatures drift; staying close scans them (calm, no button needed)
   let near = null, nd = 4.2; for (const c of DD.life) { c.ph += dt; c.sp.position.set(c.home.x + Math.sin(c.ph * 0.3) * 2, c.home.y + Math.sin(c.ph * 0.8) * 0.3, c.home.z + Math.cos(c.ph * 0.25) * 2);
     const d = c.sp.position.distanceTo(p) / (c.sp.scale.x > 3 ? 2.5 : 1); if (d < nd && !D.journal[c.i] && !(zone === "trench" && dark)) { nd = d; near = c; } }
@@ -145,7 +145,7 @@ function diveTick(dt) {
 function endDive(quiet) {
   if (!DD.on) return; DD.on = false; const D = diveSave(); for (const k in DD.found) D.inv[k] += DD.found[k]; D.dives++; persist();
   DD.g.visible = false; ddHUD().style.display = "none"; document.body.classList.remove("diveMode"); scene.fog = null; state = "menu";
-  if (!quiet) beachHut(`Dive done! You found 🐚 ${DD.found.shell} · 💎 ${DD.found.glass} · 🪙 ${DD.found.lost} and scanned ${DD.newScans} new creature${DD.newScans === 1 ? "" : "s"}.`);
+  if (!quiet) beachHut(`Dive done! You found 🐚 ${DD.found.shell} · 💎 ${DD.found.glass} · 🪙 ${DD.found.lost} · 🫐 ${DD.found.grapes} · 🌿 ${DD.found.seaweed} and scanned ${DD.newScans} new creature${DD.newScans === 1 ? "" : "s"}.`);
 }
 // ---------- beach hut: crafting, journal, and the way home ----------
 function beachHut(note) {

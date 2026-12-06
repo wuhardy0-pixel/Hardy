@@ -156,6 +156,11 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - **Journal:** stay close to an animal to scan it. 54 Gemini-painted creatures, each with a fun fact. Rare ones only at night (firefly squid, manta ray, giant squid, glowing plankton) or in storms (the humpback). Finishing a page unlocks a suit.
 - **Calm:** no combat, soft music, and friends who dive with you and point out animals.
 
+**Beach Shack** (`js/shack.js`): the evening half of the day-dive / evening-shop loop.
+- **Ingredients:** dives bring back 🫐 sea grapes (reef) and 🌿 seaweed (kelp). The palm gives coconuts and the market sells mangoes.
+- **The evening:** a 60-second shift with painted customers queuing (shirts in all colours) and patience bars. Tap an order to blend and serve. Four smoothies, coins plus tips for speed, and a best-evening record.
+- **Upgrades** from dive finds: shell decor (+25% tips), sea-glass lanterns (a 4th customer), treasure blender (twice as fast), bigger fridge (+3 coconuts).
+
 **The Water Park** (`js/park.js`): drive there with Mom and walk around (same controls, joystick and free camera).
 - **Rides:**
   - Slides: Tube Slide, Speed Drop (steep and fast), Twisty Racer vs your friends, Family Raft (no wipeouts).
