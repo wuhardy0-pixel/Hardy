@@ -156,3 +156,7 @@
 - 2026-12-05 Beach Shack: dives collect sea grapes and seaweed; 60 s evening shop with queues, patience, blending, tips; upgrades from shells, sea glass and treasure; best evening. Tested: dive → ingredients → upgrades → evening (8 served, 80 coins), deep-dive regression passes.
 - 2026-12-05 Dolphin Dash: flowing momentum swim with rings, currents, leaps, air tricks, smooth landings, a speed camera and a dolphin race. Tested: good play 13.9 s gold vs lazy 24.4 s bronze, the leap + trick scores, the deep-dive regression.
 - 2026-12-05 Big Games Week: opening ceremony, 6 events (pool, diving, open water, relay), medal table by team, week energy budget, closing ceremony; co-op Group Dive in Party Mode. Tested: a full week end to end (4 golds, 1 bronze, 2nd on the table, energy visibly mattered), the party co-op start, smoke and fun regressions.
+- 2026-12-05 Portraits for every generated swimmer:
+  - 36 Gemini faces (girl/boy × 6 skin tones × 3 face styles, 4 sheets, 133 KB atlas, prompts recorded) with magenta caps recoloured to each swimmer's club colour, matched to their 3D look.
+  - Shown in race results and sidebars (por), the heat sheet high-point table and winners, the end-of-meet tables and the team page; initials badge in team colours as the fallback.
+  - Tested: race results 6 portraits, heat sheet, team page 44 faces; dual meet and scanner regressions pass.

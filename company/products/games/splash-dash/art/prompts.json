@@ -1237,5 +1237,42 @@
   "name": "sea_atlas",
   "prompt": "(built from sea1\u2013sea6: chroma-keyed, 3\u00d73 cells cut, stray bits removed, 128 px tiles, 9\u00d76)",
   "made": true
+ },
+ {
+  "name": "faces1",
+  "prompt": "A 3\u00d73 grid of nine head-and-shoulders portraits of different kids, one per cell, each centred with space around it, all the same size and framing, each wearing a solid bright MAGENTA (#FF00FF) swim cap and goggles pushed up on the forehead, wet shiny skin, facing the viewer. In order left-to-right, top-to-bottom: a girl swimmer about 10 years old, very light peachy skin, round face with a wide grin; a girl swimmer about 10 years old, very light peachy skin, heart-shaped face with a gentle smile; a girl swimmer about 10 years old, very light peachy skin, oval face with a cheeky lopsided smile; a girl swimmer about 10 years old, light skin with freckles, round face with a wide grin; a girl swimmer about 10 years old, light skin with freckles, heart-shaped face with a gentle smile; a girl swimmer about 10 years old, light skin with freckles, oval face with a cheeky lopsided smile; a girl swimmer about 10 years old, light-tan skin, round face with a wide grin; a girl swimmer about 10 years old, light-tan skin, heart-shaped face with a gentle smile; a girl swimmer about 10 years old, light-tan skin, oval face with a cheeky lopsided smile. Bright, friendly 3D cartoon style exactly like the reference portrait: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 face sheet \u2192 art/faces_atlas.webp (index = sex*18 + skin*3 + face style); magenta caps recoloured to the club colour at runtime"
+ },
+ {
+  "name": "faces2",
+  "prompt": "A 3\u00d73 grid of nine head-and-shoulders portraits of different kids, one per cell, each centred with space around it, all the same size and framing, each wearing a solid bright MAGENTA (#FF00FF) swim cap and goggles pushed up on the forehead, wet shiny skin, facing the viewer. In order left-to-right, top-to-bottom: a girl swimmer about 10 years old, medium brown skin, round face with a wide grin; a girl swimmer about 10 years old, medium brown skin, heart-shaped face with a gentle smile; a girl swimmer about 10 years old, medium brown skin, oval face with a cheeky lopsided smile; a girl swimmer about 10 years old, dark brown skin, round face with a wide grin; a girl swimmer about 10 years old, dark brown skin, heart-shaped face with a gentle smile; a girl swimmer about 10 years old, dark brown skin, oval face with a cheeky lopsided smile; a girl swimmer about 10 years old, deep dark skin, round face with a wide grin; a girl swimmer about 10 years old, deep dark skin, heart-shaped face with a gentle smile; a girl swimmer about 10 years old, deep dark skin, oval face with a cheeky lopsided smile. Bright, friendly 3D cartoon style exactly like the reference portrait: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 face sheet \u2192 art/faces_atlas.webp (index = sex*18 + skin*3 + face style); magenta caps recoloured to the club colour at runtime"
+ },
+ {
+  "name": "faces3",
+  "prompt": "A 3\u00d73 grid of nine head-and-shoulders portraits of different kids, one per cell, each centred with space around it, all the same size and framing, each wearing a solid bright MAGENTA (#FF00FF) swim cap and goggles pushed up on the forehead, wet shiny skin, facing the viewer. In order left-to-right, top-to-bottom: a boy swimmer about 10 years old, very light peachy skin, round face with a wide grin; a boy swimmer about 10 years old, very light peachy skin, heart-shaped face with a gentle smile; a boy swimmer about 10 years old, very light peachy skin, oval face with a cheeky lopsided smile; a boy swimmer about 10 years old, light skin with freckles, round face with a wide grin; a boy swimmer about 10 years old, light skin with freckles, heart-shaped face with a gentle smile; a boy swimmer about 10 years old, light skin with freckles, oval face with a cheeky lopsided smile; a boy swimmer about 10 years old, light-tan skin, round face with a wide grin; a boy swimmer about 10 years old, light-tan skin, heart-shaped face with a gentle smile; a boy swimmer about 10 years old, light-tan skin, oval face with a cheeky lopsided smile. Bright, friendly 3D cartoon style exactly like the reference portrait: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 face sheet \u2192 art/faces_atlas.webp (index = sex*18 + skin*3 + face style); magenta caps recoloured to the club colour at runtime"
+ },
+ {
+  "name": "faces4",
+  "prompt": "A 3\u00d73 grid of nine head-and-shoulders portraits of different kids, one per cell, each centred with space around it, all the same size and framing, each wearing a solid bright MAGENTA (#FF00FF) swim cap and goggles pushed up on the forehead, wet shiny skin, facing the viewer. In order left-to-right, top-to-bottom: a boy swimmer about 10 years old, medium brown skin, round face with a wide grin; a boy swimmer about 10 years old, medium brown skin, heart-shaped face with a gentle smile; a boy swimmer about 10 years old, medium brown skin, oval face with a cheeky lopsided smile; a boy swimmer about 10 years old, dark brown skin, round face with a wide grin; a boy swimmer about 10 years old, dark brown skin, heart-shaped face with a gentle smile; a boy swimmer about 10 years old, dark brown skin, oval face with a cheeky lopsided smile; a boy swimmer about 10 years old, deep dark skin, round face with a wide grin; a boy swimmer about 10 years old, deep dark skin, heart-shaped face with a gentle smile; a boy swimmer about 10 years old, deep dark skin, oval face with a cheeky lopsided smile. Bright, friendly 3D cartoon style exactly like the reference portrait: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 face sheet \u2192 art/faces_atlas.webp (index = sex*18 + skin*3 + face style); magenta caps recoloured to the club colour at runtime"
+ },
+ {
+  "name": "faces_atlas",
+  "prompt": "(built from faces1\u2013faces4: chroma-keyed, 3\u00d73 cells, 128 px tiles, 6\u00d76)",
+  "made": true
  }
 ]
