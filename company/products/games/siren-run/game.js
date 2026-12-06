@@ -621,7 +621,10 @@ function buildPlayer(keepPos){const id=save.sel,c=CARS[id],sp=specOf(id);const o
   else Object.assign(player,{x:GARAGE.x,z:GARAGE.z+2,h:Math.PI/2});}
 const cops=[],traffic=[];
 // 2026-12-04 Barbara: "a little bit too hard at the start" — gentler at 1–2★ (1★ police a touch slower than the starter car), same or harder from 3★ up
-const COPSPEC=()=>({max:heat<2.6?24+heat*4.5:21+heat*6,acc:heat<2.6?18+heat*4:14+heat*5.4,grip:9*(1-.2*rain)*(1-.3*snow),turn:2.9});   // 2026-12-02 harder: faster than the starter car from 1★
+// 2026-12-06 Barbara: "make police faster" / "faster than normal cars": ~20–30% faster than before (more at more stars), and always a bit
+// faster than the car you drive WITHOUT its upgrades — a normal car can't outrun them on a straight; engine upgrades, nitro, tricks and shortcuts can.
+const COPSPEC=()=>{const st=Math.max(1,Math.ceil(heat-0.001)),k=1.2+.02*st,C=CARS[save.sel]||CARS.bubble;
+  return{max:Math.max((heat<2.6?24+heat*4.5:21+heat*6)*k,C.max*1.08+st*.5),acc:Math.max((heat<2.6?18+heat*4:14+heat*5.4)*k,C.acc*1.05),grip:9*(1-.2*rain)*(1-.3*snow),turn:2.9};};   // 2026-12-02 harder: faster than the starter car from 1★
 // police: patrol cars from 1★, fast interceptors from 2★, ramming SUVs from 3★, a big armoured van from 4★
 const COP_TYPES={patrol:{kind:'sedan',col:[0xffffff,0x9aa8ff],max:0,acc:0,turn:0,mass:1.2,r:2.2,dmg:1.2},
   interceptor:{kind:'super',col:[0xf4f4ff,0x22e4ff],max:9,acc:8,turn:.3,mass:.95,r:2.1,dmg:1.1},
@@ -1912,7 +1915,9 @@ function netEvent(e){const mine=net&&e.who===net.id;
 function netClearSolo(){endRace();removeRival();unhook();clearRings();clearGadgets();if(job&&job.boards)for(const p of job.boards)removeProp(p);
   job=null;heat=0;angry=false;bustT=0;hideMarker.visible=false;pickMarker.visible=false;clearChase();for(const m of crooks)m.visible=false;if(heistTruck)heistTruck.visible=false;
   while(cops.length)removeCop(cops[0]);for(const p of pickups)p.g.visible=false;updateJobHud();}
-function netRoundStart(v){const my=net,me=my.me;my.round=v.round;my.live=true;my.stall=0;my.siren=true;
+function netCopSpec(v){let mx=BOT_ROB.max,ac=BOT_ROB.acc;for(const p of v.players)if(p.team==='robber'&&!p.bot){const C=CARS[p.car]||CARS.bubble;mx=Math.max(mx,C.max,40);ac=Math.max(ac,C.acc,25);}
+  return{max:mx*1.08,acc:ac*1.08,grip:9,turn:2.8};}
+function netRoundStart(v){const my=net,me=my.me;my.round=v.round;my.live=true;my.stall=0;my.siren=true;my.copSpec=netCopSpec(v);
   netClearSolo();for(const c of my.cars.values())netRemoveCar(c);my.cars.clear();
   my.team=null;netBuildMe(me.team);
   const sp=me.spawn||[GARAGE.x,GARAGE.z];Object.assign(player,{x:sp[0],z:sp[1],y:heightAt(sp[0],sp[1]),vy:0,vx:0,vz:0,h:Math.atan2(WORLD/2-sp[0],WORLD/2-sp[1]),health:player.spec.hp,nitro:player.spec.nitroCap});camInit=false;
@@ -1925,7 +1930,7 @@ function netRoundOver(v){const my=net;my.live=false;state='title';$('bust').styl
   const won=my.me&&((v.winner==='cops')===(my.me.team==='cop'));jingle(won?[0,4,7,12,16,19,24]:[7,4,0,-5],won?'triangle':'square',.1,.08);netPanel();}
 function netBuildMe(team){const my=net;if(!team||my.team===team)return;my.team=team;
   buildPlayer(true);const P=player;
-  if(team==='cop'){scene.remove(P.mesh);P.mesh=makeCar('sedan',0xffffff,0x9aa8ff,{police:true});P.spec=Object.assign({},COP_SPEC);P.mass=COP_SPEC.mass;P.r=COP_SPEC.r;}
+  if(team==='cop'){scene.remove(P.mesh);P.mesh=makeCar('sedan',0xffffff,0x9aa8ff,{police:true});P.spec=Object.assign({},COP_SPEC,my.copSpec?{max:my.copSpec.max,acc:my.copSpec.acc}:{});P.mass=COP_SPEC.mass;P.r=COP_SPEC.r;}
   else P.spec=Object.assign({},P.spec,{max:Math.max(P.spec.max,40),acc:Math.max(P.spec.acc,25)});
   P.health=P.spec.hp;P.nitro=P.spec.nitroCap;}
 function netTag(name,team,bot){const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d'),cop=team==='cop';
@@ -1961,7 +1966,7 @@ function netBots(dt,frozen){const my=net,all=[...my.cars.values()],me=my.me;
   const runners=[],chasers=[];if(me&&my.team==='robber')runners.push(player);if(me&&my.team==='cop')chasers.push(player);
   for(const c of all){if(c.online===false)continue;if(c.team==='robber')runners.push(c);else if(c.team==='cop')chasers.push(c);}
   for(const c of all){if(!c.sim)continue;let tg,spec,urgent=true;c.y=c.y||0;
-    if(c.team==='cop'){spec=BOT_COP;if(frozen){c.vx=c.vz=0;continue;}
+    if(c.team==='cop'){spec=my.copSpec||BOT_COP;if(frozen){c.vx=c.vz=0;continue;}
       let best=null,bd=1e9;for(const r of runners){const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<bd){bd=d;best=r;}}
       if(best){const lead=bd<25?.45:.3;tg=routeTo(c,best.x+best.vx*lead,best.z+best.vz*lead,bd<45);}else{tg=wander(c);urgent=false;}}
     else{spec=BOT_ROB;let th=null,td=1e9;for(const k of chasers){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<td){td=d;th=k;}}
