@@ -26,6 +26,7 @@ function dressRig(m, o) {
   const add = (bone, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { if (!bone) return null; const k = new THREE.Mesh(geo, mat); k.position.set(x, y, z); k.scale.set(sx, sy, sz); bone.add(k); m.clothes.push(k); return k; };
   const topM = toon(0xffffff, { map: clothTex(o.tc != null ? o.tc : 0x3fae9a, o.tc2, o.pat) }), botM = toon(o.bc != null ? o.bc : 0x2a4a8a), shoeM = toon(o.shoes != null ? o.shoes : 0xf4f4f4);
   // torso: recolour the suit body as the shirt
+  m._clMats = { top: topM, bot: botM, shoe: shoeM };
   if (o.top) { m.suitMat.map = topM.map; m.suitMat.color.setHex(0xffffff); m.suitMat.emissive.setHex(0); m.suitMat.emissiveMap = null; m.suitMat.needsUpdate = true; }
   for (const s of ["l", "r"]) {
     if (o.top === "tee" || o.top === "polo" || o.top === "apron" || o.top === "dress") add(B["upperarm" + s], CL.G.tee, topM);
@@ -52,7 +53,7 @@ function dressRig(m, o) {
     if (st === "bun") add(H, new THREE.SphereGeometry(0.18, 12, 10), hairM, hc.x, hc.y + hr * 1.0, hc.z - hr * 0.35);
     if (st === "long") add(H, new THREE.CylinderGeometry(hr * 0.95, hr * 1.02, hr * 1.2, 16, 1, true, Math.PI * 0.15, Math.PI * 1.7), hairM, hc.x, hc.y - hr * 0.45, hc.z - hr * 0.08).rotation.y = Math.PI;
     if (st === "curly") for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; add(H, new THREE.SphereGeometry(0.11, 8, 6), hairM, hc.x + Math.cos(a) * hr * 0.85, hc.y + hr * 0.45, hc.z + Math.sin(a) * hr * 0.8); }
-    const hatM = toon(o.hatC != null ? o.hatC : 0xe8453c);
+    const hatM = toon(o.hatC != null ? o.hatC : 0xe8453c); m._clMats.hat = hatM;
     if (o.hat === "cap" || o.hat === "beanie") { add(H, new THREE.SphereGeometry(hr * 1.1, 18, 10, 0, TAU, 0, Math.PI / 2), hatM, hc.x, hc.y + hr * 0.15, hc.z - hr * 0.04); if (o.hat === "cap") add(H, new THREE.BoxGeometry(hr * 1.2, 0.03, hr * 0.8), hatM, hc.x, hc.y + hr * 0.2, hc.z + hr * 1.1); }
     if (o.hat === "sun") { add(H, new THREE.CylinderGeometry(hr * 1.9, hr * 1.9, 0.03, 22), hatM, hc.x, hc.y + hr * 0.4, hc.z); add(H, new THREE.SphereGeometry(hr * 1.05, 16, 8, 0, TAU, 0, Math.PI / 2), hatM, hc.x, hc.y + hr * 0.38, hc.z); }
     if (o.hat === "paper") add(H, new THREE.BoxGeometry(hr * 1.6, hr * 0.5, hr * 0.9), toon(0xffffff), hc.x, hc.y + hr * 0.95, hc.z);

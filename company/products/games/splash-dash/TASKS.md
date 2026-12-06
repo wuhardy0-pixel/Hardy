@@ -126,3 +126,4 @@
   - Tested:
     - Fully trained + perfect rhythm wins c13–c16 on Normal and Hard; untrained loses c12 and c16 (6th); a careless untrained swimmer on Easy wins c1–c4; mashing and holding lose.
     - Age-group times are realistic (see README).
+- 2026-12-05 Choices: meet entry screen (pick events up to the limit, best times and seeds, coach suggests), scratch at the meet, practice stroke, season setup (main stroke, difficulty, home clothes) any time, every activity as a day card. Career clocks now kid-realistic: you and career rivals both swim at CAREER_K 0.68 (50 free 29–38 s), balance unchanged. Tested all choice flows; quick-meet, hub, meet and scanner regressions pass.

@@ -131,12 +131,15 @@ function strokeIn(sym, t) {
 }
 const FLOW_BONUS = 0.4;
 // realistic clocks: SPEED_K tunes career/quick races (fully trained + max Flow ≈ world-class 50 free ~21.5 s), AGE_K tunes age-group meets
-let SPEED_K = 0.68, AGE_K = 0.57;   // max Flow = +40% stroke power
+let SPEED_K = 0.68, AGE_K = 0.57;
+// career / quick races are swum by kids too: you and your rivals both go at CAREER_K, so clocks read like real age-group times and the balance is unchanged
+const CAREER_K = 0.68;
+const careerRace = () => race && !race.def.seasonMeet && (race.kind === "pool" || race.kind === "relay") && !race.train;   // max Flow = +40% stroke power
 function commitStroke(q, st, md, sym, mul = 1) {
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
   let catchup = 1; if (false) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
-  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : race.kind === "ocean" || race.train || race.wild ? 1 : SPEED_K) * (1 + FLOW_BONUS * Math.pow(P.flow, 1.3)) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
+  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : (race.kind === "ocean" || race.train || race.wild ? 1 : SPEED_K) * (careerRace() ? CAREER_K : 1)) * (1 + FLOW_BONUS * Math.pow(P.flow, 1.3)) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
   P.stam = Math.max(0, P.stam - 0.0105 * df.sta * st.cost * (sprint ? 2.6 : 1) * (q === "sloppy" || q === "fast" ? 1.5 : 1) * md.cost);
   if (q !== "wrong" && sym !== "B") {
     if (be) {
@@ -328,7 +331,7 @@ function setupPool(def) {
   const meLooks = relay ? [myLook(), ...TEAM.map(t => rivalLook(t.id, t.cap))] : [myLook()];
   const me = race.me = mkEnt("you", "You", myLane, true, meLooks); me.names = relay ? ["You", ...TEAM.map(t => t.name)] : ["You"];
   me.team = def.myTeam || null; race.sw.push(me);
-  const pace = MEET_PACE[def.meet || 0];
+  const pace = MEET_PACE[def.meet || 0] * (!def.seasonMeet && !def.train && (def.kind === "pool" || def.kind === "relay") ? CAREER_K : 1);
   if (def.field) { const mix = def.laps.reduce((a, s) => a + STROKE_PACE[s], 0) / def.laps.length;
     for (const f of def.field) { const e = mkEnt(f.id, f.name, f.lane, false, [f.look]); e.team = f.team; e.seed = f.seed; e.pers = f.pers; e.pace = f.pace / mix * DF().rival; e.react = rnd(0.14, 0.32); race.sw.push(e); } }
   (def.field ? [] : def.rivals || []).forEach((rid, i) => {

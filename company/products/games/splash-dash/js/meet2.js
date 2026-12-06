@@ -61,7 +61,8 @@ startMeet = function () {
   const mine = myEvents(G, k), program = [];
   const nEv = 10; let mi = 0;
   for (let n = 1; n <= nEv; n++) {
-    const isMine = (n === 3 || n === 6 || n === 9) && mi < mine.length;
+    const SL = ({ 1: [6], 2: [4, 8], 3: [3, 6, 9], 4: [2, 4, 7, 9], 5: [2, 4, 6, 8, 10] })[Math.min(5, mine.length)] || [3, 6, 9];
+    const isMine = SL.includes(n) && mi < mine.length;
     const grp = isMine ? G : AGE_GROUPS[(n + k) % AGE_GROUPS.length];
     const ev = isMine ? mine[mi++] : (() => { const e = grp.events[(n + k) % grp.events.length]; return { st: e[0], n: e[1] }; })();
     // entries: generated swimmers of this age group from the clubs that came, plus sometimes your story rivals

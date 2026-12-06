@@ -75,6 +75,13 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - Every season now starts with a meet on day 1.
 - A brand-new save starts a season with default name, club and age, so it's one click to a meet.
 
+**Your choices** (`js/choices.js`):
+- **Meet entry:** before every meet you pick your events (3, or 4 at big meets, 5 at the final) from your age group's list. Each card shows your best time or seed, and ⭐ marks Coach Splash's suggestion, but it's your choice.
+- **Scratch:** at the meet, the heat sheet lets you scratch an upcoming event.
+- **Practice:** pick the stroke you train (sprint and tempo drills).
+- **Season setup:** main stroke, difficulty and home clothes, at the season start and any time from the house computer or the My Season screen.
+- **Day choice:** every activity is a big card on the My Season screen (practice types, rest, fun, water park, beach, aquarium, diving, synchro, party mode, next meet) and in the house.
+
 **The house is the hub** (`js/house2.js`, added 2026-12-05). Every main-menu activity has a place at home, and the normal menu still works.
 - **TV and game console:** Quick Race, Wild Race and Relay.
 - **Computer:** stickers, achievements, records and club meets, and settings.
