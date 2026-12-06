@@ -135,6 +135,14 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
   - ⏩ 1×/2×/4× in races of 100 m or more lets an autopilot swim for you, while the clock still shows real race time.
   - The meet clock goes up to 8×.
 
+## Getting faster (2026-12-05)
+- **Training is the only way to get permanently faster.** Each Speed level adds +3% stroke power (shown after practice as "Speed 3 → 4 · your 50 m free ≈ 25.9 → 25.2 s"). Stamina levels make you tire 5% slower; Technique levels widen the timing window and speed up turns.
+- **In the race, skill counts:** on-beat strokes give full power and Flow adds up to +40%. Breakouts and lunges help a little.
+- **Removed:** gear speed bonuses (gear is just for looks), snack speed boosts (snacks only top up energy), warm-up speed, catch-up help, and treasure-chest XP. Power-ups stay only in Wild Race. Tiredness still slows you.
+- **Realistic clocks:**
+  - In career races a fully trained swimmer with perfect rhythm swims about 21.7 s for 50 m freestyle; untrained about 27.6 s.
+  - At age-group meets, untrained finishes at the back of a realistic field, and fully trained wins with times like 35 s (8U, 50 m free), 67 s (11–12, 100 m back) and 1:56 (Open, 200 m IM).
+
 ## Career (expanded)
 
 **Meets:** 16 meets in 4 tiers (🏘️ Local, 🗺️ Regional, 🏟️ National, 🌍 World & Space) with 34 events.

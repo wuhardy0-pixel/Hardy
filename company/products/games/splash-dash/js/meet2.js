@@ -327,7 +327,7 @@ startMeetRace = function (ev) {
   const M2 = MEET, S = sea(); leaveMeetWorld();
   const heat = ev.heats[ev.myHeat], field = heat.filter(e => !e.me).map(e => ({ id: e.id, name: e.name, team: e.club, look: lookOf(e), lane: e.lane, seed: e.entry, pace: (ev.n * 25) / Math.max(5, e.entry - 1.2), pers: e.pers || "steady", story: e.story }));
   const me = heat.find(e => e.me);
-  const def = { kind: "pool", seasonMeet: true, ageK: M2.G.pace / 1.5, laps: evLaps(ev.st, ev.n), title: `Event ${ev.num} · Heat ${ev.heat} · ${M2.G.name} ${evName(ev.st, ev.n)}`, field, myLane: me.lane, mySeed: me.entry, myTeam: myClub().code, meet: 0, id: "sea_" + M2.G.id + ev.st + ev.n, night: M2.final, ev };
+  const def = { kind: "pool", seasonMeet: true, ageK: AGE_K * M2.G.pace / 1.7, laps: evLaps(ev.st, ev.n), title: `Event ${ev.num} · Heat ${ev.heat} · ${M2.G.name} ${evName(ev.st, ev.n)}`, field, myLane: me.lane, mySeed: me.entry, myTeam: myClub().code, meet: 0, id: "sea_" + M2.G.id + ev.st + ev.n, night: M2.final, ev };
   beginRace(def);
   // the announcer introduces every lane
   const intro = [{ lane: me.lane, name: meName(), team: myClub().name }].concat(field.map(f => ({ lane: f.lane, name: f.name, team: clubOf(f.team).name }))).sort((a, b) => a.lane - b.lane);

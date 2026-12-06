@@ -30,11 +30,12 @@ const breathN = st => SIMPLE() && st === STROKES.breast ? 2 : st.breathEvery;   
 const rivalScale = meet => DF().rival + DF().ramp * Math.min(meet || 0, 7) + DF().ramp * 0.4 * Math.max(0, (meet || 0) - 7);
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const item = (cat, id) => SHOP[cat].find(i => i.id === id) || SHOP[cat][0];
-function gear() { let spd = 0, sta = 0, tec = 0; for (const c of ["suit", "cap", "gog"]) { const it = item(c, save.eq[c]); spd += it.spd || 0; sta += it.sta || 0; tec += it.tec || 0; } return { spd, sta, tec }; }
+// gear is just for looks: the only way to get permanently faster is training
+function gear() { return { spd: 0, sta: 0, tec: 0 }; }
 const myLook = () => ({ suit: item("suit", save.eq.suit), cap: item("cap", save.eq.cap), gog: item("gog", save.eq.gog), skin: SKINS[save.skin] || SKINS[0], hair: HAIR[save.hair] != null ? HAIR[save.hair] : HAIR[0], lashes: !!save.lashes, head: save.face || "knight" });
 function mods() {
   const g = gear(), s = save.stats;
-  return { spd: 1 + 0.015 * s.spd + g.spd, cost: (1 - 0.04 * s.sta) * (1 - g.sta), regen: 0.03 + 0.003 * s.sta,
+  return { spd: 1 + 0.03 * s.spd, cost: 1 - 0.05 * s.sta, regen: 0.03 + 0.004 * s.sta,
     winP: (0.065 + 0.0035 * s.tec) * (1 + g.tec) * DF().win, winG: (0.15 + 0.005 * s.tec) * (1 + g.tec) * DF().win, turn: 1 + 0.02 * s.tec + g.tec };
 }
 const RIVAL_SKIN = { rio: 2, maya: 4, felix: 5, luna: 0, kenji: 0, amara: 4, marlo: 0, pippa: 4, otto: 2, zara: 1, benny: 5, kai: 2, nori: 0, luca: 1, ivy: 0, dex: 4, sunny: 1, tomo: 3, mia: 1, leo: 3, ava: 2 };
@@ -128,12 +129,14 @@ function strokeIn(sym, t) {
   if (q !== "wrong") { P.idx++; P.lastT = t; }
   commitStroke(q, st, md, sym, Math.min(1, rr));
 }
-const FLOW_BONUS = 0.4;   // max Flow = +40% stroke power
+const FLOW_BONUS = 0.4;
+// realistic clocks: SPEED_K tunes career/quick races (fully trained + max Flow ≈ world-class 50 free ~21.5 s), AGE_K tunes age-group meets
+let SPEED_K = 0.68, AGE_K = 0.57;   // max Flow = +40% stroke power
 function commitStroke(q, st, md, sym, mul = 1) {
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
-  let catchup = 1; if (df.catchup && race.kind !== "ocean" && race.sw.length > 1) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
-  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : 1) * (1 + FLOW_BONUS * Math.pow(P.flow, 1.3)) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
+  let catchup = 1; if (false) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
+  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : race.kind === "ocean" || race.train || race.wild ? 1 : SPEED_K) * (1 + FLOW_BONUS * Math.pow(P.flow, 1.3)) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
   P.stam = Math.max(0, P.stam - 0.0105 * df.sta * st.cost * (sprint ? 2.6 : 1) * (q === "sloppy" || q === "fast" ? 1.5 : 1) * md.cost);
   if (q !== "wrong" && sym !== "B") {
     if (be) {
@@ -786,6 +789,12 @@ const TRAIN = {
   sta: () => ({ kind: "train", train: "sta", title: "Kickboard Blast", laps: ["free"], rivals: [], id: "t_sta" }),
   tec: () => ({ kind: "train", train: "tec", title: "Tempo Drill", laps: ["free"], rivals: [], id: "t_tec" })
 };
+// what a training level-up means, in plain numbers
+function trainGainText(t, a, b) {
+  if (t === "spd") { const est = s => 21.7 * 1.3 / (1 + 0.03 * s); return `· your 50 m free ≈ ${est(a).toFixed(1)} → ${est(b).toFixed(1)} s`; }
+  if (t === "sta") return `· you tire ${Math.round(5 * (b - a))}% slower`;
+  return "· wider timing window and faster turns";
+}
 function trainResults() {
   const t = race.train, me = race.me; let score = 0, line = "";
   if (t === "spd") { score = me.time != null ? clamp((14 - me.time) / 6 * 100, 0, 100) : 0; line = me.time != null ? "15 m in " + fmt(me.time) + " s" : "You stopped!"; }
@@ -800,7 +809,7 @@ function trainResults() {
   $("resImg").src = gained ? "art/m_trophy.webp" : "art/p_you.webp"; $("resImg").style.display = "";
   $("resTitle").textContent = STATS[t].emoji + " " + STATS[t].train + ": " + score + " points";
   $("resSub").textContent = line;
-  $("resCoins").textContent = gained ? `⬆️ ${STATS[t].name} level ${before} → ${save.stats[t]}!  ·  🪙 +5` : save.stats[t] >= 10 ? `${STATS[t].name} is already maxed (10)!  ·  🪙 +5` : `${STATS[t].name} practice: ${save.xp[t]} / 100 to the next level  ·  🪙 +5`;
+  $("resCoins").textContent = gained ? `⬆️ ${STATS[t].name} ${before} → ${save.stats[t]}!  ${trainGainText(t, before, save.stats[t])}  ·  🪙 +5` : save.stats[t] >= 10 ? `${STATS[t].name} is already maxed (10)!  ·  🪙 +5` : `${STATS[t].name} practice: ${save.xp[t]} / 100 to the next level  ·  🪙 +5`;
   $("resList").innerHTML = ""; $("resNext").style.display = "none";
   $("resRetry").onclick = () => beginRace(TRAIN[t]()); $("resMenu").onclick = () => { leaveRace(); go("train"); };
   $("resRetry").style.display = $("resMenu").style.display = ""; $("resMenu").textContent = "🏠 Menu";
@@ -956,7 +965,7 @@ function go(id) {
 }
 function refreshCoins() { document.querySelectorAll(".cn").forEach(e => e.textContent = save.coins); }
 function statBar(k) { return `<span class="stat">${STATS[k].emoji} ${STATS[k].name} ${save.stats[k]}<i><b style="width:${save.stats[k] * 10}%"></b></i></span>`; }
-const DIFF_TIP = { easy: "Big timing windows, slower rivals, a little help when you fall behind.", normal: "Tighter timing and faster rivals.", hard: "Exact timing, the fastest rivals, no help." };
+const DIFF_TIP = { easy: "Big timing windows and slower rivals.", normal: "Tighter timing and faster rivals.", hard: "Exact timing, the fastest rivals, no help." };
 function diffButtons(el) { el.innerHTML = Object.keys(DIFFS).map(k => `<button data-df="${k}" class="${save.diff === k ? "on" : ""}">${DIFFS[k].emoji} ${DIFFS[k].name}</button>`).join(""); el.querySelectorAll("button").forEach(b => b.onclick = () => { save.diff = b.dataset.df; persist(); diffButtons(el); if ($("diffTip")) $("diffTip").textContent = DIFF_TIP[save.diff]; }); }
 function ctrlButtons(el) { el.innerHTML = [["simple", "🕹️ Simple"], ["pro", "🎼 Pro"]].map(([k, n]) => `<button data-ct="${k}" class="${(save.ctrl || "simple") === k ? "on" : ""}" title="${k === "simple" ? "Tap or hold ↑ to swim, Space to breathe" : "Rhythm notes: left/right arms, breathing and turns by hand"}">${n}</button>`).join(""); el.querySelectorAll("button").forEach(b => b.onclick = () => { save.ctrl = b.dataset.ct; persist(); ctrlButtons(el); }); }
 function renderMenu() {
@@ -1053,7 +1062,7 @@ function renderLocker() {
   $("lTabs").innerHTML = SHOP_CATS.map(([k, n]) => `<button data-c="${k}" class="${k === lCat ? "on" : ""}">${n}</button>`).join("");
   $("lTabs").querySelectorAll("button").forEach(b => b.onclick = () => { lCat = b.dataset.c; renderLocker(); });
   $("lItems").innerHTML = SHOP[lCat].map(it => { const own = save.owned[lCat].includes(it.id), eq = save.eq[lCat] === it.id;
-    const bonus = it.spd ? `💨 +${Math.round(it.spd * 100)}% speed` : it.sta ? `❤️ −${Math.round(it.sta * 100)}% tiredness` : it.tec ? `🎯 +${Math.round(it.tec * 100)}% timing` : "No bonus";
+    const bonus = "✨ just for looks";
     return `<div class="item panel ${eq ? "eq" : ""}"><img src="art/i_${lCat}_${it.id}.webp" alt="" data-sw="${hex(it.c1 || 0xdde8f0)},${hex(it.c2 || 0xbfd8e8)}"><b>${it.name}</b><small>${bonus}</small>
       ${eq ? "<small>✅ Wearing</small>" : own ? `<button data-eq="${it.id}">Wear</button>` : it.secret ? `<small>🔒 Secret: ${it.secret}</small>` : `<button data-buy="${it.id}" ${save.coins < it.cost ? "disabled" : ""}>🪙 ${it.cost}</button>`}</div>`; }).join("");
   $("lItems").querySelectorAll("img[data-sw]").forEach(im => im.addEventListener("error", () => { const [a, b] = im.dataset.sw.split(","); const d = document.createElement("div"); d.className = "sw"; d.style.background = `linear-gradient(135deg,${a} 50%,${b} 50%)`; im.replaceWith(d); }, { once: true }));
@@ -1066,7 +1075,7 @@ function renderLocker() {
   $("lHair").insertAdjacentHTML("afterend", `<div class="skins" id="lFace">${[["knight", "😀 Short hair"], ["rogue", "👧 Long hair"], ["mage", "🙂 Bob"]].map(([k, n]) => `<button data-fc="${k}" style="width:auto;padding:0 10px;border-radius:12px;${(save.face || "knight") === k ? "outline:3px solid var(--accent)" : ""}">${n}</button>`).join("")}</div>`); document.querySelectorAll("#lFace").forEach((e, i, all) => { if (i < all.length - 1) e.remove(); }); $("lFace").querySelectorAll("button").forEach(b => b.onclick = () => { save.face = b.dataset.fc; persist(); renderLocker(); });
   $("lHair").insertAdjacentHTML("beforeend", `<button title="Eyelashes" style="width:auto;padding:0 10px;border-radius:12px;${save.lashes ? "outline:3px solid var(--accent)" : ""}" id="lashBtn">👁️ lashes</button>`); $("lashBtn").onclick = () => { save.lashes = !save.lashes; persist(); renderLocker(); };
   if (lCat === "pet" && save.eq.pet && save.eq.pet !== "none") { $("lItems").insertAdjacentHTML("afterbegin", `<button class="big" id="trickBtn" style="grid-column:1/-1;font-size:16px;padding:8px">🎪 Do a trick!</button>`); $("trickBtn").onclick = () => petTrick(); }
-  const g = gear(); $("lBonus").textContent = `Wearing: 💨 +${Math.round(g.spd * 100)}% speed · ❤️ −${Math.round(g.sta * 100)}% tiredness · 🎯 +${Math.round(g.tec * 100)}% timing`;
+  const g = gear(); $("lBonus").textContent = "Gear is just for looks — you get faster by training! 💪";
   refreshCoins();
 }
 // controls panel

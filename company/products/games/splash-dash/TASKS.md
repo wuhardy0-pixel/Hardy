@@ -119,3 +119,10 @@
   - The Flow bar glows, a bubble trail follows you, and a "🔥 FLOW!" cue shows.
   - Walking (2.4→3.0) and running (4.4→6.2) are faster at meets and at home.
   - Tested: a max-Flow rhythm bot wins the hardest career meets (c9, c13, c15, c16) and the 11–12 season final on Easy, Normal and Hard; mashing, holding and idle still lose.
+- 2026-12-05 Training is the only way to get faster:
+  - Speed +3% per level, shown with the expected 50 m time; Stamina tire 5% slower per level.
+  - Removed gear, snack, warm-up, catch-up and treasure-chest XP bonuses.
+  - Realistic clocks: SPEED_K 0.68 for career races, AGE_K 0.57 for age-group meets.
+  - Tested:
+    - Fully trained + perfect rhythm wins c13–c16 on Normal and Hard; untrained loses c12 and c16 (6th); a careless untrained swimmer on Easy wins c1–c4; mashing and holding lose.
+    - Age-group times are realistic (see README).

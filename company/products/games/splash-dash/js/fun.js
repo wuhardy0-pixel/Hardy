@@ -69,7 +69,7 @@ function itemPrize(cat) {
   const list = SHOP[cat].filter(i => !save.owned[cat].includes(i.id) && !i.secret && i.id !== "none" && (cat !== "suit" || i.silly));
   if (!list.length) return coinsPrize(120); const it = pick(list); save.owned[cat].push(it.id); return "🎉 New " + (cat === "pet" ? "pet" : "swimsuit") + ": " + it.name + "!";
 }
-function xpPrize() { const k = pick(["spd", "sta", "tec"]); if (save.stats[k] >= 10) return coinsPrize(120); save.xp[k] += 60; while (save.xp[k] >= 100 && save.stats[k] < 10) { save.xp[k] -= 100; save.stats[k]++; } return "💪 +60 " + STATS[k].name + " practice!"; }
+function xpPrize() { return coinsPrize(120); const k = 0; save.xp[k] += 60; while (save.xp[k] >= 100 && save.stats[k] < 10) { save.xp[k] -= 100; save.stats[k]++; } return "💪 +60 " + STATS[k].name + " practice!"; }
 let spinning = false;
 function openChest() {
   const D = daily(); if (D.chest !== 1 || spinning) return;

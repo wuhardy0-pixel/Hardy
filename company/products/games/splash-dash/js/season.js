@@ -21,10 +21,10 @@ const MEET_DAYS = [4, 8, 11, 14];
 const FOODS = {
   water:   { name: "Water", cost: 2, kind: "steady", sta: 0.05, tip: "Steady: a little extra stamina" },
   banana:  { name: "Banana", cost: 4, kind: "steady", sta: 0.1, tip: "Steady energy for the whole race" },
-  sports:  { name: "Sports drink", cost: 6, kind: "burst", spd: 0.04, sta: 0.05, tip: "A quick boost at the start" },
-  pizza:   { name: "Pizza slice", cost: 8, kind: "junk", spd: 0.06, tip: "Big burst… then a crash!" },
-  icecream:{ name: "Ice cream", cost: 6, kind: "junk", spd: 0.05, tip: "Yum! Burst, then sleepy" },
-  chips:   { name: "Hot chips", cost: 5, kind: "junk", spd: 0.05, tip: "Burst, then a crash" }
+  sports:  { name: "Sports drink", cost: 6, kind: "steady", sta: 0.08, tip: "Refills your energy" },
+  pizza:   { name: "Pizza slice", cost: 8, kind: "junk", sta: 0.02, tip: "Yummy! (just for fun)" },
+  icecream:{ name: "Ice cream", cost: 6, kind: "junk", sta: 0.02, tip: "Yum! (just for fun)" },
+  chips:   { name: "Hot chips", cost: 5, kind: "junk", sta: 0.02, tip: "Crunchy! (just for fun)" }
 };
 const TROPHY_ART = { bronze: "s4_t_bronze", silver: "s4_t_silver", gold: "s4_t_gold", grand: "s4_t_grand" };
 
@@ -247,14 +247,13 @@ function seasonPrep(P2, def) {
   const S = sea(), M2 = MEET, f = (M2 && M2.food) || [];
   P2.stam = clamp(0.55 + S.energy / 220, 0.6, 1); P2.seaSpd = 1 - (S.fatigue >= 60 ? 0.05 : 0);
   let note = [];
-  for (const k of f) { const F = FOODS[k]; if (F.sta) P2.stam = Math.min(1, P2.stam + F.sta); if (F.kind === "burst" || F.kind === "junk") { P2.burst = (P2.burst || 0) + F.spd; P2.crash = (P2.crash || 0) + (F.kind === "junk" ? F.spd * 1.3 : 0); } }
-  if (f.length > 3) { P2.seaSpd *= 0.9; note.push("🤢 tummy ache"); }
-  if (M2) { if (M2.warm >= 1 && M2.warm <= 2) { P2.seaSpd *= 1.03; note.push("🔥 warmed up"); } if (M2.warm >= 3) { P2.stam *= 0.9; note.push("😮‍💨 tired from warm-ups"); } M2.food = []; M2.warm = 0; }
+  for (const k of f) { const F = FOODS[k]; if (F.sta) P2.stam = Math.min(1, P2.stam + F.sta); }
+  if (f.length > 3) { P2.stam *= 0.85; note.push("🤢 tummy ache (less energy)"); }
+  if (M2) { if (M2.warm >= 1 && M2.warm <= 2) { P2.stam = Math.min(1, P2.stam + 0.05); note.push("🔥 warmed up"); } if (M2.warm >= 3) { P2.stam *= 0.9; note.push("😮‍💨 tired from warm-ups"); } M2.food = []; M2.warm = 0; }
   if (S.fatigue >= 60) note.push("😪 tired");
-  if (P2.burst) note.push(P2.crash ? "🍕 sugar rush (then a crash!)" : "⚡ sports drink");
   if (note.length) setTimeout(() => toast(note.join(" · ")), 300);
 }
-function seasonSpeedMul(T) { if (!P || !P.seaSpd) return 1; let m = P.seaSpd; if (P.burst && T < 8) m *= 1 + P.burst; if (P.crash && T >= 8) m *= 1 - P.crash; return m; }
+function seasonSpeedMul(T) { return P && P.seaSpd ? P.seaSpd : 1; }   // only tiredness slows you
 function startMeetRace(ev) {
   const M2 = MEET, S = sea();
   leaveMeetWorld();
