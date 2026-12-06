@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.34
+- Match objectives (like FIFA's Ultimate Team objectives): every match gives you 3 random goals, such as score a header, score from outside the box, keep a clean sheet, do 3 skill moves, score in the first 15 minutes, score 2+, win, or get 5 shots on target. Each one pays prize money (£0.4M–£0.8M) the moment you complete it. The list sits bottom-left; tap it to fold it away.
+- Goal milestones (like career mode): every goal a player scores for your club is counted. A youngster's first goal and the 10th, 25th, 50th, 100th... are celebrated on screen and by the commentator.
+- Hat-trick hats (own idea): when someone scores a hat-trick, fans throw dozens of hats from the stands onto the pitch.
+- Stadium blimp (own idea): an airship with your club's name drifts slowly round above the stadium, lit up at night, with a blinking light.
+
 ### Added in v2.33 — training makes you better
 - Training now improves your players for real. A bar at the top shows the player you control: ⚽ shooting, 🎯 passing, ⚡ pace and 💪 physical.
 - Shots, goals, target hits and crossbar hits fill shooting. Passes a team-mate controls fill passing. Sprinting (Shift) and skill moves fill pace, and running about fills physical.
