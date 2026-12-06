@@ -1,5 +1,12 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.32 — more fun
+- Fun options in the pause menu (P): switch them on or off any time, and they are remembered.
+- Big heads: every player gets a giant cartoon head. Try it with ?bighead.
+- Slow-mo finishes: when a hard shot is about to reach the goal, time slows right down with movie black bars, so you see whether it goes in. It always happens late in the second half.
+- Crossbar ding: hitting the bar plays a loud DING. In training it is the crossbar challenge: +5 points.
+- Beach balls (own idea): colourful beach balls bounce around the crowd. Now and then fans knock one onto the pitch, and the first player who runs into it boots it back into the stand.
+
 ### Added in v2.31
 - Last-man red card (like the real rule in FIFA): foul an attacker who is clean through on goal with no other defender covering, and it is a straight red for denying a goal-scoring chance. Inside the box it is a penalty and a yellow.
 - Long throw: on a throw-in near their box, press K and your player launches a flat, fast throw into the six-yard box for your big men to attack. Computer sides with strong throwers do it too.
