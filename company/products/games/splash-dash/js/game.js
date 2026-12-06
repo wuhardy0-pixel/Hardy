@@ -136,6 +136,7 @@ let SPEED_K = 0.68, AGE_K = 0.57;
 const CAREER_K = 0.68;
 const careerRace = () => race && !race.def.seasonMeet && (race.kind === "pool" || race.kind === "relay") && !race.train;   // max Flow = +40% stroke power
 function commitStroke(q, st, md, sym, mul = 1) {
+  if (race && race.kind === "relay" && aiLeg(race.me)) return;   // a teammate is swimming this leg
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
   let catchup = 1; if (false) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
@@ -196,7 +197,7 @@ function raceInput(a) {
 const TWO_HAND = st => st === "breast" || st === "fly";
 function wallInfo(e) {
   const lapStroke = race.laps[Math.min(e.lap, race.laps.length - 1)], w = (e.lap + 1) * POOL_LEN - e.dist;
-  const end = e.lap >= race.laps.length - 1 || race.kind === "relay" || (race.def.dist && race.def.dist - e.dist < 3);
+  const end = e.lap >= race.laps.length - 1 || legEndLap(e) || (race.def.dist && race.def.dist - e.dist < 3);
   return { w: race.def.dist ? Math.min(w, race.def.dist - e.dist) : w, end, two: TWO_HAND(lapStroke), stroke: lapStroke, win: { easy: 1.8, normal: 1.25, hard: 0.9 }[save.diff] || 1.25 };
 }
 function foul(reason) {
@@ -328,12 +329,13 @@ function setupPool(def) {
     const e = { id, name, lane, isMe, mods: looks.map(l => addModel(l)), lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(lane), wild: 1, wildT: 0, phaseRate: 0, lastSplash: 0 };
     e.model = e.mods[0]; for (let i = 1; i < e.mods.length; i++) e.mods[i].g.visible = false; return e;
   };
-  const meLooks = relay ? [myLook(), ...TEAM.map(t => rivalLook(t.id, t.cap))] : [myLook()];
-  const me = race.me = mkEnt("you", "You", myLane, true, meLooks); me.names = relay ? ["You", ...TEAM.map(t => t.name)] : ["You"];
+  const RM = def.relayMe, meLooks = RM ? RM.looks : relay ? [myLook(), ...TEAM.map(t => rivalLook(t.id, t.cap))] : [myLook()];
+  const me = race.me = mkEnt("you", "You", myLane, true, meLooks); me.names = RM ? RM.names : relay ? ["You", ...TEAM.map(t => t.name)] : ["You"];
+  if (RM) { me.pace = RM.pace; me.pers = "steady"; me.react = rnd(0.15, 0.3); }
   me.team = def.myTeam || null; race.sw.push(me);
   const pace = MEET_PACE[def.meet || 0] * (!def.seasonMeet && !def.train && (def.kind === "pool" || def.kind === "relay") ? CAREER_K : 1);
   if (def.field) { const mix = def.laps.reduce((a, s) => a + STROKE_PACE[s], 0) / def.laps.length;
-    for (const f of def.field) { const e = mkEnt(f.id, f.name, f.lane, false, [f.look]); e.team = f.team; e.seed = f.seed; e.pers = f.pers; e.pace = f.pace / mix * DF().rival; e.react = rnd(0.14, 0.32); race.sw.push(e); } }
+    for (const f of def.field) { const e = mkEnt(f.id, f.name, f.lane, false, f.looks || [f.look]); if (f.names) e.names = f.names; e.team = f.team; e.seed = f.seed; e.pers = f.pers; e.pace = f.pace / mix * DF().rival; e.react = rnd(0.14, 0.32); race.sw.push(e); } }
   (def.field ? [] : def.rivals || []).forEach((rid, i) => {
     const R = RIVALS[rid] || ANIMALS[rid]; const looks = [rivalLook(rid, R.cap)];
     if (ANIMALS[rid]) { const e = { id: rid, name: R.name, lane: rivalLanes[i], isMe: false, mods: [addAnimal(rid)], lap: 0, leg: 0, dist: 0, v: 0, st: "", stT: 0, time: null, fwd: 1, x: laneX(rivalLanes[i]), wild: 1, wildT: 0, lastSplash: 0, animal: true, trickT: rnd(4, 7) };
@@ -344,23 +346,29 @@ function setupPool(def) {
     race.sw.push(e);
   });
   for (const e of race.sw) resetLeg(e, 0);
+  if (RM && def.myLeg > 0) P.started = true;   // a teammate swims first
   if (def.seasonMeet) seasonPrep(P, def);
   if (def.wild) setupWild();
   SFX.ambient("crowd");
   updateBoard(true);
 }
+// relays: legs can be several lengths (4×50), and at meets you swim one leg while teammates swim the others
+const relLL = () => (race && race.def.legLen) || 1;
+const relLegs = () => race.laps.length / relLL();
+const legEndLap = e => race.kind === "relay" && (e.lap + 1) % relLL() === 0;
+const aiLeg = e => !e.isMe || (race.kind === "relay" && race.def.myLeg != null && e.leg !== race.def.myLeg);
 function resetLeg(e, leg) {
-  e.leg = leg; e.lap = leg; e.model.g.visible = false; e.model = e.mods[Math.min(leg, e.mods.length - 1)]; e.model.g.visible = true;
-  e.fwd = leg % 2 ? -1 : 1; const backStart = race.laps[leg] === "back";
-  e.st = backStart ? "wall" : "block"; e.stT = 0; e.dist = leg * POOL_LEN + (backStart ? 0.4 : 0); e.v = 0; e.model.phase = 0;
-  if (e.isMe) { P.idx = 0; P.lastT = null; P.strokes = 0; P.breathDue = false; P.combo = null; P.phaseT = 0; }
+  e.leg = leg; e.lap = leg * relLL(); e.model.g.visible = false; e.model = e.mods[Math.min(leg, e.mods.length - 1)]; e.model.g.visible = true;
+  e.fwd = e.lap % 2 ? -1 : 1; const backStart = race.laps[e.lap] === "back";
+  e.st = backStart ? "wall" : "block"; e.stT = 0; e.dist = e.lap * POOL_LEN + (backStart ? 0.4 : 0); e.v = 0; e.model.phase = 0;
+  if (e.isMe && !aiLeg(e)) { P.idx = 0; P.lastT = null; P.strokes = 0; P.breathDue = false; P.combo = null; P.phaseT = 0; P.pushQ = 0; }
 }
 function startSwimmer(e, react) {
   if (e.st !== "block" && e.st !== "wall" && e.st !== "xchg") return;
   react = Math.max(0, react);
   const v0 = clamp(2.7 - react * 2.2, 1.3, 2.7) * (e.isMe ? (1 + save.stats.tec * 0.01) : 1);
   if (e.st === "xchg") { e.st = "block"; }
-  if (race.laps[e.leg] === "back" && e.st === "wall") { e.st = "swim"; e.v = v0 * 0.8; e.dist = e.leg * POOL_LEN + 0.4; const p = e.model.g.position; splash(p.x, 0, p.z, 18, 2, 2.5); SFX.splash(1); }
+  if (race.laps[e.lap] === "back" && e.st === "wall") { e.st = "swim"; e.v = v0 * 0.8; e.dist = e.lap * POOL_LEN + 0.4; const p = e.model.g.position; splash(p.x, 0, p.z, 18, 2, 2.5); SFX.splash(1); }
   else { e.st = "dive"; e.stT = 0; e.v0 = v0; }
   if (e.isMe) { P.started = true; if (P.react == null) P.react = react; if (react < 0.25) toast("⚡ Lightning start! (" + react.toFixed(2) + " s)"); }
 }
@@ -385,7 +393,7 @@ function dqShow(e) {
 function markSplit(e) { (e.splits || (e.splits = [])).push(race.T); }
 function beginTurn(e, pushV) { e.st = "flip"; e.stT = 0; e.flipFrom = e.dist; e.pushV = pushV; }
 function finishLeg(e) {
-  markSplit(e); const T = race.T, last = e.leg >= race.laps.length - 1 || race.kind !== "relay";
+  markSplit(e); const T = race.T, last = race.kind !== "relay" || e.leg >= relLegs() - 1;
   if (last) {
     e.st = "fin"; e.time = T + (e.isMe ? race.penalty : 0); race.finished++; e.place = race.finished; e.dist = race.total;
     const p = e.model.g.position; splash(p.x, 0.1, p.z, 30, 2.5, 3); ripple(p.x, 0, p.z, 1.6); SFX.splash(1);
@@ -396,11 +404,11 @@ function finishLeg(e) {
   // relay exchange
   e.touchT = T; const nextLeg = e.leg + 1; const prev = e.model; prev.restAt = { x: prev.g.position.x, z: prev.g.position.z, until: T + 2.5 };
   resetLeg(e, nextLeg); e.st = "xchg";
-  if (e.isMe) {
+  if (e.isMe && !aiLeg(e)) {
     if (P.early) { P.early = false; race.penalty += 1; startSwimmer(e, 0); }
     else msg("↩ GO!", 0.8, e.names[nextLeg] + " — dive now!");
     if (Math.random() < (window.__dqForce === "team" ? 1 : FOUL_BASE.team * ({ easy: 0.5, normal: 1, hard: 1 }[save.diff] || 1)) && !e.dq && window.__dqForce !== "none") { e.dq = FOUL_TXT.team + " by " + e.names[nextLeg]; dqShow(e); }
-  } else { e.xReact = T + rnd(0.12, 0.4); if (rivalFoul(e, "relay", underPressure(e))) e.xReact = T - 0.1; }
+  } else { e.xReact = T + rnd(0.12, 0.4); if (e.isMe) { if (Math.random() < FOUL_BASE.relay * 0.5 && window.__dqForce !== "none" && !e.dq) { e.dq = FOUL_TXT.relay + " by " + e.names[nextLeg]; dqShow(e); } } else if (rivalFoul(e, "relay", underPressure(e))) e.xReact = T - 0.1; }
 }
 function poolPos(e) {
   const lap = clamp(Math.floor(e.dist / POOL_LEN), 0, race.laps.length - 1), s = e.dist - lap * POOL_LEN;
@@ -410,7 +418,7 @@ function updateSwimmerPool(e, dt) {
   const T = race.T, m = e.model, g = m.g, stroke = race.laps[Math.min(e.lap, race.laps.length - 1)], ST = STROKES[stroke];
   e.stT += dt;
   // --- AI decisions ---
-  if (!e.isMe) {
+  if (aiLeg(e)) {
     if ((e.st === "block" || e.st === "wall") && T >= e.react) { if (e.fsPending) { e.fsPending = false; dqShow(e); } startSwimmer(e, e.react); }
     if (e.st === "xchg" && T >= e.xReact) startSwimmer(e, T - e.touchT);
     if (e.st === "swim") {
@@ -419,7 +427,7 @@ function updateSwimmerPool(e, dt) {
       e.v += (target - e.v) * Math.min(1, dt * 0.9);
       if (e.pers === "tricky") { if (m.trick > 0) { m.trick -= dt; e.v *= 1 - dt * 2.2; if (m.trick <= 0) splash(e.x, 0.2, g.position.z, 20, 2, 3); } else if ((e.trickT -= dt) <= 0 && race.total - e.dist > 6) { m.trick = 1.1; e.trickT = rnd(5, 8); } }
       const wall = (e.lap + 1) * POOL_LEN;
-      if (e.lap < race.laps.length - 1 && race.kind !== "relay" && wall - e.dist < 1.0) { if (TWO_HAND(stroke) && (!window.__dqForce || window.__dqForce === "wall" ? true : true)) rivalFoul(e, "wall", underPressure(e)); beginTurn(e, 1.95 + (e.pers === "turner" ? 0.4 : 0) + rnd(-0.1, 0.1)); }
+      if (e.lap < race.laps.length - 1 && !legEndLap(e) && wall - e.dist < 1.0) { if (TWO_HAND(stroke) && (!window.__dqForce || window.__dqForce === "wall" ? true : true)) rivalFoul(e, "wall", underPressure(e)); beginTurn(e, 1.95 + (e.pers === "turner" ? 0.4 : 0) + rnd(-0.1, 0.1)); }
     }
   } else if (e.st === "swim") {
     const md = mods(); P.stam = Math.min(1, P.stam + md.regen * dt);
@@ -438,7 +446,7 @@ function updateSwimmerPool(e, dt) {
   } else if (e.st === "dive") {
     const k = Math.min(1, e.stT / 0.5); const z0 = e.fwd > 0 ? -0.3 : POOL_LEN + 0.3, z1 = e.fwd > 0 ? 3.4 : POOL_LEN - 3.4;
     z = z0 + (z1 - z0) * k; y = 1.0 + Math.sin(k * Math.PI) * 0.7 - k * 1.25; mode = "dive"; extra = k; heading = e.fwd > 0 ? 0 : Math.PI;
-    if (k >= 1) { e.st = "swim"; e.dist = e.leg * POOL_LEN + 3.4; e.v = e.v0; const p = g.position; splash(p.x, 0, p.z, 26, 2.4, 3); ripple(p.x, 0, p.z, 1.4); SFX.splash(1.2); }
+    if (k >= 1) { e.st = "swim"; e.dist = e.lap * POOL_LEN + 3.4; e.v = e.v0; const p = g.position; splash(p.x, 0, p.z, 26, 2.4, 3); ripple(p.x, 0, p.z, 1.4); SFX.splash(1.2); }
   } else if (e.st === "flip") {
     const k = Math.min(1, e.stT / 0.42); const wall = (e.lap + 1) * POOL_LEN; e.dist = e.flipFrom + (wall - 0.05 - e.flipFrom) * k;
     mode = "flip"; extra = k; z = poolPos(e); heading = (e.lap % 2 === 0) ? 0 : Math.PI;
@@ -453,8 +461,8 @@ function updateSwimmerPool(e, dt) {
     if (e.dist >= wall) {
       const W = e.isMe ? wallInfo(e) : null;
       if (e.isMe && W.two && P.wallDone !== e.lap) foul(W.end ? "Finish " + STROKES[W.stroke].name.toLowerCase() + " with a TWO-HAND touch" : "One-hand touch — " + STROKES[W.stroke].name.toLowerCase() + " turns need TWO hands");
-      if (e.lap >= race.laps.length - 1 || race.kind === "relay") { e.dist = wall; finishLeg(e); }
-      else if (e.isMe) { markSplit(e); e.dist = wall - 0.02; e.st = "touch"; e.stT = 0; if (!W.two) { qual("BUMP! Flip a bit earlier", "#e0574a"); SFX.bad(); } }
+      if (e.lap >= race.laps.length - 1 || legEndLap(e)) { e.dist = wall; finishLeg(e); }
+      else if (e.isMe && !aiLeg(e)) { markSplit(e); e.dist = wall - 0.02; e.st = "touch"; e.stT = 0; if (!W.two) { qual("BUMP! Flip a bit earlier", "#e0574a"); SFX.bad(); } }
       else beginTurn(e, 1.9);
     }
     if (race.def.dist && e.dist >= race.def.dist && e.st === "swim") finishLeg(e);
@@ -476,8 +484,8 @@ function updateSwimmerPool(e, dt) {
     else { o.g.visible = false; o.restAt = null; }
   }
   // the next relay swimmer waits on the block
-  if (race.kind === "relay" && e.leg < race.laps.length - 1) {
-    const nx = e.mods[e.leg + 1]; if (nx && !nx.restAt) { nx.g.visible = true; const f = (e.leg + 1) % 2 ? -1 : 1; nx.g.position.set(lane, 0.82, f > 0 ? -0.55 : POOL_LEN + 0.55); nx.g.rotation.set(0, f > 0 ? 0 : Math.PI, 0); poseSwimmer(nx, "free", (e.lap + 1) * POOL_LEN - e.dist < 6 ? "ready" : "stand", tWorld + e.lane, dt); }
+  if (race.kind === "relay" && e.leg < relLegs() - 1) {
+    const nx = e.mods[e.leg + 1]; if (nx && !nx.restAt) { nx.g.visible = true; const f = ((e.leg + 1) * relLL()) % 2 ? -1 : 1; nx.g.position.set(lane, 0.82, f > 0 ? -0.55 : POOL_LEN + 0.55); nx.g.rotation.set(0, f > 0 ? 0 : Math.PI, 0); poseSwimmer(nx, "free", (e.leg + 1) * relLL() * POOL_LEN - e.dist < 6 ? "ready" : "stand", tWorld + e.lane, dt); }
   }
 }
 function strokeInHalf() { const st = STROKES[curStroke()]; P.flow *= 0.6; P.sloppy++; qual(...QTXT.half); SFX.bad(); P.idx++; P.lastT = race.T; commitStroke("half", st, mods(), "LR"); }
@@ -492,7 +500,7 @@ function updatePool(dt) {
     if (P.falseStart && T >= DF().falseT) { P.started = true; startSwimmer(me, DF().falseT + 0.2); }
     else if (T >= 1.6) { P.started = true; startSwimmer(me, 1.6); msg("Late start!", 0.9, SIMPLE() ? "Tap ↑ right after the BEEP to dive" : "Press Space (↩ GO) right after the beep"); }
   }
-  if (race.kind === "relay" && me.st === "xchg" && T - me.touchT > (SIMPLE() ? 0.35 : 1.5)) startSwimmer(me, SIMPLE() ? 0.35 : 1.5);
+  if (race.kind === "relay" && me.st === "xchg" && !aiLeg(me) && T - me.touchT > (SIMPLE() ? 0.35 : 1.5)) startSwimmer(me, SIMPLE() ? 0.35 : 1.5);
   for (const e of race.sw) updateSwimmerPool(e, dt);
   if (race.wild) wildTick(dt);
   photoTick(dt, race.slow > 0 ? dt / 0.3 : dt);

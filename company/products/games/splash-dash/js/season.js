@@ -11,8 +11,8 @@ const AGE_GROUPS = [
   { id: "open",  name: "Open (15+)",min: 15, max: 99, pace: 1.7,  events: [["free", 2], ["free", 4], ["free", 8], ["fly", 4], ["im", 8]] }
 ];
 const groupOf = age => AGE_GROUPS.find(g => age >= g.min && age <= g.max) || AGE_GROUPS[0];
-const evLaps = (st, n) => st === "im" ? (n === 4 ? ["fly", "back", "breast", "free"] : ["fly", "fly", "back", "back", "breast", "breast", "free", "free"]) : L(st, n);
-const evName = (st, n) => (n * 25) + " m " + (st === "im" ? "Individual Medley" : STROKES[st].name);
+const evLaps = (st, n) => st === "mrelay" ? ["back", "breast", "fly", "free"].flatMap(s => L(s, n / 4)) : st === "frelay" ? L("free", n) : st === "im" ? (n === 4 ? ["fly", "back", "breast", "free"] : ["fly", "fly", "back", "back", "breast", "breast", "free", "free"]) : L(st, n);
+const evName = (st, n) => st === "mrelay" || st === "frelay" ? `4×${n / 4 * 25} m ${st === "mrelay" ? "Medley" : "Freestyle"} Relay` : (n * 25) + " m " + (st === "im" ? "Individual Medley" : STROKES[st].name);
 // every rival has an age, so they race in their own age group
 const RIVAL_AGE = id => 7 + (strHash(id) % 9);
 const SEASON_FINALS = ["Sectionals", "Junior Championships", "Grand Final"];

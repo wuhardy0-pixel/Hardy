@@ -140,6 +140,12 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
   - Day 8 is an invitational; day 14 is the championships (many clubs, heats, 9-7-6-5-4-3-2-1).
   - Season standings track dual-meet wins and losses.
 - **Full programs:** every age group × girls and boys × that age group's events, 40–55 events per meet. You choose girls or boys events in season setup.
+- **Relays at every meet:**
+  - Girls and boys medley relays open the meet and free relays close it: 4×25 m for 8U–10, 4×50 m for older groups.
+  - Clubs enter A relays (and B relays at dual meets) with 4 real swimmers in the coach's best order, and every team's takeovers are judged (early = DQ).
+  - Relay points count double.
+  - In your relay you swim one leg while your teammates swim theirs. You can change the order (medley: back-breast-fly-free); tap when the swimmer before you touches.
+  - The board shows each team with the swimmer in the water now; the announcer introduces all 4 names.
 - **Fast to play:** ⚡ quick mode runs events outside your age group instantly (the results flash on the board) and shows only the fastest heat in your own group; 👀 "watch all" shows everything.
 
 **Busy meets** (`js/meet2.js`, `js/people.js`, added 2026-12-05):

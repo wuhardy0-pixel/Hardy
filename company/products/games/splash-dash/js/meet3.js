@@ -13,10 +13,10 @@ const mySex = () => { const S = sea(); return S.sex || (save.lashes ? "F" : "M")
 // ---------- your teammates ----------
 function myRoster() {
   const S = sea(), code = myClub().code;
-  if (S.roster && S.rosterClub === code) return S.roster;
+  if (S.roster && S.rosterClub === code && S.roster.length >= 44) return S.roster;
   const r = rng((S.poolSeed || 7) * 31 + 77), roster = [], me0 = S.age - (S.season - 1), sx = mySex();
-  for (let i = 0; i < 24; i++) {
-    const sex = i % 2 ? "M" : "F", age0 = 6 + (i % 11) + (i >= 22 ? 0 : 0);
+  for (let i = 0; i < 44; i++) {   // about 4 per age group and sex, enough for relays
+    const sex = i % 2 ? "M" : "F", age0 = 6 + (i % 11);
     roster.push({ id: "t" + i, name: FIRST[(r() * FIRST.length) | 0] + " " + LAST[(r() * LAST.length) | 0], age0, sex, lashes: sex === "F", club: code, skin: (r() * 6) | 0, hair: (r() * 6) | 0, head: ["knight", "rogue", "mage"][(r() * 3) | 0], skill: 0.92 + r() * 0.12, pers: ["steady", "rocket", "closer", "turner"][(r() * 4) | 0] });
   }
   // best friend and friendly team rival: your age, your events
@@ -29,7 +29,7 @@ const CLUB_SQUADS = {};
 function clubSquad(code) {
   const S = sea(), key = code + ":" + (S.poolSeed || 7); if (CLUB_SQUADS[key]) return CLUB_SQUADS[key];
   const r = rng(strHash(key)), out = [];
-  for (let i = 0; i < 12; i++) { const sex = i % 2 ? "M" : "F"; out.push({ id: code + "_" + i, name: FIRST[(r() * FIRST.length) | 0] + " " + LAST[(r() * LAST.length) | 0], age0: 6 + (i % 11), sex, lashes: sex === "F", club: code, skin: (r() * 6) | 0, hair: (r() * 6) | 0, head: ["knight", "rogue", "mage"][(r() * 3) | 0], skill: 0.92 + r() * 0.12, pers: ["steady", "rocket", "closer", "wild", "turner"][(r() * 5) | 0] }); }
+  for (let i = 0; i < 30; i++) { const sex = i % 2 ? "M" : "F"; out.push({ id: code + "_" + i, name: FIRST[(r() * FIRST.length) | 0] + " " + LAST[(r() * LAST.length) | 0], age0: 6 + (i % 11), sex, lashes: sex === "F", club: code, skin: (r() * 6) | 0, hair: (r() * 6) | 0, head: ["knight", "rogue", "mage"][(r() * 3) | 0], skill: 0.92 + r() * 0.12, pers: ["steady", "rocket", "closer", "wild", "turner"][(r() * 5) | 0] }); }
   return CLUB_SQUADS[key] = out;
 }
 const bestFriend = () => myRoster().find(t => t.bf), teamRival = () => myRoster().find(t => t.rival);
@@ -62,6 +62,9 @@ startMeet = function () {
     const myHeat = isMine ? heats.findIndex(h => h.some(e => e.me)) : -1, num = program.length + 1, sexWord = E.sex === "F" ? "Girls" : "Boys";
     program.push({ num, group: E.g, sex: E.sex, sexWord, st: E.st, n: E.n, mine: isMine, heats, myHeat, heat: myHeat + 1, lane: isMine ? heats[myHeat].find(e => e.me).lane + 1 : 0, name: `Event ${num} · ${E.g.name} ${sexWord} ${evName(E.st, E.n)}` });
   }
+  // relays: medley relays open the meet, free relays close it
+  const relays = buildRelays(clubs, pool, G, sx, r, type), allEv = [...relays.filter(e => e.st === "mrelay"), ...program, ...relays.filter(e => e.st === "frelay")];
+  allEv.forEach((e, i) => { e.num = i + 1; e.name = `Event ${e.num} · ${e.group.name} ${e.sexWord} ${evName(e.st, e.n)}`; }); program.length = 0; program.push(...allEv);
   const name = type === "champs" ? meetNameFor(S.season, S.day) : type === "dual" ? `${myClub().code} vs ${clubs[1].code} Dual Meet` : meetNameFor(S.season, S.day) + " Invitational";
   MEET = { name, type, final, big, G, program, clubs, cur: 0, phase: "walk", ep: "calls", et: 0, t: 0, speed: 2, checked: false, calls: {}, pts: {}, teamPts: {}, food: [], warm: 0, reminded: {}, results: [], noShows: 0, sim: null, lines: new Set(), lastWinner: null, story: [],
     ptsTable: type === "dual" ? [5, 3, 1] : [9, 7, 6, 5, 4, 3, 2, 1], home: myClub().code, away: type === "dual" ? clubs[1].code : null, quick: true };
@@ -75,7 +78,7 @@ startMeet = function () {
 { const _um3 = updateMeet; updateMeet = function (dt) {
     const M2 = MEET;
     if (M2 && M2.phase === "walk" && M2.ep === "calls" && M2.quick && M2.program) { const ev = M2.program[M2.cur];
-      if (ev && !ev.mine && (ev.group !== M2.G || ev.sex !== mySex()) && !ev.relay && M2.et > 1.2) { finishEvent(ev, null); M2.ep = "results"; M2.et = 3.6; } }
+      if (ev && !ev.mine && (ev.group !== M2.G || ev.sex !== mySex()) && M2.et > 1.2) { finishEvent(ev, null); M2.ep = "results"; M2.et = 3.6; } }
     // in your own age group you watch the fastest heat; earlier heats are swum without drawing
     if (M2 && M2.phase === "walk" && M2.ep === "racing" && M2.quick && M2.sim) { const ev = M2.program[M2.cur], last = ev.heats.length - 1;
       if (!ev.mine && M2.sim.hn - 1 < last) { clearHeatSim(); M2.hi = last; startHeatSim(ev, ev.heats[last], last + 1); } }
@@ -124,4 +127,75 @@ if (typeof setupRows === "function") { const _sr = setupRows; setupRows = functi
   const _ws = wireSetup; wireSetup = function (root, S) { _ws(root, S); root.querySelectorAll("[data-sx]").forEach(b => b.onclick = () => { S.sex = b.dataset.sx; S.roster = null; persist(); root.querySelectorAll("[data-sx]").forEach(x => x.style.outline = x === b ? "3px solid var(--accent)" : ""); }); }; }
 // the calendar shows what kind of meet each one is
 { const _ql = typeof qmList === "function" ? qmList : null; if (_ql) qmList = function () { _ql(); document.querySelectorAll("#seaMsgB [data-qm]").forEach(b => { const d = +b.dataset.qm, t = meetType(d); b.insertAdjacentHTML("beforebegin", `<small style="margin-right:6px">${t === "dual" ? "⚔️ dual vs " + dualOpponent(Object.assign({}, sea(), { day: d })).code : t === "champs" ? "🏆 championships" : "🎪 invitational"}</small>`); }); }; }
+// ---------- relays ----------
+const lookMember = m => m.me ? myLook() : lookOf(m);
+{ const _lo = lookOf; lookOf = function (e) { return e && e.relay && e.members ? lookMember(e.members[0]) : _lo(e); }; }
+const PERMS4 = (() => { const out = [], a = [0, 1, 2, 3], rec = (k) => { if (k === 4) { out.push(a.slice()); return; } for (let i = k; i < 4; i++) { [a[k], a[i]] = [a[i], a[k]]; rec(k + 1); [a[k], a[i]] = [a[i], a[k]]; } }; rec(0); return out; })();
+function relayLegTime(m, stroke, LL, G) { return m.me ? myEntryTime(stroke, LL, G) * 0.98 : entryTime(m, stroke, LL, G.pace); }
+// coach's order: the fastest medley order (best stroke per leg), free relay with the fastest swimmer anchoring
+function coachOrder(members, kind, LL, G) {
+  if (kind === "mrelay") { const ST = ["back", "breast", "fly", "free"]; let best = null, bt = 1e9;
+    for (const p of PERMS4) { const t = p.reduce((a, mi, leg) => a + relayLegTime(members[mi], ST[leg], LL, G), 0); if (t < bt) { bt = t; best = p; } } return best.map(i => members[i]); }
+  const s = members.slice().sort((a, b) => relayLegTime(a, "free", LL, G) - relayLegTime(b, "free", LL, G)); return [s[1], s[2], s[3], s[0]];
+}
+function relayTeamEntry(code, tag, members, kind, LL, G) {
+  const ST = kind === "mrelay" ? ["back", "breast", "fly", "free"] : ["free", "free", "free", "free"];
+  const entry = members.reduce((a, m, leg) => a + relayLegTime(m, ST[leg], LL, G), 0) - 0.4 * 3;
+  return { id: code + "_" + kind + tag, name: code + " " + tag, club: code, relay: true, legLen: LL, kind, members, legNames: members.map(m => m.me ? meName() : m.name.split(" ")[0]), entry, me: members.some(m => m.me), skin: members[0].skin, head: members[0].head };
+}
+function buildRelays(clubs, pool, G, sx, r, type) {
+  const out = [], mine = myClub().code;
+  for (const g of AGE_GROUPS) for (const sex of ["F", "M"]) { const LL = g.id === "8U" || g.id === "9-10" ? 1 : 2;
+    for (const kind of ["mrelay", "frelay"]) {
+      const ents = [];
+      for (const c of clubs) {
+        let sw = pool.filter(p => p.club === c.code && groupOf(ageNow(p)) === g && sexOf(p) === sex).map(p => ({ ...p, age: ageNow(p) }));
+        const withMe = c.code === mine && g === G && sex === sx;
+        if (withMe) sw.push({ id: "you", name: meName(), club: mine, me: true, sex, skill: 1 });
+        sw.sort((a, b) => relayLegTime(a, "free", LL, g) - relayLegTime(b, "free", LL, g));
+        if (sw.length < 4) continue;
+        let A = sw.slice(0, 4); if (withMe && !A.some(m => m.me)) A = [...sw.slice(0, 3), sw.find(m => m.me)];
+        const rest = sw.filter(m => !A.includes(m));
+        ents.push(relayTeamEntry(c.code, "A", coachOrder(A, kind, LL, g), kind, LL, g));
+        if (type === "dual" && rest.length >= 4) ents.push(relayTeamEntry(c.code, "B", coachOrder(rest.slice(0, 4), kind, LL, g), kind, LL, g));
+      }
+      if (ents.length < 2) continue;
+      ents.sort((a, b) => a.entry - b.entry); const nH = Math.max(1, Math.ceil(ents.length / 8)), size = Math.ceil(ents.length / nH), heats = [];
+      for (let i = 0; i < ents.length; i += size) heats.push(ents.slice(i, i + size)); heats.reverse();
+      heats.forEach(h => h.sort((a, b) => a.entry - b.entry).forEach((e, i) => { e.lane = LANE_ORDER[i]; }));
+      const myHeat = heats.findIndex(h => h.some(e => e.me)), isMine = myHeat >= 0;
+      out.push({ num: 0, group: g, sex, sexWord: sex === "F" ? "Girls" : "Boys", st: kind, n: 4 * LL, relay: true, legLen: LL, mine: isMine, heats, myHeat, heat: myHeat + 1, lane: isMine ? heats[myHeat].find(e => e.me).lane + 1 : 0 });
+    } }
+  return out;
+}
+// your relay: choose the order, then swim your leg while your teammates swim theirs
+function relayOrder(ev, go) {
+  const team = ev.heats[ev.myHeat].find(e => e.me), G = ev.group, ST = ev.st === "mrelay" ? ["back", "breast", "fly", "free"] : ["free", "free", "free", "free"];
+  if (simMode) return go();
+  const draw = () => {
+    msgBox(`🤝 ${evName(ev.st, ev.n)} — your order`, `<div style="text-align:left;display:inline-block">${team.members.map((m, i) => `<div style="font-weight:800;margin:4px 0">${["1st", "2nd", "3rd", "4th"][i]} · ${ST_EMO[ST[i]]} ${STROKES[ST[i]].name}: <b>${m.me ? "You" : m.name}</b> <small>(~${fmtT(relayLegTime(m, ST[i], ev.legLen, G))})</small> ${i ? `<button data-up="${i}">⬆</button>` : ""}${i < 3 ? `<button data-dn="${i}">⬇</button>` : ""}</div>`).join("")}</div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button id="roCoach">⭐ Coach's order</button><button class="big" id="roGo">🏊 To the blocks!</button></div>`);
+    const sw = (a, b) => { [team.members[a], team.members[b]] = [team.members[b], team.members[a]]; team.legNames = team.members.map(m => m.me ? meName() : m.name.split(" ")[0]); draw(); };
+    document.querySelectorAll("[data-up]").forEach(b => b.onclick = () => sw(+b.dataset.up, +b.dataset.up - 1));
+    document.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => sw(+b.dataset.dn, +b.dataset.dn + 1));
+    $("roCoach").onclick = () => { team.members = coachOrder(team.members, ev.st, ev.legLen, G); team.legNames = team.members.map(m => m.me ? meName() : m.name.split(" ")[0]); draw(); };
+    $("seaMsgOk").style.display = "none";
+    $("roGo").onclick = () => { $("seaMsgOk").style.display = ""; $("seaMsg").classList.remove("on"); const ST2 = ST; team.entry = team.members.reduce((a, m, leg) => a + relayLegTime(m, ST2[leg], ev.legLen, G), 0) - 1.2; go(); };
+  };
+  draw();
+}
+function startRelayRace(ev) {
+  clearHeatSim(); const M2 = MEET, G = ev.group; leaveMeetWorld();
+  const heat = ev.heats[ev.myHeat], mine = heat.find(e => e.me), laps = evLaps(ev.st, ev.n), dist = laps.length * 25, mix = laps.reduce((a, s) => a + STROKE_PACE[s], 0) / laps.length;
+  const pace = e => dist / Math.max(5, e.entry - 1.2), myLeg = mine.members.findIndex(m => m.me);
+  const field = heat.filter(e => !e.me).map(e => ({ id: e.id, name: clubOf(e.club).name.split(" ")[0] + " " + e.name.split(" ")[1], team: e.club, looks: e.members.map(lookMember), names: e.legNames, lane: e.lane, pace: pace(e), seed: e.entry, pers: "steady" }));
+  const def = { kind: "relay", seasonMeet: true, ageK: AGE_K * G.pace / 1.7, laps, legLen: ev.legLen, title: `Event ${ev.num} · ${G.name} ${ev.sexWord} ${evName(ev.st, ev.n)}`, field, myLane: mine.lane, myTeam: myClub().code, myLeg,
+    relayMe: { looks: mine.members.map(lookMember), names: mine.legNames.map((n, i) => i === myLeg ? "You" : n), pace: pace(mine) / mix * DF().rival }, meet: 0, id: "sea_" + G.id + ev.st + ev.n, night: M2.final, ev, mySeed: mine.entry };
+  beginRace(def);
+  const intro = heat.slice().sort((a, b) => a.lane - b.lane);
+  intro.forEach((x, i) => setTimeout(() => { if (state === "race") announce(`Lane ${x.lane + 1}: ${clubOf(x.club).name} ${x.name.split(" ")[1]} — ${x.legNames.join(", ")}!`); }, simMode ? 0 : i * 800));
+  if (!simMode) setTimeout(() => toast(myLeg > 0 ? `🤝 You swim leg ${myLeg + 1} — tap when ${mine.legNames[myLeg - 1]} touches the wall!` : "🤝 You lead off — dive on the beep!"), 1500);
+  clearPeople(); fillStands(M2.clubs, meName());
+}
+{ const _smrR = startMeetRace; startMeetRace = function (ev) { if (ev && ev.relay) return relayOrder(ev, () => startRelayRace(ev)); return _smrR(ev); }; }
 window.__m3 = { myRoster, teamPage, meetType, dualOpponent };

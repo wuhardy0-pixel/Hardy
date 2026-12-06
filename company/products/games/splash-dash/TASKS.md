@@ -140,3 +140,8 @@
   - Club roster (24, best friend, team rival, team page, best times); every other club has a full squad.
   - Dual meets (5-3-1, live score, standings), an invitational and the championships; full girls/boys programs of 40–55 events; quick mode.
   - Tested: three dual meets (wins 235–138 and 231–143, loss 191–199), an invitational and the championships played to the end with all 3 races; team page; all regressions and the pose scanner pass.
+- 2026-12-05 Relays at meets:
+  - Medley relays open and free relays close; 4×25 / 4×50; A/B teams with coach order; takeover DQs; double points.
+  - Your relay: choose the order, swim your leg; teammates are computer-swum legs (new relay engine support for multi-length legs).
+  - Rosters grew to 44 (your club) and 30 (other clubs) so every group can field relays; programs now have 64–76 events.
+  - Tested: my relays in dual, invitational and championship meets (all 8 lengths with correct legs), the classic relay mode, and all regressions.

@@ -22,7 +22,7 @@ function ledFlush(src, dst, sheets) {
   g.save(); g.shadowColor = "rgba(255,190,80,.55)"; g.shadowBlur = 6; g.drawImage(src, 0, 0); g.restore(); g.drawImage(sheets.mask, 0, 0);
 }
 const ledTime = t => t == null ? "" : t >= 60 ? Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0") : t.toFixed(2);
-const ledEv = (st, n) => (n * 25) + " " + ({ free: "FREE", back: "BACK", breast: "BREAST", fly: "FLY", im: "IM" }[st] || String(st).toUpperCase());
+const ledEv = (st, n) => st === "mrelay" || st === "frelay" ? `4X${n / 4 * 25} ${st === "mrelay" ? "MEDLEY" : "FREE"} RELAY` : (n * 25) + " " + ({ free: "FREE", back: "BACK", breast: "BREAST", fly: "FLY", im: "IM" }[st] || String(st).toUpperCase());
 // draw one board state. b = { top, sub, clock, lap, mode: "pre"|"race"|"final"|"event", rows: [{ lane, name, code, seed, split, time, place, flag, me, pts }] }
 function ledDraw(b) {
   if (simMode && !LED.force) return;
@@ -86,7 +86,7 @@ updateBoard = function () {
   const top = ev ? `EVENT ${ev.num}  ${(ev.sexWord || "Mixed").toUpperCase()} ${MEET && MEET.G ? MEET.G.name : ""} ${ledEv(ev.st, ev.n)}` : d.title || "RACE";
   const sub = ev ? `HEAT ${ev.heat} OF ${ev.heats.length}` : race.kind === "relay" ? "RELAY · HEAT 1 OF 1" : "HEAT 1 OF 1";
   const mode = race.T < 0 ? "pre" : done ? "final" : "race";
-  const rows = race.sw.slice().sort((a, b) => a.lane - b.lane).map(e => ({ lane: e.lane + 1, name: e.isMe ? (typeof meName === "function" && d.seasonMeet ? meName() : e.name) : e.name, code: e.team || "", seed: e.seed, me: e.isMe,
+  const rows = race.sw.slice().sort((a, b) => a.lane - b.lane).map(e => ({ lane: e.lane + 1, name: race.kind === "relay" && e.names && d.seasonMeet ? `${e.team || (e.isMe ? d.myTeam : "")} ${e.isMe ? "A" : (e.name.split(" ")[1] || "")} · ${e.names[Math.min(e.leg, e.names.length - 1)]}` : e.isMe ? (typeof meName === "function" && d.seasonMeet ? meName() : e.name) : e.name, code: e.team || "", seed: e.seed, me: e.isMe,
     split: e.splits && e.splits.length ? e.splits[e.splits.length - 1] : null, time: e.dq ? null : e.time, place: e.dq ? null : fin.indexOf(e) + 1 || null, flag: e.dq ? "DQ" : e.isMe && race.newRec ? "REC" : null }));
   ledDraw({ top, sub, mode, rows, clock: race.T >= 0 ? (done ? fin.length && fin[fin.length - 1].time : race.T) : null, lap: L2 > 1 ? `LAP ${lead}/${L2}` : "" });
 };
@@ -99,7 +99,7 @@ function heatRows(ev, heat, S2, mode) {
   for (let l = 0; l < LANES_N(); l++) { const e = byLane[l]; if (!e) { rows.push({ lane: l + 1 }); continue; }
     const r = runs.find(x => x.e === e), me = !!e.me;
     const ns = (r && r.ns) || (me && ev.noShow) || (!r && S2 && !me);
-    rows.push({ lane: l + 1, name: me ? meName() : e.name, code: e.club, seed: e.entry, me, split: r && r.splits.length ? r.splits[r.splits.length - 1] : null, time: r && !r.dq ? r.time : null,
+    rows.push({ lane: l + 1, name: e.relay ? e.name + " · " + (e.legNames || []).map(n => n[0]).join(" ") : me ? meName() : e.name, code: e.club, seed: e.entry, me, split: r && r.splits.length ? r.splits[r.splits.length - 1] : null, time: r && !r.dq ? r.time : null,
       place: r && r.time != null && !r.dq ? fin.indexOf(r) + 1 : null, flag: mode === "pre" ? null : ns ? "NS" : r && r.dq && r.time != null ? "DQ" : r && r.rec ? "REC" : null }); }
   return rows;
 }
@@ -112,9 +112,9 @@ heatBoard = function (S2) {
   ledDraw(Object.assign(heatHeader(ev, S2.hn), { mode: S2.t < 0 ? "pre" : done ? "final" : "race", rows: heatRows(ev, heat, S2, S2.t < 0 ? "pre" : "race"), clock: S2.t < 0 ? null : done ? last : S2.t, lap: L2 > 1 ? `LAP ${Math.min(lead, L2)}/${L2}` : "" }));
 };
 meetBoard = function (ev) {
-  const pts = (MEET && MEET.ptsTable) || [9, 7, 6, 5, 4, 3, 2, 1];
+  const pts = ((MEET && MEET.ptsTable) || [9, 7, 6, 5, 4, 3, 2, 1]).map(p => p * (ev.relay ? 2 : 1));
   ledDraw({ top: `EVENT ${ev.num}  ${(ev.sexWord || "Mixed").toUpperCase()} ${ev.group.name} ${ledEv(ev.st, ev.n)}`, sub: "FINAL RESULTS", mode: "event",
-    rows: (ev.results || []).slice(0, 8).map((x, i) => ({ name: x.e.me ? meName() : x.e.name, code: x.e.club, time: x.time, pts: pts[i], me: !!x.e.me, flag: x.rec ? "REC" : null })) });
+    rows: (ev.results || []).slice(0, 8).map((x, i) => ({ name: x.e.relay ? x.e.name : x.e.me ? meName() : x.e.name, code: x.e.club, time: x.time, pts: pts[i], me: !!x.e.me, flag: x.rec ? "REC" : null })) });
 };
 // at a meet the big board always shows the current heat (calls, racing, between heats, results) — refreshed every second
 let ledMeetT = 0;

@@ -224,7 +224,7 @@ function simStep(r, laps, dt, T) {
   if (r.turn > 0) { r.turn -= dt; if (r.turn <= 0) { r.lap++; r.d = r.lap * 25 + 0.05; r.v = r.target * 1.1; } return false; }
   r.v += (r.target * STROKE_PACE[stroke] / (laps.reduce((a, s) => a + STROKE_PACE[s], 0) / L2) - r.v) * Math.min(1, dt * 1.5); if (T < 0.6) r.v = r.target * 1.3; r.d += r.v * dt;
   const wall = (r.lap + 1) * 25;
-  if (r.d >= wall) { r.touches++; r.d = wall; r.splits.push(T); if (r.lap >= L2 - 1) { r.time = T + 0.15; return true; } r.turn = TWO_HAND(stroke) ? 0.55 : 0.4; }
+  if (r.d >= wall) { r.touches++; r.d = wall; r.splits.push(T); if (r.lap >= L2 - 1) { r.time = T + 0.15; return true; } r.turn = r.e.relay && (r.lap + 1) % (r.e.legLen || 1) === 0 ? 0.7 : TWO_HAND(stroke) ? 0.55 : 0.4; }   // relays: the next swimmer takes over
   return false;
 }
 // a heat nobody is watching (you skipped ahead or were racing) is still swum length by length, just without drawing it
@@ -250,6 +250,7 @@ function simHeatTick(dt) {
   let done = true; const L2 = S2.laps.length;
   for (const r of S2.sw) {
     const was = r.touches; if (!simStep(r, S2.laps, dt, T)) done = false;
+    if (r.e.relay && r.m && r.m.setLook && r.e.members) { const li = Math.min(3, Math.floor(r.lap / (r.e.legLen || 1))); if (li !== r.li) { r.li = li; r.m.setLook(r.e.members[li].me ? myLook() : lookOf(r.e.members[li])); } }
     if (r.ns) { r.m.g.visible = false; r.e.simNS = true; continue; }
     if (r.touches > was) { r.e.simTime = r.time; r.e.splits = r.splits; r.e.touches = r.touches; r.e.simDQ = r.dq; if (r.time != null && !r.dq) { const rk = recKey(S2.ev), best = sea().recs && sea().recs[rk]; if (best && r.time < best) r.rec = true; } splash(laneX(r.lane), 0.1, r.lap % 2 ? 0.3 : 24.7, r.time != null ? 18 : 8, 2, 2.5); }
     const stroke = S2.laps[Math.min(r.lap, L2 - 1)], lap = Math.min(r.lap, L2 - 1), sd = r.d - lap * 25, z = lap % 2 ? 25 - sd : sd;
@@ -284,7 +285,8 @@ function finishEvent(ev, myResult) {
   }
   all.sort((a, b) => a.time - b.time); const pts = (MEET && MEET.ptsTable) || [9, 7, 6, 5, 4, 3, 2, 1];
   { const S = sea(), rk = recKey(ev); S.recs = S.recs || {}; const best = S.recs[rk]; if (all[0] && (best == null || all[0].time < best)) { if (best != null) { all[0].rec = true; setTimeout(() => announce(`⭐ NEW MEET RECORD! ${all[0].e.me ? meName() : all[0].e.name} (${all[0].e.club}) — ${fmtT(all[0].time)}`), simMode ? 0 : 3000); } S.recs[rk] = all[0].time; } }
-  all.forEach((x, i) => { const p = pts[i] || 0; if (!p) return; const key = x.e.me ? "you" : x.e.id; M2.pts[key] = M2.pts[key] || { name: x.e.name, club: x.e.club, group: ev.group.id, pts: 0 }; M2.pts[key].pts += p; M2.teamPts[x.e.club] = (M2.teamPts[x.e.club] || 0) + p; });
+  // relays score double for the team and don't count for individual high point
+  all.forEach((x, i) => { const p = (pts[i] || 0) * (ev.relay ? 2 : 1); if (!p) return; if (!ev.relay) { const key = x.e.me ? "you" : x.e.id; M2.pts[key] = M2.pts[key] || { name: x.e.name, club: x.e.club, group: ev.group.id, pts: 0 }; M2.pts[key].pts += p; } M2.teamPts[x.e.club] = (M2.teamPts[x.e.club] || 0) + p; });
   ev.results = all; const w = all[0];
   if (w) { M2.lastWinner = { name: w.e.name, club: w.e.club, time: w.time, ev: ev.num }; announce(`Winner of Event ${ev.num}, ${ev.group.name} ${evName(ev.st, ev.n)}: ${w.e.name} (${w.e.club}), ${fmtT(w.time)} — 9 points!`); }
   meetBoard(ev);
@@ -340,7 +342,7 @@ seasonAfterRace = function (def, place, order) {
   const all = finishEvent(ev, { time: me && me.time, dq: me && me.dq });
   const evPlace = me && me.time != null && !me.dq ? all.findIndex(x => x.e.me) + 1 : null;
   M2.results.push({ ev, place: evPlace, heatPlace: place }); M2.story.push({ ev: ev.num, place: evPlace, won: evPlace === 1, dq: !!(me && me.dq) });
-  $("resCoins").textContent += evPlace ? `  ·  Event place (all heats): ${ord(evPlace)}` + ((M2.ptsTable || [9, 7, 6, 5, 4, 3, 2, 1])[evPlace - 1] ? ` — ${(M2.ptsTable || [9, 7, 6, 5, 4, 3, 2, 1])[evPlace - 1]} points` : "") : "";
+  $("resCoins").textContent += evPlace ? `  ·  Event place (all heats): ${ord(evPlace)}` + ((M2.ptsTable || [9, 7, 6, 5, 4, 3, 2, 1])[evPlace - 1] ? ` — ${(M2.ptsTable || [9, 7, 6, 5, 4, 3, 2, 1])[evPlace - 1] * (ev.relay ? 2 : 1)} points` : "") : "";
   $("resNext").style.display = ""; $("resNext").textContent = "↩ Back to the meet";
   $("resNext").onclick = () => { M2.phase = "walk"; M2.ep = "results"; M2.et = 0; enterMeetWorld(false); };
   $("resRetry").style.display = "none"; $("resMenu").style.display = "none";
