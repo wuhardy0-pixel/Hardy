@@ -682,6 +682,7 @@ addEventListener('keydown',e=>{const k=normKey(e);if(!k)return;
 addEventListener('keyup',e=>{const k=normKey(e);if(k)key[k]=false;});
 addEventListener('blur',()=>{for(const k in key)key[k]=false;});
 function doAction(a){if(!a)return;
+  if(net&&net.live&&(a==='garage'||/^g[1-4]$/.test(a)||a==='prog'))return;if(net&&net.live&&a==='horn'&&net.me&&net.me.team==='cop'){net.siren=!net.siren;msg(net.siren?'🚨 Siren on':'🔕 Siren off',1);return;}
   if(a==='reset'){if(state==='play')resetCar();}else if(a==='garage'){if(state==='play')openGarage();}else if(a==='mute')toggleMute();else if(a==='horn'){if(state==='play')honk();}
   else if(/^g[1-4]$/.test(a)){if(state==='play')useGadget(GKEYS[+a[1]-1]);}
   else if(a==='prog'){if(state==='prog')closeProg();else openProg();}else if(a==='radio')setRadio(radio+1);
@@ -1553,6 +1554,7 @@ function stepProps(dt){
 
 // ---------------- main update ----------------
 function update(dt){
+  if(net&&net.live){netUpdate(dt);return;}
   clock+=dt;const inp=playerInput();lookBack=held('look')||!!(pad&&pad.look);
   const P=player;let s=P.spec;if(k9cd>0)k9cd-=dt;
   if((rain>.05||snow>.05)&&!s.rainGrip)s=Object.assign({},s,{grip:s.grip*(1-.25*rain)*(1-.32*snow)});
@@ -1623,28 +1625,7 @@ function update(dt){
   for(const sp of [...spikes]){sp.t-=dt;const hx=Math.abs(P.x-sp.x),hz=Math.abs(P.z-sp.z);
     if(P.y<.7&&!P.spec.hover&&(sp.alongX?(hx<1.5&&hz<sp.len/2):(hz<1.5&&hx<sp.len/2))){popTyres();removeSpike(sp);continue;}
     if(sp.t<=0)removeSpike(sp);}
-  // traffic
-  respT-=dt;if(respT<=0){respT=.5;for(const t of traffic)if(Math.hypot(t.x-P.x,t.z-P.z)>330)placeOnEdge(t,110,260);}
-  const movers=[P,...cops,...traffic,...others];
-  for(const t of traffic){
-    if(t.stun>0)t.stun-=dt;if(t.squash>0)t.squash-=dt;
-    const [bi,bj]=t.b,[ai,aj]=t.a;let dx=bi-ai,dz=bj-aj;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-    const tx=bi*BL-dz*3.8,tz=bj*BL+dx*3.8;
-    if(Math.hypot(tx-t.x,tz-t.z)<5){const opts=[[bi+1,bj],[bi-1,bj],[bi,bj+1],[bi,bj-1]].filter(([a,b])=>a>=0&&b>=0&&a<=N&&b<=N&&!(a===ai&&b===aj));t.a=t.b;t.b=opts[Math.floor(Math.random()*opts.length)];}
-    let sp=t.speed,blockedBy=null;
-    if(t.stun>0)sp=0;else{const fx=Math.sin(t.h),fz=Math.cos(t.h);
-      for(const o of movers){if(o===t)continue;const ox=o.x-t.x,oz=o.z-t.z,ahead=ox*fx+oz*fz,side=Math.abs(-ox*fz+oz*fx);if(ahead>0&&ahead<3.2+t.r+o.r&&side<2.6){sp=0;blockedBy=o;break;}}
-      const L=TLIGHTS.get(bi+','+bj);if(L&&sp>0){const ls=lightState(L,bi!==ai?'x':'z'),dn=Math.hypot(bi*BL-t.x,bj*BL-t.z),stop=Math.max(rh(bi),rh(bj))+5.5;if(ls!=='g'&&dn<stop+9&&dn>stop-1&&!(ls==='y'&&dn<stop+3))sp=0;}
-      // jump out of the way when you come at them fast
-      const px=P.x-t.x,pz=P.z-t.z,pa=px*fx+pz*fz,ps=-px*fz+pz*fx;if(spd>18&&pa>0&&pa<16&&Math.abs(ps)<3.5){const sg=ps>0?-1:1;t.kx+=-fz*sg*5*dt;t.kz+=fx*sg*5*dt;}}
-    if(blockedBy===P){t.blockT+=dt;if(t.blockT>1.3){t.blockT=-2.5;if(Math.hypot(P.x-t.x,P.z-t.z)<45)honkTraffic(t);}}else if(t.blockT>0)t.blockT=0;
-    const want2=Math.atan2(tx-t.x,tz-t.z);t.h+=clamp(wrap(want2-t.h),-2.4*dt,2.4*dt);
-    t.cur=(t.cur||0)+(sp-(t.cur||0))*Math.min(1,dt*2);
-    t.vx=Math.sin(t.h)*t.cur;t.vz=Math.cos(t.h)*t.cur;
-    t.x+=(t.vx+t.kx)*dt;t.z+=(t.vz+t.kz)*dt;const k=Math.exp(-2.2*dt);t.kx*=k;t.kz*=k;
-    t.y=heightAt(t.x,t.z);
-    for(const b of query(t.x,t.z,t.r+1,near)){const qx=clamp(t.x,b.x0,b.x1),qz=clamp(t.z,b.z0,b.z1),ddx=t.x-qx,ddz=t.z-qz,d=Math.hypot(ddx,ddz);if(d<t.r&&d>1e-4){t.x+=ddx/d*(t.r-d);t.z+=ddz/d*(t.r-d);}}
-  }
+  stepTraffic(dt,P,spd);
   // car vs car
   const all=[P,...cops,...traffic,...others];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)carHit(all[i],all[j]);
   stepProps(dt);
@@ -1678,6 +1659,31 @@ function update(dt){
   else if(job&&job.crack>0)job.crack=Math.max(0,job.crack-dt*.5);
   if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<7){let watched=timeSinceSeen<2.5;for(const c of cops)if(Math.hypot(c.x-P.x,c.z-P.z)<35&&c.spin<=0)watched=true;
     if(watched){if(msgT<.5)msg('👀 The police are watching — lose them first!',1.2);}else deliver();}
+}
+
+function stepTraffic(dt,P,spd){
+  // traffic (2026-12-06: its own function so the online chase uses it too)
+  respT-=dt;if(respT<=0){respT=.5;for(const t of traffic)if(Math.hypot(t.x-P.x,t.z-P.z)>330)placeOnEdge(t,110,260);}
+  const movers=[P,...cops,...traffic,...others];
+  for(const t of traffic){
+    if(t.stun>0)t.stun-=dt;if(t.squash>0)t.squash-=dt;
+    const [bi,bj]=t.b,[ai,aj]=t.a;let dx=bi-ai,dz=bj-aj;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+    const tx=bi*BL-dz*3.8,tz=bj*BL+dx*3.8;
+    if(Math.hypot(tx-t.x,tz-t.z)<5){const opts=[[bi+1,bj],[bi-1,bj],[bi,bj+1],[bi,bj-1]].filter(([a,b])=>a>=0&&b>=0&&a<=N&&b<=N&&!(a===ai&&b===aj));t.a=t.b;t.b=opts[Math.floor(Math.random()*opts.length)];}
+    let sp=t.speed,blockedBy=null;
+    if(t.stun>0)sp=0;else{const fx=Math.sin(t.h),fz=Math.cos(t.h);
+      for(const o of movers){if(o===t)continue;const ox=o.x-t.x,oz=o.z-t.z,ahead=ox*fx+oz*fz,side=Math.abs(-ox*fz+oz*fx);if(ahead>0&&ahead<3.2+t.r+o.r&&side<2.6){sp=0;blockedBy=o;break;}}
+      const L=TLIGHTS.get(bi+','+bj);if(L&&sp>0){const ls=lightState(L,bi!==ai?'x':'z'),dn=Math.hypot(bi*BL-t.x,bj*BL-t.z),stop=Math.max(rh(bi),rh(bj))+5.5;if(ls!=='g'&&dn<stop+9&&dn>stop-1&&!(ls==='y'&&dn<stop+3))sp=0;}
+      // jump out of the way when you come at them fast
+      const px=P.x-t.x,pz=P.z-t.z,pa=px*fx+pz*fz,ps=-px*fz+pz*fx;if(spd>18&&pa>0&&pa<16&&Math.abs(ps)<3.5){const sg=ps>0?-1:1;t.kx+=-fz*sg*5*dt;t.kz+=fx*sg*5*dt;}}
+    if(blockedBy===P){t.blockT+=dt;if(t.blockT>1.3){t.blockT=-2.5;if(Math.hypot(P.x-t.x,P.z-t.z)<45)honkTraffic(t);}}else if(t.blockT>0)t.blockT=0;
+    const want2=Math.atan2(tx-t.x,tz-t.z);t.h+=clamp(wrap(want2-t.h),-2.4*dt,2.4*dt);
+    t.cur=(t.cur||0)+(sp-(t.cur||0))*Math.min(1,dt*2);
+    t.vx=Math.sin(t.h)*t.cur;t.vz=Math.cos(t.h)*t.cur;
+    t.x+=(t.vx+t.kx)*dt;t.z+=(t.vz+t.kz)*dt;const k=Math.exp(-2.2*dt);t.kx*=k;t.kz*=k;
+    t.y=heightAt(t.x,t.z);
+    for(const b of query(t.x,t.z,t.r+1,near)){const qx=clamp(t.x,b.x0,b.x1),qz=clamp(t.z,b.z0,b.z1),ddx=t.x-qx,ddz=t.z-qz,d=Math.hypot(ddx,ddz);if(d<t.r&&d>1e-4){t.x+=ddx/d*(t.r-d);t.z+=ddz/d*(t.r-d);}}
+  }
 }
 
 // ---------------- drawing ----------------
@@ -1730,7 +1736,7 @@ function drawMap(){const P=player,W=mapC.width,R=W/2,k=W/2/150;const ch=Math.cos
   const to=(x,z,edge)=>{const dx=x-P.x,dz=z-P.z;let u=-dx*ch+dz*sh,v=-(dx*sh+dz*ch);u*=k;v*=k;const l=Math.hypot(u,v);if(edge&&l>R-10){u*=(R-10)/l;v*=(R-10)/l;}return[R+u,R+v];};
   const dot=(x,z,col,r,edge,ring)=>{const [u,v]=to(x,z,edge);mctx.fillStyle=col;mctx.beginPath();mctx.arc(u,v,r,0,7);mctx.fill();if(ring){mctx.strokeStyle='#fff';mctx.lineWidth=2;mctx.stroke();}};
   for(const t of traffic)dot(t.x,t.z,THEME==='cozy'?'#9a8fb3':'#5a5f99',3);
-  for(const p of pickups)if(p.t<=0)dot(p.x,p.z,p.kind==='cash'?'#ffd23a':p.kind==='nitro'?'#22b8ff':'#ff8a3a',3.2);
+  if(net&&net.live){netMap(dot);}else for(const p of pickups)if(p.t<=0)dot(p.x,p.z,p.kind==='cash'?'#ffd23a':p.kind==='nitro'?'#22b8ff':'#ff8a3a',3.2);
   for(const sp of spikes)dot(sp.x,sp.z,'#ffb020',4);
   dot(PAINTSHOP.x,PAINTSHOP.z,'#ff6fd0',4);
   if(job&&job.rings)for(let i=job.ri;i<job.rings.length;i++)dot(job.rings[i].x,job.rings[i].z,i===job.ri?'#ffd23a':'#9bdcff',i===job.ri?8:5,i===job.ri,i===job.ri);
@@ -1795,11 +1801,11 @@ function drawFrame(dt){
     if(chasing){const dx=P.x-nc.x,dz=P.z-nc.z,l=Math.hypot(dx,dz)||1;const vr=((nc.vx-P.vx)*dx+(nc.vz-P.vz)*dz)/l;const dop=1+clamp(vr/90,-.25,.25);
       const fast=heat>=3;const base=fast?(Math.floor(clock*4)%2?1300:850):900+350*Math.sin(clock*Math.PI*0.7);
       siren.o.frequency.setTargetAtTime(base*dop,AC.currentTime,.03);siren.g.gain.setTargetAtTime(.06*clamp(1-nd/170,0,1),AC.currentTime,.1);}
-    else siren.g.gain.setTargetAtTime(0,AC.currentTime,.2);
+    else if(net&&net.live)netSiren();else siren.g.gain.setTargetAtTime(0,AC.currentTime,.2);
     screech.g.gain.setTargetAtTime(state==='play'&&P.onGround&&Math.abs(P.vl||0)>5?Math.min(.08,(Math.abs(P.vl)-5)*.01):0,AC.currentTime,.05);
     whoosh.g.gain.setTargetAtTime(P.nitroOn&&state==='play'?.12:0,AC.currentTime,.08);}
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').classList.remove('on');}
-  drawHud();drawMap();
+  drawHud();if(net)netHud();drawMap();
   renderer.render(scene,camera);
 }
 let last=performance.now();
@@ -1809,7 +1815,7 @@ function loop(now){requestAnimationFrame(loop);pollPad();let dt=Math.min(.05,(no
   drawFrame(dt);}
 
 // ---------------- garage ----------------
-function openGarage(){if(job&&job.picked){msg('🦝 Drop the bandit at the hideout first!',1.6);return;}if(state==='play'||state==='title'||state==='busted'){$('busted').classList.remove('on');$('title').classList.remove('on');}
+function openGarage(){if(net&&net.live){msg('🔧 No garage during an online chase',1.4);return;}if(job&&job.picked){msg('🦝 Drop the bandit at the hideout first!',1.6);return;}if(state==='play'||state==='title'||state==='busted'){$('busted').classList.remove('on');$('title').classList.remove('on');}
   state='garage';renderGarage();$('garage').classList.add('on');}
 function renderGarage(){$('gCash').textContent='💰 $'+save.cash.toLocaleString()+' · '+save.jobs+' bandits delivered';
   const max={max:60,acc:38,grip:10,hp:270},L=levelOf(save.xp);
@@ -1856,6 +1862,193 @@ $('progBtn').onclick=()=>{audioInit();openProg();};$('ctrlBtn').onclick=$('ctrlB
 [...document.querySelectorAll('#cLayout button')].forEach(b=>b.onclick=()=>setTouchLayout(b.dataset.l));renderKeysLine();addEventListener('gamepadconnected',()=>pollPad());$('radioBtn').onclick=()=>{audioInit();setRadio(radio+1);};$('radio').onclick=()=>{audioInit();setRadio(radio+1);};$('progBtn2').onclick=()=>{audioInit();openProg();};$('pClose').onclick=closeProg;
 spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',3]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
 for(let k=0;k<2;k++){const c=spawnCopNear(100,300,'patrol');if(c)c.mode='wander';}
+// ================= 2026-12-06: ONLINE CHASE — cops and robbers with friends (Barbara: "add multiplayer") =================
+// Rooms live on hardywu.com (/api/siren/...). About 10 times a second we post our car and get everyone back; the server
+// decides busts, cash bags, the clock and the winner. The host's browser drives the computer cars that fill empty places.
+let net=null;
+const NET_TICK=.1,COP_SPEC={max:41,acc:26,grip:9,turn:2.8,mass:1.3,r:2.2,hp:180,armour:.8,nitroCap:4,nitroRegen:.3},BOT_COP={max:37,acc:24,grip:9,turn:2.8},BOT_ROB={max:36,acc:23,grip:8.6,turn:2.7};
+function netApi(path,body){return fetch('/api/siren/'+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(body||{})})
+  .then(async r=>{const j=await r.json().catch(()=>({error:'Lost the connection.'}));if(!r.ok)throw new Error(j.error||'Something went wrong.');return j;});}
+const netNow=()=>Date.now()/1000+(net?net.off:0);
+const netStartIn=()=>net&&net.beganAt?net.beganAt-netNow():0;
+function netName(){let n='';try{n=localStorage.getItem('sirenrun.name')||'';}catch(e){}return n;}
+function netLook(){const c=carCols(save.sel);return{car:save.sel,cz:c.cozy,sp:c.space,name:($('olName')&&$('olName').value.trim())||netName()};}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function netEnter(j){net={code:j.code,id:j.player,token:j.token,view:null,live:false,me:null,cars:new Map(),round:0,team:null,siren:true,evN:0,fresh:false,busy:false,off:0,first:true,cashM:[],stall:0};
+  try{sessionStorage.setItem('sirenrun.room',JSON.stringify({code:j.code,player:j.player,token:j.token}));}catch(e){}
+  if(j.view)netApply(j.view);netLoop();}
+function netLoop(){const my=net;if(!my)return;
+  const go=()=>{if(net!==my)return;const body={player:my.id,token:my.token};
+    if(my.live&&state==='play'){const P=player;body.s=[P.x,P.z,P.y,P.h,P.vx,P.vz,P.steer||0,(P.nitroOn?1:0)|(my.siren&&my.team==='cop'?2:0)];
+      if(my.isHost){body.bots={};for(const c of my.cars.values())if(c.bot&&c.sim)body.bots[c.id]=[c.x,c.z,c.y,c.h,c.vx,c.vz,c.steer||0,c.team==='cop'?2:0];}}
+    const t0=performance.now();
+    netApi(my.code+'/tick',body).then(j=>{if(net!==my)return;my.fail=0;my.rtt=performance.now()-t0;netApply(j.view);})
+      .catch(e=>{if(net!==my)return;my.fail=(my.fail||0)+1;if(/gone|isn't yours|Join the room/.test(e.message)){netQuit('🚪 '+e.message);return;}if(my.fail===5)msg('📶 Connection trouble — trying again…',2);})
+      .finally(()=>{if(net===my)setTimeout(go,my.live?NET_TICK*1000:700);});};
+  go();}
+function netApply(v){const my=net;if(!my)return;my.view=v;my.isHost=v.host;
+  const off=v.now-Date.now()/1000-(my.rtt||0)/2000;my.off=my.first?off:my.off*.9+off*.1;my.first=false;
+  my.beganAt=v.status==='play'?v.now+v.start_in:0;my.endsAt=v.status==='play'?v.now+v.ends_in:0;
+  const me=v.players.find(p=>p.id===v.you);my.me=me;if(!me)return;
+  for(const e of v.events){if(e.n<=my.evN)continue;my.evN=e.n;if(my.fresh)netEvent(e);}my.fresh=true;
+  if(v.status==='play'&&v.round!==my.round&&me.team)netRoundStart(v);
+  else if(my.live&&v.status!=='play')netRoundOver(v);
+  else if(my.live&&me.team!==my.team)netBuildMe(me.team);
+  if(my.live)netSyncCars(v);else netPanel();}
+function netEvent(e){const mine=net&&e.who===net.id;
+  if(e.k==='bust'){if(mine){msg('🚔 BUSTED! Now you are police — catch the others!',3.2);jingle([7,4,0,-5],'square',.08,.18);shake=.5;}else{pop(e.t);tone(330,.15,'square',.05);}}
+  else if(e.k==='cash'){if(mine){msg('💰 Cash bag! +100',1.4);jingle([0,7,12],'triangle',.1);}else pop(e.t);}
+  else if(e.k==='end'||e.k==='start')msg(e.t,2.5);else pop(e.t);}
+function netClearSolo(){endRace();removeRival();unhook();clearRings();clearGadgets();if(job&&job.boards)for(const p of job.boards)removeProp(p);
+  job=null;heat=0;angry=false;bustT=0;hideMarker.visible=false;pickMarker.visible=false;clearChase();for(const m of crooks)m.visible=false;if(heistTruck)heistTruck.visible=false;
+  while(cops.length)removeCop(cops[0]);for(const p of pickups)p.g.visible=false;updateJobHud();}
+function netRoundStart(v){const my=net,me=my.me;my.round=v.round;my.live=true;my.stall=0;my.siren=true;
+  netClearSolo();for(const c of my.cars.values())netRemoveCar(c);my.cars.clear();
+  my.team=null;netBuildMe(me.team);
+  const sp=me.spawn||[GARAGE.x,GARAGE.z];Object.assign(player,{x:sp[0],z:sp[1],y:heightAt(sp[0],sp[1]),vy:0,vx:0,vz:0,h:Math.atan2(WORLD/2-sp[0],WORLD/2-sp[1]),health:player.spec.hp,nitro:player.spec.nitroCap});camInit=false;
+  for(const id of ['title','garage','busted','prog','online','hint'])$(id).classList.remove('on');
+  document.body.classList.add('online');state='play';audioInit();
+  while(my.cashM.length<5)my.cashM.push(netCashMesh());
+  netSyncCars(v);
+  msg(me.team==='cop'?'🚓 You are POLICE! Stay close to a robber for 2 seconds to bust them.':'🦝 You are a ROBBER! Grab 💰 cash bags and don\'t get caught.',4);}
+function netRoundOver(v){const my=net;my.live=false;state='title';$('bust').style.display='none';for(const g of my.cashM)g.visible=false;
+  const won=my.me&&((v.winner==='cops')===(my.me.team==='cop'));jingle(won?[0,4,7,12,16,19,24]:[7,4,0,-5],won?'triangle':'square',.1,.08);netPanel();}
+function netBuildMe(team){const my=net;if(!team||my.team===team)return;my.team=team;
+  buildPlayer(true);const P=player;
+  if(team==='cop'){scene.remove(P.mesh);P.mesh=makeCar('sedan',0xffffff,0x9aa8ff,{police:true});P.spec=Object.assign({},COP_SPEC);P.mass=COP_SPEC.mass;P.r=COP_SPEC.r;}
+  else P.spec=Object.assign({},P.spec,{max:Math.max(P.spec.max,40),acc:Math.max(P.spec.acc,25)});
+  P.health=P.spec.hp;P.nitro=P.spec.nitroCap;}
+function netTag(name,team,bot){const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d'),cop=team==='cop';
+  x.fillStyle=cop?'#1d3a8add':'#9a4a12dd';x.fillRect(0,0,320,64);x.strokeStyle=cop?'#8fb8ff':'#ffc07a';x.lineWidth=5;x.strokeRect(3,3,314,58);
+  x.fillStyle='#fff';x.font='900 30px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((cop?'👮 ':'🦝 ')+name+(bot?' 🤖':''),160,34);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(8,1.6,1);s.renderOrder=1000;s.position.y=3.9;return s;}
+function netCarFor(p){const my=net;let c=my.cars.get(p.id);const look=p.team==='cop'?'cop':p.bot?'bot':p.car+'|'+p.cz+'|'+p.sp;
+  if(c&&c.look===look&&c.pname===p.name)return c;const old=c;let mesh;
+  if(p.team==='cop')mesh=makeCar('sedan',0xffffff,0x9aa8ff,{police:true});
+  else if(p.bot){const k=RACER_KINDS[p.id%RACER_KINDS.length];mesh=makeCar(k[0],k[1],k[2]);}
+  else{const C=CARS[p.car]||CARS.bubble;mesh=makeCar(C.kind,p.cz||C.cozy,p.sp||C.space);}
+  mesh.add(netTag(p.name,p.team,p.bot));
+  c=newVehicle({type:'net',id:p.id,bot:p.bot,mass:p.team==='cop'?1.3:1.1,r:2.2,mesh,look,pname:p.name,snaps:[]});
+  if(old){Object.assign(c,{x:old.x,z:old.z,y:old.y,h:old.h,vx:old.vx,vz:old.vz,snaps:old.snaps,sim:old.sim,lastSt:old.lastSt,placed:old.placed});netRemoveCar(old);}
+  else if(p.s){Object.assign(c,{x:p.s[0],z:p.s[1],y:p.s[2],h:p.s[3],placed:true});}
+  else if(p.spawn){c.x=p.spawn[0];c.z=p.spawn[1];c.y=heightAt(c.x,c.z);c.h=Math.atan2(WORLD/2-c.x,WORLD/2-c.z);}
+  my.cars.set(p.id,c);others.push(c);return c;}
+function netRemoveCar(c){scene.remove(c.mesh);const i=others.indexOf(c);if(i>=0)others.splice(i,1);}
+function netSyncCars(v){const my=net,seen=new Set();
+  for(const p of v.players){if(p.id===v.you||!p.team)continue;seen.add(p.id);const c=netCarFor(p);
+    Object.assign(c,{team:p.team,busted:p.busted,bust:p.bust,online:p.online});c.mesh.visible=p.online;
+    if(my.isHost&&p.bot){if(!c.sim){c.sim=true;c.wpN=null;c.snaps.length=0;}continue;}
+    c.sim=false;if(p.s&&p.st&&!(p.st<=c.lastSt)){c.lastSt=p.st;c.snaps.push({t:p.st,s:p.s});if(c.snaps.length>12)c.snaps.shift();if(!c.placed){c.x=p.s[0];c.z=p.s[1];c.h=p.s[3];c.placed=true;}}}
+  for(const [id,c] of my.cars)if(!seen.has(id)){netRemoveCar(c);my.cars.delete(id);}}
+function netInterp(c,tR){const S=c.snaps;if(!S.length)return;let a=null,b=null;
+  for(let i=S.length-1;i>=0;i--)if(S[i].t<=tR){a=S[i];b=S[i+1]||null;break;}
+  let A,x,z,y,h,vx,vz;
+  if(!a){A=S[0].s;[x,z,y,h,vx,vz]=A;}
+  else if(b){const k=(tR-a.t)/Math.max(1e-3,b.t-a.t),B=b.s;A=a.s;x=A[0]+(B[0]-A[0])*k;z=A[1]+(B[1]-A[1])*k;y=A[2]+(B[2]-A[2])*k;h=A[3]+wrap(B[3]-A[3])*k;vx=A[4]+(B[4]-A[4])*k;vz=A[5]+(B[5]-A[5])*k;A=B;}
+  else{A=a.s;const e=Math.min(.35,tR-a.t);x=A[0]+A[4]*e;z=A[1]+A[5]*e;y=A[2];h=A[3];vx=A[4];vz=A[5];}
+  Object.assign(c,{x,z,y,h,vx,vz,steer:A[6],flags:A[7],nitroOn:!!(A[7]&1),onGround:true});c.vf=vx*Math.sin(h)+vz*Math.cos(h);}
+function netBots(dt,frozen){const my=net,all=[...my.cars.values()],me=my.me;
+  const runners=[],chasers=[];if(me&&my.team==='robber')runners.push(player);if(me&&my.team==='cop')chasers.push(player);
+  for(const c of all){if(c.online===false)continue;if(c.team==='robber')runners.push(c);else if(c.team==='cop')chasers.push(c);}
+  for(const c of all){if(!c.sim)continue;let tg,spec,urgent=true;c.y=c.y||0;
+    if(c.team==='cop'){spec=BOT_COP;if(frozen){c.vx=c.vz=0;continue;}
+      let best=null,bd=1e9;for(const r of runners){const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<bd){bd=d;best=r;}}
+      if(best){const lead=bd<25?.45:.3;tg=routeTo(c,best.x+best.vx*lead,best.z+best.vz*lead,bd<45);}else{tg=wander(c);urgent=false;}}
+    else{spec=BOT_ROB;let th=null,td=1e9;for(const k of chasers){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<td){td=d;th=k;}}
+      if(th&&td<70&&!frozen){c.fleeT=(c.fleeT||0)-dt;
+        if(c.fleeN==null||Math.hypot(GN[c.fleeN].x-c.x,GN[c.fleeN].z-c.z)<12||c.fleeT<=0){const n=gNearest(c.x,c.z);let bn=null,bs=-1e9;
+          for(const e of GN[n].nb){if(e.tag==='db'&&dbBlocked)continue;const q=GN[e.n];const sc=Math.hypot(q.x-th.x,q.z-th.z)-Math.hypot(q.x-c.x,q.z-c.z)*.2+Math.random()*12;if(sc>bs){bs=sc;bn=e.n;}}
+          c.fleeN=bn;c.fleeT=4;}
+        tg=c.fleeN!=null?[GN[c.fleeN].x,GN[c.fleeN].z]:wander(c);c.wpN=null;}
+      else{c.fleeN=null;let bq=null,bd=1e9;for(const q of my.view.cash){const d=Math.hypot(q[0]-c.x,q[1]-c.z);if(d<bd){bd=d;bq=q;}}
+        tg=bq?routeTo(c,bq[0],bq[1],bd<40):wander(c);urgent=!!bq;}}
+    if(c.spin>0){c.spin-=dt;c.h+=dt*7*Math.min(1,c.spin);stepCar(c,{gas:false,brake:true,steer:0},spec,dt);continue;}
+    stepCar(c,aiDrive(c,tg[0],tg[1],dt,urgent),spec,dt);crossingBlock(c);dbPush(c);c.vf=c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h);
+    if(c.x>BAY.x0&&c.x<BAY.x1&&!BRIDGES.some(z=>Math.abs(c.z-z)<LRH+1)){const L=c.x-BAY.x0<BAY.x1-c.x;Object.assign(c,{x:L?BAY.x0-6:BAY.x1+6,vx:0,vz:0,wpN:null,fleeN:null});}}}
+function netCashMesh(){const g=new THREE.Group(),b=new THREE.Mesh(PUG.bag,PUM.cash);b.scale.set(1.6,1.45,1.6);g.add(b);
+  const k=new THREE.Mesh(PUG.coin,goldMat);k.rotation.x=Math.PI/2;k.position.set(0,0,1.18);k.scale.setScalar(1.7);g.add(k);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,46,12,1,true),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.22,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));beam.position.y=23;g.add(beam);
+  g.visible=false;scene.add(g);return g;}
+function netUpdate(dt){clock+=dt;const my=net,P=player,inp=playerInput();lookBack=held('look')||!!(pad&&pad.look);let s=P.spec;
+  const frozen=netStartIn()>0;if(frozen&&my.team==='cop'){inp.gas=false;inp.brake=true;inp.nitro=false;}
+  if((rain>.05||snow>.05)&&!s.rainGrip)s=Object.assign({},s,{grip:s.grip*(1-.25*rain)*(1-.32*snow)});
+  if(my.stall>0){my.stall-=dt;inp.gas=false;inp.nitro=false;}
+  if(P.nitroOn)P.nitro=Math.max(0,P.nitro-dt);else P.nitro=Math.min(P.spec.nitroCap,P.nitro+P.spec.nitroRegen*dt);
+  const r=stepCar(P,inp,s,dt);dbPush(P);
+  if(P.x>BAY.x0&&P.x<BAY.x1&&P.y<.6&&!BRIDGES.some(z=>Math.abs(P.z-z)<LRH+1)){burst(P.x,.5,P.z,60,[0x8fd3ff,0xffffff],8,10,14,1);crashSnd(.4);
+    const L=P.x-BAY.x0<BAY.x1-P.x;Object.assign(P,{x:L?BAY.x0-6:BAY.x1+6,h:L?-Math.PI/2:Math.PI/2,vx:0,vz:0});msg('🌊 SPLASH! Use the bridges to cross the bay',2);camInit=false;}
+  if(r.hit>6){P.health-=(r.hit-6)*.35*(P.spec.armour||1);P.hitT=clock;shake=Math.max(shake,clamp(r.hit/40,0,.6));crashSnd(r.hit/50);burst(r.hx,1,r.hz,Math.min(26,r.hit|0),[0xffd35a,0xff8a3a,0xffffff],5,4,14,.5);}
+  if(P.health<=0){P.health=P.spec.hp*.6;my.stall=2;msg('💥 Engine stalled — 2 seconds!',1.6);}else P.health=Math.min(P.spec.hp,P.health+dt*2);
+  if(P.onGround&&(Math.abs(P.vl)>4.5||(inp.brake&&P.vf>12))){const fx=Math.sin(P.h),fz=Math.cos(P.h);for(const sx of [-.95,.95])skid(P.x-fx*1.4-fz*sx,P.z-fz*1.4+fx*sx,P.h,P.y);}
+  const spd=Math.hypot(P.vx,P.vz),tR=netNow()-.2;
+  for(const c of my.cars.values())if(!c.sim)netInterp(c,tR);
+  if(my.isHost)netBots(dt,frozen);
+  stepTraffic(dt,P,spd);
+  const all=[P,...traffic,...others];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)carHit(all[i],all[j]);
+  stepProps(dt);updateTrain(dt,all);updateDB(dt);
+  const cash=my.view?my.view.cash:[];my.cashM.forEach((g,i)=>{const q=cash[i];g.visible=!!q;if(q){g.position.set(q[0],1.4+Math.sin(clock*3+i)*.3,q[1]);g.children[0].rotation.y+=dt*2;}});}
+function netMap(dot){const my=net;for(const q of my.view?my.view.cash:[])dot(q[0],q[1],'#ffd23a',6,true,true);
+  const fl=Math.floor(clock*6)%2;for(const c of my.cars.values())if(c.mesh.visible)dot(c.x,c.z,c.team==='cop'?(fl?'#ff2a3a':'#2a6bff'):'#ff9a3a',c.bot?5:7,true,!c.bot);}
+function netSiren(){const my=net,P=player;let g=0,f=900+350*Math.sin(clock*Math.PI*.7);
+  if(my.team==='cop'&&my.siren)g=.03;
+  for(const c of my.cars.values())if(c.team==='cop'&&(c.flags&2||c.sim)){const d=Math.hypot(c.x-P.x,c.z-P.z);g=Math.max(g,.06*clamp(1-d/170,0,1));}
+  siren.o.frequency.setTargetAtTime(f,AC.currentTime,.03);siren.g.gain.setTargetAtTime(g,AC.currentTime,.1);}
+function netHud(){const my=net,box=$('netBox');if(!my||!my.live||!my.view){box.style.display='none';return;}box.style.display='block';
+  const v=my.view,me=my.me,left=Math.max(0,my.endsAt-netNow()),hs=netStartIn();const t=Math.ceil(left),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
+  const rob=v.players.filter(p=>p.team==='robber'&&!p.busted).length;
+  const rows=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score).slice(0,8).map(p=>`<div class="nr ${p.id===v.you?'me':''} ${p.team}">${p.team==='cop'?'👮':'🦝'} <span>${esc(p.name)}${p.bot?' 🤖':''}</span><b>${p.score}</b></div>`).join('');
+  box.innerHTML=`<div class="nt ${my.team}">${my.team==='cop'?'🚓 POLICE':'🦝 ROBBER'}</div><div class="nc">⏱ ${mm}:${ss} · 🦝 ${rob} left · room ${v.code}</div>`+
+    (hs>0?`<div class="nh">🚦 ${my.team==='cop'?'Wait —':'Go!'} robbers' head start ${Math.ceil(hs)}</div>`:'')+rows;
+  const b=$('bust');
+  if(my.team==='robber'&&me.bust>0.02){b.style.display='block';b.textContent='🚔 Getting busted… '+Math.round(me.bust*100)+'% — get away!';}
+  else if(my.team==='cop'){let best=null;for(const c of my.cars.values())if(c.team==='robber'&&c.bust>0.02&&Math.hypot(c.x-player.x,c.z-player.z)<14&&(!best||c.bust>best.bust))best=c;
+    if(best){b.style.display='block';b.textContent='👮 Catching '+best.pname+'… '+Math.round(best.bust*100)+'% — stay close!';}else b.style.display='none';}
+  else b.style.display='none';}
+// the online menu: join, lobby and results
+function openOnline(){audioInit();if(state==='ctrl')closeCtrl();$('title').classList.remove('on');$('online').classList.add('on');netPanel();}
+function closeOnline(){$('online').classList.remove('on');$('title').classList.add('on');}
+function netPanel(){const el=$('olBody');if(!el)return;const my=net;
+  if(!my){if(el.dataset.v==='join')return;el.dataset.v='join';const lk=save.sel;
+    el.innerHTML=`<h2>🌐 Online chase</h2><p>Cops and robbers with friends. 🦝 Robbers grab 💰 cash bags and try to last 3 minutes. 🚓 Police stay right next to a robber for 2 seconds to bust them — busted robbers join the police.</p>
+    <p><label>Your name <input id="olName" class="olIn" maxlength="14" placeholder="Driver" value="${esc(netName())}"></label></p>
+    <p class="keys">Robbers drive your own car (${esc(CARS[lk].name)}). Police get a patrol car. Empty places are filled with 🤖 computer cars.</p>
+    <p><button class="big" id="olQuick">⚡ Quick play</button> <button id="olNew">➕ Private room</button></p>
+    <p><input id="olCode" class="olIn" maxlength="4" placeholder="CODE" style="width:110px;text-transform:uppercase;letter-spacing:4px;text-align:center"> <button id="olJoin">Join a friend's room</button></p>
+    <p id="olErr" class="olErr"></p><p><button id="olBack">← Back</button></p>`;
+    const err=t=>$('olErr').textContent=t,keep=()=>{try{localStorage.setItem('sirenrun.name',$('olName').value.trim());}catch(e){}};
+    const go=(path,b)=>{keep();err('Connecting…');netApi(path,Object.assign(netLook(),b||{})).then(j=>{el.dataset.v='';netEnter(j);}).catch(e=>err(e.message));};
+    $('olQuick').onclick=()=>go('quick');$('olNew').onclick=()=>go('create',{public:false});
+    $('olJoin').onclick=()=>{const c=$('olCode').value.trim().toUpperCase();if(c.length!==4){err('Type the 4-letter room code.');return;}go('join/'+c);};
+    $('olBack').onclick=closeOnline;return;}
+  const v=my.view;if(!v){el.dataset.v='';el.innerHTML='<h2>🌐 Connecting…</h2>';return;}
+  $('online').classList.add('on');$('title').classList.remove('on');
+  const me=v.players.find(p=>p.id===v.you)||{};const humans=v.players.filter(p=>!p.bot);
+  const sig=JSON.stringify([v.status,v.round,v.winner,v.host,v.players.map(p=>[p.id,p.name,p.pick,p.online,p.team,p.score,p.host])]);if(el.dataset.v===sig)return;el.dataset.v=sig;
+  const tick=(t,ic)=>`<button data-t="${t}" class="${me.pick===t?'on':''}">${ic}</button>`;
+  if(v.status==='over'){const won=v.winner==='cops';const list=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score);
+    el.innerHTML=`<h2>${won?'👮 The police win!':'🦝 The robbers got away!'}</h2><div class="olList">${list.map((p,i)=>`<div class="${p.id===v.you?'me':''}">${i===0?'🏆':i+1+'.'} ${p.team==='cop'?'👮':'🦝'} ${esc(p.name)}${p.bot?' 🤖':''} <small>${p.cash?'💰'+p.cash+' ':''}${p.busts?'🚔'+p.busts+' ':''}${p.busted?'(busted)':''}</small><b>${p.score}</b></div>`).join('')}</div>
+      <p>Next chase as: ${tick('robber','🦝 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>
+      <p>${v.host?'<button class="big" id="olStart">▶ Play again</button>':'Waiting for the host to start the next chase…'} <button id="olLeave">🚪 Leave</button></p><p id="olErr" class="olErr"></p>`;}
+  else{const link=location.origin+location.pathname+'?room='+v.code;
+    el.innerHTML=`<h2>🌐 Room <span class="olCode">${v.code}</span></h2><p class="keys">Tell friends the code, or send <a href="${link}" target="_blank">this link</a>.${v.public?' Anyone pressing Quick play can join too.':' Only people with the code can join.'}</p>
+      <div class="olList">${humans.map(p=>`<div class="${p.id===v.you?'me':''}">${p.host?'⭐':'🧑'} ${esc(p.name)}${p.online?'':' (away)'} <small>${p.pick==='cop'?'🚓 wants police':p.pick==='robber'?'🦝 wants robber':'🎲 either'}</small></div>`).join('')}
+      ${Array.from({length:Math.max(0,6-humans.length)},()=>'<div class="off">🤖 computer car</div>').join('')}</div>
+      <p>I want to be: ${tick('robber','🦝 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>
+      <p>${v.host?'<button class="big" id="olStart">▶ Start the chase</button>':'Waiting for the host to start…'} <button id="olLeave">🚪 Leave</button></p><p id="olErr" class="olErr"></p>`;}
+  [...el.querySelectorAll('button[data-t]')].forEach(b=>b.onclick=()=>netApi(my.code+'/pick',Object.assign({player:my.id,token:my.token,team:b.dataset.t},netLook())).then(j=>{if(net===my)netApply(j.view);}).catch(e=>$('olErr').textContent=e.message));
+  if($('olStart'))$('olStart').onclick=()=>{const pool=GN.filter(n=>!(n.x>BAY.x0-12&&n.x<BAY.x1+12)&&!insideSolid(n.x,n.z)).map(n=>[Math.round(n.x),Math.round(n.z)]);
+    netApi(my.code+'/start',{player:my.id,token:my.token,pool:pool.sort(()=>Math.random()-.5).slice(0,200)}).then(j=>{if(net===my)netApply(j.view);}).catch(e=>$('olErr').textContent=e.message);};
+  $('olLeave').onclick=()=>netQuit();}
+function netQuit(why){const my=net;if(!my)return;net=null;netApi(my.code+'/leave',{player:my.id,token:my.token}).catch(()=>{});try{sessionStorage.removeItem('sirenrun.room');}catch(e){}
+  for(const c of my.cars.values())netRemoveCar(c);for(const g of my.cashM)scene.remove(g);
+  document.body.classList.remove('online');$('online').classList.remove('on');$('bust').style.display='none';$('netBox').style.display='none';
+  buildPlayer(false);for(const p of pickups)placePickup(p);bustT=0;
+  state='title';$('title').classList.add('on');camInit=false;$('olBody').dataset.v='';if(why)msg(why,3);}
+$('onlineBtn').onclick=openOnline;$('netLeave').onclick=()=>{if(confirm('Leave the online chase?'))netQuit();};
+{let saved=null;try{saved=JSON.parse(sessionStorage.getItem('sirenrun.room')||'null');}catch(e){}
+ const q=new URLSearchParams(location.search).get('room');
+ if(saved&&saved.code){$('title').classList.remove('on');$('online').classList.add('on');netEnter({code:saved.code,player:saved.player,token:saved.token});}
+ else if(q&&/^[A-Za-z0-9]{4}$/.test(q)){openOnline();$('olCode').value=q.toUpperCase();}}
 // test hooks (used by the automatic tests)
 window.__sr={get adBoards(){return adN;},get state(){return state;},get player(){return player;},get job(){return job;},get cops(){return cops;},get heat(){return heat;},set heat(v){heat=v;},save:()=>save,
   start(){try{localStorage.setItem('sirenrun.hint','1');}catch(e){}$('playBtn').onclick();},input:()=>playerInput(),get binds(){return binds;},get pad(){return pad;},openCtrl,closeCtrl,resetBinds,setTouchLayout,get touch(){return touch;},showHint,closeHint,teleport(x,z,h){Object.assign(player,{x,z,h:h||0,vx:0,vz:0});camInit=false;},forcePickup(){const q=curSpot();if(q){this.teleport(q.px,q.pz,0);}},
@@ -1871,7 +2064,7 @@ window.__sr={get adBoards(){return adN;},get state(){return state;},get player()
   TRAIN,CROSS,DB,setDB(phase,ang){DB.phase=phase;DB.ang=ang;DB.t=99;updateDB(0);},get dbBlocked(){return dbBlocked;},startRace,get race(){return race;},endRace,RACE_STARTS,CAMS,ZONES,
   spawnRival(){rivalT=0;spawnRival();},get rival(){return rival;},get hooked(){return hooked;},spawnBoss,modsOf,applyModsNow(){buildPlayer(true);},get radio(){return radio;},setRadio,daily:dailyNow,DAILY,checkDaily,
   stat,get snowPts(){return snowPts;},get cam(){return camera.position;},GN,gNearest,gNext,routeTo,get others(){return others;},ROOFS,heightAt,
-  jobTarget,onBoard,stuntDone,setStuntRamp(r){job.ramp=r;job.need=r.h>=2.4?20:18;},get ramps(){return ramps;},trackJump,BAY,LOOP0,LOOP1,WORLD,get hideouts(){return hideouts;},renderGadgetBar,checkAch,setXP(v){save.xp=v;persist();}};
+  get net(){return net;},netQuit,netEnter,netBots,netApply,jobTarget,onBoard,stuntDone,setStuntRamp(r){job.ramp=r;job.need=r.h>=2.4?20:18;},get ramps(){return ramps;},trackJump,BAY,LOOP0,LOOP1,WORLD,get hideouts(){return hideouts;},renderGadgetBar,checkAch,setXP(v){save.xp=v;persist();}};
 window.__srR=()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,chunks:chunkMeshes.length,geos:renderer.info.memory.geometries});
 requestAnimationFrame(loop);
 })();

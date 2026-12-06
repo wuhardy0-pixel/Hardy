@@ -128,6 +128,19 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
     #topL{max-width:calc(100vw - 140px)} #job{font-size:11px} #stars{font-size:16px}
     body.touch #botL{top:auto;bottom:178px;left:10px;width:128px;padding:5px 8px} body.touch #botL .lbl{font-size:9px} body.touch .bar{height:7px;margin:2px 0 4px} #speed{font-size:18px}
     body.touch #keysLine{display:none} #toasts{top:auto;bottom:290px;left:10px;right:10px;align-items:center} #k9Tag{top:150px;font-size:12px} #radio{top:122px;left:auto;right:10px;transform:none;font-size:11px;max-width:150px} #evtTag{top:190px;font-size:12px} #worldT{font-size:10px} #rankLine{font-size:11px} }
+  /* 2026-12-06 online chase */
+  #netLeave{display:none} body.online #netLeave{display:inline-block} body.online #garageBtn,body.online #progBtn,body.online #topL,body.online #gadgets,body.online #evade{display:none!important}
+  #netBox{left:10px;top:10px;padding:8px 10px;min-width:190px;max-width:240px;display:none;font-size:13px}
+  #netBox .nt{font-size:20px;font-weight:900} #netBox .nt.cop{color:#2a6bff} #netBox .nt.robber{color:#e0702a}
+  html[data-theme=space] #netBox .nt.cop{color:#5fa0ff;text-shadow:0 0 8px #2a6bff} html[data-theme=space] #netBox .nt.robber{color:#ffa040;text-shadow:0 0 8px #ff6a00}
+  #netBox .nc{font-weight:800;margin:2px 0 4px} #netBox .nh{font-weight:900;color:#fff;background:#e0574acc;border-radius:8px;padding:3px 6px;margin:3px 0}
+  #netBox .nr{display:flex;gap:4px;align-items:center;line-height:1.5} #netBox .nr span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis} #netBox .nr.me{font-weight:900;text-decoration:underline}
+  .olIn{font:inherit;font-weight:800;padding:8px 10px;border-radius:10px;border:2px solid var(--edge);background:#fff;color:#222;-webkit-user-select:text;user-select:text}
+  .olErr{color:#e0574a;font-weight:800;min-height:1em} .olCode{letter-spacing:6px;color:var(--accent)}
+  .olList{display:grid;gap:5px;margin:10px 0;text-align:left} .olList div{padding:7px 10px;border-radius:10px;border:2px solid var(--edge);display:flex;gap:6px;align-items:center}
+  .olList div small{opacity:.75;flex:1} .olList div b{margin-left:auto} .olList .me{border-color:var(--accent);font-weight:800} .olList .off{opacity:.55;border-style:dashed}
+  #olBody button.on{background:var(--accent);color:#fff}
+  @media (max-width:700px){ #netBox{max-width:170px;font-size:11px} #netBox .nt{font-size:16px} }
 </style></head><body>
 <div id="game"></div>
 <div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
@@ -143,7 +156,8 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="hud" id="k9Tag">🐕 K-9 is sniffing your trail…</div>
 <div class="hud" id="gadgets"></div>
 <div class="hud" id="toasts"></div>
-<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button> <button id="radioBtn" title="Radio (N)">📻</button><button id="ctrlBtn" title="Controls (K)">🎮</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button></div>
+<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button> <button id="radioBtn" title="Radio (N)">📻</button><button id="ctrlBtn" title="Controls (K)">🎮</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button><button id="netLeave" title="Leave the online chase">🚪 Leave</button></div>
+<div class="hud panel" id="netBox"></div>
 <div id="touch">
   <div id="tStick"><div id="tKnob"></div></div>
   <div class="tb" id="tL" style="left:14px;bottom:20px">◀</div><div class="tb" id="tR" style="left:98px;bottom:20px">▶</div>
@@ -157,9 +171,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <p class="keys">🌆 A big town: downtown towers, docks, factories, a hilly suburb and a desert loop over the bay. ☀️🌙 Day turns to night, and sometimes it rains. 🧰 Buy gadgets, ⭐ hunt 20 hidden gold stars, 🎖️ rank up and 🏆 collect achievements.</p>
   <p class="keys">🏁 Street races at the chequered flags · 📸 speed cameras · 🌀 drift zones · 🚂 trains and a 🌉 drawbridge that stop the police · 🦨 the Skunk Gang wants your loot · 🪝 tow trucks and 👮 boss cars at high stars · ✨ custom parts · 📻 radio · 📅 daily challenges · 🌫️ fog and ❄️ snow · shortcuts: the storm drain, fences you can smash, and a rooftop run downtown.</p>
   <p class="keys" id="keysLine" data-x="1"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage · <kbd>H</kbd> horn · <kbd>1</kbd>–<kbd>4</kbd> gadgets · <kbd>N</kbd> radio · <kbd>P</kbd> progress</p>
-  <p><button class="big" id="playBtn">▶ Drive</button> <button id="garageBtn2">🔧 Garage</button> <button id="progBtn2">🏆 Progress</button> <button id="ctrlBtn2">🎮 Controls</button></p>
+  <p><button class="big" id="playBtn">▶ Drive</button> <button class="big" id="onlineBtn" style="background:#3f7de0">🌐 Online chase</button> <button id="garageBtn2">🔧 Garage</button> <button id="progBtn2">🏆 Progress</button> <button id="ctrlBtn2">🎮 Controls</button></p>
   <p class="keys">If the police stop you and box you in, you're busted and the bandit's loot is gone.</p>
 </div></div>
+<div class="ov" id="online"><div class="card panel" id="olBody" style="max-width:560px"></div></div>
 <div class="ov" id="garage"><div class="card panel">
   <h2>🔧 Garage</h2><div id="gCash" style="font-weight:800;font-size:18px"></div>
   <div class="cars" id="gCars"></div>

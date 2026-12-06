@@ -2486,7 +2486,7 @@ def require_passcode():
                             "/api/track", "/api/feedback", "/api/me", "/signout", "/api/order",
                             "/api/products", "/api/agent/order", "/openapi.json", "/llms.txt", "/robots.txt",
                             "/.well-known/ucp", "/terms")
-                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
+                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
                       or p.startswith("/item/"))
         ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p.startswith("/go/")
@@ -3243,6 +3243,236 @@ def zsy_state(code):
             if r["version"] != since or _time.time() >= deadline: return jsonify(ok=True, view=zsy_view(r, me))
             wait = max(0.15, min(0.5, r.get("ai_due", 0) - _time.time())) if r["status"] == "play" and not r["players"][r["turn"]]["human"] else 0.5
         _time.sleep(wait)
+
+# ============================ Siren Run online chase ==========================
+# 2026-12-06 (Barbara: "add multiplayer"): cops and robbers in Siren Run's town. Rooms live in memory only.
+# Each player posts its car about 10 times a second to /tick and gets everyone back. The server decides busts,
+# cash pick-ups, the clock and the winner so every screen agrees; the host's browser drives the computer cars.
+SR_ROOMS, _sr_lock = {}, threading.Lock()
+SR_MAX, SR_ROUND, SR_HEAD, SR_BUST_R, SR_BUST_T, SR_CASH_R, SR_FILL = 8, 180, 5, 9.0, 2.0, 7.0, 6
+SR_BOT_NAMES = ["Rusty", "Mabel", "Turbo", "Pickles", "Dot", "Biscuit", "Nugget", "Sprocket", "Waffles", "Bean"]
+
+def _sr_code():
+    while True:
+        c = "".join(_secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(4))
+        if c not in SR_ROOMS: return c
+def _sr_num(v, lim=1e5):
+    try: f = float(v)
+    except (TypeError, ValueError): return 0.0
+    return max(-lim, min(lim, f)) if f == f else 0.0
+def _sr_state(s):
+    if not isinstance(s, list) or len(s) < 6: return None
+    return [round(_sr_num(x), 3) for x in s[:8]]
+def _sr_look(x):
+    car = str(x.get("car") or "bubble")
+    car = car if re.fullmatch(r"[a-z]{2,12}", car) else "bubble"
+    return car, int(_sr_num(x.get("cz"), 0xffffff)), int(_sr_num(x.get("sp"), 0xffffff))
+def _sr_name(x, fallback):
+    n = re.sub(r"[<>&\"'\x00-\x1f]", "", str(x.get("name") or "")).strip()
+    return (n or session.get("v_name") or fallback)[:14]
+def _sr_new_player(r, name, look, pick="any", bot=False):
+    pid = r["next_id"]; r["next_id"] += 1
+    p = {"id": pid, "name": name, "car": look[0], "cz": look[1], "sp": look[2], "pick": pick, "team": None, "bot": bot,
+         "token": None if bot else _secrets.token_urlsafe(12), "seen": _time.time(), "s": None, "st": 0.0,
+         "busted": False, "bust": 0.0, "score": 0.0, "cash": 0, "busts": 0, "spawn": None, "left": False}
+    r["players"].append(p); return p
+def _sr_humans(r, now=None):
+    now = now or _time.time()
+    return [p for p in r["players"] if not p["bot"] and not p["left"] and now - p["seen"] < 15]
+def _sr_event(r, text, kind="info", who=None):
+    r["ev_n"] += 1; r["events"] = (r["events"] + [{"n": r["ev_n"], "t": text, "k": kind, "who": who}])[-30:]
+def _sr_far_spot(r, avoid, used):
+    pool = r["pool"] or [[0.0, 0.0]]
+    best, bd = pool[0], -1.0
+    for q in _random.sample(pool, min(len(pool), 40)):
+        if any(abs(q[0] - u[0]) < 1 and abs(q[1] - u[1]) < 1 for u in used): continue
+        d = min([((q[0] - a[0]) ** 2 + (q[1] - a[1]) ** 2) ** .5 for a in avoid] or [999.0])
+        if d > bd: best, bd = q, d
+    return best
+def _sr_new_cash(r, i):
+    others = [c for k, c in enumerate(r["cash"]) if k != i]
+    near = [p["s"][:2] for p in r["players"] if p["s"] and not p["left"]]
+    for _ in range(30):
+        q = _random.choice(r["pool"])
+        if all(((q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2) ** .5 > 90 for c in others) and all(((q[0] - a[0]) ** 2 + (q[1] - a[1]) ** 2) ** .5 > 60 for a in near):
+            return list(q)
+    return list(_random.choice(r["pool"]))
+def _sr_start(r):
+    now = _time.time()
+    humans = _sr_humans(r, now)
+    for p in [p for p in r["players"] if p["bot"] or p["left"] or p not in humans]: r["players"].remove(p)
+    for p in humans: p.update(team=None, busted=False, bust=0.0, score=0.0, cash=0, busts=0, s=None, st=0.0)
+    total = max(SR_FILL, len(humans))
+    ncop = max(1, round(total * 0.34))
+    cops = [p for p in humans if p["pick"] == "cop"]; robbers = [p for p in humans if p["pick"] == "robber"]
+    anyp = [p for p in humans if p["pick"] not in ("cop", "robber")]; _random.shuffle(anyp)
+    for p in anyp: (cops if len(cops) < ncop else robbers).append(p)
+    if not robbers and len(cops) >= total: total += 1          # everybody picked cop: someone still has to run
+    ncop = max(ncop, len(cops))
+    for p in cops: p["team"] = "cop"
+    for p in robbers: p["team"] = "robber"
+    names = [n for n in SR_BOT_NAMES if n not in {p["name"] for p in humans}]; _random.shuffle(names)
+    look = ("bot", 0, 0)
+    for k in range(max(0, ncop - len(cops))): _sr_new_player(r, names.pop() if names else f"Bot {k}", look, bot=True)["team"] = "cop"
+    for k in range(max(0, (total - ncop) - len(robbers))): _sr_new_player(r, names.pop() if names else f"Bot {k + 9}", look, bot=True)["team"] = "robber"
+    used = []
+    pool = r["pool"] or [[0.0, 0.0]]
+    for p in [p for p in r["players"] if p["team"] == "robber"]:
+        q = _random.choice(pool)
+        for _ in range(20):
+            if all(((q[0] - u[0]) ** 2 + (q[1] - u[1]) ** 2) ** .5 > 40 for u in used): break
+            q = _random.choice(pool)
+        p["spawn"] = list(q); used.append(q)
+    rob = list(used)
+    for p in [p for p in r["players"] if p["team"] == "cop"]:
+        q = _sr_far_spot(r, rob, used); p["spawn"] = list(q); used.append(q)
+    r["cash"] = []
+    for i in range(5): r["cash"].append(_sr_new_cash(r, len(r["cash"])))
+    r.update(status="play", round=r["round"] + 1, began=now, ends=now + SR_HEAD + SR_ROUND, last=now, winner=None)
+    _sr_event(r, f"🚨 Round {r['round']}! Robbers have a {SR_HEAD}-second head start.", "start")
+def _sr_end(r, winner):
+    r["status"], r["winner"] = "over", winner
+    _sr_event(r, "👮 The police caught everybody!" if winner == "cops" else "🦝 Time's up — the robbers got away!", "end")
+def _sr_step(r, now):
+    if r["status"] != "play": return
+    dt = max(0.0, min(0.5, now - r["last"])); r["last"] = now
+    if now < r["began"] + SR_HEAD: return
+    live = [p for p in r["players"] if not p["left"] and p["s"] and now - p["st"] < 2.5 and (p["bot"] or now - p["seen"] < 15)]
+    cops = [p for p in live if p["team"] == "cop"]
+    for p in live:
+        if p["team"] != "robber" or p["busted"]: continue
+        x, z = p["s"][0], p["s"][1]
+        near = sorted(((((c["s"][0] - x) ** 2 + (c["s"][1] - z) ** 2) ** .5, c) for c in cops), key=lambda t: t[0])
+        if near and near[0][0] < SR_BUST_R:
+            p["bust"] = min(1.0, p["bust"] + dt / SR_BUST_T)
+            if p["bust"] >= 1.0:
+                c = near[0][1]; p.update(busted=True, team="cop", bust=0.0); c["busts"] += 1; c["score"] += 250
+                _sr_event(r, f"🚔 {c['name']} busted {p['name']}! {p['name']} joins the police.", "bust", p["id"])
+                cops.append(p); continue
+        else: p["bust"] = max(0.0, p["bust"] - dt * 0.6)
+        p["score"] += dt * 2
+        for i, q in enumerate(r["cash"]):
+            if ((q[0] - x) ** 2 + (q[1] - z) ** 2) ** .5 < SR_CASH_R:
+                p["cash"] += 1; p["score"] += 100; r["cash"][i] = _sr_new_cash(r, i)
+                _sr_event(r, f"💰 {p['name']} grabbed a cash bag!", "cash", p["id"])
+    robbers_left = [p for p in r["players"] if p["team"] == "robber" and not p["busted"] and not p["left"] and (p["bot"] or now - p["seen"] < 15)]
+    if not robbers_left: _sr_end(r, "cops")
+    elif now >= r["ends"]: _sr_end(r, "robbers")
+def _sr_view(r, me):
+    now = _time.time(); host = r["host"]
+    return {"code": r["code"], "status": r["status"], "round": r["round"], "you": me["id"], "host": host == me["id"], "public": r["public"],
+            "now": now, "start_in": max(0.0, r.get("began", 0) + SR_HEAD - now) if r["status"] == "play" else 0,
+            "ends_in": max(0.0, r.get("ends", 0) - now) if r["status"] == "play" else 0, "winner": r.get("winner"),
+            "cash": r["cash"] if r["status"] == "play" else [], "events": r["events"], "max": SR_MAX,
+            "players": [{"id": p["id"], "name": p["name"], "car": p["car"], "cz": p["cz"], "sp": p["sp"], "team": p["team"], "pick": p["pick"],
+                         "bot": p["bot"], "busted": p["busted"], "bust": round(p["bust"], 2), "score": int(p["score"]), "cash": p["cash"],
+                         "busts": p["busts"], "online": p["bot"] or now - p["seen"] < 15, "host": p["id"] == host,
+                         "spawn": p["spawn"], "s": p["s"], "st": p["st"]} for p in r["players"] if not p["left"]]}
+def _sr_auth(code, x):
+    r = SR_ROOMS.get((code or "").upper()[:6])
+    if not r: return None, None, (jsonify(error="That room is gone. Make a new one."), 404)
+    try: pid = int(x.get("player"))
+    except (TypeError, ValueError): return r, None, (jsonify(error="Join the room first."), 401)
+    me = next((p for p in r["players"] if p["id"] == pid and not p["bot"]), None)
+    if not me or me["token"] != x.get("token") or me["left"]: return r, None, (jsonify(error="That seat isn't yours."), 403)
+    me["seen"] = r["touched"] = _time.time(); return r, me, None
+def _sr_fix_host(r):
+    hs = _sr_humans(r)
+    if hs and not any(p["id"] == r["host"] for p in hs): r["host"] = hs[0]["id"]; _sr_event(r, f"⭐ {hs[0]['name']} is the host now.")
+def _sr_make(x, public):
+    for c in [c for c, q in SR_ROOMS.items() if _time.time() - q["touched"] > 3600]: SR_ROOMS.pop(c, None)
+    if len(SR_ROOMS) > 200: return None, None
+    code = _sr_code()
+    r = SR_ROOMS[code] = {"code": code, "public": bool(public), "status": "lobby", "round": 0, "players": [], "next_id": 1, "host": 1,
+                          "touched": _time.time(), "events": [], "ev_n": 0, "cash": [], "pool": [], "winner": None}
+    me = _sr_new_player(r, _sr_name(x, "Driver"), _sr_look(x), str(x.get("pick") or "any")); r["host"] = me["id"]
+    return r, me
+def _sr_add(r, x):
+    me = _sr_new_player(r, _sr_name(x, "Driver"), _sr_look(x), str(x.get("pick") or "any"))
+    if r["status"] == "play":                                 # joining mid-chase: you start as police, away from the robbers
+        rob = [p["s"][:2] for p in r["players"] if p["team"] == "robber" and p["s"]]
+        me.update(team="cop", spawn=list(_sr_far_spot(r, rob, [])))
+    _sr_event(r, f"👋 {me['name']} joined.")
+    return me
+
+@app.post("/api/siren/create")
+def sr_create():
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r, me = _sr_make(x, x.get("public"))
+        if not r: return jsonify(error="Too many rooms open right now — try again soon."), 429
+        return jsonify(ok=True, code=r["code"], player=me["id"], token=me["token"], view=_sr_view(r, me))
+@app.post("/api/siren/quick")
+def sr_quick():
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        now = _time.time()
+        open_rooms = [q for q in SR_ROOMS.values() if q["public"] and q["status"] != "over" and 0 < len(_sr_humans(q, now)) < SR_MAX]
+        open_rooms.sort(key=lambda q: (q["status"] != "lobby", -len(_sr_humans(q, now))))
+        if open_rooms: r = open_rooms[0]; me = _sr_add(r, x)
+        else:
+            r, me = _sr_make(x, True)
+            if not r: return jsonify(error="Too many rooms open right now — try again soon."), 429
+        return jsonify(ok=True, code=r["code"], player=me["id"], token=me["token"], view=_sr_view(r, me))
+@app.post("/api/siren/join/<code>")
+def sr_join(code):
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r = SR_ROOMS.get((code or "").upper()[:6])
+        if not r: return jsonify(error="No room with that code. Check the letters."), 404
+        if len(_sr_humans(r)) >= SR_MAX: return jsonify(error="That room is full (8 drivers)."), 409
+        me = _sr_add(r, x); r["touched"] = _time.time()
+        return jsonify(ok=True, code=r["code"], player=me["id"], token=me["token"], view=_sr_view(r, me))
+@app.post("/api/siren/<code>/pick")
+def sr_pick(code):
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r, me, err = _sr_auth(code, x)
+        if err: return err
+        me["pick"] = x.get("team") if x.get("team") in ("cop", "robber") else "any"
+        if "car" in x: me["car"], me["cz"], me["sp"] = _sr_look(x)
+        if x.get("name"): me["name"] = _sr_name(x, me["name"])
+        return jsonify(ok=True, view=_sr_view(r, me))
+@app.post("/api/siren/<code>/start")
+def sr_start(code):
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r, me, err = _sr_auth(code, x)
+        if err: return err
+        _sr_fix_host(r)
+        if r["host"] != me["id"]: return jsonify(error="Only the host can start."), 403
+        if r["status"] == "play": return jsonify(error="Already chasing."), 409
+        pool = [[_sr_num(q[0], 5000), _sr_num(q[1], 5000)] for q in (x.get("pool") or [])[:200] if isinstance(q, list) and len(q) >= 2]
+        if len(pool) < 10: return jsonify(error="The town map didn't load — reload the page."), 400
+        r["pool"] = pool; _sr_start(r)
+        return jsonify(ok=True, view=_sr_view(r, me))
+@app.post("/api/siren/<code>/tick")
+def sr_tick(code):
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r, me, err = _sr_auth(code, x)
+        if err: return err
+        now = _time.time(); _sr_fix_host(r)
+        s = _sr_state(x.get("s"))
+        if s and r["status"] == "play": me["s"], me["st"] = s, now
+        if r["host"] == me["id"] and isinstance(x.get("bots"), dict):
+            for p in r["players"]:
+                if p["bot"]:
+                    bs = _sr_state(x["bots"].get(str(p["id"])))
+                    if bs: p["s"], p["st"], p["seen"] = bs, now, now
+        _sr_step(r, now)
+        return jsonify(ok=True, view=_sr_view(r, me))
+@app.post("/api/siren/<code>/leave")
+def sr_leave(code):
+    x = request.get_json(silent=True) or {}
+    with _sr_lock:
+        r, me, err = _sr_auth(code, x)
+        if err: return jsonify(ok=True)
+        me["left"] = True; _sr_event(r, f"🚪 {me['name']} left.")
+        if r["status"] == "play" and me["team"] == "robber" and not me["busted"]: _sr_step(r, _time.time())
+        _sr_fix_host(r)
+        if not _sr_humans(r): SR_ROOMS.pop(r["code"], None)
+        return jsonify(ok=True)
 
 # ============================ News Tracker ====================================
 # A small app: follow topics, see the latest headlines for each (Google News RSS,
