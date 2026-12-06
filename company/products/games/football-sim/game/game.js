@@ -5944,6 +5944,7 @@ function updateBall(dt) {
         ball.vel.y = dy > 0 ? Math.abs(ball.vel.y) * 0.5 : -Math.abs(ball.vel.y) * 0.5 - 1;
         kickSound(10);
         exciteCrowd(0.5);
+        crossbarHit();   // v2.32 DING
       }
     }
   });
@@ -9568,9 +9569,9 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && match.state === 'play' && !match.paused && !menuOpen) togglePause();
 });
 // the page's buttons live outside this closure
-window.togglePause = togglePause; window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
+window.togglePause = togglePause; window.toggleFun = toggleFun; setTimeout(drawFunButtons, 0); window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -9662,6 +9663,163 @@ if (location.hash === '#builder') setTimeout(function () {
   openMenu('club');
 }, 400);
 
+
+// ---------- v2.32 FUN OPTIONS (pause menu): big heads, slow-mo finishes, beach balls ----------
+function funOpts() {
+  if (!save.fun) save.fun = { big: false, slow: true, beach: true };
+  if (!funOpts.url && /[?&]bighead/.test(location.search)) save.fun.big = true;
+  funOpts.url = true;
+  return save.fun;
+}
+function toggleFun(k) {
+  var f = funOpts(); f[k] = !f[k]; persist(); drawFunButtons();
+}
+function drawFunButtons() {
+  var f = funOpts(), names = { big: '🤯 Big heads', slow: '🎬 Slow-mo finishes', beach: '🏖 Beach balls' };
+  Object.keys(names).forEach(function (k) {
+    var b = document.getElementById('fun-' + k);
+    if (b) { b.textContent = names[k] + (f[k] ? ' ON' : ' off'); b.className = 'dev' + (f[k] ? ' on' : ''); }
+  });
+}
+// big heads: model players grow their head bone, simple players grow the head/eyes/hair around the neck
+function applyBigHeads() {
+  if (!teams.length) return;
+  var k = funOpts().big ? 1.85 : 1;
+  allPlayers().forEach(function (p) {
+    var h = p.human; if (!h) return;
+    if (h.isModel) {
+      var hb = h.bones && h.bones.Head; if (!hb) return;
+      if (h.headBase === undefined) h.headBase = hb.scale.x;
+      if (k !== 1 || h.bigOn) hb.scale.setScalar(h.headBase * k);
+      h.bigOn = k !== 1;
+    } else if (h.torsoGrp) {
+      if (!h.headParts) h.headParts = h.torsoGrp.children.filter(function (c) { return c.isMesh && c.position.y > 1.55; })
+        .map(function (c) { return { m: c, p: c.position.clone(), s: c.scale.clone() }; });
+      if (h.bigK === k) return;
+      h.bigK = k;
+      h.headParts.forEach(function (o) {
+        o.m.scale.copy(o.s).multiplyScalar(k);
+        o.m.position.set(o.p.x * k, 1.56 + (o.p.y - 1.56) * k, o.p.z * k);
+      });
+    }
+  });
+}
+// slow motion when a hard shot is about to reach the goal
+var slowmo = { t: 0, kick: -1, bars: null };
+function slowmoCheck() {
+  if (match.state !== 'play' || !funOpts().slow || match.pk || match.shootout || trainingMode || penaltyMode) return;
+  if (!ball.wasShot || ball.carrier || slowmo.kick === ball.kickN || slowmo.t > 0) return;
+  var sg = Math.sign(ball.vel.x); if (!sg || Math.sign(ball.pos.x) !== sg) return;
+  var d = HALF_L - Math.abs(ball.pos.x);
+  if (d < 0.8 || d > 7.5 || Math.abs(ball.vel.x) < 6 || ball.vel.length() < 14) return;
+  var zl = ball.pos.z + ball.vel.z * (d / Math.abs(ball.vel.x));
+  if (Math.abs(zl) > GOAL_W / 2 + 0.3 || ball.pos.y > GOAL_H + 0.6) return;
+  slowmo.kick = ball.kickN;
+  var late = match.half >= 2 && match.clock > halfLen() * 0.8;
+  if (!late && Math.random() > 0.5) return;
+  startSlowmo(1.1);
+}
+function startSlowmo(secs) {
+  slowmo.t = secs;
+  if (!slowmo.bars) {
+    var b = document.createElement('div'); b.id = 'slowmo-bars';
+    b.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;transition:opacity .2s;opacity:0;box-shadow:inset 0 9vh 0 #000,inset 0 -9vh 0 #000';
+    document.body.appendChild(b); slowmo.bars = b;
+  }
+  slowmo.bars.style.opacity = 1;
+}
+function slowmoStep(dt) {
+  if (slowmo.t <= 0) return dt;
+  slowmo.t -= dt;
+  if (slowmo.t <= 0 || match.state !== 'play' || match.paused) { slowmo.t = 0; if (slowmo.bars) slowmo.bars.style.opacity = 0; return dt; }
+  return dt * 0.28;
+}
+// crossbar "ding" (and the training crossbar challenge)
+function dingSound() {
+  if (!AC) return;
+  [1320, 1980, 2640].forEach(function (f, i) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.12 / (i + 1), AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 1.4);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 1.5);
+  });
+}
+function crossbarHit() {
+  dingSound();
+  match.barHits = (match.barHits || 0) + 1;
+  if (train) {
+    train.score += 5; train.streak++;
+    if (train.score > (save.trainBest || 0)) { save.trainBest = train.score; persist(); }
+    drawTrainHud();
+    showMessage('💥 CROSSBAR CHALLENGE!', '+5 — DING!', 1.6);
+  } else {
+    showMessage('💥 DING!', 'Off the crossbar!', 1.3);
+    commentate('post'); crowdReact('ooh', 1);
+  }
+}
+// beach balls bouncing over the side stands; now and then one drops onto the pitch and a player boots it back
+var beach = null;
+function standY(u) { return 0.9 + Math.max(0, (u - 0.47) / STAND_ROWD + 1) * 0.42; }
+function buildBeach() {
+  beach = { list: [], cd: rand(35, 70) };
+  var cv = document.createElement('canvas'); cv.width = 128; cv.height = 32;
+  var cx = cv.getContext('2d'), cols = ['#e53935', '#ffffff', '#fdd835', '#ffffff', '#1e88e5', '#ffffff', '#43a047', '#ffffff'];
+  cols.forEach(function (c, i) { cx.fillStyle = c; cx.fillRect(i * 16, 0, 16, 32); });
+  var tex = new THREE.CanvasTexture(cv);
+  for (var i = 0; i < 4; i++) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshLambertMaterial({ map: tex }));
+    var s = i % 2 ? 1 : -1, u = rand(2, 11);
+    var b = { m: m, s: s, x: rand(-HALF_L + 8, HALF_L - 8), u: u, y: standY(u) + 2, vx: 0, vu: 0, vy: 0, mode: 'stand' };
+    scene.add(m); beach.list.push(b);
+  }
+}
+function updateBeach(dt) {
+  var on = teams.length && funOpts().beach && !weather.rain && !weather.snow && !trainingMode && !penaltyMode;
+  if (!beach) { if (!on) return; buildBeach(); }
+  var inset = HALF_W + 7;
+  beach.list.forEach(function (b) {
+    if (!on && b.mode !== 'stand') b.mode = 'stand';
+    b.m.visible = on;
+  });
+  if (!on || match.paused || menuOpen) return;
+  if (match.state === 'play') beach.cd -= dt;
+  beach.list.forEach(function (b) {
+    if (b.mode === 'stand') {
+      b.vy -= 4.2 * dt;
+      b.x += b.vx * dt; b.u += b.vu * dt; b.y += b.vy * dt;
+      b.vx *= 1 - 0.3 * dt; b.vu *= 1 - 0.3 * dt;
+      if (b.x < -HALF_L - 2 || b.x > HALF_L + 2) { b.vx = -b.vx; b.x = clamp(b.x, -HALF_L - 2, HALF_L + 2); }
+      if (b.u < 1.6 || b.u > 12) { b.vu = -b.vu; b.u = clamp(b.u, 1.6, 12); }
+      var top = standY(b.u) + 1.55;
+      if (b.y < top) {
+        b.y = top; b.vy = rand(3.4, 5.6); b.vx += rand(-1.6, 1.6); b.vu += rand(-0.9, 0.9);
+        // a fan punches it toward the pitch and over the wall
+        if (beach.cd <= 0 && b.u < 4 && match.state === 'play') { beach.cd = rand(70, 140); b.mode = 'fly'; b.vu = -rand(4.8, 5.8); b.vy = 6.5; }
+      }
+      b.m.position.set(b.x, b.y, b.s * (inset + b.u));
+    } else if (b.mode === 'fly' || b.mode === 'back') {
+      b.vy -= 6 * dt;
+      b.x += b.vx * dt; b.u += b.vu * dt; b.y += b.vy * dt;
+      if (b.mode === 'back' && b.u > 2 && b.vy < 0 && b.y < standY(b.u) + 1.6) { b.mode = 'stand'; exciteCrowd(0.25); }
+      if (b.mode === 'fly' && b.u < -12) b.u = -12;
+      if (b.y < -1) { b.mode = 'stand'; b.u = rand(2, 10); b.y = standY(b.u) + 2; b.vy = 0; }   // never lost under the stand
+      if (b.y < 0.5 && b.u < -7.5) { b.y = 0.5; b.mode = 'pitch'; b.vy = 0; b.vu *= 0.5; b.vx *= 0.5; }
+      b.m.position.set(b.x, b.y, b.s * (inset + b.u));
+    } else if (b.mode === 'pitch') {
+      b.x += b.vx * dt; b.u += b.vu * dt;
+      b.vx *= 1 - 0.6 * dt; b.vu *= 1 - 0.6 * dt;
+      b.u = Math.min(b.u, -7.3);
+      var wx = b.x, wz = b.s * (inset + b.u);
+      b.m.position.set(wx, 0.5, wz);
+      // whoever runs into it boots it back into the crowd
+      var kicker = allPlayers().filter(function (q) { return !q.sentOff && dist2d(q.pos.x, q.pos.z, wx, wz) < 1.2; })[0];
+      if (kicker) { b.mode = 'back'; b.vy = 9; b.vu = rand(3.2, 4.2); b.vx = rand(-1, 1); kickSound(6); exciteCrowd(0.4); }
+    }
+    b.m.rotation.x += dt * 1.3; b.m.rotation.z += dt * 0.9;
+  });
+}
+
 // ---------- Main loop ----------
 var last = performance.now();
 var perf = 0;
@@ -9669,6 +9827,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   var dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  dt = slowmoStep(dt);   // v2.32 slow-mo finishes
   perf = now / 1000;
 
   pollGamepad();
@@ -9694,6 +9853,7 @@ function frame(now) {
   updateCoin(dt);
   updateEscorts(dt);
   updateBlackout(dt);
+  updateBeach(dt);
   aiSubs();
 
   var frozen = match.state !== 'play';
@@ -9709,6 +9869,7 @@ function frame(now) {
       separatePlayers();
       updatePossession();
       updateBall(dt);
+      slowmoCheck();
       trackMatchMaps(dt);
       updateReferee(dt, false);
       recordReplayFrame();
@@ -9752,6 +9913,7 @@ function frame(now) {
   updateNameTag();
   finalizeModelHumans(dt);
   updateCamera(dt);
+  applyBigHeads();
   renderer.render(scene, camera);
   justPressed = {};
 }
