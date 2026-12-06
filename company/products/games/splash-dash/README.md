@@ -146,7 +146,11 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
   - Relay points count double.
   - In your relay you swim one leg while your teammates swim theirs. You can change the order (medley: back-breast-fly-free); tap when the swimmer before you touches.
   - The board shows each team with the swimmer in the water now; the announcer introduces all 4 names.
-- **Fast to play:** ⚡ quick mode runs events outside your age group instantly (the results flash on the board) and shows only the fastest heat in your own group; 👀 "watch all" shows everything.
+- **Meet pace:** 🏊 "Real meet" is the default.
+  - Every heat of every event is swum in the pool, with a meet clock.
+  - Your own age group runs at real pace, with long calls (22 s before your events) and breaks between heats, so there is time to walk around, snack, warm up and chat. Other age groups still swim, at 4×. First event ≈ 8 real minutes after arrival.
+  - A ⏩ 1×/2×/4× toggle and "To my event" are there for impatient swimmers. "⚡ Fast meet" (season setup) brings back the instant mode.
+  - Announcements and toasts queue so each one is readable (banner 4.6 s each).
 
 **Deep Dive + Sea-Life Journal** (`js/deepdive.js`, `art/sea_atlas.webp`): drive to the beach → the Beach Hut.
 - **The dive:** free-swim from the boat down through the Sunny Reef, the Kelp Forest and the Twilight Trench.

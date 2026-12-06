@@ -164,3 +164,8 @@
   - Every frame, the current place turns its own HUD on and every other place's off: house, meet, park, dive, drive and ceremony HUDs, floating labels, gossip, race-only prompts and stale announcements.
   - Starting a meet from anywhere now leaves the house world cleanly and parks the car at the Swim Centre (meet3 had replaced the earlier wrappers).
   - Tested a tour house → meet → race → results → drive → home → park → beach → dive → menu: no leftover UI anywhere, and Space/E does nothing outside the house.
+- 2026-12-05 Real meet pace (`js/meetpace.js`):
+  - Default "Real meet": every heat swum; own age group at 1× with 22 s calls for your events and 22 s gaps between heats; other age groups at 4×; meet clock; 1×/2×/4× toggle; "Fast meet" option in season setup.
+  - Announcements and toasts queue.
+  - Measured: arrival → first event ≈ 7.9 real minutes; announcements shown one at a time; big board filled during calls (it refreshes every second).
+  - Dual meet, scanner and choices regressions pass.

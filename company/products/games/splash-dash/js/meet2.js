@@ -185,7 +185,7 @@ updateMeet = function (dt) {
       announce(`Event ${ev.num}, ${ev.group.name} ${(ev.sexWord || "mixed").toLowerCase()} ${evName(ev.st, ev.n)} — final call, swimmers behind the blocks!`);
       if (nx) setTimeout(() => announce(`Event ${nx.num}, ${nx.group.name} ${evName(nx.st, nx.n)}, second call${nx2 ? ` · Event ${nx2.num}, first call` : ""}`), simMode ? 0 : 2400);
       const nm = M2.program.slice(M2.cur).find(e => e.mine); if (nm && nm.num - ev.num === 2 && !M2.reminded[nm.num]) { M2.reminded[nm.num] = 1; say("Your " + evName(nm.st, nm.n) + " is in 2 events! 🏊", meetNPCs[0].m); toast("🦭 Coach: your " + evName(nm.st, nm.n) + " is coming up — Event " + nm.num + "!"); } }
-    if (M2.et >= 8) {
+    if (M2.et >= (M2.callLen || 8)) {
       M2.et = 0;
       if (ev.mine) {
         if (!M2.checked) { scratch(ev, "You forgot to check in, so the clerk scratched you from this event."); return; }
@@ -198,9 +198,9 @@ updateMeet = function (dt) {
   } else if (M2.ep === "racing") { if (simHeatTick(sdt)) { const H = ev.heats, nx = (M2.hi || 0) + 1, show = H.findIndex((h, i) => i >= nx && !(ev.mine && i === ev.myHeat));
       if (show >= 0) { M2.hi = show; const hn = show + 1; if (simMode) startHeatSim(ev, H[show], hn); else { M2.ep = "between"; M2.et = 0; M2.nextHeat = show; M2.preShown = false; } }
       else { finishEvent(ev, null); clearHeatSim(); M2.ep = "results"; M2.et = 0; } } }
-  else if (M2.ep === "between" && M2.et > 4 && !M2.preShown) { M2.preShown = true; clearHeatSim(); heatPreBoard(ev, M2.nextHeat); }
-  else if (M2.ep === "between" && M2.et > 8) { M2.ep = "racing"; startHeatSim(ev, ev.heats[M2.nextHeat], M2.nextHeat + 1); }
-  else if (M2.ep === "results" && M2.et > 6) { M2.cur++; M2.ep = "calls"; M2.et = 0; if (M2.cur >= M2.program.length) { awards(); return; } }
+  else if (M2.ep === "between" && M2.et > (M2.gapA || 4) && !M2.preShown) { M2.preShown = true; clearHeatSim(); heatPreBoard(ev, M2.nextHeat); }
+  else if (M2.ep === "between" && M2.et > (M2.gapB || 8)) { M2.ep = "racing"; startHeatSim(ev, ev.heats[M2.nextHeat], M2.nextHeat + 1); }
+  else if (M2.ep === "results" && M2.et > (M2.resLen || 6)) { M2.cur++; M2.ep = "calls"; M2.et = 0; if (M2.cur >= M2.program.length) { awards(); return; } }
   meetHUD(ev, nearestMine());
 };
 const nearestMine = () => MEET.program.slice(MEET.cur).find(e => e.mine);
