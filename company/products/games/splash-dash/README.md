@@ -156,6 +156,13 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - **Journal:** stay close to an animal to scan it. 54 Gemini-painted creatures, each with a fun fact. Rare ones only at night (firefly squid, manta ray, giant squid, glowing plankton) or in storms (the humpback). Finishing a page unlocks a suit.
 - **Calm:** no combat, soft music, and friends who dive with you and point out animals.
 
+**Big Games Week** (`js/games.js`, main menu): a five-day championship.
+- **Ceremonies:** the opening ceremony has the teams parading with flags, the torch being lit, fireworks and the crowd doing the wave. The closing ceremony shows the final medal table.
+- **Events:** 100 m Free, 200 m IM, 10 m Platform diving, Open Water, Medley Relay and the 50 m Fly final.
+- **Medal table:** you swim for your club against 7 fictional nations; other events of the day add medals too.
+- **Week energy:** each event costs energy and a tired swimmer starts with less stamina. You can take an ice bath and nap once per event.
+- **Party Mode** gains a 🤿 Co-op Group Dive.
+
 **Dolphin Dash** (`js/dolphin.js`, from the main menu or the beach hut): a fast, flowing swim.
 - **Momentum:** hold ↑ to dolphin-kick, and speed builds and fades smoothly. Steering widens when you're fast. Boost rings (pink = mega) and current streams speed you up (capped so it stays steerable).
 - **Leaps and tricks:** burst out of the water into leaps. Spin (← →) and flip (Space) in the air to chain tricks for a combo multiplier, and land nose-first for a smooth-dive boost (a belly-flop loses speed).
