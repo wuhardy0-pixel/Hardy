@@ -141,6 +141,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .olList div small{opacity:.75;flex:1} .olList div b{margin-left:auto} .olList .me{border-color:var(--accent);font-weight:800} .olList .off{opacity:.55;border-style:dashed}
   #olBody button.on{background:var(--accent);color:#fff}
   @media (max-width:700px){ #netBox{max-width:170px;font-size:11px} #netBox .nt{font-size:16px} }
+  body:not(.online) #netBar button[data-e]{display:none} body:not(.online) #netBar{bottom:150px}
   #netBar{right:10px;bottom:10px;display:none;gap:6px;pointer-events:auto;flex-direction:column} #netBar button{font-size:20px;padding:6px 10px} #olUse{font-size:26px!important;background:#7a3cff!important;color:#fff} #olUse:disabled{opacity:.45}
   body.touch #netBar{right:auto;left:50%;transform:translateX(-50%);bottom:8px;flex-direction:row}
   #netBig{left:50%;top:46%;transform:translate(-50%,-50%);font-size:84px;font-weight:900;color:#fff;text-shadow:0 4px 0 #0006,0 0 24px #ff4fd8;display:none;white-space:nowrap}
@@ -152,7 +153,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   @media (max-width:700px){ #netBig{font-size:54px} }
 </style></head><body>
 <div id="game"></div>
-<div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
+<div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
 <div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div><div id="flat" style="display:none">💥 Flat tyres — find a 🔧</div></div>
 <div class="hud panel" id="msg"></div>
@@ -223,7 +224,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <p><button class="big" id="hintOk">▶ Got it — drive!</button> <button id="hintCtrl">🎮 All controls</button></p>
 </div></div>
 <div class="ov" id="busted"><div class="card panel">
-  <img id="bPic" src="art/police.webp" alt="" onerror="this.remove()"><h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p>
+  <img id="bPic" src="art/police.webp" alt="" onerror="this.remove()"><h2 id="bTitle">🚔 BUSTED!</h2><p id="bText"></p><div id="bRun"></div>
   <p><button class="big" id="bOk">▶ Keep driving</button> <button id="bGarage">🔧 Garage</button></p>
 </div></div>
 <script>/* show the cover on the title screen once it has loaded (else the drawn SIREN RUN title stays) */
