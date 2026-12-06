@@ -1184,5 +1184,58 @@
   "name": "crowd_atlas",
   "prompt": "(built from the c_* pose sheets: chroma-keyed, cut at the emptiest columns, stray blobs removed, 128x256 cells, 16 columns)",
   "made": true
+ },
+ {
+  "name": "sea1",
+  "prompt": "A 3\u00d73 grid sticker sheet of nine cute sea creatures, one per cell, each centred in its cell with space around it, each the same size, facing the viewer, in this order left-to-right, top-to-bottom: clownfish, blue tang, sea turtle, starfish, seahorse, parrotfish, pufferfish, red crab, moon jellyfish. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, matching the reference image's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges, cute and not scary. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 creature sheet \u2192 cut into art/sea_atlas.webp (9 per row, one sheet per row)"
+ },
+ {
+  "name": "sea2",
+  "prompt": "A 3\u00d73 grid sticker sheet of nine cute sea creatures, one per cell, each centred in its cell with space around it, each the same size, facing the viewer, in this order left-to-right, top-to-bottom: octopus, angelfish, butterflyfish, moray eel, stingray, sea urchin, cleaner shrimp, lionfish, hermit crab. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, matching the reference image's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges, cute and not scary. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 creature sheet \u2192 cut into art/sea_atlas.webp (9 per row, one sheet per row)"
+ },
+ {
+  "name": "sea3",
+  "prompt": "A 3\u00d73 grid sticker sheet of nine cute sea creatures, one per cell, each centred in its cell with space around it, each the same size, facing the viewer, in this order left-to-right, top-to-bottom: sea otter, garibaldi fish, leopard shark, harbor seal, sea lion, giant sea bass, sea slug (nudibranch), spiny lobster, kelp crab. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, matching the reference image's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges, cute and not scary. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 creature sheet \u2192 cut into art/sea_atlas.webp (9 per row, one sheet per row)"
+ },
+ {
+  "name": "sea4",
+  "prompt": "A 3\u00d73 grid sticker sheet of nine cute sea creatures, one per cell, each centred in its cell with space around it, each the same size, facing the viewer, in this order left-to-right, top-to-bottom: wolf eel, rockfish, bat star, abalone shell, decorator crab, sheephead fish, trumpetfish, sea cucumber, kelp bass. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, matching the reference image's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges, cute and not scary. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 creature sheet \u2192 cut into art/sea_atlas.webp (9 per row, one sheet per row)"
+ },
+ {
+  "name": "sea5",
+  "prompt": "A 3\u00d73 grid sticker sheet of nine cute sea creatures, one per cell, each centred in its cell with space around it, each the same size, facing the viewer, in this order left-to-right, top-to-bottom: anglerfish with a glowing lure, lanternfish, dumbo octopus, comb jelly, hatchetfish, barreleye fish, sea pig, yeti crab, giant isopod. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, matching the reference image's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges, cute and not scary. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 creature sheet \u2192 cut into art/sea_atlas.webp (9 per row, one sheet per row)"
+ },
+ {
+  "name": "sea6",
+  "prompt": "A 3\u00d73 grid sticker sheet of nine cute sea creatures, one per cell, each centred in its cell with space around it, each the same size, facing the viewer, in this order left-to-right, top-to-bottom: vampire squid, gulper eel, glass squid, firefly squid, whale shark, manta ray, humpback whale, giant squid, glowing plankton cloud. Bright, friendly 3D cartoon style like a polished modern kids' mobile game, matching the reference image's style: soft lighting, rounded shapes, big friendly eyes, saturated cheerful colours, clean edges, cute and not scary. Flat pure #00FF00 chroma-green background filling the whole image, no grid lines, no shadows, no text, no border.",
+  "aspect": "1:1",
+  "ref": "ref_maya",
+  "made": true,
+  "note": "3\u00d73 creature sheet \u2192 cut into art/sea_atlas.webp (9 per row, one sheet per row)"
+ },
+ {
+  "name": "sea_atlas",
+  "prompt": "(built from sea1\u2013sea6: chroma-keyed, 3\u00d73 cells cut, stray bits removed, 128 px tiles, 9\u00d76)",
+  "made": true
  }
 ]

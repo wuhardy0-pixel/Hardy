@@ -148,6 +148,14 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
   - The board shows each team with the swimmer in the water now; the announcer introduces all 4 names.
 - **Fast to play:** ⚡ quick mode runs events outside your age group instantly (the results flash on the board) and shows only the fastest heat in your own group; 👀 "watch all" shows everything.
 
+**Deep Dive + Sea-Life Journal** (`js/deepdive.js`, `art/sea_atlas.webp`): drive to the beach → the Beach Hut.
+- **The dive:** free-swim from the boat down through the Sunny Reef, the Kelp Forest and the Twilight Trench.
+  - Controls: ↑ swim, ← → turn, ↓ dive, Space up, Shift scooter; on-screen buttons on phones.
+  - Air is the tension: the tank drains faster the deeper you go, the bar flashes and beeps when low, and a safety float brings you up if it runs out.
+- **Finds and gear:** gather shells, sea glass and treasure (a sunken ship, a dark crystal cave). Craft gear at the hut: bigger tanks, flippers, a torch (needed to see in the trench and the cave) and a sea scooter.
+- **Journal:** stay close to an animal to scan it. 54 Gemini-painted creatures, each with a fun fact. Rare ones only at night (firefly squid, manta ray, giant squid, glowing plankton) or in storms (the humpback). Finishing a page unlocks a suit.
+- **Calm:** no combat, soft music, and friends who dive with you and point out animals.
+
 **The Water Park** (`js/park.js`): drive there with Mom and walk around (same controls, joystick and free camera).
 - **Rides:**
   - Slides: Tube Slide, Speed Drop (steep and fast), Twisty Racer vs your friends, Family Raft (no wipeouts).

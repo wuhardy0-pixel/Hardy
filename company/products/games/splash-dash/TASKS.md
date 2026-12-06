@@ -150,3 +150,6 @@
   - 14 rides/attractions, each reachable and playable (slides reuse the slide game with variants; ring dive, joust and diving reused; lazy river, wave pool, zip line, rope swing, pirate cannons and obstacle course are new).
   - Lines, photos, snacks, lockers, lifeguards, map with records, painted visitors and friends, evening light, two achievements.
   - Tested: every ride from its spot in the park to a result and back, bucket soak, map 14/14 + achievement, the drive there and home; house, choices and scanner regressions pass.
+- 2026-12-05 Deep Dive + Sea-Life Journal:
+  - Air management with depth, safe float, crafting (tanks, flippers, torch, scooter), sunken ship and cave, 54 creatures from 6 Gemini sheets (217 KB atlas, prompts recorded), night/storm rares, page suits, friends dive.
+  - Tested: pick-ups, scanning, air drain, warning and safe float, dark trench without torch, crafting, journal, night dive with friends; house regression passes.
