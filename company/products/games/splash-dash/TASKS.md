@@ -132,3 +132,4 @@
   - 18 role portraits shipped (98 KB) and shown in the toasts and announcements; all prompts recorded in art/prompts.json.
   - The old baked-3D crowd attempt was dropped.
   - Checked: 12 random screenshots in a long meet at 1877×908, the pose scanner, the meet and house regressions, and phone frame time (unchanged).
+- 2026-12-05 Crowd polish: seated fans sit on their painted bench standing right on the step (no floating), all fans stand fully on their step; the LED board refreshes every second at meets so it always shows the current heat (it showed WELCOME when calls started during a fast-forward).

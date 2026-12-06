@@ -72,8 +72,8 @@ function fillStands(teams, cheerName) {
   for (let r = 0; r < rows; r++) for (let i = 0; i < per; i++) {
     if (Math.random() < 0.08) continue;
     const team = teams && teams.length && Math.random() < 0.45 ? pick(teams) : null, kid = Math.random() < 0.22;
-    const p = addPerson({ x: x0 + r * 3 - 1.15 + rnd(-0.08, 0.08), y: 0.8 + r * 0.8, z: -3 + i * (31 / per) + rnd(-0.1, 0.1), ry: -Math.PI / 2, pose: pick(["sit", "sit", "sit", "sit", "clap", "phone", "wave", "eat"]), kid, fan: true, shirt: team ? team.c1 : undefined, hair: Math.random() < 0.15 ? 0xd8d8d8 : undefined });
+    const p = addPerson({ x: x0 + r * 3 - 0.85 + rnd(-0.06, 0.06), y: 0.8 + r * 0.8, z: -3 + i * (31 / per) + rnd(-0.1, 0.1), ry: -Math.PI / 2, pose: pick(["sit", "sit", "sit", "sit", "clap", "phone", "wave", "eat"]), kid, fan: true, shirt: team ? team.c1 : undefined, hair: Math.random() < 0.15 ? 0xd8d8d8 : undefined });
     if (team && Math.random() < 0.13) signFor(p, "GO " + team.code + "!", "#" + team.c1.toString(16).padStart(6, "0"));
   }
-  if (cheerName) { const p = addPerson({ x: x0 - 1.15, y: 0.8, z: 4, ry: -Math.PI / 2, fan: true, shirt: 0xff6aa8 }); signFor(p, "GO " + cheerName.toUpperCase() + "!", "#ff6aa8"); const p2 = addPerson({ x: x0 + 3 - 1.15, y: 1.6, z: 4.6, ry: -Math.PI / 2, fan: true, pose: "wave" }); p2.cheersYou = true; }
+  if (cheerName) { const p = addPerson({ x: x0 - 0.85, y: 0.8, z: 4, ry: -Math.PI / 2, fan: true, shirt: 0xff6aa8 }); signFor(p, "GO " + cheerName.toUpperCase() + "!", "#ff6aa8"); const p2 = addPerson({ x: x0 + 3 - 0.85, y: 1.6, z: 4.6, ry: -Math.PI / 2, fan: true, pose: "wave" }); p2.cheersYou = true; }
 }

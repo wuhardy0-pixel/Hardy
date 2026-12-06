@@ -116,5 +116,13 @@ meetBoard = function (ev) {
   ledDraw({ top: `EVENT ${ev.num}  MIXED ${ev.group.name} ${ledEv(ev.st, ev.n)}`, sub: "FINAL RESULTS", mode: "event",
     rows: (ev.results || []).slice(0, 8).map((x, i) => ({ name: x.e.me ? meName() : x.e.name, code: x.e.club, time: x.time, pts: pts[i], me: !!x.e.me, flag: x.rec ? "REC" : null })) });
 };
-{ const _st = step; step = function (dt) { _st(dt); if (!simMode) { tickerUpdate(dt); const c = $("ledMini"), w = ledMiniWanted(), was = c.style.display !== "none"; if (w !== was) { c.style.display = w ? "" : "none"; if (w) { const r = state === "race"; c.style.top = r ? "96px" : ""; c.style.bottom = r ? "" : "10px"; ledMiniDraw(); } } } }; }
+// at a meet the big board always shows the current heat (calls, racing, between heats, results) — refreshed every second
+let ledMeetT = 0;
+function ledMeetRefresh(dt) {
+  if (state !== "meet" || typeof MEET === "undefined" || !MEET || !MEET.program || (ledMeetT -= dt) > 0) return; ledMeetT = 1;
+  const M2 = MEET, ev = M2.program[M2.cur]; if (!ev) return;
+  if (M2.ep === "racing" && M2.sim) heatBoard(M2.sim); else if (M2.ep === "results" && ev.results) meetBoard(ev);
+  else heatPreBoard(ev, M2.ep === "between" && M2.preShown ? M2.nextHeat : M2.ep === "between" ? (M2.hi || 0) : ev.mine ? ev.myHeat : 0);
+}
+{ const _st = step; step = function (dt) { _st(dt); if (!simMode) { tickerUpdate(dt); ledMeetRefresh(dt); const c = $("ledMini"), w = ledMiniWanted(), was = c.style.display !== "none"; if (w !== was) { c.style.display = w ? "" : "none"; if (w) { const r = state === "race"; c.style.top = r ? "96px" : ""; c.style.bottom = r ? "" : "10px"; ledMiniDraw(); } } } }; }
 updateBoard();

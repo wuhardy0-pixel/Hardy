@@ -59,7 +59,7 @@ const _csm = new THREE.Matrix4(), _csq = new THREE.Quaternion(), _csp = new THRE
       const ch = csChar(p), ci = CS.chars.indexOf(ch), fr = csFrame(p, q, t), cell = (ci < 0 ? 0 : ci) * 6 + CS_FRAME[fr];
       const kid = /kid|swim_|teen/.test(ch), H = (kid ? (/teen/.test(ch) ? 1.6 : 1.3) : 1.75) * (p.kid ? p.s / 0.72 : p.s), W = H * 0.5;
       // seated fans sit right on the front edge of their step so their legs hang down in front of the step below
-      const sitDrop = fr === "sit" ? H * 0.37 : 0, flip = (Math.floor(p.ph * 31) % 2) ? -1 : 1, fwd = fr === "sit" && p.fan ? 0.42 : 0;
+      const sitDrop = 0, flip = (Math.floor(p.ph * 31) % 2) ? -1 : 1, fwd = 0;   // the painted bench stands right on the step
       _csp.set(p.x + Math.sin(p.ry) * fwd, p.y - sitDrop + (q.bob || 0) * 0.6, p.z + Math.cos(p.ry) * fwd); _csq.setFromAxisAngle(_Y, Math.atan2(cam.x - p.x, cam.z - p.z)); _css.set(W * flip, H, 1);
       _csm.compose(_csp, _csq, _css); CS.mesh.setMatrixAt(n, _csm);
       A.aCell.setXY(n, cell % CS.cols, Math.floor(cell / CS.cols));
