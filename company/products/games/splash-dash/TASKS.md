@@ -136,3 +136,7 @@
 - 2026-12-05 Drivable car ride with GPS (`js/cardrive.js`), replacing the drive cutscene:
   - Small town (5×5 crossings) with traffic lights, other cars and crosswalks; GPS route, turn-by-turn and rerouting; auto-drive; skip; touch pedals.
   - Tested: auto-drive reaches all 6 destinations in 9–32 s and stops at red lights; a wrong turn reroutes and still arrives; the meet, practice, ocean, water park, aquarium and drive-home-with-ice-cream flows all work.
+- 2026-12-05 Season meets:
+  - Club roster (24, best friend, team rival, team page, best times); every other club has a full squad.
+  - Dual meets (5-3-1, live score, standings), an invitational and the championships; full girls/boys programs of 40–55 events; quick mode.
+  - Tested: three dual meets (wins 235–138 and 231–143, loss 191–199), an invitational and the championships played to the end with all 3 races; team page; all regressions and the pose scanner pass.

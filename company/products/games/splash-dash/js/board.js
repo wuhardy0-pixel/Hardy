@@ -83,7 +83,7 @@ updateBoard = function () {
   const d = race.def, ev = d.ev, L2 = race.laps.length, done = race.sw.every(e => e.time != null || e.dq || e.dnf);
   const lead = race.sw.reduce((a, e) => Math.max(a, e.time != null ? L2 : Math.min(L2, (e.lap || 0) + 1)), 1);
   const fin = race.sw.filter(e => e.time != null && !e.dq).sort((a, b) => a.time - b.time);
-  const top = ev ? `EVENT ${ev.num}  MIXED ${MEET && MEET.G ? MEET.G.name : ""} ${ledEv(ev.st, ev.n)}` : d.title || "RACE";
+  const top = ev ? `EVENT ${ev.num}  ${(ev.sexWord || "Mixed").toUpperCase()} ${MEET && MEET.G ? MEET.G.name : ""} ${ledEv(ev.st, ev.n)}` : d.title || "RACE";
   const sub = ev ? `HEAT ${ev.heat} OF ${ev.heats.length}` : race.kind === "relay" ? "RELAY · HEAT 1 OF 1" : "HEAT 1 OF 1";
   const mode = race.T < 0 ? "pre" : done ? "final" : "race";
   const rows = race.sw.slice().sort((a, b) => a.lane - b.lane).map(e => ({ lane: e.lane + 1, name: e.isMe ? (typeof meName === "function" && d.seasonMeet ? meName() : e.name) : e.name, code: e.team || "", seed: e.seed, me: e.isMe,
@@ -103,7 +103,7 @@ function heatRows(ev, heat, S2, mode) {
       place: r && r.time != null && !r.dq ? fin.indexOf(r) + 1 : null, flag: mode === "pre" ? null : ns ? "NS" : r && r.dq && r.time != null ? "DQ" : r && r.rec ? "REC" : null }); }
   return rows;
 }
-function heatHeader(ev, hn) { return { top: `EVENT ${ev.num}  MIXED ${ev.group.name} ${ledEv(ev.st, ev.n)}`, sub: `HEAT ${hn} OF ${ev.heats.length}` }; }
+function heatHeader(ev, hn) { return { top: `EVENT ${ev.num}  ${(ev.sexWord || "Mixed").toUpperCase()} ${ev.group.name} ${ledEv(ev.st, ev.n)}`, sub: `HEAT ${hn} OF ${ev.heats.length}` }; }
 function heatPreBoard(ev, hi) { ledDraw(Object.assign(heatHeader(ev, hi + 1), { mode: "pre", rows: heatRows(ev, ev.heats[hi], null, "pre") })); }
 heatBoard = function (S2) {
   const ev = S2.ev, L2 = S2.laps.length, done = S2.sw.every(r => r.time != null || r.ns), heat = ev.heats[S2.hn - 1];
@@ -112,8 +112,8 @@ heatBoard = function (S2) {
   ledDraw(Object.assign(heatHeader(ev, S2.hn), { mode: S2.t < 0 ? "pre" : done ? "final" : "race", rows: heatRows(ev, heat, S2, S2.t < 0 ? "pre" : "race"), clock: S2.t < 0 ? null : done ? last : S2.t, lap: L2 > 1 ? `LAP ${Math.min(lead, L2)}/${L2}` : "" }));
 };
 meetBoard = function (ev) {
-  const pts = [9, 7, 6, 5, 4, 3, 2, 1];
-  ledDraw({ top: `EVENT ${ev.num}  MIXED ${ev.group.name} ${ledEv(ev.st, ev.n)}`, sub: "FINAL RESULTS", mode: "event",
+  const pts = (MEET && MEET.ptsTable) || [9, 7, 6, 5, 4, 3, 2, 1];
+  ledDraw({ top: `EVENT ${ev.num}  ${(ev.sexWord || "Mixed").toUpperCase()} ${ev.group.name} ${ledEv(ev.st, ev.n)}`, sub: "FINAL RESULTS", mode: "event",
     rows: (ev.results || []).slice(0, 8).map((x, i) => ({ name: x.e.me ? meName() : x.e.name, code: x.e.club, time: x.time, pts: pts[i], me: !!x.e.me, flag: x.rec ? "REC" : null })) });
 };
 // at a meet the big board always shows the current heat (calls, racing, between heats, results) — refreshed every second

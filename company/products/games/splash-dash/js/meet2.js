@@ -182,7 +182,7 @@ updateMeet = function (dt) {
   const sdt = dt * M2.speed; M2.t += sdt; M2.et += sdt;
   if (M2.ep === "calls") {
     if (!M2.calls[ev.num]) { M2.calls[ev.num] = 1; heatPreBoard(ev, ev.mine ? ev.myHeat : 0); const nx = M2.program[M2.cur + 1], nx2 = M2.program[M2.cur + 2];
-      announce(`Event ${ev.num}, ${ev.group.name} mixed ${evName(ev.st, ev.n)} — final call, swimmers behind the blocks!`);
+      announce(`Event ${ev.num}, ${ev.group.name} ${(ev.sexWord || "mixed").toLowerCase()} ${evName(ev.st, ev.n)} — final call, swimmers behind the blocks!`);
       if (nx) setTimeout(() => announce(`Event ${nx.num}, ${nx.group.name} ${evName(nx.st, nx.n)}, second call${nx2 ? ` · Event ${nx2.num}, first call` : ""}`), simMode ? 0 : 2400);
       const nm = M2.program.slice(M2.cur).find(e => e.mine); if (nm && nm.num - ev.num === 2 && !M2.reminded[nm.num]) { M2.reminded[nm.num] = 1; say("Your " + evName(nm.st, nm.n) + " is in 2 events! 🏊", meetNPCs[0].m); toast("🦭 Coach: your " + evName(nm.st, nm.n) + " is coming up — Event " + nm.num + "!"); } }
     if (M2.et >= 8) {
@@ -282,7 +282,7 @@ function finishEvent(ev, myResult) {
     if (e.me) { if (myResult && myResult.time != null && !myResult.dq) all.push({ e, time: myResult.time }); continue; }
     if (e.simNS || e.simDQ || e.simTime == null) continue; all.push({ e, time: e.simTime });
   }
-  all.sort((a, b) => a.time - b.time); const pts = [9, 7, 6, 5, 4, 3, 2, 1];
+  all.sort((a, b) => a.time - b.time); const pts = (MEET && MEET.ptsTable) || [9, 7, 6, 5, 4, 3, 2, 1];
   { const S = sea(), rk = recKey(ev); S.recs = S.recs || {}; const best = S.recs[rk]; if (all[0] && (best == null || all[0].time < best)) { if (best != null) { all[0].rec = true; setTimeout(() => announce(`⭐ NEW MEET RECORD! ${all[0].e.me ? meName() : all[0].e.name} (${all[0].e.club}) — ${fmtT(all[0].time)}`), simMode ? 0 : 3000); } S.recs[rk] = all[0].time; } }
   all.forEach((x, i) => { const p = pts[i] || 0; if (!p) return; const key = x.e.me ? "you" : x.e.id; M2.pts[key] = M2.pts[key] || { name: x.e.name, club: x.e.club, group: ev.group.id, pts: 0 }; M2.pts[key].pts += p; M2.teamPts[x.e.club] = (M2.teamPts[x.e.club] || 0) + p; });
   ev.results = all; const w = all[0];
@@ -316,7 +316,7 @@ openHeatSheet = function () {
   const M2 = MEET, G = M2.G;
   const indiv = Object.entries(M2.pts).filter(([k, v]) => v.group === G.id).sort((a, b) => b[1].pts - a[1].pts).slice(0, 8);
   const teams = Object.entries(M2.teamPts).sort((a, b) => b[1] - a[1]);
-  $("heatList").innerHTML = `<div class="row" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:2;min-width:260px">` + M2.program.map((e, i) => `<div class="hs ${e.mine ? "mine" : ""} ${i < M2.cur ? "done" : ""} ${i === M2.cur ? "now" : ""}"><b>${e.num}</b><span>${e.group.name} Mixed ${evName(e.st, e.n)} · ${e.heats.length} heat${e.heats.length > 1 ? "s" : ""}${e.results ? " · 🥇 " + e.results[0].e.name + " " + e.results[0].e.club : ""}</span><span>${e.mine ? "⭐ YOU · H" + e.heat + " L" + e.lane : ""}${e.noShow ? " · ❌" : ""}${i === M2.cur ? " ◀" : ""}</span></div>`).join("") +
+  $("heatList").innerHTML = `<div class="row" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:2;min-width:260px">` + M2.program.map((e, i) => `<div class="hs ${e.mine ? "mine" : ""} ${i < M2.cur ? "done" : ""} ${i === M2.cur ? "now" : ""}"><b>${e.num}</b><span>${e.group.name} ${e.sexWord || "Mixed"} ${evName(e.st, e.n)} · ${e.heats.length} heat${e.heats.length > 1 ? "s" : ""}${e.results ? " · 🥇 " + e.results[0].e.name + " " + e.results[0].e.club : ""}</span><span>${e.mine ? "⭐ YOU · H" + e.heat + " L" + e.lane : ""}${e.noShow ? " · ❌" : ""}${i === M2.cur ? " ◀" : ""}</span></div>`).join("") +
     `</div><div style="flex:1;min-width:200px"><h3>🏅 ${G.name} high point</h3>${indiv.map(([k, v], i) => `<div class="hs ${k === "you" ? "mine" : ""}"><b>${i + 1}</b><span>${v.name} ${v.club}</span><span>${v.pts}</span></div>`).join("") || "<p>No points yet</p>"}
      <h3>🏆 Team scores</h3>${teams.map(([k, v], i) => `<div class="hs ${k === myClub().code ? "mine" : ""}"><b>${i + 1}</b><span>${clubOf(k).logo} ${clubOf(k).name}</span><span>${v}</span></div>`).join("")}</div></div>`;
   $("heatOv").classList.add("on");
@@ -340,7 +340,7 @@ seasonAfterRace = function (def, place, order) {
   const all = finishEvent(ev, { time: me && me.time, dq: me && me.dq });
   const evPlace = me && me.time != null && !me.dq ? all.findIndex(x => x.e.me) + 1 : null;
   M2.results.push({ ev, place: evPlace, heatPlace: place }); M2.story.push({ ev: ev.num, place: evPlace, won: evPlace === 1, dq: !!(me && me.dq) });
-  $("resCoins").textContent += evPlace ? `  ·  Event place (all heats): ${ord(evPlace)}` + (evPlace <= 8 ? ` — ${[9, 7, 6, 5, 4, 3, 2, 1][evPlace - 1]} points` : "") : "";
+  $("resCoins").textContent += evPlace ? `  ·  Event place (all heats): ${ord(evPlace)}` + ((M2.ptsTable || [9, 7, 6, 5, 4, 3, 2, 1])[evPlace - 1] ? ` — ${(M2.ptsTable || [9, 7, 6, 5, 4, 3, 2, 1])[evPlace - 1]} points` : "") : "";
   $("resNext").style.display = ""; $("resNext").textContent = "↩ Back to the meet";
   $("resNext").onclick = () => { M2.phase = "walk"; M2.ep = "results"; M2.et = 0; enterMeetWorld(false); };
   $("resRetry").style.display = "none"; $("resMenu").style.display = "none";

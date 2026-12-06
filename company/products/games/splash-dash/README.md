@@ -129,6 +129,19 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - Seated fans sit on the front edge of their step.
 - Gemini role portraits (Mom, coach, official, clerk, lifeguard, announcer…) show in the speech bubbles and announcements.
 
+**Season meets** (`js/meet3.js`):
+- **Your club:**
+  - 24 teammates aged 7–16, girls and boys, who age with you, swim their own events and score for the team.
+  - One is your ⭐ best friend and one your 🔥 friendly team rival.
+  - They cheer your name from behind the blocks and high-five you after races.
+  - The team page (house computer or My Season) shows everyone's best times and the standings.
+- **Meet types:**
+  - Days 1, 4 and 11 are dual meets: you vs one club, 3 swimmers per team per event, 5-3-1 scoring, live "HOME 212 – AWAY 198".
+  - Day 8 is an invitational; day 14 is the championships (many clubs, heats, 9-7-6-5-4-3-2-1).
+  - Season standings track dual-meet wins and losses.
+- **Full programs:** every age group × girls and boys × that age group's events, 40–55 events per meet. You choose girls or boys events in season setup.
+- **Fast to play:** ⚡ quick mode runs events outside your age group instantly (the results flash on the board) and shows only the fastest heat in your own group; 👀 "watch all" shows everything.
+
 **Busy meets** (`js/meet2.js`, `js/people.js`, added 2026-12-05):
 - **Clubs:** 10 clubs, each with a name, a 3-letter code, colours and a logo, plus your own club (name and colours picked at season start). The team code shows next to every racer: scoreboard, heat sheet, lane intros, race sidebar, results, announcements, awards and points tables.
 - **Swimmers:** about 130 generated swimmers who keep their looks and age with you. Each meet brings a different mix of clubs; story rivals turn up only sometimes.
