@@ -54,3 +54,13 @@ function arTick(dt) {
 }
 { const _st3 = step; step = function (dt) { _st3(dt); arTick(dt); }; }
 window.__ar = AR;
+// the breath key is always on screen while you swim a stroke that needs air; it pulses when a breath is due
+function breathKeyTick() {
+  let el = document.getElementById("breathKey"); const r = document.getElementById("rhythm"); if (!r) return;
+  if (!el) { el = document.createElement("div"); el.id = "breathKey"; el.style.cssText = "position:absolute;right:8px;top:6px;font-weight:900;font-size:14px;background:#e8f7ff;border-radius:10px;padding:3px 8px;color:#1a6ad8"; r.appendChild(el); }
+  const ok = state === "race" && race && race.me && race.laps && P && (race.kind === "pool" || race.kind === "relay" || race.kind === "train") && breathes(race.laps[Math.min(race.me.lap, race.laps.length - 1)]);
+  el.style.display = ok ? "" : "none"; if (!ok) return;
+  el.textContent = document.body.classList.contains("touch") ? "🫧 tap 🫧 to breathe" : "🫧 Space = breathe";
+  el.style.transform = P.breathDue ? `scale(${1.1 + Math.sin(tWorld * 10) * 0.08})` : "scale(1)"; el.style.background = P.breathDue ? "#2fb8a0" : "#e8f7ff"; el.style.color = P.breathDue ? "#fff" : "#1a6ad8";
+}
+{ const _stBK = step; step = function (dt) { _stBK(dt); breathKeyTick(); }; }

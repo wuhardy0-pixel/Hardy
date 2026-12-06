@@ -139,6 +139,9 @@ const CAREER_K = 0.68;
 const careerRace = () => race && !race.def.seasonMeet && (race.kind === "pool" || race.kind === "relay") && !race.train;   // max Flow = +40% stroke power
 function commitStroke(q, st, md, sym, mul = 1) {
   if (race && race.kind === "relay" && aiLeg(race.me)) return;   // a teammate is swimming this leg
+  { const mdl = race && race.me && race.me.model, stn = curStroke(); if (mdl) { const AT = mdl.armT || (mdl.armT = { L: 0, R: 0 });
+    if (stn === "fly" || stn === "breast") { if (!(stn === "breast" && sym === "B")) { const m2 = Math.max(AT.L, AT.R) + TAU; AT.L = AT.R = m2; } }
+    else if (sym === "L" || sym === "R") AT[sym] += TAU; else { const k = P.nextArm === "R" ? "R" : "L"; AT[k] += TAU; P.nextArm = k === "L" ? "R" : "L"; } } }
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
   let catchup = 1; if (false) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
@@ -147,7 +150,7 @@ function commitStroke(q, st, md, sym, mul = 1) {
   if (q !== "wrong" && sym !== "B") {
     if (be) {
       if (P.breathDue && !SIMPLE()) { P.breathDue = false; if (!oc || P.strokes > 2) qual("MISSED BREATH", "#e0a020"); }
-      P.air = Math.max(0, P.air - DF().air * (SIMPLE() ? 0.7 : 1) / (be * 2.4)); P.strokes++;
+      P.air = Math.max(0, P.air - 1 / (be * ({ easy: 3.3, normal: 2.4, hard: 1.8 }[save.diff] || 2.4))); P.strokes++;
       if (P.strokes % be === 0) P.breathDue = true;
     } else P.strokes++;
   }
@@ -158,6 +161,7 @@ function commitStroke(q, st, md, sym, mul = 1) {
   splash(p.x + rnd(-0.3, 0.3), 0.05, p.z + f * 0.8, 10, 1.6, 2.4); ripple(p.x, 0, p.z + f * 0.6, 0.8); SFX.splash(0.6);
 }
 function breathIn() {
+  if (race && race.me && race.me.model) race.me.model.breathT = 0.45;
   const st = STROKES[curStroke()];
   if (!SIMPLE() && curStroke() === "breast" && race.kind !== "ocean") { strokeIn("B", inputT()); return; }
   if (!breathN(st) || race.me.st !== "swim") return;
@@ -470,8 +474,11 @@ function updateSwimmerPool(e, dt) {
     if (race.def.dist && e.dist >= race.def.dist && e.st === "swim") finishLeg(e);
     z = z == null ? poolPos(e) : z; heading = (e.lap % 2 === 0) ? 0 : Math.PI;
     // stroke animation
-    if (e.isMe) { m.phase += (P.phaseT - m.phase) * Math.min(1, dt * 9); m.phase += dt * 0.6; P.phaseT = Math.max(P.phaseT, m.phase); }
-    else { const rate = (stroke === "fly" ? TAU : Math.PI) / ST.beat * clamp(e.v / (ST.vTarget * 0.85), 0.55, 1.3); m.phase += rate * dt;
+    // your arms move continuously at the stroke's tempo: each tap's pull is spread over the time to the next stroke (faster taps = faster arms)
+    // your arms: each press sweeps an arm (or both, in fly and breast) through one stroke; no press = glide with a kick
+    if (e.isMe && !aiLeg(e)) { const AP = m.armPh || (m.armPh = { L: 0, R: 0 }), AT = m.armT || (m.armT = { L: 0, R: 0 }), both = stroke === "fly" || stroke === "breast", rate = TAU / Math.max(0.2, beatLen() * (both ? 1 : 2)) * 1.3;
+      for (const k of ["L", "R"]) AP[k] += Math.min(Math.max(0, AT[k] - AP[k]), rate * dt); m.phase = AP.L; }
+    else { if (m.armPh) m.armPh = null; const rate = (stroke === "fly" ? TAU : Math.PI) / ST.beat * (0.9 + ((e.lane || 0) % 3) * 0.06); m.phase += rate * dt;
       const n = Math.floor(m.phase / Math.PI); if (n !== e.lastSplash) { e.lastSplash = n; splash(lane + rnd(-0.3, 0.3), 0.05, (z == null ? 0 : z) + (heading ? -0.7 : 0.7), 6, 1.4, 2); } }
     if (Math.random() < dt * 6) ripple(lane, 0, z, 0.6);
   }

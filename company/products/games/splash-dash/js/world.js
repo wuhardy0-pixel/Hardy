@@ -427,7 +427,7 @@ function poseSwimmer(sw, stroke, mode, t, dt, extra = 0) {
     b.rotation.z = Math.PI + Math.sin(ph) * 0.35; aL.rotation.x = -ph; aR.rotation.x = -ph - Math.PI;
     const k = Math.sin(t * 12); lL.rotation.x = k * 0.3; lR.rotation.x = -k * 0.3; b.position.y = -0.02;
   } else if (stroke === "breast") {
-    const c = (ph / TAU) % 1, pull = c < 0.45 ? Math.sin(c / 0.45 * Math.PI) : 0, kick = c >= 0.45 ? Math.sin((c - 0.45) / 0.55 * Math.PI) : 0;
+    const c = ((sw.armPh ? sw.armPh.L : ph) / TAU) % 1, pull = c < 0.45 ? Math.sin(c / 0.45 * Math.PI) : 0, kick = c >= 0.45 ? Math.sin((c - 0.45) / 0.55 * Math.PI) : 0;
     aL.rotation.y = -pull * 1.1; aR.rotation.y = pull * 1.1; aL.rotation.x = aR.rotation.x = pull * 0.7;
     lL.rotation.y = kick * 0.8; lR.rotation.y = -kick * 0.8; lL.rotation.x = lR.rotation.x = -kick * 0.5;
     b.position.y = -0.08 + pull * 0.16; b.rotation.x = -pull * 0.25;
@@ -664,16 +664,19 @@ function poseRig(sw, stroke, mode, t, dt, extra) {
   // swimming: lie in the water (face down, or face up for backstroke) with the head leading
   if (stroke === "back") { b.rotation.set(Math.PI / 2, 0, Math.PI); b.rotation.order = "XZY"; } else { b.rotation.x = Math.PI / 2; b.rotation.order = "XYZ"; }
   b.position.y = -0.05;
+  // a breath: head (and shoulders) turn to the side only when the swimmer actually breathes
+  if (sw.breathT > 0) { sw.breathT -= dt || 0.016; const k = Math.sin(Math.min(1, (0.45 - sw.breathT) / 0.45) * Math.PI); b.rotation.y += k * (stroke === "fly" ? 0 : 0.55); if (B.head && B.head.userData.rest) { B.head.quaternion.copy(B.head.userData.rest); B.head.rotateY(k * 0.9); if (stroke === "fly" || stroke === "breast") B.head.rotateX(-k * 0.5); } }
   if (stroke === "free" || stroke === "back") {
-    const s = stroke === "back" ? -1 : 1, aL = s * ph, aR = s * ph + Math.PI;
+    // the player's arms each have their own stroke (sw.armPh, driven by key presses); rivals alternate on their own tempo
+    const AP = sw.armPh, s = stroke === "back" ? -1 : 1, aL = s * (AP ? AP.R : ph), aR = s * (AP ? AP.L : ph + Math.PI);   // rig's L slot is the swimmer's right arm (seen from behind)
     arm(L, 0.25, Math.cos(aL), Math.sin(aL)); arm(R, -0.25, Math.cos(aR), Math.sin(aR));
-    b.rotation.y = Math.sin(ph) * 0.35; const k = Math.sin(t * 13); leg(L, 0.05, -1, k * 0.35); leg(R, -0.05, -1, -k * 0.35);
+    b.rotation.y = AP ? (Math.sin(AP.R) - Math.sin(AP.L)) * 0.22 : Math.sin(ph) * 0.35; const k = Math.sin(t * 13); leg(L, 0.05, -1, k * 0.35); leg(R, -0.05, -1, -k * 0.35);
   } else if (stroke === "breast") {
-    const c = (ph / TAU) % 1, pull = c < 0.45 ? Math.sin(c / 0.45 * Math.PI) : 0, kick = c >= 0.45 ? Math.sin((c - 0.45) / 0.55 * Math.PI) : 0;
+    const c = ((sw.armPh ? sw.armPh.L : ph) / TAU) % 1, pull = c < 0.45 ? Math.sin(c / 0.45 * Math.PI) : 0, kick = c >= 0.45 ? Math.sin((c - 0.45) / 0.55 * Math.PI) : 0;
     arm(L, 0.15 + pull * 1.1, 1 - pull * 0.8, 0.2 + pull * 0.6); arm(R, -0.15 - pull * 1.1, 1 - pull * 0.8, 0.2 + pull * 0.6);
     leg(L, 0.1 + kick * 0.7, -1, -kick * 0.5); leg(R, -0.1 - kick * 0.7, -1, -kick * 0.5); b.position.y = -0.08 + pull * 0.16;
   } else {
-    arm(L, 0.3, Math.cos(ph), Math.sin(ph)); arm(R, -0.3, Math.cos(ph), Math.sin(ph));
-    const k = Math.sin(ph * 2); leg(L, 0.05, -1, k * 0.45); leg(R, -0.05, -1, k * 0.45); b.rotation.x += Math.sin(ph + 0.6) * 0.18;
+    const fp = sw.armPh ? sw.armPh.L : ph; arm(L, 0.3, Math.cos(fp), Math.sin(fp)); arm(R, -0.3, Math.cos(fp), Math.sin(fp));
+    const k = sw.armPh ? Math.sin(t * 9) * 0.7 : Math.sin(ph * 2); leg(L, 0.05, -1, k * 0.45); leg(R, -0.05, -1, k * 0.45); b.rotation.x += Math.sin(fp + 0.6) * 0.18;
   }
 }

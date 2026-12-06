@@ -174,3 +174,9 @@
   - Now all saved keys load, and a backup copy restores a missing save.
   - New team = fresh training: changing clubs resets Speed/Stamina/Technique to 0 with a note on the setup screen and a message; existing saves just remember their team.
   - Tested: setup → reload → logout/login → reload shows no setup, same team, stats and dive gear kept; backup restore; same team keeps training; new team resets it.
+- 2026-12-06 Breathing and stroke animation:
+  - Breathing is manual only: no automatic breaths anywhere. Skipping 2–3 breaths runs you out of air (Easy ~10 strokes, Normal ~7, Hard ~5) and you stop to gasp.
+  - Backstroke needs no breathing (face out of the water). A "🫧 Space = breathe" label shows while swimming free/fly/breast and pulses when a breath is due. The head turns only when you breathe.
+  - Arms follow your presses: Left = left arm, Right = right arm (Simple ↑ taps alternate); fly and breast sweep both arms (the breaststroke kick key kicks only); no press = glide with a kick. (Before, the arms snapped and then froze in the same pose, worst in fly.)
+  - Rival arms keep their stroke tempo (they were slow-motion after the realistic-time rebalance); relay teammates animate on their own.
+  - Tested: no automatic breaths in 50 m races without pressing; Left moves only the left arm, Right only the right; fly/breast both; idle no arm movement; arms moving 90–96% of samples in all strokes and modes; rival tempo 1.14/s vs beat 1.19/s; balance, distance, rules and smoke regressions pass.
