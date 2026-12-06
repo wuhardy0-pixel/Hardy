@@ -890,6 +890,7 @@ function updateCue(me, T, swimming) {
         const tch = document.body.classList.contains("touch");
         if (W.two) ct = (W.end ? "🙌 FINISH WITH TWO HANDS! " : "🙌 TWO HANDS! ") + (tch ? "tap 🙌" : simple ? "Space or ← + →" : "← + → together");
         else if (!W.end) ct = ok ? "↩ FLIP NOW! " + (tch ? "tap ↩" : "Space") : "↩ Flip turn coming…";
+        else { ok = W.w < 0.95; ct = ok ? "👋 LUNGE FOR THE WALL! " + (tch ? "tap 🫧" : "Space") : "🏁 Finish coming — lunge at the wall!"; }
       }
       if (race.kind === "relay" && W.end && W.w < 5 && !ct) ct = "Teammate coming — tap when they touch!";
     }

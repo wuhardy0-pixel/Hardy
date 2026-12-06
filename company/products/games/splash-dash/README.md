@@ -339,6 +339,10 @@ Each player type was run through all 8 meets and the Coral Cove ocean swim. "Tim
 
 Doing nothing never finishes.
 
+## In-water feel (2026-12-06)
+- js/swimfx.js adds the chase camera that shows your arms, a light shake and speed lines at top speed, splashes and sound on each pull, kick splashes, a speed-scaled wake, breath/underwater bubbles and the "nice rhythm" glow.
+- The swimmer pose (world.js poseRig) has the arm recovery above the water, body roll, the head turn on breaths, the butterfly wave and the frog kick.
+
 ## Characters (3D models)
 
 - **Body and animations:** swimmers use the **KayKit "Adventurers" character pack by Kay Lousberg** (CC0 / public domain). The skeleton and animations come from the "Rogue" model, trimmed to 15 clips (Idle, Walking, Running, Cheer, Sit, Jump and more) in `models/swimmer.glb`.

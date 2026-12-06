@@ -180,3 +180,9 @@
   - Arms follow your presses: Left = left arm, Right = right arm (Simple ↑ taps alternate); fly and breast sweep both arms (the breaststroke kick key kicks only); no press = glide with a kick. (Before, the arms snapped and then froze in the same pose, worst in fly.)
   - Rival arms keep their stroke tempo (they were slow-motion after the realistic-time rebalance); relay teammates animate on their own.
   - Tested: no automatic breaths in 50 m races without pressing; Left moves only the left arm, Right only the right; fly/breast both; idle no arm movement; arms moving 90–96% of samples in all strokes and modes; rival tempo 1.14/s vs beat 1.19/s; balance, distance, rules and smoke regressions pass.
+- 2026-12-06 Swimming looks and feels better in the water (js/swimfx.js, world.js pose, game.js prompts):
+  - The swimmer sits higher, and arms swing up and over the water on recovery. Free and back roll the body with each arm and turn the head on breaths. Butterfly has a bigger body wave, and breaststroke a stronger frog kick.
+  - Every pull gives a splash at the hand plus a splash sound and a small camera surge. Kick splashes trail the feet, a wake grows with speed, bubbles come on breaths and during underwater kicks.
+  - New chase camera, lower and closer from behind and to the side so you see your arms (backstroke a bit higher). It shakes lightly and shows speed lines at top speed. Free camera and TV/other modes still win.
+  - "✨ NICE RHYTHM!" with a gold glow on the rhythm panel when strokes are evenly timed. Clear prompts: "↩ FLIP NOW!" and "👋 LUNGE FOR THE WALL!".
+  - Tested: all four strokes in a quick race (screenshots), a dual meet, and the breathing, arm, distance, race-feel and air checks again.
