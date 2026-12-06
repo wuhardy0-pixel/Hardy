@@ -145,3 +145,4 @@
   - Your relay: choose the order, swim your leg; teammates are computer-swum legs (new relay engine support for multi-length legs).
   - Rosters grew to 44 (your club) and 30 (other clubs) so every group can field relays; programs now have 64–76 events.
   - Tested: my relays in dual, invitational and championship meets (all 8 lengths with correct legs), the classic relay mode, and all regressions.
+- 2026-12-05 Names match girls/boys events: separate girl and boy first-name lists, and mismatched names are fixed per swimmer id (pool, roster, existing saved rosters, club squads). Checked 1745 entries at the championships: 0 mismatched; names stay the same between meets.

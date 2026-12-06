@@ -8,12 +8,18 @@
 // - season standings (dual-meet wins and losses) and a team page with everybody's best times
 const MEET_TYPES = { 1: "dual", 4: "dual", 8: "invitational", 11: "dual", 14: "champs" };
 const meetType = day => MEET_TYPES[day] || "dual";
+// names that match girls/boys events, the same for each swimmer every time
+const GIRL_NAMES = ["Ava", "Maya", "Zoe", "Isla", "Ruby", "Lila", "Aria", "Mila", "Nia", "Ivy", "Hana", "Emi", "Tess", "Lena", "Ada", "Yuki", "Ines", "Rosa", "Cleo", "Priya", "Sofia", "Zara", "Elsa", "Iris", "Nora", "Luna", "Mia", "Pippa", "Amara", "Leah", "Ella"];
+const BOY_NAMES = ["Leo", "Noah", "Eli", "Kai", "Omar", "Finn", "Jude", "Theo", "Arlo", "Sami", "Luca", "Rafa", "Ezra", "Milo", "Kofi", "Dev", "Oli", "Amir", "Jin", "Max", "Ben", "Ade", "Sam", "Kian", "Ollie", "Otto", "Felix", "Dex", "Tomo", "Mateo", "Hugo"];
+function fixName(p) { if (!p || p.me || p.story || !p.name) return p; const [first, ...rest] = p.name.split(" "), girl = (p.sex || (p.lashes ? "F" : "M")) === "F", L = girl ? GIRL_NAMES : BOY_NAMES;
+  if (!L.includes(first)) p.name = L[strHash(p.id + "n") % L.length] + " " + (rest.join(" ") || LAST[strHash(p.id) % LAST.length]); return p; }
+{ const _sp = swimmerPool; swimmerPool = function () { const P = _sp(); if (!P._named) { P.forEach(fixName); P._named = true; } return P; }; }
 const sexOf = p => p.sex || (p.lashes ? "F" : "M");
 const mySex = () => { const S = sea(); return S.sex || (save.lashes ? "F" : "M"); };
 // ---------- your teammates ----------
 function myRoster() {
   const S = sea(), code = myClub().code;
-  if (S.roster && S.rosterClub === code && S.roster.length >= 44) return S.roster;
+  if (S.roster && S.rosterClub === code && S.roster.length >= 44) { if (!S.rosterNamed) { S.roster.forEach(fixName); S.rosterNamed = true; persist(); } return S.roster; }
   const r = rng((S.poolSeed || 7) * 31 + 77), roster = [], me0 = S.age - (S.season - 1), sx = mySex();
   for (let i = 0; i < 44; i++) {   // about 4 per age group and sex, enough for relays
     const sex = i % 2 ? "M" : "F", age0 = 6 + (i % 11);
@@ -22,7 +28,7 @@ function myRoster() {
   // best friend and friendly team rival: your age, your events
   Object.assign(roster[0], { age0: me0, sex: sx, lashes: sx === "F", bf: true, skill: 0.97, name: (sx === "F" ? "Maya" : "Leo") + " " + LAST[(r() * LAST.length) | 0] });
   Object.assign(roster[1], { age0: me0, sex: sx, lashes: sx === "F", rival: true, skill: 1.03, name: (sx === "F" ? "Zara" : "Kai") + " " + LAST[(r() * LAST.length) | 0] });
-  S.roster = roster; S.rosterClub = code; S.teamBest = S.teamBest || {}; persist(); return roster;
+  roster.forEach(fixName); S.roster = roster; S.rosterClub = code; S.teamBest = S.teamBest || {}; persist(); return roster;
 }
 // every other club has a full squad too (the same kids every time, seeded by your save) so dual meets are close
 const CLUB_SQUADS = {};
@@ -30,7 +36,7 @@ function clubSquad(code) {
   const S = sea(), key = code + ":" + (S.poolSeed || 7); if (CLUB_SQUADS[key]) return CLUB_SQUADS[key];
   const r = rng(strHash(key)), out = [];
   for (let i = 0; i < 30; i++) { const sex = i % 2 ? "M" : "F"; out.push({ id: code + "_" + i, name: FIRST[(r() * FIRST.length) | 0] + " " + LAST[(r() * LAST.length) | 0], age0: 6 + (i % 11), sex, lashes: sex === "F", club: code, skin: (r() * 6) | 0, hair: (r() * 6) | 0, head: ["knight", "rogue", "mage"][(r() * 3) | 0], skill: 0.92 + r() * 0.12, pers: ["steady", "rocket", "closer", "wild", "turner"][(r() * 5) | 0] }); }
-  return CLUB_SQUADS[key] = out;
+  out.forEach(fixName); return CLUB_SQUADS[key] = out;
 }
 const bestFriend = () => myRoster().find(t => t.bf), teamRival = () => myRoster().find(t => t.rival);
 function dualOpponent(S) { const i = [1, 4, 8, 11, 14].indexOf(S.day); return CLUBS[(S.season * 3 + i * 2) % CLUBS.length]; }
