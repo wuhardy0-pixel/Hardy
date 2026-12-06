@@ -5081,7 +5081,8 @@ function scoreGoal(scoringTeam, scorer) {
   if (vpG && vpG.team === scoringTeam && !match.varDone && !trainingMode) { match.varPending = null; startVarCheck(scoringTeam, scorer, vpG); return; }
   match.varPending = null;
   if (trainingMode) {
-    if (trainingTargetHit(ball.pos.z, ball.pos.y)) { ball.carrier = null; ball.pos.set(-8 * home.attackDir, BALL_R, rand(-8, 8)); ball.vel.set(0, 0, 0); return; }
+    trainXP(scorer || controlledPlayer, 'shoot', 18);
+    if (trainingTargetHit(ball.pos.z, ball.pos.y)) { trainXP(scorer || controlledPlayer, 'shoot', 12); ball.carrier = null; ball.pos.set(-8 * home.attackDir, BALL_R, rand(-8, 8)); ball.vel.set(0, 0, 0); return; }
     showMessage('GOAL!', 'lovely finish — again!', 2);
     exciteCrowd(0.6);
     ball.carrier = null;
@@ -6281,6 +6282,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
 }
 
 function doPass(player, desiredDir, through, charge) {
+  if (trainingMode && player === controlledPlayer) txp.pass = { from: player, t: 0, long: charge !== undefined && charge > 0.6 };
   // charge (0..1) from a held pass button: the length you asked for
   var wantD = (charge !== undefined) ? 5 + charge * 46 : null;
   var mates = player.team.players.filter(function (p) { return p !== player && p.role !== 'GK'; });
@@ -6371,6 +6373,7 @@ function heightMod(player) {
 }
 var TIMED_WIN = 0.26, TIMED_GREEN = 0.11;   // backswing length; the last 0.11 s is the green window
 function doShot(player, aimDir, charge, kind, perfect, timed) {
+  if (trainingMode && player === controlledPlayer) trainXP(player, 'shoot', 4);
   if (ball.penTaker === player && ball.carrier === player && kind === 'finesse') return doPanenka(player);
   if (charge === undefined) charge = 0.5 + rand(-0.1, 0.15);   // AI shot power varies
   var goalX = player.team.attackDir * HALF_L;
@@ -6922,6 +6925,7 @@ function rainbowFlick(p) {
   return true;
 }
 function doTrick(p, dir) {
+  if (trainingMode && p === controlledPlayer) trainXP(p, 'pace', 3);
   var TL = window.__fsDebug && window.__fsDebug.trickLog; if (TL) TL[p.team.isUser ? 'home' : 'away']++;
   // v2.1 the move depends on the stick: back = DRAG-BACK, sideways = STEPOVER, forward = KNOCK-ON, none = ROULETTE
   if (dir && dir.lengthSq() > 0 && ball.carrier === p) {
@@ -9571,7 +9575,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.toggleFun = toggleFun; setTimeout(drawFunButtons, 0); window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, trainXP: trainXP, getTxp: function () { return txp; }, trainWeek: trainWeek, trainNeed: trainNeed, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -9628,7 +9632,7 @@ function enterTraining() {
   ball.vel.set(0, 0, 0);
   el.scoreHome.textContent = '–';
   el.scoreAway.textContent = '–';
-  showMessage('🏋 TRAINING', 'Free practice — dribble, shoot, try skill moves. The EXIT button (top right) returns to your career.', 5);
+  showMessage('🏋 TRAINING', 'Practice makes your players better! Shoot, pass, sprint — fill the bars to raise their ratings (up to +' + TRAIN_CAP + ' each per matchday). C switches player.', 6);
 }
 document.getElementById('btn-play').addEventListener('click', function () { startAudio(); hideStartOverlay(); });
 document.getElementById('btn-training').addEventListener('click', enterTraining);
@@ -9749,7 +9753,7 @@ function crossbarHit() {
   dingSound();
   match.barHits = (match.barHits || 0) + 1;
   if (train) {
-    train.score += 5; train.streak++;
+    train.score += 5; train.streak++; trainXP(controlledPlayer, 'shoot', 10);
     if (train.score > (save.trainBest || 0)) { save.trainBest = train.score; persist(); }
     drawTrainHud();
     showMessage('💥 CROSSBAR CHALLENGE!', '+5 — DING!', 1.6);
@@ -9820,6 +9824,109 @@ function updateBeach(dt) {
   });
 }
 
+
+// ---------- v2.33 TRAINING MAKES YOU BETTER: practice points (XP) raise the player's real ratings ----------
+// shooting, passing, sprinting and running in training fill a bar; a full bar = +1 to that rating for good.
+// Each player can gain up to TRAIN_CAP points per matchday, so play a match and come back to train more.
+var TRAIN_CAP = 3;
+var TRAIN_STATS = [['shoot', '⚽', 'SHOT'], ['pass', '🎯', 'PASS'], ['pace', '⚡', 'PACE'], ['phys', '💪', 'PHYS']];
+var txp = { hud: null, pass: null, flash: 0, last: null };
+function trainNeed(v) { return Math.round(60 + Math.max(0, v - 50) * 2); }   // better players need more practice
+function trainWeek() {
+  var key = (save.season || 1) + ':' + (save.md || 0);
+  if (!save.trainWk || save.trainWk.key !== key) save.trainWk = { key: key, got: {} };
+  return save.trainWk;
+}
+function trainLeft(d) { return Math.max(0, TRAIN_CAP - (trainWeek().got[d.id] || 0)); }
+function refreshPlayerSkills(p) {
+  var d = p.data;
+  p.maxSpeed = (d.role === 'GK' ? 3.0 : 3.2) + (clamp(d.pace, 1, 99) / 100) * 5.2;
+  p.accel = 6 + clamp(d.pace, 1, 99) * 0.10;
+  p.skill = clamp(0.25 + d.ovr / 130, 0.25, 1.0);
+  p.passSkill = clamp(0.25 + d.pass / 130, 0.25, 1.0);
+  p.shootSkill = clamp(0.25 + d.shoot / 130, 0.25, 1.0);
+  p.defSkill = d.def;
+  p.drain = 7 * clamp(1.35 - d.phys / 250, 0.6, 1.4);
+  if (hasTrait(d, 'Rapid')) p.maxSpeed *= 1.06;
+  if (hasTrait(d, 'Second Wind')) p.drain *= 0.6;
+  if (hasTrait(d, 'Footwork')) p.passSkill = clamp(p.passSkill + 0.15, 0, 1);
+}
+function levelUpSound() {
+  if (!AC) return;
+  [523, 659, 784, 1047].forEach(function (f, i) {
+    var o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + i * 0.09;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.1, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.4);
+  });
+}
+function trainXP(p, stat, amt) {
+  if (!trainingMode || !p || !p.data || !p.team || !p.team.isUser || !(amt > 0)) return;
+  var d = p.data;
+  if (!trainLeft(d)) { txp.last = p; return; }
+  d.txp = d.txp || {};
+  d.txp[stat] = (d.txp[stat] || 0) + amt;
+  txp.last = p;
+  var need = trainNeed(d[stat] || 50);
+  if (d.txp[stat] >= need && (d[stat] || 50) < 97) {
+    d.txp[stat] = 0;
+    var oldOvr = d.ovr, oldV = d[stat];
+    d[stat] = Math.min(97, oldV + 1);
+    d.ovr = calcOvr(d);
+    d.pot = Math.max(d.pot || d.ovr, d.ovr);
+    d.value = playerValue(d.ovr);
+    var wk = trainWeek(); wk.got[d.id] = (wk.got[d.id] || 0) + 1;
+    refreshPlayerSkills(p);
+    save.trainGains = (save.trainGains || 0) + 1;
+    levelUpSound(); exciteCrowd(0.3);
+    var nm = { shoot: 'SHOOTING', pass: 'PASSING', pace: 'PACE', phys: 'PHYSICAL' }[stat];
+    showMessage('📈 ' + d.name + ' got better!', nm + ' ' + oldV + ' → ' + d[stat] + (d.ovr > oldOvr ? '  ·  OVERALL ' + oldOvr + ' → ' + d.ovr + '!' : '') +
+      (trainLeft(d) ? '' : '  ·  that is enough for this week — play a match, then train again'), 3);
+    txp.flash = 1.2;
+  }
+  persist();
+}
+function updateTrainXP(dt) {
+  if (!trainingMode || !teams.length) { if (txp.hud) txp.hud.style.display = 'none'; return; }
+  if (match.paused || menuOpen) return;
+  var cp = controlledPlayer;
+  if (cp && match.state === 'play') {
+    var sp = Math.sqrt(cp.vel.x * cp.vel.x + cp.vel.z * cp.vel.z);
+    var sprint = keys['ShiftLeft'] || keys['ShiftRight'];
+    if (sprint && sp > 4) trainXP(cp, 'pace', sp * dt * 0.55);
+    if (sp > 2.5) trainXP(cp, 'phys', sp * dt * 0.32);
+  }
+  // a pass counts once a team-mate controls it
+  if (txp.pass) {
+    txp.pass.t += dt;
+    var c = ball.carrier;
+    if (c && c !== txp.pass.from && c.team === txp.pass.from.team) { trainXP(txp.pass.from, 'pass', txp.pass.long ? 16 : 10); txp.pass = null; }
+    else if ((c && c === txp.pass.from) || txp.pass.t > 6) txp.pass = null;
+  }
+  if (txp.flash > 0) txp.flash -= dt;
+  drawTrainXP();
+}
+function drawTrainXP() {
+  if (!txp.hud) {
+    var h = document.createElement('div'); h.id = 'xp-hud';
+    h.style.cssText = 'position:absolute;left:50%;top:100px;transform:translateX(-50%);background:rgba(10,16,28,.88);color:#fff;border-radius:10px;padding:6px 12px;font:700 12px system-ui,sans-serif;z-index:6;white-space:nowrap;pointer-events:none;display:flex;gap:10px;align-items:center';
+    (el.statsPanel.parentNode || document.body).appendChild(h);
+    txp.hud = h;
+  }
+  var p = controlledPlayer || txp.last;
+  if (!p || !p.data) { txp.hud.style.display = 'none'; return; }
+  txp.hud.style.display = 'flex';
+  var d = p.data, left = trainLeft(d);
+  var html = '<span style="color:#ffd54f">📈 ' + d.name + ' ' + d.ovr + '</span>';
+  TRAIN_STATS.forEach(function (st) {
+    var v = d[st[0]] || 50, f = clamp(((d.txp && d.txp[st[0]]) || 0) / trainNeed(v), 0, 1);
+    html += '<span title="' + st[2] + '">' + st[1] + ' ' + v + ' <span style="display:inline-block;width:34px;height:6px;background:#263245;border-radius:3px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(f * 100) + '%;background:' + (left ? '#66bb6a' : '#607d8b') + '"></span></span></span>';
+  });
+  html += left ? '<span style="color:#90a4ae">+' + left + ' left this week</span>' : '<span style="color:#ff8a65">rested — play a match</span>';
+  if (txp.hud.innerHTML !== html) txp.hud.innerHTML = html;
+  txp.hud.style.outline = txp.flash > 0 ? '2px solid #66bb6a' : 'none';
+}
+
 // ---------- Main loop ----------
 var last = performance.now();
 var perf = 0;
@@ -9854,6 +9961,7 @@ function frame(now) {
   updateEscorts(dt);
   updateBlackout(dt);
   updateBeach(dt);
+  updateTrainXP(dt);
   aiSubs();
 
   var frozen = match.state !== 'play';

@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.33 — training makes you better
+- Training now improves your players for real. A bar at the top shows the player you control: ⚽ shooting, 🎯 passing, ⚡ pace and 💪 physical.
+- Shots, goals, target hits and crossbar hits fill shooting. Passes a team-mate controls fill passing. Sprinting (Shift) and skill moves fill pace, and running about fills physical.
+- A full bar adds +1 to that rating for good, with a fanfare. The overall rating, value and in-match speed, shooting and passing go up with it.
+- Better players need more practice per point. Each player can gain up to +3 per matchday, so play the next match and come back to train again. Press C to switch player and train someone else.
+
 ### Added in v2.32 — more fun
 - Fun options in the pause menu (P): switch them on or off any time, and they are remembered.
 - Big heads: every player gets a giant cartoon head. Try it with ?bighead.
