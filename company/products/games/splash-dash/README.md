@@ -156,6 +156,12 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - **Journal:** stay close to an animal to scan it. 54 Gemini-painted creatures, each with a fun fact. Rare ones only at night (firefly squid, manta ray, giant squid, glowing plankton) or in storms (the humpback). Finishing a page unlocks a suit.
 - **Calm:** no combat, soft music, and friends who dive with you and point out animals.
 
+**Dolphin Dash** (`js/dolphin.js`, from the main menu or the beach hut): a fast, flowing swim.
+- **Momentum:** hold ↑ to dolphin-kick, and speed builds and fades smoothly. Steering widens when you're fast. Boost rings (pink = mega) and current streams speed you up (capped so it stays steerable).
+- **Leaps and tricks:** burst out of the water into leaps. Spin (← →) and flip (Space) in the air to chain tricks for a combo multiplier, and land nose-first for a smooth-dive boost (a belly-flop loses speed).
+- **Feel:** the camera trails and the field of view widens with speed.
+- **Race:** three dolphins, with best score kept.
+
 **Beach Shack** (`js/shack.js`): the evening half of the day-dive / evening-shop loop.
 - **Ingredients:** dives bring back 🫐 sea grapes (reef) and 🌿 seaweed (kelp). The palm gives coconuts and the market sells mangoes.
 - **The evening:** a 60-second shift with painted customers queuing (shirts in all colours) and patience bars. Tap an order to blend and serve. Four smoothies, coins plus tips for speed, and a best-evening record.
