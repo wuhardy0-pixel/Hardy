@@ -835,7 +835,7 @@ function updateJobHud(){jobPic();if(race){$('job').textContent=race.count>0?`�
 function lootNow(){if(!job)return 0;return Math.max(0,lootRaw()-(job.stolen|0));}
 function lootRaw(){const m=job.type==='heist'?3:job.type==='double'?1.6:job.type==='vip'?2.2:job.type==='checkpoint'?(job.ringsDone?2:job.ringsFailed?.8:1.2):(job.type==='hot'&&job.timer>0)?1.6:1;
   return Math.round(job.base*m*(1+0.35*Math.ceil(job.maxHeat)))+(job.bonus|0);}
-function board(){const q=curSpot(),m=crooks[job.idx];if(m)m.visible=false;const first=!job.picked;job.idx++;
+function board(){if(disguised()>0&&cops.some(c=>!c.parked&&c.spin<=0&&Math.hypot(c.x-player.x,c.z-player.z)<40&&los(c.x,c.z,player.x,player.z)))blowDisguise('👀 A police car saw you pick up the bandit — disguise blown!');const q=curSpot(),m=crooks[job.idx];if(m)m.visible=false;const first=!job.picked;job.idx++;
   if(first){job.picked=true;let path=0;for(let i=1;i<job.spots.length;i++)path+=Math.hypot(job.spots[i].px-job.spots[i-1].px,job.spots[i].pz-job.spots[i-1].pz);
     const L=job.spots[job.spots.length-1];job.base=Math.round(90+(path+Math.hypot(job.hide.x-L.px,job.hide.z-L.pz))*0.7);
     heat=Math.max(heat,job.type==='heist'?3:job.type==='vip'?2:1);job.maxHeat=heat;job.pickT=clock;timeSinceSeen=0;lastSeen={x:player.x,z:player.z};evaded=false;rbT=job.type==='heist'?4:9;
@@ -970,17 +970,22 @@ function makePickup(kind){const g=new THREE.Group(),item=new THREE.Group();g.add
   else{const h=new THREE.Mesh(PUG.wH,PUM.wrench);h.position.y=.75;item.add(h);item.add(new THREE.Mesh(PUG.wS,PUM.wrench));item.rotation.z=.5;}
   const ring=new THREE.Mesh(PUG.ring,PUR[kind]);ring.rotation.x=-Math.PI/2;ring.position.y=-.85;g.add(ring);scene.add(g);
   const p={kind,g,item,x:0,z:0,t:0};placePickup(p);return p;}
-function collect(p){p.g.visible=false;p.t=22+Math.random()*10;const P=player;
+function collect(p){p.g.visible=false;p.t=p.kind==='wrench'?10+Math.random()*6:22+Math.random()*10;const P=player;
   burst(p.x,1,p.z,20,p.kind==='cash'?[0xffd23a,0xffffff]:p.kind==='nitro'?[0x22e4ff,0xffffff]:[0xff8a3a,0xffffff],5,4,10,.6);
   if(p.kind==='cash')bonus(20+Math.floor(Math.random()*5)*10,'💰 CASH');
   else if(p.kind==='nitro'){P.nitro=P.spec.nitroCap;pop('⚡ NITRO FULL');tone(990,.15,'sine',.07);}
   else{P.health=Math.min(P.spec.hp,P.health+P.spec.hp*.45);const was=P.popped;P.popped=false;rebuildMesh();pop(was?'🔧 TYRES FIXED':'🔧 REPAIRED');jingle([0,7],'triangle',.08);}}
+// 2026-12-06 Barbara: "make the paint make the police man not recognize you for 20 minutes" — a real-clock disguise, saved,
+// broken only by crashing into a police car or picking up a bandit right in front of one. Solo game only (online rounds ignore it).
+const DISGUISE_MS=20*60*1000;
+function disguised(){if(net)return 0;const t=save.disguise||0;return t>Date.now()?(t-Date.now())/1000:0;}
+function blowDisguise(why){if(!(save.disguise>0))return;save.disguise=0;persist();msg(why,2.4);tone(220,.3,'square',.06);}
 // the paint shop: a new colour and the police lose track of you (costs cash; only when nobody is watching)
 function finishPaint(){const cur=save.paint[save.sel];let i;do{i=Math.floor(Math.random()*PAINTS.length);}while(i===cur);save.paint[save.sel]=i;persist();rebuildMesh();
-  if(job&&job.picked)heat=1;else{angry=false;heat=0;}
+  save.disguise=Date.now()+DISGUISE_MS;persist();if(job&&job.picked)heat=1;else{angry=false;heat=0;}
   timeSinceSeen=99;evaded=true;lastSeen={x:-999,z:-999};for(const c of cops)if(!c.parked){c.mode='wander';c.wp=null;}for(const b of [...blocks])removeBlock(b);
   burst(player.x,1.5,player.z,60,[0xff6fd0,0x6bd5ff,0xffd36b,0x9be3b0],6,5,8,1);
-  msg(`🎨 Fresh ${PAINTS[i].n} paint! The police don't recognise you`,2.6);jingle([0,4,7,11,12],'triangle',.09,.08);}
+  msg(`🎨 Fresh ${PAINTS[i].n} paint! The police won't recognise you for 20 minutes`,3);jingle([0,4,7,11,12],'triangle',.09,.08);}
 function clearChase(){for(const b of [...blocks])removeBlock(b);for(const sp of [...spikes])removeSpike(sp);removeHeli();evaded=false;driftT=0;airT=0;}
 
 // ================= 2026-12-03 round: gadgets, day & night, rain, new jobs, gold stars, rank, achievements =================
@@ -1532,7 +1537,7 @@ function carHit(a,b){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),R=a.r+b.r;i
       if(imp>3){me.hitT=clock;driftT=0;}
       if(mon&&imp>5&&!(other.squash>0))crush(other);
       if(imp>5){me.health-=(imp-5)*0.6*me.spec.armour*(other.type==='cop'?COP_TYPES[other.ctype||'patrol'].dmg:1)*(mon?.25:1);shake=Math.max(shake,clamp(imp/35,0,.7));crashSnd(imp/45);}
-      if(other.type==='cop'){if(imp>6)heat+=heat<2?0.06:0.18;angry=true;timeSinceSeen=0;if(other.ctype==='bike'&&imp>3)fallBike(other);else if(me.mass>=2&&imp>9&&other.mass<me.mass+.5){spinCop(other,2.6);if(!mon&&msgT<.5)msg('💪 Shoved!',1);}else if(imp>24&&other.mass<3){spinCop(other,1.6);}}
+      if(other.type==='cop'&&!(disguised()>0&&imp<=6)){if(disguised()>0)blowDisguise('💥 You crashed into the police — they know it\'s you!');if(imp>6)heat+=heat<2?0.06:0.18;angry=true;timeSinceSeen=0;if(other.ctype==='bike'&&imp>3)fallBike(other);else if(me.mass>=2&&imp>9&&other.mass<me.mass+.5){spinCop(other,2.6);if(!mon&&msgT<.5)msg('💪 Shoved!',1);}else if(imp>24&&other.mass<3){spinCop(other,1.6);}}
       if(other.type==='traffic'&&job&&job.picked&&imp>8)heat+=0.05;
       if(other.type==='rival')rivalHit(other,imp);if(other.type==='racer'&&imp>14)other.spin=1;}
   }}
@@ -1579,12 +1584,12 @@ function update(dt){
   if(P.health<P.spec.hp*.5&&spd>10&&Math.random()<.06)burst(P.x,1,P.z,3,[0xffd35a,0xffffff],3,3,12,.4);
   dentCheck();
   // police
-  const cs=COPSPEC();let seenNow=false;const chasing=!!((job&&job.picked)||angry);const myCover=coverAt(P.x,P.z);const seeR=(heat<1.6?115:heat<2.6?140:heat<3.6?170:190)*(1-.32*night)*(1-.15*rain)*(1-.45*fogW)*(1-.1*snow);
+  const cs=COPSPEC(),disg=disguised()>0;let seenNow=false;const chasing=!!((job&&job.picked)||angry);const myCover=coverAt(P.x,P.z);const seeR=(heat<1.6?115:heat<2.6?140:heat<3.6?170:190)*(1-.32*night)*(1-.15*rain)*(1-.45*fogW)*(1-.1*snow);
   for(const c of [...cops]){
     if(c.squash>0)c.squash-=dt;
     const T=COP_TYPES[c.ctype||'patrol'],d=Math.hypot(P.x-c.x,P.z-c.z);
     if(c.x>BAY.x0&&c.x<BAY.x1&&!BRIDGES.some(z=>Math.abs(c.z-z)<LRH+1)){burst(c.x,.5,c.z,30,[0x8fd3ff,0xffffff],6,8,14,.8);wreck(c);removeCop(c);continue;}
-    const canSee=chasing&&d<seeR&&!(c.stall>0)&&!(myCover&&!(coverAt(c.x,c.z)===myCover&&d<40))&&!smokeBlocks(c.x,c.z,P.x,P.z)&&los(c.x,c.z,P.x,P.z);
+    const canSee=chasing&&!disg&&d<seeR&&!(c.stall>0)&&!(myCover&&!(coverAt(c.x,c.z)===myCover&&d<40))&&!smokeBlocks(c.x,c.z,P.x,P.z)&&los(c.x,c.z,P.x,P.z);
     if(c.flat>0)c.flat-=dt;
     if(c.spin>0){c.spin-=dt;c.h+=dt*7*Math.min(1,c.spin);stepCar(c,{gas:false,brake:true,steer:0},cs,dt);c.sees=false;continue;}
     if(c.fallen>0){c.fallen-=dt;c.sees=false;const k=Math.exp(-3*dt);c.vx*=k;c.vz*=k;c.x+=c.vx*dt;c.z+=c.vz*dt;c.vf=0;continue;}
@@ -1595,20 +1600,21 @@ function update(dt){
     const ram=T.ram&&c.sees&&d<35;const spec={max:(cs.max+T.max+(ram?4:0))*(c.flat>0?.62:1),acc:cs.acc+T.acc,grip:cs.grip,turn:cs.turn+T.turn};
     let tgt;
     if(c.ctype==='k9'&&c.sniff>0&&!c.sees){c.sniff-=dt;tgt=routeTo(c,P.x,P.z,d<45);if(Math.random()<dt*.7)bark(c);
-      if(d<22){seenNow=true;c.sees=true;c.mode='chase';c.sniff=0;evaded=false;msg('🐕 Woof! The K-9 found you!',1.6);bark(c);}}
+      if(d<22&&!disg){seenNow=true;c.sees=true;c.mode='chase';c.sniff=0;evaded=false;msg('🐕 Woof! The K-9 found you!',1.6);bark(c);}}
     else if(c.sees){const lead=ram?0:(d<25?0.5:0.32);tgt=routeTo(c,P.x+P.vx*lead,P.z+P.vz*lead,true);}
     else if(chasing&&c.mode!=='wander'){tgt=routeTo(c,lastSeen.x,lastSeen.z,false);if(Math.hypot(lastSeen.x-c.x,lastSeen.z-c.z)<14)c.mode='wander';}
     else tgt=wander(c);
     const ri=stepCar(c,aiDrive(c,tgt[0],tgt[1],dt,c.sees||chasing),c.mode==='wander'&&!chasing?{max:16,acc:14,grip:8,turn:2.4}:spec,dt);crossingBlock(c);dbPush(c);if(c.ctype==='tow')updateTow(c,d,dt);
     if(ri.hit>32&&c.sees&&c.mass<3)c.spin=0.8;
   }
-  if(updateHeli(dt))seenNow=true;
+  if(updateHeli(dt)&&!disg)seenNow=true;
   if(seenNow){timeSinceSeen=0;lastSeen={x:P.x,z:P.z};}else timeSinceSeen+=dt;
   // out of sight for long enough: you lost them
   if(chasing){if(seenNow)evaded=false;else if(!evaded&&timeSinceSeen>=evadeT()){evaded=true;stat('escapes');{const bc=cops.find(c=>c.boss);if(bc){stat('bossBeat');save.cash+=500;persist();toast('👮',`You out-drove ${bc.boss}!`,'+$500 for losing the best driver in the force');bc.boss=null;}}if(rain>.4)stat('rainEscapes');if(job&&job.picked&&Math.ceil(heat-.001)>=2)setTimeout(spawnK9,1500);checkAch();if(job&&job.picked){heat=Math.max(1,heat-1);msg('😎 You lost them! Now sneak to the 🟢 hideout',2.2);}
     for(const c of cops)if(!c.parked)c.mode='wander';tone(660,.12,'triangle',.07);tone(880,.16,'triangle',.07,.1);}}
   // heat
-  if(job&&job.picked){heat=Math.min(5,heat+dt/(job.type==='vip'?14:heat<2?45:heat<3?30:20));stat('maxStars',Math.ceil(heat-.001),true);if(timeSinceSeen>7)heat=Math.max(1,heat-dt*.08);job.maxHeat=Math.max(job.maxHeat,heat);
+  if(job&&job.picked&&disg){heat=Math.max(1,heat-dt*.5);}
+  else if(job&&job.picked){heat=Math.min(5,heat+dt/(job.type==='vip'?14:heat<2?45:heat<3?30:20));stat('maxStars',Math.ceil(heat-.001),true);if(timeSinceSeen>7)heat=Math.max(1,heat-dt*.08);job.maxHeat=Math.max(job.maxHeat,heat);
     if(job.type==='hot'&&job.timer>0){job.timer-=dt;if(job.timer<=0){job.timer=0;msg('⏰ Too slow — the hot loot cooled off',2);}}}
   else if(angry){if(timeSinceSeen>8){angry=false;heat=0;msg('😮‍💨 They gave up',1.5);}}
   const st=Math.ceil(heat-0.001);if(job&&job.picked&&st>=5&&!job.boss)spawnBoss();
@@ -1645,9 +1651,12 @@ function update(dt){
       else if(spd>7){if(msgT<.4)msg(`🎨 Stop here for a new paint job ($${cost})`,1.1);}
       else if(save.cash<cost){if(msgT<.4)msg(`🎨 A new paint job costs $${cost} — you have $${save.cash}`,1.4);}
       else{save.cash-=cost;persist();paintBusy=1.3;msg('🎨 Spraying…',1.3);tone(300,1.1,'sawtooth',.02);}}
-    else if(msgT<.2)msg('🎨 Paint shop — come here when the police are after you',1.4);}
+    else if(disg){if(msgT<.2){const t=Math.ceil(disguised());msg(`🎨 Still disguised — ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} left`,1.4);}}
+    else{const cost=60;if(spd>7){if(msgT<.4)msg(`🎨 Stop here for a new paint job ($${cost}) — the police won't know you for 20 minutes`,1.2);}
+      else if(save.cash<cost){if(msgT<.4)msg(`🎨 A new paint job costs $${cost} — you have $${save.cash}`,1.4);}
+      else{save.cash-=cost;persist();paintBusy=1.3;msg('🎨 Spraying…',1.3);tone(300,1.1,'sawtooth',.02);}}}
   // busted: a police car right next to you while you are nearly stopped
-  let close=false;for(const c of cops)if(c.spin<=0&&!(c.stall>0)&&!(c.fallen>0)&&Math.hypot(c.x-P.x,c.z-P.z)<9&&chasing)close=true;
+  let close=false;for(const c of cops)if(c.spin<=0&&!(c.stall>0)&&!(c.fallen>0)&&Math.hypot(c.x-P.x,c.z-P.z)<9&&chasing&&!disg)close=true;
   if(close&&spd<(heat<2.6?4:6)&&paintBusy<=0)bustT+=dt;else bustT=Math.max(0,bustT-dt*(heat<2.6?1:.5));
   if(bustT>bustLim())busted();
   if(P.health<=0){P.health=0;busted(job&&job.picked?`Your car broke down and the police caught your bandit.`:'Your car broke down.');}
@@ -1657,7 +1666,7 @@ function update(dt){
     if(job.type==='heist'&&!job.picked){if(spd<5){job.crack+=dt;if(job.crack>=2.2)board();}else{job.crack=Math.max(0,job.crack-dt);if(msgT<.5)msg('🛑 Stop in the ring to crack the truck!',1);}}
     else if(spd<14)board();else if(msgT<.5)msg('🐢 Slow down so they can hop in!',1);}
   else if(job&&job.crack>0)job.crack=Math.max(0,job.crack-dt*.5);
-  if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<7){let watched=timeSinceSeen<2.5;for(const c of cops)if(Math.hypot(c.x-P.x,c.z-P.z)<35&&c.spin<=0)watched=true;
+  if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<7){let watched=timeSinceSeen<2.5&&!disg;if(!disg)for(const c of cops)if(Math.hypot(c.x-P.x,c.z-P.z)<35&&c.spin<=0)watched=true;
     if(watched){if(msgT<.5)msg('👀 The police are watching — lose them first!',1.2);}else deliver();}
 }
 
@@ -1709,6 +1718,7 @@ function drawHud(){
   const chasing=state==='play'&&((job&&job.picked)||angry),ev=$('evade');
   if(chasing&&(timeSinceSeen>.4||evaded)){ev.style.display='flex';ev.style.setProperty('--p',evaded?100:Math.round(clamp(timeSinceSeen/evadeT(),0,1)*100));ev.lastChild.textContent=evaded?'😎 Lost them':'🫥 Out of sight…';}else ev.style.display='none';
   $('flat').style.display=P.popped?'block':'none';
+  {const t=Math.ceil(disguised()),el=$('disgT');el.style.display=t>0?'block':'none';if(t>0)el.textContent=`🎨 Disguised ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;}
   {const L=levelOf(save.xp),a=xpNeed(L),b=xpNeed(L+1);$('rankT').textContent=`🎖️ ${L} ${rankName(L)}`;$('xpBar').style.width=Math.round((save.xp-a)/(b-a)*100)+'%';
    $('worldT').textContent=`⭐ ${save.found.length}/20 · ${night>.5?'🌙':dusk>.35?'🌇':'☀️'} ${clockText()}${rain>.3?' 🌧️':''}`;}
   const k9=cops.find(c=>c.ctype==='k9'&&c.sniff>0);const kt=$('k9Tag');kt.style.display=k9&&state==='play'?'block':'none';
@@ -1860,7 +1870,7 @@ $('gClose').onclick=closeGarage;$('bOk').onclick=afterBust;$('bGarage').onclick=
 buildPlayer(false);neonGroup.visible=THEME==='space';applyLights();buildMapBase();paintThemeBtn();renderGadgetBar();
 $('progBtn').onclick=()=>{audioInit();openProg();};$('ctrlBtn').onclick=$('ctrlBtn2').onclick=()=>{audioInit();openCtrl();};$('cClose').onclick=closeCtrl;$('cReset').onclick=resetBinds;$('hintOk').onclick=()=>{audioInit();closeHint();};$('hintCtrl').onclick=()=>{closeHint();openCtrl();};
 [...document.querySelectorAll('#cLayout button')].forEach(b=>b.onclick=()=>setTouchLayout(b.dataset.l));renderKeysLine();addEventListener('gamepadconnected',()=>pollPad());$('radioBtn').onclick=()=>{audioInit();setRadio(radio+1);};$('radio').onclick=()=>{audioInit();setRadio(radio+1);};$('progBtn2').onclick=()=>{audioInit();openProg();};$('pClose').onclick=closeProg;
-spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',3]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
+spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',8]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
 for(let k=0;k<2;k++){const c=spawnCopNear(100,300,'patrol');if(c)c.mode='wander';}
 // ================= 2026-12-06: ONLINE CHASE — cops and robbers with friends (Barbara: "add multiplayer") =================
 // Rooms live on hardywu.com (/api/siren/...). About 10 times a second we post our car and get everyone back; the server
@@ -2055,7 +2065,7 @@ window.__sr={get adBoards(){return adN;},get state(){return state;},get player()
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},
   newJob(t){forceType=t||null;job=null;newJob(t);forceType=null;},spawnCop(type,d){return spawnCopNear(d||40,(d||40)+60,type);},placeRoadblock,placeSpikes,lightState,coverAt,
-  give(n){save.cash+=n;persist();},clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
+  give(n){save.cash+=n;persist();},disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
   set topDown(v){topDown=v;},hideNow(){timeSinceSeen=99;for(const c of [...cops])removeCop(c);},openGarage,setTheme,busted,update,
   useGadget,gcd,giveGadgets(){for(const k of GKEYS)save.gad[k]=true;persist();renderGadgetBar();},get slicks(){return slicks;},get smokes(){return smokes;},get mySpikes(){return mySpikes;},
   setDay(t){dayT=t;applyDay();},get night(){return night;},setRain(v){rain=rainWant=v;rainT=999;applyDay();},get rain(){return rain;},
