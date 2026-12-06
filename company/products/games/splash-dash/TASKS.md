@@ -133,3 +133,6 @@
   - The old baked-3D crowd attempt was dropped.
   - Checked: 12 random screenshots in a long meet at 1877×908, the pose scanner, the meet and house regressions, and phone frame time (unchanged).
 - 2026-12-05 Crowd polish: seated fans sit on their painted bench standing right on the step (no floating), all fans stand fully on their step; the LED board refreshes every second at meets so it always shows the current heat (it showed WELCOME when calls started during a fast-forward).
+- 2026-12-05 Drivable car ride with GPS (`js/cardrive.js`), replacing the drive cutscene:
+  - Small town (5×5 crossings) with traffic lights, other cars and crosswalks; GPS route, turn-by-turn and rerouting; auto-drive; skip; touch pedals.
+  - Tested: auto-drive reaches all 6 destinations in 9–32 s and stops at red lights; a wrong turn reroutes and still arrives; the meet, practice, ocean, water park, aquarium and drive-home-with-ice-cream flows all work.

@@ -97,7 +97,14 @@ There are two control schemes. The default is 🕹️ **Simple**, for everyone i
 - **Mom** (rigged and animated) walks around the house.
   - She chats and gives meet reminders, makes breakfast once a day (+8 energy), says goodnight, and cheers in the stands and gossips with other parents at meets.
   - The night before a meet you choose: sleep early (rests you more) or watch swim videos late (more tired). Before the final you can also pick a sleepover.
-- **The drive:** a short cartoon drive with Mom and radio chat. You can skip it after the first time. After a meet there's a drive home, with an ice cream stop if you won an event.
+- **The drive** (`js/cardrive.js`): you drive yourself through a small cartoon town.
+  - The town has houses, shops, trees, traffic lights, other cars and crosswalks with painted people.
+  - Destinations: the Swim Centre, the Beach, the Water Park, the Aquarium, the Ice Cream shop and Home.
+  - Controls: arrows/WASD, touch ◀ ▶ ⛽ 🛑, or a gamepad (trigger to go).
+  - The GPS mini-map shows the route line, the turn arrow and "In 100 m turn left" (spoken if the browser can), plus distance and ETA. It recalculates after a wrong turn.
+  - Bumps only slow you. Stopping at a red light earns ⭐ +2 coins. Mom chats and gives pep talks.
+  - 🤖 Auto-drive and "Skip drive" are always there. Arriving very late to a meet means no warm-up.
+  - After a meet you drive home, with an ice cream stop if you won an event.
 - **Birthday party:** on day 1 of a new season, with friends, balloons and a 50-coin gift.
 
 **Swim meets** (days 4, 8 and 11) and a season final on day 14 ("Sectionals", then "Junior Championships", then "Grand Final"):
