@@ -169,3 +169,8 @@
   - Announcements and toasts queue.
   - Measured: arrival → first event ≈ 7.9 real minutes; announcements shown one at a time; big board filled during calls (it refreshes every second).
   - Dual meet, scanner and choices regressions pass.
+- 2026-12-06 Saves keep everything:
+  - Loading used to restore only keys in the built-in defaults, so season setup (name, team, age), dives, Big Games, clothes and camera were dropped on every reload — which is why setup came back after logging out and in.
+  - Now all saved keys load, and a backup copy restores a missing save.
+  - New team = fresh training: changing clubs resets Speed/Stamina/Technique to 0 with a note on the setup screen and a message; existing saves just remember their team.
+  - Tested: setup → reload → logout/login → reload shows no setup, same team, stats and dive gear kept; backup restore; same team keeps training; new team resets it.

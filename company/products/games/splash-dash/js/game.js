@@ -13,10 +13,12 @@ const SAVE_KEY = "splashdash.save";
 const save = { v: 1, coins: 0, stats: { spd: 0, sta: 0, tec: 0 }, xp: { spd: 0, sta: 0, tec: 0 }, owned: { suit: ["navy"], cap: ["white"], gog: ["basic"], pet: ["none"] },
   eq: { suit: "navy", cap: "white", gog: "basic", pet: "none" }, skin: 0, hair: 0, diff: "easy", ctrl: "simple", ach: {}, daily: {}, cup: {}, season: {}, records: {}, stickers: {}, shiny: {}, stickerPages: {}, synBest: {}, wonStrokes: {}, hintD: false, hintS: false, hintW: false, medals: {}, best: {}, hint: false, hintO: false, hintK: false, races: 0, wins: 0 };
 try {
-  const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-  if (s && typeof s === "object") for (const k in save) if (s[k] !== undefined && s[k] !== null) {
+  const s = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_KEY + ".bak") || "null");
+  if (s && typeof s === "object") { for (const k in save) if (s[k] !== undefined && s[k] !== null) {
     if (typeof save[k] === "object" && !Array.isArray(save[k]) && typeof s[k] === "object") Object.assign(save[k], s[k]); else if (typeof s[k] === typeof save[k]) save[k] = s[k];
   }
+  // keep everything else that was saved too (season setup, team, dives, Big Games, clothes…) — these were dropped before
+  for (const k in s) if (!(k in save) && s[k] !== undefined) save[k] = s[k]; }
 } catch (e) {}
 // difficulty: win = timing window size, q = how far sloppy strokes still push, air/sta = how fast they drain, rival = rival speed, catchup = help when behind
 const DIFFS = {
@@ -28,7 +30,7 @@ const DF = () => DIFFS[save.diff] || DIFFS.easy;
 const SIMPLE = () => save.ctrl !== "pro";
 const breathN = st => SIMPLE() && st === STROKES.breast ? 2 : st.breathEvery;   // strokes between breaths   // Simple controls: tap or hold ↑ to swim; breathing, dives and turns happen by themselves
 const rivalScale = meet => DF().rival + DF().ramp * Math.min(meet || 0, 7) + DF().ramp * 0.4 * Math.max(0, (meet || 0) - 7);
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function persist() { try { const j = JSON.stringify(save); localStorage.setItem(SAVE_KEY, j); localStorage.setItem(SAVE_KEY + ".bak", j); } catch (e) {} }
 const item = (cat, id) => SHOP[cat].find(i => i.id === id) || SHOP[cat][0];
 // gear is just for looks: the only way to get permanently faster is training
 function gear() { return { spd: 0, sta: 0, tec: 0 }; }
