@@ -160,3 +160,7 @@
   - 36 Gemini faces (girl/boy × 6 skin tones × 3 face styles, 4 sheets, 133 KB atlas, prompts recorded) with magenta caps recoloured to each swimmer's club colour, matched to their 3D look.
   - Shown in race results and sidebars (por), the heat sheet high-point table and winners, the end-of-meet tables and the team page; initials badge in team colours as the fallback.
   - Tested: race results 6 portraits, heat sheet, team page 44 faces; dual meet and scanner regressions pass.
+- 2026-12-05 Each place owns its UI (`js/sceneui.js`):
+  - Every frame, the current place turns its own HUD on and every other place's off: house, meet, park, dive, drive and ceremony HUDs, floating labels, gossip, race-only prompts and stale announcements.
+  - Starting a meet from anywhere now leaves the house world cleanly and parks the car at the Swim Centre (meet3 had replaced the earlier wrappers).
+  - Tested a tour house → meet → race → results → drive → home → park → beach → dive → menu: no leftover UI anywhere, and Space/E does nothing outside the house.
