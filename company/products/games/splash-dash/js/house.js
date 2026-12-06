@@ -101,7 +101,7 @@ function updateHouse(dt) {
   const jx = (held.L ? 1 : 0) - (held.R ? 1 : 0) + (joy.x || 0), jz = (held.B ? 1 : 0) - (held.duck ? 1 : 0) + (joy.z || 0), len = Math.hypot(jx, jz), g = houseMe.g, p = g.position;
   let mode = "stand"; const run = held.spr || len > 1.6;
   if (len > 0.1 && !$("seaMsg").classList.contains("on") && !$("snackOv").classList.contains("on")) {
-    const sp = (run ? 4.2 : 2.3) * Math.min(1, len), nx = p.x + jx / len * sp * dt, nz = p.z + jz / len * sp * dt;
+    const sp = (run ? 5.8 : 2.9) * Math.min(1, len), nx = p.x + jx / len * sp * dt, nz = p.z + jz / len * sp * dt;
     if (houseFree(nx, nz)) { p.x = nx; p.z = nz; } else if (houseFree(nx, p.z)) p.x = nx; else if (houseFree(p.x, nz)) p.z = nz;
     houseMe.h = Math.atan2(jx, jz); mode = run ? "run" : "walk"; houseMe.moveSpeed = sp;
   }

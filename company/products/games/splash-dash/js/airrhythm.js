@@ -46,6 +46,10 @@ function arTick(dt) {
   if (low) { const k = 1 - P.air / 0.32; w.style.display = ""; w.style.fontSize = (26 + k * 30) + "px"; w.textContent = "🫧 BREATHE!" + (document.body.classList.contains("touch") ? "" : " (Space)");
     if (!AR.warned && P.air < 0.2) { AR.warned = true; try { SFX.breath(); } catch (x) {} } }
   else { w.style.display = P.gaspT > 0 ? "" : "none"; if (P.gaspT > 0) { w.style.fontSize = "34px"; w.textContent = "😮‍💨 catching your breath… " + P.gaspT.toFixed(1); } if (P.air > 0.5) AR.warned = false; }
+  // Flow you can see: glowing bar, bubble trail behind you, and a FLOW! cue
+  const fl = document.getElementById("mFlow"), f = P.flow || 0; if (fl) fl.style.boxShadow = f > 0.6 ? `0 0 ${6 + f * 14}px rgba(255,79,216,${0.4 + f * 0.5})` : "";
+  if (swim && f > 0.55 && race.me.model && Math.random() < f * dt * 26) { const p = race.me.model.g.position, bk = race.me.fwd || ((race.me.lap % 2) ? -1 : 1); splash(p.x + rnd(-0.25, 0.25), 0.05, p.z - bk * rnd(0.8, 1.6), 3, 0.8, 1.2); }
+  if (f > 0.85 && !AR.flowOn) { AR.flowOn = true; msg("🔥 FLOW!", 0.9, "you're flying — keep the rhythm!"); try { SFX.perfect(); } catch (x) {} } else if (f < 0.5) AR.flowOn = false;
   const rm = rhyMeter(); rm.firstElementChild.style.width = ((P.rhy == null ? 0 : P.rhy) * 100) + "%"; rm.title = "Rhythm";
 }
 { const _st3 = step; step = function (dt) { _st3(dt); arTick(dt); }; }

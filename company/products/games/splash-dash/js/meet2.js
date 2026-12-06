@@ -169,7 +169,7 @@ updateMeet = function (dt) {
   // you walking around
   const jx = (held.L ? 1 : 0) - (held.R ? 1 : 0) + (joy.x || 0), jz = (held.B ? 1 : 0) - (held.duck ? 1 : 0) + (joy.z || 0), len = Math.hypot(jx, jz), run = held.spr || len > 1.6;
   const g = meetMe.g; let mode = "stand"; const p = g.position;
-  if (len > 0.1 && M2.phase === "walk" && !$("seaMsg").classList.contains("on")) { const sp = (run ? 4.4 : 2.4) * Math.min(1, len); p.x += jx / len * sp * dt; p.z += jz / len * sp * dt; meetMe.h = Math.atan2(jx, jz); mode = run ? "run" : "walk"; meetMe.moveSpeed = sp; }
+  if (len > 0.1 && M2.phase === "walk" && !$("seaMsg").classList.contains("on")) { const sp = (run ? 6.2 : 3.0) * Math.min(1, len); p.x += jx / len * sp * dt; p.z += jz / len * sp * dt; meetMe.h = Math.atan2(jx, jz); mode = run ? "run" : "walk"; meetMe.moveSpeed = sp; }
   deckClamp(p); g.rotation.y += angDiff(g.rotation.y, meetMe.h) * Math.min(1, dt * 10); p.y = 0.15; poseSwimmer(meetMe, "free", mode, tWorld, dt);
   if (M2.warmT > 0) { M2.warmT -= dt; if (Math.random() < 0.3) splash(SPOTS.warm[0] + rnd(-2, 2), 0.3, SPOTS.warm[2] + rnd(-3, 3), 3, 1, 1.5); }
   for (const n of meetNPCs) { if (n.coach) { poseAnimal(n.m, "free", "stand", tWorld, dt); continue; } npcLife(n, dt); if ((n.say -= dt) <= 0) { n.say = rnd(9, 18); say(deckChat(n), n.m); } }

@@ -114,3 +114,8 @@
   - The no-swimming-on-land guard now also covers pool races (nobody uses a swim pose outside the pool rectangle).
   - The queue behind the blocks no longer uses the stiff arms-up stretch.
   - The scanner now checks body orientation (head above hips) for everyone on land.
+- 2026-12-05 Flow pays off and walking is quicker:
+  - Max Flow now gives up to +40% stroke power (smooth curve, it was +15%). Flow builds faster (+0.15 per on-beat stroke) and a miss only halves it.
+  - The Flow bar glows, a bubble trail follows you, and a "🔥 FLOW!" cue shows.
+  - Walking (2.4→3.0) and running (4.4→6.2) are faster at meets and at home.
+  - Tested: a max-Flow rhythm bot wins the hardest career meets (c9, c13, c15, c16) and the 11–12 season final on Easy, Normal and Hard; mashing, holding and idle still lose.

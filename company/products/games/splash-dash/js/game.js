@@ -121,18 +121,19 @@ function strokeIn(sym, t) {
   else if (P.lastT == null) q = "good";
   else {
     const e = t - (P.lastT + bt);
-    if (e < -bt * 0.55) q = "fast"; else if (Math.abs(e) <= md.winP) q = "perfect"; else if (Math.abs(e) <= md.winG) q = "good"; else if (e > bt * 1.6) { q = "good"; P.flow = 0; } else q = "sloppy";
+    if (e < -bt * 0.55) q = "fast"; else if (Math.abs(e) <= md.winP) q = "perfect"; else if (Math.abs(e) <= md.winG) q = "good"; else if (e > bt * 1.6) { q = "good"; P.flow *= 0.5; } else q = "sloppy";
   }
-  if (q === "perfect") { P.flow = Math.min(1, P.flow + 0.12); P.maxFlow = Math.max(P.maxFlow || 0, P.flow); P.perfect++; SFX.perfect(); } else if (q === "good") { P.flow = Math.max(0, P.flow - 0.05); P.good++; SFX.good(); } else { P.flow = 0; P.sloppy++; SFX.bad(); }
+  if (q === "perfect") { P.flow = Math.min(1, P.flow + 0.15); P.maxFlow = Math.max(P.maxFlow || 0, P.flow); P.perfect++; SFX.perfect(); } else if (q === "good") { P.flow = Math.max(0, P.flow - 0.05); P.good++; SFX.good(); } else { P.flow *= 0.5; P.sloppy++; SFX.bad(); }
   qual(...QTXT[q]);
   if (q !== "wrong") { P.idx++; P.lastT = t; }
   commitStroke(q, st, md, sym, Math.min(1, rr));
 }
+const FLOW_BONUS = 0.4;   // max Flow = +40% stroke power
 function commitStroke(q, st, md, sym, mul = 1) {
   const me = race.me, sprint = !!held.spr, oc = race.kind === "ocean";
   const stamMul = P.stam < 0.3 ? 0.5 + P.stam / 0.3 * 0.5 : 1, be = breathN(st), airMul = (be && P.air <= 0) ? DF().gasp : 1, df = DF();
   let catchup = 1; if (df.catchup && race.kind !== "ocean" && race.sw.length > 1) { const lead = Math.max(...race.sw.filter(e => !e.isMe).map(e => e.dist)); const gap = lead - race.me.dist; if (gap > 1.5) catchup = 1 + df.catchup * clamp((gap - 1.5) / 6, 0, 1); }
-  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : 1) * (1 + P.flow * 0.15) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
+  P.pushQ += PUSH * st.power * df.q[q] * mul * df.beat * catchup * (race.def.seasonMeet ? seasonSpeedMul(race.T) * (race.def.ageK || 1) : 1) * (1 + FLOW_BONUS * Math.pow(P.flow, 1.3)) * md.spd * stamMul * airMul * (oc ? OCEAN_K : 1);
   P.stam = Math.max(0, P.stam - 0.0105 * df.sta * st.cost * (sprint ? 2.6 : 1) * (q === "sloppy" || q === "fast" ? 1.5 : 1) * md.cost);
   if (q !== "wrong" && sym !== "B") {
     if (be) {
@@ -248,12 +249,12 @@ function simpleStroke(t, hold) {
     if (hold) { q = "good"; mul = 0.7 / df.q.good; }
     else if (e <= pw) { q = "perfect"; mul = 1; }
     else if (e <= cw) { q = "good"; mul = 0.7 / df.q.good; }
-    else { q = r < 1 ? "fast" : "sloppy"; mul = 0.35 / df.q[q]; if (r > 1.9) P.flow = 0; }
+    else { q = r < 1 ? "fast" : "sloppy"; mul = 0.35 / df.q[q]; if (r > 1.9) P.flow *= 0.5; }
     mul *= Math.min(1, r);
   }
-  if (q === "perfect") { P.flow = Math.min(1, P.flow + 0.1); P.maxFlow = Math.max(P.maxFlow || 0, P.flow); P.perfect++; if (P.flow > 0.25 && P.perfect % 4 === 0) qual("GREAT RHYTHM! 🔥", "#2fae6a"); }
-  else if (q === "fast") { P.flow = 0; P.sloppy++; if (P.sloppy % 3 === 1) qual("TOO FAST — tap with the ring!", "#e0a020"); }
-  else if (q === "sloppy") { P.flow = Math.max(0, P.flow - 0.1); P.sloppy++; if (P.sloppy % 3 === 1) qual("OFF THE BEAT — tap when the ring glows", "#e0a020"); }
+  if (q === "perfect") { P.flow = Math.min(1, P.flow + 0.15); P.maxFlow = Math.max(P.maxFlow || 0, P.flow); P.perfect++; if (P.flow > 0.25 && P.perfect % 4 === 0) qual("GREAT RHYTHM! 🔥", "#2fae6a"); }
+  else if (q === "fast") { P.flow *= 0.6; P.sloppy++; if (P.sloppy % 3 === 1) qual("TOO FAST — tap with the ring!", "#e0a020"); }
+  else if (q === "sloppy") { P.flow = Math.max(0, P.flow - 0.08); P.sloppy++; if (P.sloppy % 3 === 1) qual("OFF THE BEAT — tap when the ring glows", "#e0a020"); }
   else { P.good++; P.flow = Math.max(0, P.flow - 0.04); }
   P.lastT = t; P.idx++;
   commitStroke(q, st, md, "S", mul);
@@ -473,7 +474,7 @@ function updateSwimmerPool(e, dt) {
     const nx = e.mods[e.leg + 1]; if (nx && !nx.restAt) { nx.g.visible = true; const f = (e.leg + 1) % 2 ? -1 : 1; nx.g.position.set(lane, 0.82, f > 0 ? -0.55 : POOL_LEN + 0.55); nx.g.rotation.set(0, f > 0 ? 0 : Math.PI, 0); poseSwimmer(nx, "free", (e.lap + 1) * POOL_LEN - e.dist < 6 ? "ready" : "stand", tWorld + e.lane, dt); }
   }
 }
-function strokeInHalf() { const st = STROKES[curStroke()]; P.flow = 0; P.sloppy++; qual(...QTXT.half); SFX.bad(); P.idx++; P.lastT = race.T; commitStroke("half", st, mods(), "LR"); }
+function strokeInHalf() { const st = STROKES[curStroke()]; P.flow *= 0.6; P.sloppy++; qual(...QTXT.half); SFX.bad(); P.idx++; P.lastT = race.T; commitStroke("half", st, mods(), "LR"); }
 function updatePool(dt) {
   const T0 = race.T; race.T += dt; const T = race.T;
   if (T0 < -1.4 && T >= -1.4 && race.kind !== "train") msg("Take your marks…", 1.2, "");
