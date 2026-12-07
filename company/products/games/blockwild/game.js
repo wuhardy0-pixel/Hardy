@@ -17,23 +17,42 @@ const each=f=>(px,r)=>{for(let y=0;y<T;y++)for(let x=0;x<T;x++)f(px,r,x,y);};
 const fill=(h,s,l,j)=>each((px,r,x,y)=>px(x,y,J(h,s,l,j,r)));
 const spots=(base,h,s,l,n,sz)=>(px,r)=>{base(px,r);for(let k=0;k<n;k++){const cx=Math.floor(r()*15),cy=Math.floor(r()*15);for(let d=0;d<(sz||4);d++)px(cx+(d&1),cy+(d>>1),J(h,s,l,12,r));}};
 const topBand=(base,h,s,l)=>(px,r)=>{base(px,r);for(let x=0;x<T;x++){const d=3+Math.floor(r()*3);for(let y=0;y<d;y++)px(x,y,J(h,s,l,14,r));}};
-const logSide=(h,s,l)=>each((px,r,x,y)=>px(x,y,J(h,s,x%4===0?l-8:l,8,r)));
-const logTop=(h,s,l,rh,rs,rl)=>each((px,r,x,y)=>{const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));px(x,y,d>6.5?J(h,s,l,8,r):J(rh,rs,Math.floor(d)%2?rl+8:rl,6,r));});
-const leaves=(h,s,l)=>(px,r)=>{for(let y=0;y<T;y++)for(let x=0;x<T;x++){if(r()<.2)continue;px(x,y,J(h,s,l,18,r));}};
-const planks=(h,s,l)=>each((px,r,x,y)=>px(x,y,y%4===3?J(h,s,l-18,4,r):((x+(y>>2)*5)%9===0?J(h,s,l-10,4,r):J(h,s,l,8,r))));
-const bricks=(h,s,l,ml,bw,bh)=>each((px,r,x,y)=>{const row=Math.floor(y/bh),mx=(x+(row%2)*(bw>>1))%bw;px(x,y,(y%bh===bh-1||mx===bw-1)?J(0,0,ml,6,r):J(h,s,l,10,r));});
+// ---- 2026-12-07 v43 better pictures (Barbara: "better pictures"): smooth noise that wraps at the tile edges, and pebble/leaf cells, so the main blocks look natural ----
+const NZ=(r,n)=>{const g=[];for(let i=0;i<n*n;i++)g.push(r());const c=16/n,G=(a,b)=>g[((b%n+n)%n)*n+((a%n+n)%n)],S=t=>t*t*(3-2*t);return (x,y)=>{const fx=x/c,fy=y/c,x0=Math.floor(fx),y0=Math.floor(fy),u=S(fx-x0),v=S(fy-y0),a=G(x0,y0),b=G(x0+1,y0),e=G(x0,y0+1),d=G(x0+1,y0+1);return a+(b-a)*u+(e-a)*v+(a-b-e+d)*u*v;};};
+const VOR=(r,k)=>{const Q=[];for(let i=0;i<k;i++)Q.push([r()*16,r()*16,r()]);return (x,y)=>{let a=1e9,b=1e9,o=null;for(const q of Q){let dx=x+.5-q[0],dy=y+.5-q[1];if(dx>8)dx-=16;if(dx<-8)dx+=16;if(dy>8)dy-=16;if(dy<-8)dy+=16;const d=Math.hypot(dx,dy);if(d<a){b=a;a=d;o={v:q[2],dx,dy};}else if(d<b)b=d;}o.e=b-a;return o;};};
+const stoneP=(h,s,l)=>(px,r)=>{const n=NZ(r,4),m=NZ(r,8);for(let y=0;y<16;y++)for(let x=0;x<16;x++)px(x,y,hsl(h,s,l+(n(x,y)-.5)*12+(m(x,y)-.5)*7+(r()-.5)*5));
+  const cr=[];for(let k=0;k<3;k++){let x=r()*16|0,y=r()*16|0;const dx=r()<.5?1:-1,len=4+(r()*3|0);for(let j=0;j<len;j++){cr.push([x,y]);if(r()<.6)x+=dx;else y++;}}
+  for(const [x,y] of cr)px(x,y-1,hsl(h,s,l+6));for(const [x,y] of cr)px(x,y,hsl(h,s,l-14));for(let k=0;k<7;k++)px(r()*16|0,r()*16|0,hsl(h,s,l+(r()<.5?11:-9)));};
+const grassP=(h,s,l)=>(px,r)=>{const n=NZ(r,4),m=NZ(r,8);for(let y=0;y<16;y++)for(let x=0;x<16;x++)px(x,y,hsl(h+(n(x,y)-.5)*14,s,l+(n(x,y)-.5)*10+(m(x,y)-.5)*6+(r()-.5)*6));
+  for(let k=0;k<28;k++){const x=r()*16|0,y=r()*16|0,lt=r()<.45;px(x,y,hsl(h-(lt?8:-4),s+6,l+(lt?10:-10)));if(r()<.6)px(x,y+1,hsl(h,s+4,l+(lt?5:-6)));}};
+const dirtP=(h,s,l)=>(px,r)=>{const n=NZ(r,4),m=NZ(r,8);for(let y=0;y<16;y++)for(let x=0;x<16;x++)px(x,y,hsl(h+(m(x,y)-.5)*8,s,l+(n(x,y)-.5)*9+(m(x,y)-.5)*5+(r()-.5)*7));
+  for(let k=0;k<6;k++){const x=r()*15|0,y=r()*15|0,P=48+r()*14;px(x,y,hsl(h+8,12,P));if(r()<.5)px(x+1,y,hsl(h+8,12,P-6));px(x+1,y+1,hsl(h,s,l-12));}for(let k=0;k<12;k++)px(r()*16|0,r()*16|0,hsl(h,s,l-11));};
+const sideBand=(base,top)=>(px,r)=>{base(px,r);const n=NZ(r,4);for(let x=0;x<16;x++){let d=3+Math.round(n(x,0)*2.4);if(r()<.22)d+=1+(r()*3|0);for(let y=0;y<d;y++)px(x,y,top(x,y,d,r));px(x,d,"rgba(0,0,0,.25)");}};
+const sandP=(h,s,l)=>(px,r)=>{const n=NZ(r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const q=r();let P=l+Math.sin((y+n(x,y)*5)*Math.PI*3/8)*2.6+(n(x,y)-.5)*6+(r()-.5)*4;if(q<.07)P-=9;else if(q<.12)P+=7;px(x,y,hsl(h+(q<.03?-12:0),s,P));}};
+const cobbleP=(px,r)=>{const V=VOR(r,9),n=NZ(r,8);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const o=V(x,y);px(x,y,o.e<1.1?hsl(0,0,25+n(x,y)*8+(r()-.5)*4):hsl(210,3,40+o.v*16-(o.dx+o.dy)*1.1+(n(x,y)-.5)*6+(r()-.5)*5));}};
+const gravelP=(px,r)=>{const V=VOR(r,16);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const o=V(x,y);px(x,y,o.e<.75?hsl(20,6,22+r()*5):hsl(o.v<.35?25:o.v<.7?210:0,o.v<.35?16:6,36+o.v*26-(o.dx+o.dy)*1.8+(r()-.5)*5));}};
+const oreP=(h,s,l)=>(px,r)=>{stoneP(0,0,50)(px,r);const k=4+(r()*2|0);for(let i=0;i<k;i++){const cx=1+(r()*13|0),cy=1+(r()*13|0),pts=[[0,0],[1,0],[0,1],[1,1],[-1,0],[0,-1],[2,1],[1,2]].filter((q,j)=>j<4||r()<.45);
+  for(const [a,b] of pts)px(cx+a+1,cy+b+1,hsl(0,0,32));for(const [a,b] of pts){const t=a+b;px(cx+a,cy+b,hsl(h,s,l+(t<=0?14:t>=2?-10:0)+(r()-.5)*4));}}};
+const logSide=(h,s,l)=>(px,r)=>{const col=[];for(let x=0;x<16;x++)col.push(r());const n=NZ(r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const g=col[x]<.28&&(y+x*5)%9!==0;let P=l+(col[x]-.5)*7+(n(x,y)-.5)*7+(r()-.5)*4;if(g)P-=9;else if(col[(x+15)%16]<.28)P+=4;px(x,y,hsl(h,s,P));}
+  if(r()<.7){const kx=2+(r()*11|0),ky=2+(r()*11|0);for(const [a,b,d] of [[0,-1,-4],[0,0,-14],[1,0,-12],[0,1,-10],[1,1,-14],[1,2,-4]])px(kx+a,ky+b,hsl(h,s,l+d));}};   // bark grooves and a knot (v43)
+const logTop=(h,s,l,rh,rs,rl)=>(px,r)=>{const n=NZ(r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const ch=Math.max(Math.abs(x-7.5),Math.abs(y-7.5)),d=ch*.55+Math.hypot(x-7.5,y-7.5)*.45;
+  if(ch>6.5)px(x,y,hsl(h,s,l+(r()-.5)*8-(ch>7?4:0)));else{const w=d+(n(x,y)-.5)*.7;px(x,y,hsl(rh,rs,(d<.9?rl-10:Math.floor(w*.9)%2?rl+7:rl)+(r()-.5)*4));}}};   // growth rings (v43)
+const leaves=(h,s,l)=>(px,r)=>{const V=VOR(r,11);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const o=V(x,y);if(o.e<.55&&r()<.7||r()<.05)continue;px(x,y,hsl(h+(o.v-.5)*10,s,l+(o.v-.5)*10-(o.dx+o.dy)*2.2+(o.e<1?-7:0)+(r()-.5)*6));}};   // leaf clumps lit from the top left (v43)
+const planks=(h,s,l)=>(px,r)=>{const ph=[0,1,2,3].map(()=>r()*6),jt=[0,1,2,3].map(()=>r()*16|0);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>2,yy=y&3;let P;if(yy===3)P=l-17;else if(x===jt[row])P=l-13;else{P=l+Math.sin(x*Math.PI/4+ph[row]+yy*1.3)*3.2+(yy===0?4:0)+(r()-.5)*4;if(x===(jt[row]+1)%16)P+=3;}px(x,y,hsl(h,s,P));}
+  for(let row=0;row<4;row++){const x=jt[row];px((x+2)%16,row*4+1,hsl(h,s*.6,l-13));}};   // boards with grain, joints and nails (v43)
+const bricks=(h,s,l,ml,bw,bh)=>each((px,r,x,y)=>{const row=Math.floor(y/bh),sx=x+(row%2)*(bw>>1),mx=sx%bw,bi=Math.floor(sx/bw);px(x,y,(y%bh===bh-1||mx===bw-1)?J(0,0,ml,6,r):J(h,s,l+((y%bh===0||mx===0)?6:(y%bh===bh-2||mx===bw-2)?-4:0)+((row*7+bi*13)%5-2)*1.6,8,r));});
 const metal=(h,s,l)=>each((px,r,x,y)=>px(x,y,(x===0||y===0)?hsl(h,s,l+18):(x===15||y===15)?hsl(h,s,l-22):((x===3||x===12)&&(y===3||y===12))?hsl(h,s,l-10):J(h,s,l,6,r)));
-const gem=(h,s,l)=>(px,r)=>{fill(0,0,50,14)(px,r);for(let k=0;k<4;k++){const cx=2+Math.floor(r()*11),cy=2+Math.floor(r()*11);px(cx,cy,hsl(h,s,l+20));px(cx+1,cy,hsl(h,s,l));px(cx,cy+1,hsl(h,s,l));px(cx-1,cy,hsl(h,s,l-12));px(cx,cy-1,hsl(h,s,l-12));}};
+const gem=(h,s,l)=>(px,r)=>{stoneP(0,0,50)(px,r);for(let k=0;k<4;k++){const cx=2+Math.floor(r()*11),cy=2+Math.floor(r()*11);px(cx+1,cy+2,hsl(0,0,32));px(cx+2,cy+1,hsl(0,0,32));px(cx,cy-1,hsl(h,s,l+6));px(cx-1,cy,hsl(h,s,l+4));px(cx+1,cy,hsl(h,s,l));px(cx,cy+1,hsl(h,s,l-4));px(cx+1,cy+1,hsl(h,s,l-16));px(cx,cy,hsl(h,s,l+28));}};
 const wool=(h,s,l)=>each((px,r,x,y)=>px(x,y,J(h,s,l+((x+y)%3===0?-5:0),7,r)));
 const cross=(stem,head)=>(px,r)=>{for(let y=6;y<16;y++)px(7+(y%3===0?1:0),y,stem);head(px,r);};
 // blocks
-tile("grass_top",fill(100,55,42,14));tile("grass_side",topBand(fill(28,40,36,12),100,55,42));tile("dirt",fill(28,40,36,12));tile("stone",fill(0,0,50,14));
-tile("sand",fill(48,55,74,8));tile("water",fill(210,70,45,8));tile("oak_log",logSide(28,45,32));tile("oak_top",logTop(28,45,28,35,50,44));
+tile("grass_top",grassP(100,55,42));tile("grass_side",sideBand(dirtP(28,40,36),(x,y,d,r)=>hsl(100+(r()-.5)*8,55,(y===0?47:44)-(y/d)*7+(r()-.5)*7)));tile("dirt",dirtP(28,40,36));tile("stone",stoneP(0,0,50));
+tile("sand",sandP(48,55,74));tile("water",(px,r)=>{const n=NZ(r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++)px(x,y,hsl(210,68,44+Math.sin((y+n(x,y)*4)*Math.PI/4)*3+(r()-.5)*4));for(let k=0;k<7;k++){const x=r()*14|0,y=r()*16|0;px(x,y,hsl(200,70,62));px(x+1,y,hsl(200,70,58));px(x+2,y,hsl(205,70,52));}});tile("oak_log",logSide(28,45,32));tile("oak_top",logTop(28,45,28,35,50,44));
 tile("oak_leaves",leaves(115,50,30));tile("oak_planks",planks(34,50,52));
 tile("glass",each((px,r,x,y)=>{if(x===0||y===0||x===15||y===15||(x===y&&x>3&&x<8))px(x,y,"rgba(220,240,255,.95)");}));
-tile("cobble",each((px,r,x,y)=>{const c=((x>>2)+(y>>2)*3)%5;px(x,y,(x%4===0||y%4===0)?J(0,0,30,6,r):J(0,0,44+c*4,10,r));}));
-tile("coal_ore",spots(fill(0,0,50,14),0,0,10,5));tile("iron_ore",spots(fill(0,0,50,14),25,60,70,5));tile("brick",bricks(8,55,42,75,8,4));
-tile("snow",fill(200,20,96,4));tile("snow_side",topBand(fill(28,40,36,12),200,20,96));tile("bedrock",fill(0,0,18,16));tile("gold_ore",spots(fill(0,0,50,14),50,90,60,5));
+tile("cobble",cobbleP);
+tile("coal_ore",oreP(0,0,14));tile("iron_ore",oreP(25,55,68));tile("brick",bricks(8,55,42,75,8,4));
+tile("snow",(px,r)=>{const n=NZ(r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++)px(x,y,r()<.03?hsl(0,0,100):hsl(205,30,94+(n(x,y)-.5)*5+(r()-.5)*2));});tile("snow_side",sideBand(dirtP(28,40,36),(x,y,d,r)=>hsl(205,28,97-y*1.4+(r()-.5)*3)));tile("bedrock",(px,r)=>{const V=VOR(r,10);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const o=V(x,y);px(x,y,hsl(0,0,o.e<.9?7:14+o.v*22-(o.dx+o.dy)*1.5+(r()-.5)*6));}});tile("gold_ore",oreP(50,95,58));
 tile("coal",each((px,r,x,y)=>{if(Math.hypot(x-7.5,y-7.5)<6)px(x,y,J(0,0,14,10,r));}));tile("iron_block",metal(0,0,80));tile("gold_block",metal(48,90,58));
 tile("lamp",each((px,r,x,y)=>{const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));px(x,y,d>6.5?J(30,40,30,6,r):J(45,100,Math.max(55,85-d*4),6,r));}));
 tile("wool_red",wool(0,65,45));tile("wool_blue",wool(220,60,45));tile("wool_yellow",wool(50,85,55));tile("wool_white",wool(0,0,90));
@@ -43,7 +62,7 @@ tile("clay",fill(210,10,62,6));
 tile("birch_log",each((px,r,x,y)=>px(x,y,(r()<.08||((y*7+x*3)%23===0))?J(0,0,18,6,r):J(40,15,88,6,r))));tile("birch_top",logTop(40,15,85,40,45,62));
 tile("birch_leaves",leaves(85,45,42));tile("birch_planks",planks(42,45,70));
 tile("spruce_log",logSide(20,40,20));tile("spruce_top",logTop(20,40,18,28,40,34));tile("spruce_leaves",leaves(150,35,24));tile("spruce_planks",planks(25,40,32));
-tile("gravel",each((px,r,x,y)=>px(x,y,J(20,6,r()<.3?35:52,18,r))));tile("mossy",each((px,r,x,y)=>{const c=((x>>2)+(y>>2)*3)%5;px(x,y,(x%4===0||y%4===0)?J(0,0,30,6,r):(r()<.35?J(100,45,35,10,r):J(0,0,44+c*4,10,r)));}));
+tile("gravel",gravelP);tile("mossy",(px,r)=>{cobbleP(px,r);const n=NZ(r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(n(x,y)>.52&&r()<.85)px(x,y,hsl(100+(r()-.5)*10,45,30+(n(x,y)-.5)*16+(r()-.5)*6));});
 tile("granite",spots(fill(14,35,52,12),10,30,40,8,4));tile("diorite",spots(fill(0,0,82,8),0,0,60,10,2));tile("andesite",spots(fill(0,0,58,10),0,0,46,10,4));
 tile("diamond_ore",gem(180,80,62));tile("ruby_ore",gem(350,80,48));tile("lapis_ore",gem(225,75,42));tile("emerald_ore",gem(140,75,45));
 tile("diamond",each((px,r,x,y)=>{const d=Math.abs(x-7.5)+Math.abs(y-7.5);if(d<7)px(x,y,hsl(180,80,d<3?85:62-d*2));}));
@@ -59,7 +78,7 @@ tile("table_side",(px,r)=>{planks(34,50,52)(px,r);for(let x=3;x<7;x++)for(let y=
 tile("furnace_side",fill(0,0,46,10));tile("furnace_top",each((px,r,x,y)=>px(x,y,(x===0||y===0||x===15||y===15)?hsl(0,0,34):J(0,0,50,8,r))));
 tile("furnace_front",(px,r)=>{fill(0,0,46,10)(px,r);for(let x=4;x<12;x++)for(let y=8;y<14;y++)px(x,y,y>11?J(20,90,50,20,r):hsl(0,0,10));for(let x=3;x<13;x++)px(x,7,hsl(0,0,30));});
 tile("terracotta",fill(18,50,46,6));tile("stone_bricks",bricks(0,0,54,36,8,8));
-tile("sandstone_side",each((px,r,x,y)=>px(x,y,(y===0||y===15||y===11)?J(45,45,62,4,r):J(46,50,72,6,r))));tile("sandstone_top",fill(46,50,74,5));
+tile("sandstone_side",each((px,r,x,y)=>px(x,y,(y===0||y===15||y===11)?J(45,45,62,4,r):J(46,50,72,6,r))));tile("sandstone_top",sandP(46,50,74));
 tile("path_top",fill(35,40,44,10));tile("path_side",topBand(fill(28,40,36,12),35,40,44));
 tile("wool_green",wool(110,55,35));tile("wool_black",wool(0,0,14));tile("wool_purple",wool(280,50,42));tile("wool_orange",wool(28,90,52));tile("wool_pink",wool(330,70,72));
 tile("farmland",each((px,r,x,y)=>px(x,y,(y%4===0)?J(25,40,18,4,r):J(25,40,26,8,r))));
@@ -139,7 +158,7 @@ tile("jungle_log",logSide(30,40,30));tile("jungle_top",logTop(30,40,28,35,50,48)
 tile("acacia_log",logSide(20,8,42));tile("acacia_top",logTop(20,8,40,18,60,52));tile("acacia_leaves",leaves(80,45,36));tile("acacia_planks",planks(18,62,50));
 tile("cherry_log",logSide(330,22,24));tile("cherry_top",logTop(330,22,24,350,40,72));tile("cherry_leaves",leaves(330,70,80));tile("cherry_planks",planks(355,45,80));
 tile("drygrass_top",fill(55,45,50,12));tile("drygrass_side",topBand(fill(28,40,36,12),55,45,50));
-tile("mud",fill(20,15,24,8));tile("red_sand",fill(22,70,52,8));
+tile("mud",fill(20,15,24,8));tile("red_sand",sandP(22,70,52));
 tile("red_sandstone_side",each((px,r,x,y)=>px(x,y,(y===0||y===15||y===11)?J(18,60,40,4,r):J(20,65,50,6,r))));tile("red_sandstone_top",fill(20,62,48,5));
 tile("tc_orange",fill(25,65,48,5));tile("tc_yellow",fill(42,70,55,5));tile("tc_white",fill(20,20,78,4));tile("tc_brown",fill(20,40,30,5));
 tile("bamboo",px=>{for(let y=0;y<16;y++){const j=y%5===0;px(6,y,hsl(85,50,j?30:40));px(7,y,hsl(85,55,j?34:48));px(8,y,hsl(85,50,j?30:42));}[[9,3],[10,2],[11,2],[5,9],[4,8],[3,8]].forEach(([x,y])=>px(x,y,hsl(100,55,38)));});
@@ -148,7 +167,7 @@ tile("dripstone",each((px,r,x,y)=>px(x,y,J(25,22,(x+Math.floor(r()*2))%4===0?38:
 tile("pointed_dripstone",px=>{for(let y=2;y<16;y++){const w=Math.floor((y-1)/4);for(let x=8-w;x<=8+w;x++)px(x,y,hsl(25,22,x===8-w?36:50));}});
 tile("amethyst",each((px,r,x,y)=>px(x,y,((x*3+y*5)%7===0)?J(280,70,82,6,r):J(275,55,52,12,r))));
 tile("amethyst_cluster",px=>{[[7,2,13],[4,6,13],[10,5,13],[2,9,14],[12,8,14]].forEach(([x0,y0,y1])=>{for(let y=y0;y<=y1;y++){px(x0,y,hsl(280,70,y===y0?90:70));px(x0+1,y,hsl(275,55,52));}});});
-tile("calcite",fill(0,0,88,6));tile("copper_ore",spots(fill(0,0,50,14),22,70,52,5));tile("copper_block",metal(22,62,52));
+tile("calcite",fill(0,0,88,6));tile("copper_ore",oreP(22,70,52));tile("copper_block",metal(22,62,52));
 tile("lantern",px=>{for(let y=4;y<14;y++)for(let x=4;x<12;x++){const rim=x===4||x===11||y===4||y===13||y===8;px(x,y,rim?hsl(220,10,22):J(42,100,68,8,()=>Math.random()));}px(7,3,hsl(220,10,30));px(8,3,hsl(220,10,30));px(7,2,hsl(220,10,40));px(8,1,hsl(220,10,40));});
 const sglass=h=>each((px,r,x,y)=>{if(x===0||y===0||x===15||y===15)px(x,y,hsl(h,70,38));else if((x+y)%2===0||(x===y&&x>3&&x<8))px(x,y,hsl(h,75,58));});
 tile("glass_red",sglass(0));tile("glass_blue",sglass(220));tile("glass_yellow",sglass(50));tile("glass_green",sglass(110));
@@ -214,7 +233,7 @@ tile("wyrm_egg",each((px,r,x,y)=>{const d=((x-7.5)/6.5)**2+((y-8.5)/7.5)**2;if(d
 tile("firework",px=>{for(let y=5;y<15;y++)for(let x=6;x<10;x++)px(x,y,y<8?hsl(0,75,50):hsl(0,0,y%3?92:80));for(let y=0;y<5;y++)px(7+(y%2),y,hsl(30,40,y<2?70:40));});
 tile("campfire_log",logSide(28,45,30));tile("campfire_top",each((px,r,x,y)=>px(x,y,(x>4&&x<11&&y>4&&y<11)?J(30,100,55,15,r):J(28,40,26,8,r))));
 // 2026-12-01 v12 (Barbara: "add more stuff like minecraft"): redstone
-tile("redstone_ore",spots(fill(0,0,50,14),0,85,45,6));tile("redstone_dust",px=>{[[5,7],[8,5],[10,8],[7,10],[4,11],[11,11],[8,8]].forEach(([x,y])=>{px(x,y,hsl(0,90,48));px(x+1,y,hsl(0,85,32));px(x,y+1,hsl(0,85,38));});});
+tile("redstone_ore",oreP(0,85,45));tile("redstone_dust",px=>{[[5,7],[8,5],[10,8],[7,10],[4,11],[11,11],[8,8]].forEach(([x,y])=>{px(x,y,hsl(0,90,48));px(x+1,y,hsl(0,85,32));px(x,y+1,hsl(0,85,38));});});
 tile("wire_on",fill(0,95,52,10));tile("wire_off",fill(0,70,24,6));tile("redstone_block",each((px,r,x,y)=>px(x,y,(x===0||y===0||x===15||y===15)?hsl(0,80,30):((x*3+y*5)%7===0?hsl(0,90,62):J(0,85,42,8,r)))));
 tile("rtorch",px=>{for(let y=6;y<16;y++){px(7,y,hsl(30,45,30));px(8,y,hsl(30,45,40));}[[7,5],[8,5],[7,4],[8,4],[7,3],[8,3]].forEach(([x,y],i)=>px(x,y,hsl(0,95,i<2?40:55)));px(7,2,hsl(10,100,70));});
 tile("lever",px=>{for(let y=10;y<15;y++)for(let x=4;x<12;x++)px(x,y,hsl(0,0,y===10?62:48));for(let k=0;k<8;k++){px(7+(k>>2),10-k,hsl(30,45,38));}px(9,2,hsl(30,45,30));});
@@ -578,6 +597,18 @@ const TUL=(h,s,l)=>cross(hsl(110,50,34),(px)=>{for(let y=2;y<6;y++)for(let x=6;x
 tile("tulip_pink",TUL(330,75,70));tile("tulip_orange",TUL(25,90,56));tile("tulip_white",TUL(0,0,94));
 tile("lavender",(px)=>{for(const cx of [4,8,11]){for(let y=7;y<16;y++)px(cx,y,hsl(120,25,40));for(let y=1;y<7;y++)if((y+cx)%2||y<4)px(cx+(y%2?0:1)*(cx===8?-1:1)*0,y,hsl(268,55,y%2?58:66)),px(cx+(y%2?1:-1),y,hsl(268,50,52));}});
 tile("hedge",each((px,r,x,y)=>px(x,y,r()<.18?hsl(105,50,22):r()<.3?hsl(110,50,40):J(110,48,31,8,r))));
+// 2026-12-07 v43 (Barbara: "keep adding your own ideas and more minecraft and push and better pictures"): slingshot + pebbles, paper lanterns, treehouse kit, caramel apples, glazed tiles, hedgehogs
+tile("slingshot",px=>{const W=(x,y,l)=>px(x,y,hsl(28,50,l));for(let y=9;y<15;y++){W(7,y,34);W(8,y,42);}for(let k=0;k<6;k++){W(6-k,8-k,40);W(5-k,8-k,32);W(9+k,8-k,42);W(10+k,8-k,34);}for(let y=2;y<8;y++){px(2+((y-2)>>1),y,hsl(0,65,48));px(13-((y-2)>>1),y,hsl(0,65,48));}for(let x=5;x<11;x++)px(x,6,hsl(25,40,24));px(7,5,hsl(0,0,58));px(8,5,hsl(0,0,66));});
+tile("pebble",px=>{for(let y=5;y<12;y++)for(let x=4;x<12;x++){const d=Math.hypot((x-7.5)/4,(y-8.2)/3.3);if(d<1)px(x,y,hsl(210,5,d<.45&&x<8&&y<8?72:x+y>18?40:54));}px(6,6,hsl(0,0,84));});
+const PLAN=(h,s,l)=>each((px,r,x,y)=>{if(y<2||y>13)return px(x,y,hsl(25,45,y===0||y===15?18:26));const d=Math.abs(x-7.5)/8,rib=(y-2)%3===2;px(x,y,hsl(h,s,(rib?l-10:l+8-d*12)+(r()-.5)*3+(x===7||x===8?0:0)));if(x%5===2&&!rib)px(x,y,hsl(h,s,l-4));});
+tile("plantern_red",PLAN(2,85,55));tile("plantern_yellow",PLAN(46,95,60));tile("plantern_blue",PLAN(212,80,58));
+tile("treehouse_kit",px=>{for(let y=8;y<16;y++){px(7,y,hsl(28,45,30));px(8,y,hsl(28,45,38));}for(let y=0;y<9;y++)for(let x=1;x<15;x++)if(Math.hypot((x-7.5)/6.5,(y-4)/4.5)<1)px(x,y,hsl(115,50,(x+y)%4?34:42));for(let x=3;x<13;x++){px(x,9,hsl(34,50,52));px(x,10,hsl(34,50,40));}for(let y=6;y<9;y++)for(let x=5;x<11;x++)px(x,y,(x===7||x===8)&&y>6?hsl(25,40,20):hsl(34,50,58));for(let k=0;k<4;k++)for(let x=4+k;x<12-k;x++)px(x,5-k,hsl(0,65,46+k*3));for(let y=11;y<16;y++)px(10,y,hsl(35,40,y%2?55:40));});
+tile("caramel_apple",px=>{for(let y=6;y<16;y++)for(let x=3;x<13;x++){const d=Math.hypot((x-7.5)/5,(y-10.8)/4.8);if(d>=1)continue;const car=y<10||(y<12&&(x*7)%5<2);px(x,y,car?hsl(32,75,x<7&&y<8?62:46):hsl(355,75,x<7?52:40));}for(let y=0;y<7;y++)px(8,y,hsl(35,35,y?72:60));px(5,8,hsl(40,90,78));});
+const GLZ=f=>each((px,r,x,y)=>{const dx=x-7.5,dy=y-7.5;let c=f(dx,dy,Math.hypot(dx,dy),Math.atan2(dy,dx),x,y);if(x===0||y===0||x===15||y===15){const m=/hsl\((\d+),(\d+)%,(\d+)%/.exec(c);if(m)c=hsl(+m[1],+m[2],+m[3]-8);}px(x,y,c);if(y===2&&x>2&&x<6)px(x,y,"rgba(255,255,255,.45)");});
+tile("glazed_orange",GLZ((dx,dy,d,a)=>d<2.6?hsl(50,95,62):d<6.6&&Math.cos(a*8)>.55?hsl(42,95,58):Math.min(Math.hypot(Math.abs(dx)-8,Math.abs(dy)-8),9)<3.6?(Math.hypot(Math.abs(dx)-8,Math.abs(dy)-8)<2?hsl(180,55,40):hsl(40,60,88)):hsl(22,78,50)));
+tile("glazed_yellow",GLZ((dx,dy,d)=>d<1.7?hsl(25,90,52):[[3.3,0],[-3.3,0],[0,3.3],[0,-3.3]].some(([a,b])=>Math.hypot(dx-a,dy-b)<2.2)?hsl(0,0,97):Math.abs(Math.abs(dx)-Math.abs(dy))<.8&&d>5.4?hsl(115,55,38):hsl(48,88,58)));
+tile("glazed_white",GLZ((dx,dy,d,a,x,y)=>{const w=[1,5,9,13].map(b=>Math.abs(y-b-Math.sin(x*Math.PI/4)*1.4));return Math.min(...w)<.75?hsl(215,72,44):Math.min(...w)<1.4?hsl(205,60,72):hsl(40,30,92);}));
+tile("glazed_brown",GLZ((dx,dy)=>{const m=Math.abs(dx)+Math.abs(dy);return m<2.4?hsl(175,50,44):m>5.6&&m<7.4?hsl(42,75,56):m>10?hsl(175,50,44):hsl(20,45,30);}));
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -784,6 +815,11 @@ BL.push({n:"Fortune orb",tex:"fortune_orb",item:true,stack:1},{n:"Blender",tex:[
  {n:"Infested stone",tex:"stone",hard:.5,drop:null,hide:true},{n:"Daylight sensor",tex:["daylight_top","daylight_side","daylight_side"],hard:.6,see:true,shape:"dsensor",rs:true},
  {n:"Daylight sensor on",tex:["daylight_top_on","daylight_side","daylight_side"],hard:.6,see:true,shape:"dsensor",rs:true,src:true,on:true,hide:true,drop:"Daylight sensor"});
 BL.push({n:"Rose",tex:"rose",hard:0,plant:true},{n:"Pink tulip",tex:"tulip_pink",hard:0,plant:true},{n:"Orange tulip",tex:"tulip_orange",hard:0,plant:true},{n:"White tulip",tex:"tulip_white",hard:0,plant:true},{n:"Lavender",tex:"lavender",hard:0,plant:true},{n:"Hedge",tex:"hedge",hard:.4});
+// 2026-12-07 v43: slingshot + pebbles, paper lanterns, treehouse kit, caramel apple, glazed tiles
+BL.push({n:"Slingshot",tex:"slingshot",item:true,stack:1},{n:"Pebble",tex:"pebble",item:true,stack:64},
+ {n:"Red paper lantern",tex:"plantern_red",hard:.3,see:true,shape:"plantern",glow:true,light:true},{n:"Yellow paper lantern",tex:"plantern_yellow",hard:.3,see:true,shape:"plantern",glow:true,light:true},{n:"Blue paper lantern",tex:"plantern_blue",hard:.3,see:true,shape:"plantern",glow:true,light:true},
+ {n:"Treehouse kit",tex:"treehouse_kit",item:true,stack:4},{n:"Caramel apple",tex:"caramel_apple",item:true,food:6},
+ {n:"Orange glazed tile",tex:"glazed_orange",hard:1.4},{n:"Yellow glazed tile",tex:"glazed_yellow",hard:1.4},{n:"White glazed tile",tex:"glazed_white",hard:1.4},{n:"Brown glazed tile",tex:"glazed_brown",hard:1.4});
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
@@ -836,6 +872,7 @@ function boxesOf(id,x,y,z,col){const B=BL[id];switch(B.shape){
   case "pickle":return pickleBoxes(col);
   case "chain":return chainBoxes(col);
   case "drip":return dripBoxes(col,B);
+  case "plantern":return [[.25,0,.25,.75,.75,.75,undefined,2]];
   case "flat":return flatBoxes(col,B);
   case "blender":return [[.2,0,.2,.8,.8,.8,undefined,1]];
   case "dsensor":return [[0,0,0,1,.375,1]];
@@ -1440,6 +1477,7 @@ const KINDS={
   puffer:{name:"Pufferfish",hp:4,hw:.2,h:.35,speed:1.1,animal:true,swim:true,drop:[["RAWFISH",0,1]],say:()=>pop(2600,.05,.05)},
   dune:{name:"Dune shambler",hp:20,hw:.3,h:1.9,speed:2.0,atk:2,drop:[["SAND",0,2],["GOLDINGOT",0,1,.1]],say:()=>tone(110,80,.9,"sawtooth",.07)},
   bog:{name:"Bog archer",hp:16,hw:.3,h:1.9,speed:2.0,ranged:true,drop:[["BONE",0,2],["REDMUSHROOM",0,1,.4],["BROWNMUSHROOM",0,1,.4]],say:()=>pop(1600,.08,.12)},
+  hedgehog:{name:"Hedgehog",hp:5,hw:.22,h:.5,speed:1.1,animal:true,drop:[],say:()=>tone(2300,1900,.04,"sine",.02)},
   stonemite:{name:"Stonemite",hp:6,hw:.32,h:.5,speed:3.4,atk:1,drop:[],say:()=>pop(5200,.05,.05)},shellback:{name:"Shellback",hp:12,hw:.32,h:.55,speed:.9,animal:true,shellback:true,drop:[],say:()=>tone(900,700,.08,"triangle",.03)},
  gloom:{name:"Gloom wing",hp:20,hw:.5,h:.5,speed:3,fly:true,gloom:true,burns:true,atk:3,drop:[["GLOOMMEMBRANE",0,1]],say:()=>tone(240,120,.6,"sawtooth",.03)},
  captain:{name:"Bandit captain",hp:40,hw:.3,h:1.95,speed:2.1,ranged:true,bandit:true,captain:true,drop:[["LIFECHARM",1,1],["EMERALD",1,3],["CROSSBOW",0,1,.3]],say:()=>tone(150,110,.4,"sawtooth",.06)},
@@ -1461,6 +1499,7 @@ function mobMesh(kind){const g=new THREE.Group();const mats=[];const M=c=>{const
     box(g,.07,.07,.02,0x111111,-.14,H+bh*.85,-bl/2-.43);box(g,.07,.07,.02,0x111111,.14,H+bh*.85,-bl/2-.43);}
   else if(kind==="chicken"){for(const x of [-.1,.1])legs.push(limb(.06,.3,.06,0xe8b030,x,.3,0));box(g,.36,.36,.48,0xfafafa,0,.48,0);box(g,.06,.22,.3,0xeeeeee,.21,.5,0);box(g,.06,.22,.3,0xeeeeee,-.21,.5,0);
     box(g,.24,.3,.22,0xfafafa,0,.78,-.24);box(g,.16,.08,.12,0xf0a020,0,.78,-.4);box(g,.08,.1,.06,0xd02020,0,.68,-.36);box(g,.05,.05,.02,0x111111,-.08,.85,-.35);box(g,.05,.05,.02,0x111111,.08,.85,-.35);}
+  else if(kind==="hedgehog"){box(g,.34,.22,.42,0x6a4a2c,0,.16,.03);for(let i=0;i<6;i++)for(let j=-2;j<=2;j++){if(Math.abs(j)===2&&(i===0||i===5))continue;const sp=box(g,.055,.16,.055,(i+j)%2?0x3a2614:0x5c4026,j*.075,.27+(2-Math.abs(j))*.025,.22-i*.075);sp.rotation.x=.55;sp.rotation.z=-j*.38;const tip=box(g,.04,.04,.04,0xd8c8a8,j*.075-Math.sin(-j*.38)*.08,.27+(2-Math.abs(j))*.025+.07,.22-i*.075+.05);tip.rotation.z=-j*.38;}box(g,.2,.16,.14,0xd8b890,0,.14,-.24);box(g,.06,.06,.06,0x1a1a1a,0,.14,-.33);for(const s of [-.07,.07])box(g,.04,.04,.02,0x101010,s,.2,-.31);for(const [x,z] of [[-.12,-.14],[.12,-.14],[-.12,.16],[.12,.16]])box(g,.07,.06,.07,0x4a3420,x,.03,z);}
   else if(kind==="stonemite"){for(let i=0;i<4;i++){box(g,.42-i*.06,.28-i*.03,.2,i%2?0x7a7a78:0x8c8c8a,0,.16,-.25+i*.18);}for(const s of [-.08,.08])box(g,.05,.05,.02,M(0x202020),s,.22,-.36);for(let i=0;i<3;i++)for(const s of [-1,1]){const p=new THREE.Group();p.position.set(s*.18,.1,-.2+i*.16);g.add(p);box(p,.16,.04,.04,0x5a5a58,s*.08,0,0);p.userData.s=s;legs.push(p);}}
   else if(kind==="spider"){const dark=0x2a2420;box(g,.8,.5,.9,dark,0,.5,.25);box(g,.55,.45,.5,0x3a302a,0,.5,-.4);
     for(const [x,y] of [[-.14,.6],[.14,.6],[-.07,.52],[.07,.52]])box(g,.08,.08,.02,M(0xff2020),x,y,-.66);
@@ -1594,8 +1633,8 @@ function dayLight(){return Math.max(0,Math.min(1,Math.sin(clock*Math.PI*2)*3+.5)
 function addMob(kind,x,y,z){const K=KINDS[kind],g=mobMesh(kind);g.position.set(x,y,z);if(g.userData.segs)g.userData.segs.forEach((sg,i)=>sg.position.set(x,y,z+1.2*(i+1)));const m={kind,K,g,hp:K.hp,vx:0,vy:0,vz:0,ground:false,yaw:Math.random()*6.28,t:0,walk:0,hurtT:0,flee:0,cool:1+Math.random(),wx:0,wz:0,sayT:5+Math.random()*20,burnT:0};MOBS.push(m);return m;}
 function removeMob(m){scene.remove(m.g);if(m.g.userData.segs){m.g.userData.segs.forEach(sg=>scene.remove(sg));beamsL().visible=false;const bb=$("#boss");if(bb)bb.classList.add("hidden");}m.g.traverse(o=>{if(o.isMesh)o.geometry.dispose();});const i=MOBS.indexOf(m);if(i>=0)MOBS.splice(i,1);}
 let spawnT=0;
-const LANDANIMALS={plains:["cow","pig","sheep","chicken","rabbit","sheep","cow","horse","horse","cat","bee"],forest:["pig","chicken","wolf","fox","rabbit","cow","sheep","bee"],snow:["rabbit","fox","wolf","goat","goat","polarbear","llama"],desert:["rabbit","camel","camel"],badlands:["rabbit","goat","shellback","shellback"],
-  savanna:["cow","sheep","chicken","rabbit","cow","horse","horse","shellback","llama","llama"],jungle:["chicken","pig","fox","chicken","parrot","parrot","panda","panda"],swamp:["pig","chicken","rabbit","frog","frog","frog"],cherry:["rabbit","sheep","pig","sheep","cat","bee","bee"]};
+const LANDANIMALS={plains:["cow","pig","sheep","chicken","rabbit","sheep","cow","horse","horse","cat","bee","hedgehog"],forest:["pig","chicken","wolf","fox","rabbit","cow","sheep","bee","hedgehog"],snow:["rabbit","fox","wolf","goat","goat","polarbear","llama"],desert:["rabbit","camel","camel"],badlands:["rabbit","goat","shellback","shellback"],
+  savanna:["cow","sheep","chicken","rabbit","cow","horse","horse","shellback","llama","llama"],jungle:["chicken","pig","fox","chicken","parrot","parrot","panda","panda"],swamp:["pig","chicken","rabbit","frog","frog","frog"],cherry:["rabbit","sheep","pig","sheep","cat","bee","bee","hedgehog"]};
 const GRAZE=()=>[ID.GRASS,ID.DRYGRASS,ID.SNOW,ID.MUD,ID.MOSS];
 function spawnTick(){if(DIM===1){underSpawn();return;}if(DIM===2){skySpawn();return;}const animals=MOBS.filter(m=>m.K.animal&&!m.tamed).length,mons=MOBS.length-animals,night=isNight(),under=P.y<heightAt(Math.floor(P.x),Math.floor(P.z))-6;
   if(animals<14&&Math.random()<.6){const a=Math.random()*6.283,r=24+Math.random()*26,x=Math.floor(P.x+Math.cos(a)*r),z=Math.floor(P.z+Math.sin(a)*r),t=topAt(x,z);
@@ -1753,7 +1792,7 @@ function mobAim(){const o=new THREE.Vector3(P.x,P.y+EYE,P.z),d=new THREE.Vector3
     let t0=0,t1=4;for(const [ax,lo,hi] of [["x",p.x-hw,p.x+hw],["y",p.y,p.y+m.K.h],["z",p.z-hw,p.z+hw]]){const dd=d[ax],oo=o[ax];if(Math.abs(dd)<1e-6){if(oo<lo||oo>hi){t0=9;break;}continue;}let a=(lo-oo)/dd,b=(hi-oo)/dd;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);}
     if(t0<=t1&&t0<4&&(!best||t0<best.t))best={m,t:t0};}return best;}
 function attack(m){if(ME.atkCool>0)return;ME.atkCool=.35;swing=1;if(m.boat){hitBoat(m.boat);return;}if(m.cart){hitCart(m.cart);return;}
-  const it=BL[heldId()]||{};if(it.tool)wearHeld();let dmg=(it.tool==="smasher"?6:it.tool==="trident"?8:it.tool==="sword"?[0,4,5,6,8,9][it.tier]:it.tool==="axe"?[0,3,4,5,6,7][it.tier]:it.tool?2:1)+heldE("sharp");if(m.villager){hitVillager(m.villager,dmg);return;}if(it.tool==="smasher")dmg+=smash(m);ME.exh+=.1;
+  const it=BL[heldId()]||{};if(it.tool)wearHeld();let dmg=(it.tool==="smasher"?6:it.tool==="trident"?8:it.tool==="sword"?[0,4,5,6,8,9][it.tier]:it.tool==="axe"?[0,3,4,5,6,7][it.tier]:it.tool?2:1)+heldE("sharp");if(m.villager){hitVillager(m.villager,dmg);return;}if(hedgePrick(m))return;if(it.tool==="smasher")dmg+=smash(m);ME.exh+=.1;
   if(heldE("fire"))m.fireT=2+heldE("fire")*2;LOOTING=heldE("loot");hitMob(m,dmg,m.g.position.x-P.x,m.g.position.z-P.z);LOOTING=0;if(heldE("knock")&&MOBS.includes(m)){const l=Math.hypot(m.g.position.x-P.x,m.g.position.z-P.z)||1;m.vx+=(m.g.position.x-P.x)/l*5*heldE("knock");m.vz+=(m.g.position.z-P.z)/l*5*heldE("knock");}pop(600,.08,.3);}
 // tools: the right one digs faster (pickaxe for stone, axe for wood, shovel for earth); stone by hand is slow
 const CAT=id=>{const n=BL[id].n;if(/^(Soul sand)$/.test(n))return "shovel";if(/rail|Jukebox|Crimson/.test(n))return /rail/.test(n)?"pick":"axe";if(/Log|Planks|table|Bookshelf|Chest|Pumpkin|Melon|Bed|Oak|Ladder|log|planks/.test(n))return "axe";if(/^(Mud|Red sand|Dry grass|Moss)$/.test(n))return "shovel";if(id===ID.TNT)return "";if(/^(Dirt|Grass|Sand|Gravel|Snow|Clay|Path|Farmland)$/.test(n))return "shovel";if(/Leaves|wool|Hay|Cactus|Glass|Lamp/i.test(n)||BL[id].plant)return "";return "pick";};
@@ -3465,7 +3504,7 @@ function pinataBurst(t){const x=t.x+.5,y=t.y+.5,z=t.z+.5;for(let i=0;i<5;i++)bur
 function umbrellaTick(dt){if(heldId()!==ID.UMBRELLA||P.fly||P.ground||P.inWater)return;if(P.vy<-2.2){P.vy=-2.2;ME.peak=null;}}
 // picnic blanket: food eaten while sitting on a blanket fills you more
 function onBlanket(){return [-.05,.3].some(d=>get(Math.floor(P.x),Math.floor(P.y+d),Math.floor(P.z))===ID.PICNICBLANKET);}
-function v41Eat(id){if(id===ID.CANDY){ME.fx=ME.fx||{};ME.fx.swift=Math.max(ME.fx.swift||0,10);fxHud();}if(onBlanket()&&BL[id].food){ME.food=Math.min(20,ME.food+3);ME.sat=(ME.sat||0)+2;bars();toast("🧺 A picnic! Food fills you up more on a blanket.",1600);}}
+function v41Eat(id){v43Eat(id);if(id===ID.CANDY){ME.fx=ME.fx||{};ME.fx.swift=Math.max(ME.fx.swift||0,10);fxHud();}if(onBlanket()&&BL[id].food){ME.food=Math.min(20,ME.food+3);ME.sat=(ME.sat||0)+2;bars();toast("🧺 A picnic! Food fills you up more on a blanket.",1600);}}
 // concrete powder hardens into concrete when it touches water
 const CPOW=()=>Object.fromEntries(["White","Red","Blue","Yellow","Green","Black"].map(c=>[ID[c.toUpperCase()+"CONCRETEPOWDER"],ID[c.toUpperCase()+"CONCRETE"]]));let concT=0;
 function wetNear(x,y,z){for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const n=get(x+a,y+b,z+c);if(n&&BL[n].water&&!BL[n].lava)return true;}return false;}
@@ -3502,10 +3541,58 @@ let dsT=0;function dsensorTick(dt){dsT-=dt;if(dsT>0)return;dsT=1;const day=dayLi
     const inv=!!(META[pk(x,y,z)]&&META[pk(x,y,z)].inv),want=(day!==inv)?ID.DAYLIGHTSENSORON:ID.DAYLIGHTSENSOR;if(b!==want){const m=META[pk(x,y,z)];set(x,y,z,want);if(m)META[pk(x,y,z)]=m;}}}
 function dsensorUse(t,k){const M=META[k]||(META[k]={});M.inv=!M.inv;dsT=0;toast(M.inv?"🌙 Night mode: the sensor turns on when it gets dark.":"☀️ Day mode: the sensor turns on in sunlight.",1800);pop(900,.05,.3);saveSoon();return true;}
 // hooks
-function v42Held(){const id=heldId();if(id===ID.FORTUNEORB)return orbUse();if(id===ID.CHALK)return chalkUse();return false;}
+function v42Held(){if(v43Held())return true;const id=heldId();if(id===ID.FORTUNEORB)return orbUse();if(id===ID.CHALK)return chalkUse();return false;}
 function v42Use(t,k){if(t.b===ID.BLENDER)return blendUse(t);if(t.b===ID.DAYLIGHTSENSOR||t.b===ID.DAYLIGHTSENSORON)return dsensorUse(t,k);return false;}
 function v42Break(t){if(t.b===ID.INFESTEDSTONE&&survival())infestBreak(t);}
-function v42Tick(dt){villGolemTick(dt);if(ME.orbT>0)ME.orbT-=dt;dsensorTick(dt);}
+function v42Tick(dt){v43Tick(dt);villGolemTick(dt);if(ME.orbT>0)ME.orbT-=dt;dsensorTick(dt);}
+// ---- 2026-12-07 v43: our own ideas (slingshot, paper lanterns, treehouse kit, caramel apples, hedgehogs that look after gardens) and, like the block game, glazed tiles ----
+// slingshot: flings a pebble from your bag — quick, a little gravity, 3 damage
+const PEBS=[];
+function slingUse(){if(ME.slingT>0)return true;if(!(count(ID.PEBBLE)>0)){toast("🪨 The slingshot needs pebbles — make 4 from a cobblestone.",1800);return true;}
+  const d=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch)),m=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.13),new THREE.MeshBasicMaterial({color:0x8c8c86}));
+  m.position.set(P.x,P.y+EYE-.1,P.z).addScaledVector(d,.5);scene.add(m);PEBS.push({m,v:d.multiplyScalar(26),life:3});
+  if(MODE!=="creative"){const j=ALLI.find(j=>SL[j]&&SL[j].id===ID.PEBBLE);if(j!==undefined){SL[j].n--;if(!SL[j].n)SL[j]=null;}hud();}
+  ME.slingT=.45;swing=1;tone(520,160,.12,"triangle",.06);return true;}
+function slingTick(dt){if(ME.slingT>0)ME.slingT-=dt;
+  for(let i=PEBS.length-1;i>=0;i--){const B=PEBS[i],p=B.m.position;B.life-=dt;let done=B.life<=0;
+    for(let s=0;s<3&&!done;s++){B.v.y-=14*dt/3;const np=p.clone().addScaledVector(B.v,dt/3),b=get(Math.floor(np.x),Math.floor(np.y),Math.floor(np.z));
+      const hm=MOBS.find(m=>!m.tamed&&!m.keep&&m.hp>0&&Math.hypot(m.g.position.x-np.x,m.g.position.z-np.z)<(m.K.hw||.4)+.15&&np.y>m.g.position.y-.05&&np.y<m.g.position.y+(m.K.h||1));
+      if(hm){hitMob(hm,3,B.v.x,B.v.z);burstColor(np.x,np.y,np.z,0x9a9a90,6);done=true;break;}
+      if(solid(b)){burstColor(p.x,p.y,p.z,0x9a9a90,4);tone(900,700,.04,"square",.03);done=true;break;}
+      if(np.y<1){done=true;break;}p.copy(np);}
+    if(done){scene.remove(B.m);PEBS.splice(i,1);}}}
+// treehouse kit: right-click a tree trunk — a plank deck with railings, a roof, a ladder up the trunk, a chest and paper lanterns
+function treehouseUse(){const t=target;if(!t||!/log|stem/i.test(BL[t.b].n)){toast("🌳 Point at a tree trunk to build a treehouse.",1700);return true;}
+  const L=t.b,tx=t.x,tz=t.z;let by=t.y;while(by>1&&get(tx,by-1,tz)===L)by--;const py=by+4;
+  if(py+5>=CH-1){toast("There's no room for a treehouse here.",1500);return true;}
+  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)for(let y=by;y<=py+4;y++){const x=tx+dx,z=tz+dz,k=pk(x,y,z),b=get(x,y,z);
+    if(CHESTS[k]||(b&&(BL[b].hard===Infinity||BL[b].portal))||META[k]&&!META[k].rb){toast("Something precious is in the way — try another tree.",1800);return true;}}
+  const free=b=>!b||BL[b].plant||BL[b].leaf||BL[b].water,ax=Math.abs(P.x-(tx+.5))>Math.abs(P.z-(tz+.5)),sx=ax?(P.x>tx+.5?1:-1):0,sz=ax?0:(P.z>tz+.5?1:-1),lx=tx+sx,lz=tz+sz;
+  const lid=LADDERV[sz===1?0:sx===-1?1:sz===-1?2:3];for(let y=by;y<=py;y++)if(free(get(lx,y,lz)))set(lx,y,lz,lid);
+  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){if(!dx&&!dz)continue;const x=tx+dx,z=tz+dz,edge=Math.abs(dx)===3||Math.abs(dz)===3,corner=Math.abs(dx)===3&&Math.abs(dz)===3;
+    if(!(x===lx&&z===lz)&&free(get(x,py,z)))set(x,py,z,ID.PLANKS);for(let y=py+3;y>=py+1;y--)if(BL[get(x,y,z)].leaf||BL[get(x,y,z)].plant)set(x,y,z,0);
+    if(corner)for(let y=py+1;y<=py+3;y++)set(x,y,z,ID.OAKFENCE);else if(edge&&free(get(x,py+1,z)))set(x,py+1,z,ID.OAKFENCE);
+    if(free(get(x,py+4,z)))set(x,py+4,z,ID.PLANKS);}
+  const spots=[[2,2],[-2,2],[2,-2],[-2,-2]].filter(([a,b])=>!(tx+a===lx&&tz+b===lz));
+  set(tx+spots[0][0],py+1,tz+spots[0][1],ID.CHEST);set(tx+spots[1][0],py+1,tz+spots[1][1],ID.REDPAPERLANTERN);set(tx+spots[2][0],py+1,tz+spots[2][1],ID.YELLOWPAPERLANTERN);
+  takeHeld(1);swing=1;burstColor(tx+.5,py+1.5,tz+.5,0x8adf6a,24);pop(500,.5,.3);tone(420,840,.4,"sine",.06);toast("🌳 Your treehouse is ready! Climb the ladder by the trunk.",2400);saveSoon();return true;}
+// hedgehogs: shy garden visitors. Get close (or run at them) and they curl into a prickly ball — punching one by hand pricks you.
+// Feed one berries or an apple and it stays as a garden friend: crops near it grow faster.
+function hedgeTick(dt){for(const m of MOBS){if(m.kind!=="hedgehog"||m.hp<=0)continue;const p=m.g.position,d=Math.hypot(P.x-p.x,P.z-p.z),fast=Math.hypot(P.vx||0,P.vz||0)>4.6,near=Math.abs(P.y-p.y)<2;
+    if(!m.keep&&(m.hurtT>0||near&&(d<1.5||d<3.2&&fast))){if(!(m.curl>0)){m.cx=p.x;m.cz=p.z;}m.curl=3.5;}
+    if(m.curl>0){m.curl-=dt;p.x=m.cx;p.z=m.cz;m.vx=m.vz=0;m.flee=0;}
+    const c=m.curl>0?1:0;m.cv=(m.cv||0)+(c-(m.cv||0))*Math.min(1,dt*8);m.g.scale.set(1-m.cv*.08,1-m.cv*.28,1-m.cv*.34);
+    if(m.keep){m.helpT=(m.helpT===undefined?6:m.helpT)-dt;if(m.helpT<=0){m.helpT=6;hedgeHelp(p);}}}}
+function hedgeHelp(p){for(let k=0;k<14;k++){const x=Math.floor(p.x)+Math.floor(Math.random()*11)-5,z=Math.floor(p.z)+Math.floor(Math.random()*11)-5;
+    for(let y=Math.floor(p.y)-2;y<=Math.floor(p.y)+2;y++){const ci=CROPS.indexOf(get(x,y,z));if(ci>=0&&ci<3){set(x,y,z,CROPS[ci+1]);burstColor(x+.5,y+.6,z+.5,0x7ee860,6);return true;}}}return false;}
+function hedgeFeed(m){if(m.keep){toast("🦔 This hedgehog is already your garden friend.",1400);return true;}takeHeld(1);m.keep=true;m.curl=0;
+  for(let i=0;i<3;i++)burstColor(m.g.position.x,m.g.position.y+.6+i*.2,m.g.position.z,0xff6a8a,6);tone(1800,2400,.12,"sine",.04);
+  toast("🦔 The hedgehog loves it! It will stay and look after your plants — crops near it grow faster.",2600);saveSoon();return true;}
+function hedgePrick(m){if(m.kind!=="hedgehog"||!(m.curl>0)||(BL[heldId()]||{}).tool)return false;ME.atkCool=.35;swing=1;hurtMe(1,P.x-m.g.position.x,P.z-m.g.position.z,"A prickly hedgehog got you");toast("🦔 Ouch! A curled-up hedgehog is prickly.",1500);return true;}
+function v43Eat(id){if(id===ID.CARAMELAPPLE){ME.fx=ME.fx||{};ME.fx.swift=Math.max(ME.fx.swift||0,30);fxHud();toast("🍎 Crunchy caramel! You feel speedy.",1400);}}
+function v43Held(){const id=heldId();if(id===ID.SLINGSHOT)return slingUse();if(id===ID.TREEHOUSEKIT)return treehouseUse();
+  if(id===ID.THORNBERRIES||id===ID.APPLE||id===ID.GLOWBERRIES){const mh=mobAim();if(mh&&mh.m.kind==="hedgehog"&&(!target||mh.t<target.t))return hedgeFeed(mh.m);}return false;}
+function v43Tick(dt){slingTick(dt);hedgeTick(dt);}
 const LIT=[];let tntMats=null;
 function tntMaterials(){if(tntMats)return tntMats;const m=n=>{const c=document.createElement("canvas");c.width=c.height=16;const t=TL[n];c.getContext("2d").drawImage(AT,(t%AC_)*T,Math.floor(t/AC_)*T,T,T,0,0,16,16);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=tx.minFilter=THREE.NearestFilter;if("colorSpace" in tx)tx.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:tx});};
@@ -3630,6 +3717,8 @@ RECIPES.push(RP([" W ","WSW"," W "],{W:[ID.REDWOOL,ID.YELLOWWOOL,ID.BLUEWOOL,ID.
 RECIPES.push(RP([" G ","GAG"," G "],{G:ID.GLASS,A:ID.AMETHYSTSHARD},"FORTUNEORB"),RP(["G G","GIG","SRS"],{G:ID.GLASS,I:ID.IRONINGOT,S:ID.STONE,R:ID.REDSTONEDUST},"BLENDER"),RSL([ID.CALCITE],"CHALK",8),RSL([ID.BONEMEAL,ID.CLAY],"CHALK",8),
   RP(["GGG","QQQ","SSS"],{G:ID.GLASS,Q:ID.QUARTZ,S:ID.OAKSLAB},"DAYLIGHTSENSOR"));
 RECIPES.push(RP(["LL","LL"],{L:[ID.LEAVES,ID.BIRCHLEAVES,ID.SPRUCELEAVES,ID.AZALEALEAVES]},"HEDGE",2));
+RECIPES.push(RP(["S S","STS"," S "],{S:ID.STICK,T:ID.STRING},"SLINGSHOT"),RSL([ID.COBBLESTONE],"PEBBLE",4),RP(["P","T","W"],{P:ID.PAPER,T:ID.TORCH,W:ID.REDWOOL},"REDPAPERLANTERN",2),RP(["P","T","W"],{P:ID.PAPER,T:ID.TORCH,W:ID.YELLOWWOOL},"YELLOWPAPERLANTERN",2),RP(["P","T","W"],{P:ID.PAPER,T:ID.TORCH,W:ID.BLUEWOOL},"BLUEPAPERLANTERN",2),
+ RP(["PPP","FDF","LLL"],{P:PL(),F:ID.OAKFENCE,D:ID.LADDER,L:[ID.LOG,ID.BIRCHLOG,ID.SPRUCELOG,ID.JUNGLELOG,ID.ACACIALOG,ID.CHERRYLOG]},"TREEHOUSEKIT"),RSL([ID.APPLE,ID.SUGAR,ID.STICK],"CARAMELAPPLE"));
 PEDGOODS.push(["EMERALD",1,"ROSE",3],["EMERALD",1,"LAVENDER",3],["EMERALD",1,"PINKTULIP",3]);
 PEDGOODS.push(["EMERALD",2,"CANDY",4]);
 PEDGOODS.push(["EMERALD",2,"AZALEA",1],["EMERALD",3,"FLOWERINGAZALEA",1],["EMERALD",2,"SEEDBOMB",4],["EMERALD",1,"SUNFLOWER",3]);
@@ -3644,7 +3733,7 @@ function craftResult(){const w=WIN&&WIN.type==="table"?3:2;const g=[];for(let y=
 function useCraft(){for(let i=0;i<9;i++){const s=CRAFT[i];if(s){s.n--;if(s.n<=0)CRAFT[i]=null;if(s.id===ID.MILKBUCKET&&MODE!=="creative")addTo(SL,ALLI,{id:ID.BUCKET,n:1});}}}
 // the furnace: something to cook on top, fuel below, it comes out on the right
 const SMELT={};const FUEL={};
-function smeltInit(){SMELT[ID.MARSHMALLOW]=ID.TOASTEDMARSHMALLOW;SMELT[ID.KELP]=ID.DRIEDKELP;FUEL[ID.DRIEDKELPBLOCK]=20;Object.assign(SMELT,{[ID.SAND]:ID.GLASS,[ID.COBBLESTONE]:ID.STONE,[ID.IRONORE]:ID.IRONINGOT,[ID.GOLDORE]:ID.GOLDINGOT,[ID.CLAY]:ID.TERRACOTTA,[ID.RAWBEEF]:ID.STEAK,[ID.RAWPORK]:ID.COOKEDPORK,
+function smeltInit(){Object.assign(SMELT,{[ID.ORANGETERRACOTTA]:ID.ORANGEGLAZEDTILE,[ID.YELLOWTERRACOTTA]:ID.YELLOWGLAZEDTILE,[ID.WHITETERRACOTTA]:ID.WHITEGLAZEDTILE,[ID.BROWNTERRACOTTA]:ID.BROWNGLAZEDTILE});SMELT[ID.MARSHMALLOW]=ID.TOASTEDMARSHMALLOW;SMELT[ID.KELP]=ID.DRIEDKELP;FUEL[ID.DRIEDKELPBLOCK]=20;Object.assign(SMELT,{[ID.SAND]:ID.GLASS,[ID.COBBLESTONE]:ID.STONE,[ID.IRONORE]:ID.IRONINGOT,[ID.GOLDORE]:ID.GOLDINGOT,[ID.CLAY]:ID.TERRACOTTA,[ID.RAWBEEF]:ID.STEAK,[ID.RAWPORK]:ID.COOKEDPORK,
   [ID.RAWCHICKEN]:ID.COOKEDCHICKEN,[ID.RAWMUTTON]:ID.COOKEDMUTTON,[ID.LOG]:ID.COAL,[ID.BIRCHLOG]:ID.COAL,[ID.SPRUCELOG]:ID.COAL,[ID.CACTUS]:ID.GREENWOOL,[ID.COPPERORE]:ID.COPPERINGOT,[ID.RAWRABBIT]:ID.COOKEDRABBIT,[ID.RAWFISH]:ID.COOKEDFISH,[ID.REDSAND]:ID.GLASS,[ID.EMERALDORE]:ID.EMERALD,
     [ID.JUNGLELOG]:ID.COAL,[ID.ACACIALOG]:ID.COAL,[ID.CHERRYLOG]:ID.COAL,[ID.MUD]:ID.DIRT,[ID.NETHERRACK]:ID.NETHERBRICKS,[ID.LAPISORE]:ID.LAPIS,[ID.STONE]:ID.SMOOTHSTONE,[ID.REDSTONEORE]:ID.REDSTONEDUST,[ID.QUARTZORE]:ID.QUARTZ,[ID.EMBERDEBRIS]:ID.EMBERSCRAP,[ID.WETSPONGE]:ID.SPONGE,[ID.SKYFRUIT]:ID.POPPEDSKYFRUIT});
   Object.assign(FUEL,{[ID.COAL]:8,[ID.LOG]:1.5,[ID.BIRCHLOG]:1.5,[ID.SPRUCELOG]:1.5,[ID.PLANKS]:1.5,[ID.BIRCHPLANKS]:1.5,[ID.SPRUCEPLANKS]:1.5,[ID.STICK]:.5,[ID.SAPLING]:.5,[ID.CRAFTINGTABLE]:1.5,[ID.BOOKSHELF]:1.5,[ID.CHEST]:1.5,[ID.HAYBALE]:2});
@@ -3894,6 +3983,6 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
