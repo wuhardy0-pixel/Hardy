@@ -766,7 +766,7 @@ $('muteBtn').textContent=muted?'🔇':'🔊';$('muteBtn').onclick=()=>{audioInit
 // ---------------- game state ----------------
 let topDown=false;
 let state='title',heat=0,job=null,timeSinceSeen=99,lastSeen={x:0,z:0},bustT=0,shake=0,lookBack=false,msgT=0,spawnT=0,angry=false,clock=0;
-let evaded=false,driftT=0,airT=0,paintBusy=0,rbT=9,spikeT=7,respT=0;const EVADE_T0=9;const evadeT=()=>heat<1.6?4.5:heat<2.6?6:heat<3.6?8:EVADE_T0;const bustLim=()=>heat<1.6?3.8:heat<2.6?3:heat<3.6?2.3:1.9;
+let evaded=false,driftT=0,airT=0,paintBusy=0,rbT=9,spikeT=7,respT=0;const EVADE_T0=7.5;const evadeT=()=>heat<1.6?4.5:heat<2.6?6:heat<3.6?8:EVADE_T0;const bustLim=()=>heat<1.6?3.8:heat<2.6?3:heat<3.6?2.3:1.9;
 const pickMarker=makeMarker(0xffd23a),hideMarker=makeMarker(0x3fdc7a);const crooks=[];let heistTruck=null;
 function crookMesh(i){while(crooks.length<=i)crooks.push(makeRaccoon());return crooks[i];}
 // ---- 2026-12-02 Barbara: "green arrow to show where the robber is, and a red arrow and exclamation point over police" ----
@@ -1542,7 +1542,7 @@ function carHit(a,b){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),R=a.r+b.r;i
     if(me.type==='player'){const mon=CARS[save.sel].kind==='monster'&&other.mass<2.5;
       if(imp>3){me.hitT=clock;driftT=0;}
       if(mon&&imp>5&&!(other.squash>0))crush(other);
-      if(imp>5){me.health-=(imp-5)*0.6*me.spec.armour*(other.type==='cop'?COP_TYPES[other.ctype||'patrol'].dmg:1)*(mon?.25:1);shake=Math.max(shake,clamp(imp/35,0,.7));crashSnd(imp/45);}
+      if(imp>5){me.health-=(imp-5)*0.6*me.spec.armour*(other.type==='cop'?COP_TYPES[other.ctype||'patrol'].dmg*(heat>3?.6:1):1)*(mon?.25:1);shake=Math.max(shake,clamp(imp/35,0,.7));crashSnd(imp/45);}
       if(other.type==='cop'&&!(disguised()>0&&imp<=6)){if(disguised()>0)blowDisguise('💥 You crashed into the police — they know it\'s you!');if(imp>6)heat+=heat<2?0.06:0.18;angry=true;timeSinceSeen=0;if(other.ctype==='bike'&&imp>3)fallBike(other);else if(me.mass>=2&&imp>9&&other.mass<me.mass+.5){spinCop(other,2.6);if(!mon&&msgT<.5)msg('💪 Shoved!',1);}else if(imp>24&&other.mass<3){spinCop(other,1.6);}}
       if(other.type==='traffic'&&job&&job.picked&&imp>8)heat+=0.05;
       if(other.type==='rival')rivalHit(other,imp);if(other.type==='racer'&&imp>14)other.spin=1;}
@@ -1605,12 +1605,13 @@ function update(dt){
     if(c.parked){c.sees=canSee;if(c.sees)seenNow=true;c.x+=c.vx*dt;c.z+=c.vz*dt;const k=Math.exp(-5*dt);c.vx*=k;c.vz*=k;c.vf=0;
       if(chasing&&d<16){c.wake=(c.wake||0)+dt;if(c.wake>1.2){c.parked=false;c.mode='chase';c.mass=T.mass;}}continue;}
     c.sees=canSee;if(c.sees){seenNow=true;c.mode='chase';}
-    const ram=T.ram&&c.sees&&d<35;const spec={max:(cs.max+T.max+(ram?4:0))*(c.flat>0?.62:1),acc:cs.acc+T.acc,grip:cs.grip,turn:cs.turn+T.turn};
+    const ram=T.ram&&c.sees&&d<35;const spec={max:Math.min(P.spec.max*1.32*.94,(cs.max+T.max+(ram?4:0)))*(c.flat>0?.62:1),   // 2026-12-07: never faster than your nitro
+     acc:cs.acc+T.acc,grip:cs.grip,turn:cs.turn+T.turn};
     let tgt;
     if(c.ctype==='k9'&&c.sniff>0&&!c.sees){c.sniff-=dt;tgt=routeTo(c,P.x,P.z,d<45);if(Math.random()<dt*.7)bark(c);
       if(d<22&&!disg){seenNow=true;c.sees=true;c.mode='chase';c.sniff=0;evaded=false;msg('🐕 Woof! The K-9 found you!',1.6);bark(c);}}
     else if(c.sees||(chasing&&!disg&&heat>1&&timeSinceSeen<.8&&c.mode==='chase')){tgt=soloCopGoal(c,d,ram);}   // 2026-12-06: from 2★ what one police car sees, all of them know (1★ stays as before)
-    else if(chasing&&c.mode!=='wander'){tgt=soloSearch(c,dt);}
+    else if(chasing&&c.mode!=='wander'){if(heat>3&&timeSinceSeen>3&&!(heli&&heli.spotted)&&Math.random()<dt*.2){c.mode='wander';c.spN=0;}tgt=c.mode==='wander'?wander(c):soloSearch(c,dt);}   // 4–5★: they may give up once you're out of sight
     else tgt=wander(c);
     const ri=stepCar(c,c.hold?{gas:false,brake:true,steer:clamp(-wrap(Math.atan2(P.x-c.x,P.z-c.z)-c.h)*2,-1,1)}:copAvoid(c,aiDrive(c,tgt[0],tgt[1],dt,c.sees||chasing),cops),c.mode==='wander'&&!chasing?{max:16,acc:14,grip:8,turn:2.4}:spec,dt);crossingBlock(c);dbPush(c);if(c.ctype==='tow')updateTow(c,d,dt);
     if(ri.hit>32&&c.sees&&c.mass<3)c.spin=0.8;
@@ -1628,11 +1629,11 @@ function update(dt){
     if(job.type==='hot'&&job.timer>0){job.timer-=dt;if(job.timer<=0){job.timer=0;msg('⏰ Too slow — the hot loot cooled off',2);}}}
   else if(angry){if(timeSinceSeen>8){angry=false;heat=0;msg('😮‍💨 They gave up',1.5);}}
   const st=Math.ceil(heat-0.001);if(job&&job.picked&&st>=5&&!job.boss)spawnBoss();
-  // how many police cars are out
+  // how many police cars are out (2026-12-07: while you're out of sight, back-up arrives from further away)
   const active=cops.filter(c=>!c.parked);
   const want=job&&job.picked?(st<=1?2:st===2?3:Math.min(10,2+Math.round(st*1.5))):3;
   spawnT-=dt;
-  if(active.length<want&&spawnT<=0){const c=spawnCopNear(job&&job.picked?60:110,job&&job.picked?140:240);if(c){c.mode=chasing?'search':'wander';active.push(c);}spawnT=job&&job.picked?(st>=4?1.5:st===3?2.2:st===2?3.5:5):5;}
+  if(active.length<want&&spawnT<=0){const hid=timeSinceSeen>2;const c=spawnCopNear(job&&job.picked?(hid?150:60):110,job&&job.picked?(hid?280:140):240);if(c){c.mode=chasing?'search':'wander';active.push(c);}spawnT=job&&job.picked?(st>=4?1.5:st===3?2.2:st===2?3.5:5):5;}
   for(const c of [...cops]){if(c.parked)continue;const d=Math.hypot(P.x-c.x,P.z-c.z);if((active.length>want&&d>200&&!c.sees&&!c.boss)||d>(c.boss?700:420)){removeCop(c);active.splice(active.indexOf(c),1);}}
   // roadblocks (3★) and spike strips (4★)
   if(job&&job.picked&&st>=3){rbT-=dt;if(rbT<=0){const ok=placeRoadblock();rbT=ok?14:3;if(ok){const b=blocks[blocks.length-1];if(b)callout(`📻 Dispatch: roadblock going up at ${crossName(b.i*BL,b.j*BL)}!`);}}}
@@ -1677,8 +1678,9 @@ function update(dt){
     if(job.type==='heist'&&!job.picked){if(spd<5){job.crack+=dt;if(job.crack>=2.2)board();}else{job.crack=Math.max(0,job.crack-dt);if(msgT<.5)msg('🛑 Stop in the ring to crack the truck!',1);}}
     else if(spd<14)board();else if(msgT<.5)msg('🐢 Slow down so they can hop in!',1);}
   else if(job&&job.crack>0)job.crack=Math.max(0,job.crack-dt*.5);
-  if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<7){let watched=timeSinceSeen<2.5&&!disg;if(!disg)for(const c of cops)if(Math.hypot(c.x-P.x,c.z-P.z)<35&&c.spin<=0)watched=true;
-    if(watched){if(msgT<.5)msg('👀 The police are watching — lose them first!',1.2);}else deliver();}
+  // 2026-12-07 Barbara: "when you reach the hideout you can just drop off even if there are police following you" — always; the chase ends
+  if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<7){const tail=cops.some(c=>!c.parked&&Math.hypot(c.x-P.x,c.z-P.z)<60);deliver();
+    for(const c of cops)if(!c.parked){c.mode='wander';c.sees=false;c.role='tail';}bustT=0;timeSinceSeen=99;if(tail)setTimeout(()=>pop('🚓 The gang slams the hideout door — the police lose you!'),900);}
 }
 
 function stepTraffic(dt,P,spd){
@@ -1902,7 +1904,7 @@ function soloRoles(st,disg){const P=player,fresh=!disg&&timeSinceSeen<.8&&((job&
   list.sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));
   const fancy=st<=1?1:st===2?2:st===3?3:9,sp=Math.hypot(P.vx,P.vz);let used=0,said=false;
   list.forEach((c,i)=>{if(i===0||used>=fancy)return;const d=Math.hypot(c.x-P.x,c.z-P.z);
-    if(st>=2&&sp<8&&d<40){c.role='box';c.slot=i-1;used++;if(c.prevRole!=='box'&&!said){said=true;callout(`📻 Unit ${c.unit}: boxing them in!`);}return;}
+    if(st>=2&&sp<6&&d<40&&list.filter(o=>o.role==='box').length<2){c.role='box';c.slot=i-1;used++;if(c.prevRole!=='box'&&!said){said=true;callout(`📻 Unit ${c.unit}: boxing them in!`);}return;}
     const want=i===1?'cut':i===2?(st>=2?'flank':'cut'):i===3?'flank':'cut';
     if(want==='cut'){const n=aheadNode(P.x,P.z,P.vx,P.vz,50,170);if(n!=null&&Math.hypot(GN[n].x-c.x,GN[n].z-c.z)<Math.hypot(GN[n].x-P.x,GN[n].z-P.z)*1.6){c.role='cut';used++;
       if(c.prevRole!=='cut'&&!said){said=true;callout(`📻 Unit ${c.unit}: cutting them off at ${crossName(GN[n].x,GN[n].z)}.`);}c.cutN=n;}return;}
@@ -1926,13 +1928,13 @@ function copAvoid(c,inp,list){const sp=Math.hypot(c.vx,c.vz);
     const fx=Math.sin(c.h),fz=Math.cos(c.h);for(const o of list){if(o===c||o.parked)continue;const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);if(d>7||dx*fx+dz*fz<0)continue;const lat=dx*fz-dz*fx;inp.steer=clamp(inp.steer+(lat>0?1:-1)*.6*(1-d/7),-1,1);}}
   if(sp<2&&c.onGround&&c.stuck>.75&&!(c.rev>0)){c.rev=.9;c.stuck=0;}
   return inp;}
-function soloRadar(dt,st,disg,chasing){if(callT>0)callT-=dt;if(!chasing||st<3||disg||timeSinceSeen<6){radarT=Math.max(radarT,8);return;}radarT-=dt;if(radarT>0)return;radarT=25;const P=player;
+function soloRadar(dt,st,disg,chasing){if(callT>0)callT-=dt;if(!chasing||st<3||disg||timeSinceSeen<6){radarT=Math.max(radarT,8);return;}radarT-=dt;if(radarT>0)return;radarT=45;const P=player;
   if(coverAt(P.x,P.z)||!cops.some(c=>!c.parked&&Math.hypot(c.x-P.x,c.z-P.z)<240))return;
   lastSeen={x:P.x+rnd(-20,20),z:P.z+rnd(-20,20)};lastSeenV={x:0,z:0};for(const c of cops)if(!c.parked){c.mode='search';c.spN=0;}
   callout(`📻 Dispatch: radar ping — suspect somewhere near ${crossName(P.x,P.z)}!`);msg('📡 Police radar ping! They know roughly where you are — hide under cover',2.2);}
 // 🎁 power-up boxes on the roads
 const SOLO_ITEMS=['spike','oil','smoke','emp','boost'],boxes=[];
-function soloBoxes(dt){if(!boxes.length){for(let k=0;k<6;k++){const b={g:netItemMesh(),x:0,z:0,t:0};placePickup(b);boxes.push(b);}}
+function soloBoxes(dt){if(!boxes.length){for(let k=0;k<9;k++){const b={g:netItemMesh(),x:0,z:0,t:0};placePickup(b);boxes.push(b);}}
   const P=player;for(const b of boxes){if(b.t>0){b.t-=dt;if(b.t<=0)placePickup(b);continue;}b.g.position.y=1.6+Math.sin(clock*2.5+b.x)*.3;b.g.children[0].rotation.set(clock*.7,clock*1.3,0);
     if(!soloItem&&P.y<2.4&&Math.hypot(P.x-b.x,P.z-b.z)<3.8){soloItem=SOLO_ITEMS[Math.floor(Math.random()*SOLO_ITEMS.length)];b.g.visible=false;b.t=20+Math.random()*10;
       const I=ITEM_INFO[soloItem];msg(`🎁 ${I[0]} ${I[1]}! Press E (or the 🎁 button) to use it`,2.2);tone(880,.12,'triangle',.08);tone(1320,.14,'triangle',.07,.1);burst(b.x,1.5,b.z,20,[0xb38bff,0xffffff],5,4,10,.6);}}}
