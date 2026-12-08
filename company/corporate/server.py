@@ -1594,6 +1594,20 @@ TRACK_JS = """(function(){
    b.addEventListener("click",function(){box.className="on";M.textContent="";setTimeout(function(){T.focus();},50);});
    box.querySelector("#hwfbC").addEventListener("click",close);
    box.addEventListener("click",function(e){if(e.target===box)close();});
+   // 2026-12-08 (Barbara: feedback pop-up for every game, more often): on game pages the box also
+   // opens by itself after 2 minutes of play, then again every 6 minutes of play (Cancel = not now).
+   if(/^\/play\//.test(path)||window.FEEDBACK_GAME){
+     var nextAsk=120, ak="hwfb_ask_"+label();
+     try{var saved=+localStorage.getItem(ak);if(saved>Date.now())nextAsk=Math.max(120,(saved-Date.now())/1000);}catch(e){}
+     setInterval(function(){
+       if(document.hidden||box.className==="on")return;
+       if(played>=nextAsk){
+         nextAsk=played+360;
+         try{localStorage.setItem(ak,String(Date.now()+360000));}catch(e){}
+         box.className="on";M.textContent="Quick question while you play!";setTimeout(function(){T.focus();},50);
+       }
+     },1000);
+   }
    T.addEventListener("keydown",function(e){e.stopPropagation();});   // typing must not steer the game
    T.addEventListener("keyup",function(e){e.stopPropagation();});
    box.querySelector("#hwfbS").addEventListener("click",function(){
