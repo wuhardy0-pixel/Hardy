@@ -19,4 +19,6 @@ How it plays
 - Levels (by XP) unlock words, creatures, persons and cases: the imperative commands your familiar (iace!), level 3 lets you cast as "we" (-mus) for a double strike, level 5 adds the ablative.
 - **Spellbook**: any correct spell can be kept as a named skill (stored in the browser) and recast with one tap. **Codex** (📖) shows the tables learned so far.
 
+- **Progress, medals, quest** (2026-12-08): level, XP, familiars and 12 medals are kept on the device (Continue / New game on the start screen); losing sends you back to camp, camp heals; a 🎯 quest line and glowing arrow point to the next goal; the first spells glow part by part; WebAudio sounds for every spell.
+
 Controls: tap the parts, Cast (or Enter), Hint, 📖 codex, ☰ pause (P/Esc). 💬 feedback button. No sign-in code in the game.

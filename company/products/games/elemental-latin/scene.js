@@ -324,7 +324,8 @@ canvas.addEventListener("pointerdown",e=>{if(mode!=="world"||walking||!window.__
 // ---- the frame loop
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());tAcc+=dt;
-  tweens=tweens.filter(w=>{w.t+=dt;const t=Math.min(1,w.t/w.dur);w.fn(t);if(t>=1){w.done&&w.done();return false;}return true;});
+  // 2026-12-08: a tween started inside another tween's 'done' used to be lost (it was pushed onto the old list), so taming never finished
+  {const cur=tweens;tweens=[];const keep=cur.filter(w=>{w.t+=dt;const t=Math.min(1,w.t/w.dur);w.fn(t);if(t>=1){w.done&&w.done();return false;}return true;});tweens=keep.concat(tweens);}
   SPARK.step(dt);PUFF.step(dt);SHADERS.forEach(m=>{m.uniforms.uTime.value=tAcc;});
   bandT+=dt;if(bandT>.4){bandT=0;bandY=bandCentre()/innerHeight;}
   if(mode==="battle"){if(me){me.position.y=ME_POS.y+Math.sin(tAcc*2)*.02;faceCam(me);}

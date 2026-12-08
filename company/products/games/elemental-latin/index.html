@@ -153,6 +153,18 @@ html[data-theme=cozy] #banner small{color:var(--ink);text-shadow:0 1px 0 #fff}
 html[data-theme=cozy] .overlay h1 small{text-shadow:none;font-family:"Source Sans 3",sans-serif}
 @media (max-width:430px){#bar button{width:34px;height:34px;margin-left:4px;font-size:15px}}
 html[data-theme=space] #bar button{box-shadow:0 0 8px rgba(34,211,238,.35)}
+
+/* 2026-12-08 quality round: glowing "tap me" for the first spells and the quest, medals, room for the 💬 bubble */
+.nudge{outline:3px solid #ffb020!important;outline-offset:-3px;animation:nudge .9s ease-in-out infinite}
+@keyframes nudge{50%{filter:brightness(1.22);outline-color:#fff1a8}}
+#where .goal{margin-top:3px;font-weight:700;color:var(--gold)}
+.medals span{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.medals span.no{opacity:.3;filter:grayscale(1)}
+#medalToast{position:fixed;left:50%;top:64px;transform:translate(-50%,-30px);opacity:0;z-index:60;pointer-events:none;background:rgba(20,14,36,.92);color:#fff;border:1px solid var(--gold);border-radius:14px;padding:8px 14px;font-size:14px;text-align:center;transition:transform .35s,opacity .35s;max-width:90vw}
+#medalToast.on{transform:translate(-50%,0);opacity:1}#medalToast b{color:#ffd36a}
+html[data-theme=cozy] #medalToast{background:#fff6ea;color:var(--ink);box-shadow:0 4px 0 #ecd0b0}html[data-theme=cozy] #medalToast b{color:#c06a10}
+@media (max-width:560px){#actions{padding-right:54px}}
+@media (max-width:430px){#bar{padding:8px 8px 4px}#bar>div:first-child{font-size:12px;line-height:1.15}#bar b{display:block}#bar button{width:33px;height:33px;margin-left:3px}}
 </style></head><body>
 <canvas id="gl"></canvas><div id="vig"></div><div id="nums"></div>
 <div id="app">
@@ -187,14 +199,15 @@ html[data-theme=space] #bar button{box-shadow:0 0 8px rgba(34,211,238,.35)}
   <h1>Elemental Latin<small>Elemental powers with Latin names. The spell only works if the Latin is right.</small></h1>
   <p>Fire is <span class="lat">ignis</span>, water is <span class="lat">aqua</span>, lightning is <span class="lat">fulmen</span>. To throw fire you need the object form: <span class="lat">ignem iacio</span> — "I throw fire". Get an ending wrong and the spell fizzles, but the game tells you why.</p>
   <p>Thirty heroes to play as — the Windy Wizard first, then the Fire Lord, the Ice Queen, the Obsidian Elf King and more as you earn XP. A 3D world you walk through: ember fields, frost tundra, thunder peaks, shadow woods. Every spell you get right sprays real fire, water or lightning across the arena. Weaken wild creatures and <b>tame</b> them by calling their name in the vocative — <span class="lat">Gryphe, veni!</span>. Duel the mage of each town. Enter the <b>Ludus Royale</b>, where six mages fight until one stands. Earn XP, climb the reward track, unlock outfits and the crown, and keep your own skills in a spellbook.</p>
-  <button id="startBtn">Set out</button><br>
+  <button id="startBtn">Set out</button><br><button id="freshBtn" class="g hidden" style="font-size:14px;padding:9px 18px">New game</button><br>
   <a class="back" href="/games">← back to Hardy Wu</a>
 </div></div>
-<div class="overlay hidden" id="hub"><div>
+<div class="overlay hidden" id="hub" style="padding-bottom:72px"><div>
   <h1 style="font-size:26px">Camp <small id="hubInfo"></small></h1>
   <div class="avatar" id="hubAvatar">🧙</div><div id="hubHero"></div>
   <p style="margin:6px auto">Your hero — more unlock on the reward track (tap a hat to wear it):</p><div class="wardrobe" id="wardrobe"></div>
   <p style="margin:12px auto 4px">Reward track:</p><div class="pass" id="pass"></div>
+  <p style="margin:12px auto 4px">Medals <span class="sm" id="medalCount"></span></p><div class="wardrobe medals" id="medals"></div>
   <p style="margin:12px auto 4px">Familiars (tap one to make it active):</p><div class="opts" id="hubTeam" style="justify-content:center;margin-bottom:10px"></div>
   <button id="wildBtn">🗺️ Explore the world <span style="font-size:13px;font-weight:400;display:block">walk to the wilds, towns and the arena</span></button><br>
   <button id="arenaBtn" class="g">👑 Ludus Royale <span style="font-size:13px;font-weight:400;display:block">six mages enter, the ring shrinks, one stands</span></button>
@@ -207,7 +220,7 @@ html[data-theme=space] #bar button{box-shadow:0 0 8px rgba(34,211,238,.35)}
 </div></div>
 <div class="overlay hidden" id="pause"><div>
   <h1 style="font-size:26px">Paused</h1>
-  <button id="resumeBtn">▶ Continue</button><br><button class="g" id="newBtn">Start over</button>
+  <button id="resumeBtn">▶ Continue</button><br><button class="g" id="newBtn">Title screen</button>
   <p>P or Esc pauses and continues</p><a class="back" href="/games">← back to Hardy Wu</a>
 </div></div>
 <div class="overlay hidden" id="over"><div>
@@ -276,8 +289,14 @@ const $=s=>document.querySelector(s);
 let S=null,sel={noun:null,ncase:null,verb:null,vform:null},paused=false,book=[];
 try{book=JSON.parse(localStorage.getItem("latin_book")||"[]");}catch(e){}
 const fam=()=>S&&S.team.length?S.team[S.active]:null;
-function newRun(){let look={};try{look=JSON.parse(localStorage.getItem("latin_look")||"{}");}catch(e){}S={level:1,xp:0,me:{hp:100,max:100,shield:null,charge:false},foe:null,mode:null,turn:"me",wins:0,team:[],active:0,streak:0,look,crowns:0};W={x:5,y:4,steps:0};hub();}
-function hub(){S.mode=null;S.foe=null;S.royale=null;$("#hub").classList.remove("hidden");renderCamp();$("#hubTeam").innerHTML=S.team.length?S.team.map((c,i)=>`<button class="${i===S.active?"on":""}" data-i="${i}">${c.art} ${c.la} <span class="sm">${EMO[c.el]}</span></button>`).join(""):'<span class="sm">No familiars yet — go into the wild and tame one.</span>';
+function newRun(fresh){let look={};try{look=JSON.parse(localStorage.getItem("latin_look")||"{}");}catch(e){}S={level:1,xp:0,me:{hp:100,max:100,shield:null,charge:false},foe:null,mode:null,turn:"me",wins:0,team:[],active:0,streak:0,look,crowns:0,taught:0,medals:[]};W={x:5,y:4,steps:0};
+  // 2026-12-08: progress is kept on this device (level, XP, familiars, medals); "New game" starts clean
+  const sv=fresh?null:loadSave();if(sv){Object.assign(S,sv.S);S.me={hp:S.me.max||100,max:S.me.max||100,shield:null,charge:false};if(sv.W)W={x:sv.W.x,y:sv.W.y,steps:0};hub();return;}
+  if(fresh)try{localStorage.removeItem("latin_save");}catch(e){}
+  showWorld();banner("YOUR QUEST","walk to the glowing arrow — a town mage waits","#ffd36a");}
+function loadSave(){try{const v=JSON.parse(localStorage.getItem("latin_save")||"null");return v&&v.S&&v.S.level?v:null;}catch(e){return null;}}
+function saveProgress(){if(!S)return;try{localStorage.setItem("latin_save",JSON.stringify({S:{level:S.level,xp:S.xp,wins:S.wins,team:S.team,active:S.active,crowns:S.crowns||0,taught:S.taught||0,medals:S.medals||[],els:S.els||[],seen:S.seen||[],me:{max:S.me.max}},W:{x:W.x,y:W.y}}));}catch(e){}}
+function hub(){if(!S.mode&&S.me.hp<S.me.max){S.me.hp=S.me.max;S.me.shield=null;}S.mode=null;S.foe=null;S.royale=null;$("#hub").classList.remove("hidden");renderCamp();$("#hubTeam").innerHTML=S.team.length?S.team.map((c,i)=>`<button class="${i===S.active?"on":""}" data-i="${i}">${c.art} ${c.la} <span class="sm">${EMO[c.el]}</span></button>`).join(""):'<span class="sm">No familiars yet — go into the wild and tame one.</span>';
   $("#hubTeam").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.active=+b.dataset.i;hub();});
   $("#hubInfo").textContent=`Level ${S.level} · ${S.xp} XP · ${S.me.hp}/${S.me.max} HP · ${S.wins} arena win${S.wins===1?"":"s"}`;render();}
 function goWild(){const pool=CREATURES.filter(c=>c.lvl<=S.level&&!S.team.some(t=>t.la===c.la));const c=pool.length?pool[Math.floor(Math.random()*pool.length)]:CREATURES[Math.floor(Math.random()*CREATURES.length)];
@@ -329,6 +348,7 @@ function levelUp(){const unlocked=[...NOUNS.filter(n=>n.lvl===S.level),...VERBS.
 function cast(){
   if(!S||S.turn!=="me"||paused||!S.mode)return;
   const j=judge();const[txt]=spellText();
+  if(j.ok){S.taught=(S.taught||0)+1;if(window.onGoodCast)onGoodCast();}
   if(!j.ok){g3.fizzle("me");say(`<span class="no">✗ <span class="lat">${txt}</span> fizzles.</span> <span class="hint">${j.why}</span>`);S.streak=0;S.turn="foe";render();setTimeout(foeTurn,1500);return;}
   const n=sel.noun,v=sel.verb,p=sel.vform;
   if(v.kind==="tame"){const chance=Math.min(.95,.25+.7*(1-S.foe.hp/S.foe.max)+(S.streak>=2?.1:0));
@@ -383,8 +403,8 @@ function endEncounter(how){const f=S.foe;let t,x;
   else{S.wins++;S.me.hp=Math.min(S.me.max,S.me.hp+30);gainXp(35);t=`${f.la} yields!`;x=`Town cleared — win ${S.wins}. +35 XP.`+(S.wins>=RIVALS.length-1?" 🏆 Every town mage has yielded — they return stronger.":"");}
   if(S.pendingLevel){x+=`<br><br>${S.pendingLevel}`;S.pendingLevel=null;}
   $("#overTitle").textContent=t;$("#overText").innerHTML=x;$("#nextBtn").textContent=(S.royale&&S.royale.left>1&&S.royale.order.length)?"Next opponent →":"Back to the map";$("#over").classList.remove("hidden");}
-function lose(){$("#overTitle").textContent="You fall…";$("#overText").innerHTML=`${S.foe.la} wins this time. You reached level ${S.level} with ${S.xp} XP and ${S.team.length} familiar${S.team.length===1?"":"s"}.<br>Tip: shields (<span class="lat">aquam voco</span>) and healing (<span class="lat">me sano</span>) win long fights.`;$("#nextBtn").textContent="Start over";$("#over").classList.remove("hidden");S.lost=true;}
-$("#nextBtn").onclick=()=>{$("#over").classList.add("hidden");if(S.lost){newRun();return;}if(S.royale&&S.royale.order.length&&S.royale.left>1){nextRoyale();return;}S.mode=null;S.foe=null;S.royale=null;showWorld();};
+function lose(){$("#overTitle").textContent="You fall…";$("#overText").innerHTML=`${S.foe.la} wins this time. You reached level ${S.level} with ${S.xp} XP and ${S.team.length} familiar${S.team.length===1?"":"s"}.<br>You keep your XP and familiars — rest at camp and try again.<br>Tip: shields (<span class="lat">aquam voco</span>) and healing (<span class="lat">me sano</span>) win long fights.`;$("#nextBtn").textContent="⛺ Back to camp";$("#over").classList.remove("hidden");S.lost=true;}
+$("#nextBtn").onclick=()=>{$("#over").classList.add("hidden");if(S.lost){S.lost=false;S.streak=0;S.royale=null;S.mode=null;S.foe=null;S.me.charge=false;hub();return;}if(S.royale&&S.royale.order.length&&S.royale.left>1){nextRoyale();return;}S.mode=null;S.foe=null;S.royale=null;showWorld();};
 // ---------------- spellbook ----------------
 function saveSkill(){const j=judge();if(!j.ok){say(`<span class="no">Only a correct spell can be kept.</span> <span class="hint">${j.why}</span>`);return;}
   if(sel.noun.isCreature){say("Calls to creatures aren't skills — every creature has its own name.");return;}
@@ -393,7 +413,7 @@ function saveSkill(){const j=judge();if(!j.ok){say(`<span class="no">Only a corr
   book.push({name:(name||txt).slice(0,24),txt,gl,noun:sel.noun.la,ncase:sel.ncase,verb:sel.verb.la,vform:sel.vform});try{localStorage.setItem("latin_book",JSON.stringify(book));}catch(e){}render();say(`<span class="ok">“${name||txt}” added to your spellbook.</span>`);}
 function useSkill(b){sel.noun=NOUNS.find(n=>n.la===b.noun)||(b.noun==="me"?ME:null);sel.ncase=b.ncase;sel.verb=VERBS.find(v=>v.la===b.verb);sel.vform=b.vform;render();}
 // ---------------- render ----------------
-function render(){if(!S)return;const a=avail();
+function render(){if(!S)return;const a=avail();saveProgress();
   $("#lvl").textContent=`Level ${S.level} · ${S.xp} XP`;
   const f=S.foe;
   if(f){$("#foeName").innerHTML=`<span class="lat">${f.la}</span> <span class="sm">${f.en}${f.kind==="creature"?" · wild":" · rival"}</span>`;$("#foeInfo").textContent=`${EMO[f.el]} ${f.el} · ${f.hp}/${f.max} HP · weak to ${weakTo(f.el).map(e=>EMO[e]+" "+e).join(", ")}${f.charging?" · ⚠ gathering power!":""}${f.enraged?" · 😡 enraged":""}`;$("#foeHp").style.width=(100*f.hp/f.max)+"%";$("#foeSh").textContent=f.shield?`🛡 ${f.shield.el} shield ${f.shield.v}`:(f.kind==="creature"?`tame chance now ≈ ${Math.round(Math.min(95,25+70*(1-f.hp/f.max)))}%`:"");}
@@ -406,6 +426,7 @@ function render(){if(!S)return;const a=avail();
   const vb=$("#vends");vb.innerHTML="";a.persons.forEach(p=>{const b=document.createElement("button");const fm=sel.verb?verbForm(sel.verb,p):null;b.innerHTML=sel.verb?`<span class="lat">${fm}${p==="imp"?"!":""}</span> <span class="sm">${p==="imp"?"cmd":p}</span>`:`<span class="sm">${p}</span>`;b.disabled=!sel.verb;if(sel.vform===p)b.classList.add("on");b.onclick=()=>{sel.vform=sel.vform===p?null:p;render();};vb.appendChild(b);});
   const[txt,gl]=spellText();$("#spell").innerHTML=`<span class="lat">${txt}</span>`;$("#gloss").textContent=gl||(S.mode==="wild"?"Weaken it with an element, then call it: name (vocative) + veni!":"Build a spell: a noun, its ending, a verb, its ending.");
   $("#castBtn").disabled=S.turn!=="me"||!S.mode;
+  if(window.afterRender)afterRender(a);
   const bk=$("#book");bk.innerHTML="";const add=document.createElement("button");add.textContent="＋ keep this as a skill";add.onclick=saveSkill;bk.appendChild(add);
   book.forEach(b=>{const x=document.createElement("button");x.innerHTML=`<b>${b.name}</b> <span class="sm lat">${b.txt}</span>`;x.onclick=()=>useSkill(b);bk.appendChild(x);});
 }
@@ -437,8 +458,10 @@ let W={x:5,y:4,steps:0};
 function tileAt(x,y){return TERRAIN[(MAPROWS[y]||"")[x]]||null;}
 function drawMap(){const T=tileAt(W.x,W.y);$("#biome").textContent=`${T.name}${T.el?" · "+T.el.map(e=>EMO[e]).join(""):""}`;$("#coins").textContent=`⭐ ${S.xp} XP · lvl ${S.level}`;
   $("#where").innerHTML=T.wild?`Wild ${T.el.map(e=>EMO[e]).join("")} creatures live here. Press <b>Go</b> to search.`:T.town?`A town. Press <b>Go</b> to challenge the local mage.`:T.arena?`The grand arena. Press <b>Go</b> for the <b>Ludus Royale</b>.`:T.camp?`Your camp. Press <b>Go</b> to rest, change outfit, see the reward track.`:`Open meadow. Walk on.`;
-  $("#actBtn").textContent=T.wild?"Search":T.town?"Duel":T.arena?"Royale":T.camp?"Camp":"Go";}
+  $("#actBtn").textContent=T.wild?"Search":T.town?"Duel":T.arena?"Royale":T.camp?"Camp":"Go";if(window.afterMap)afterMap();}
 let moving=false;
+const fbOpen=()=>{const x=document.getElementById("hwfbBox");return !!(x&&x.className==="on");};
+function blocked(e){return fbOpen()||/^(INPUT|TEXTAREA)$/.test((e&&e.target||{}).tagName||"")||[...document.querySelectorAll(".overlay")].some(o=>!o.classList.contains("hidden"));}
 function move(dx,dy){if(S.mode||moving)return;const nx=W.x+dx,ny=W.y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)return;W.x=nx;W.y=ny;W.steps++;moving=true;g3.walk(nx,ny,[dx,dy],()=>{moving=false;const T=tileAt(nx,ny);if(!S.mode&&T.wild&&Math.random()<.22){startWild(T.el[Math.floor(Math.random()*T.el.length)]);}});drawMap();}
 function act(){const T=tileAt(W.x,W.y);if(T.wild)startWild(T.el[Math.floor(Math.random()*T.el.length)]);else if(T.town)startTown();else if(T.arena)startRoyale();else if(T.camp)hub();}
 function showWorld(){$("#world").classList.add("on");$("#stage").style.display="none";$("#builder").style.display="none";$("#hub").classList.add("hidden");$("#hud").classList.add("hidden");g3.world();drawMap();}
@@ -462,19 +485,127 @@ function saveLook(){try{localStorage.setItem("latin_look",JSON.stringify(S.look|
 // ---------------- wiring ----------------
 $("#dpad").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(!b)return;const[dx,dy]=b.dataset.d.split(",").map(Number);move(dx,dy);});
 $("#actBtn").onclick=act;
-addEventListener("keydown",e=>{if(!S||S.mode)return;const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();move(...m);}else if(e.key===" "){e.preventDefault();act();}});
+addEventListener("keydown",e=>{if(!S||S.mode||paused||blocked(e))return;const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();move(...m);}else if(e.key===" "){e.preventDefault();act();}});
 addEventListener("resize",()=>{if(S&&!S.mode)drawMap();});
 $("#startBtn").onclick=()=>{$("#start").classList.add("hidden");newRun();};
+$("#freshBtn").onclick=()=>{if(loadSave()&&!confirm("Start a new game? Your level, XP and familiars on this device will be reset."))return;$("#start").classList.add("hidden");newRun(true);};
+function paintStart(){const sv=loadSave();$("#startBtn").textContent=sv?`Continue · Level ${sv.S.level}`:"Set out";$("#freshBtn").classList.toggle("hidden",!sv);}paintStart();
 $("#wildBtn").onclick=()=>{S.mode=null;S.foe=null;showWorld();};$("#arenaBtn").onclick=()=>{$("#hub").classList.add("hidden");startRoyale();};$("#campBtn").onclick=()=>{if(S.mode&&S.turn!=="done"&&!confirm("Leave this encounter?"))return;hub();};
 $("#castBtn").onclick=cast;$("#hintBtn").onclick=hint;$("#codexBtn").onclick=codex;$("#codexClose").onclick=()=>$("#codex").classList.add("hidden");
 function pauseGame(){if(!S||paused)return;paused=true;$("#pause").classList.remove("hidden");}
 function resumeGame(){if(!paused)return;paused=false;$("#pause").classList.add("hidden");if(S.turn==="foe")setTimeout(foeTurn,600);}
-$("#pauseBtn").onclick=()=>paused?resumeGame():pauseGame();$("#resumeBtn").onclick=resumeGame;$("#newBtn").onclick=()=>{paused=false;$("#pause").classList.add("hidden");$("#start").classList.remove("hidden");S=null;};
-addEventListener("keydown",e=>{if(e.key==="p"||e.key==="P"||e.key==="Escape"){paused?resumeGame():pauseGame();}else if(e.key==="Enter")cast();});
+$("#pauseBtn").onclick=()=>paused?resumeGame():pauseGame();$("#resumeBtn").onclick=resumeGame;$("#newBtn").onclick=()=>{paused=false;$("#pause").classList.add("hidden");saveProgress();$("#start").classList.remove("hidden");S=null;paintStart();};
+addEventListener("keydown",e=>{if(fbOpen()||/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||""))return;if(e.key==="p"||e.key==="P"||e.key==="Escape"){paused?resumeGame():pauseGame();}else if(e.key==="Enter")cast();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
 window.__latin={get S(){return S},sel,judge,cast,newRun,goWild,goArena,hub,move,fam,outfit,heroImg,OUTFITS,set:(n,c,v,p)=>{sel.noun=n==="me"?ME:(S.foe&&S.foe.la===n?{...S.foe,isCreature:true}:NOUNS.find(x=>x.la===n));sel.ncase=c;sel.verb=VERBS.find(x=>x.la===v);sel.vform=p;render();},spellText,NOUNS,VERBS,CREATURES,RIVALS};
 </script>
 <script src="/play/latin/scene.js"></script>
+<script>/* 2026-12-08 quality round: the game pauses while the 💬 box is open, 🔊 sits in the top bar, the first spells
+   glow part by part, a 🎯 quest line + glowing arrow show where to walk, sounds for every spell, and medals. */
+(function(){
+// ---- 💬 feedback box: pause the duel while it is open, carry on when it closes
+let fbPaused=false;
+(function watchFb(){const box=document.getElementById("hwfbBox");if(!box)return setTimeout(watchFb,400);
+  new MutationObserver(()=>{if(box.className==="on"){if(S&&!paused){pauseGame();fbPaused=true;}}else if(fbPaused){fbPaused=false;resumeGame();}}).observe(box,{attributes:true,attributeFilter:["class"]});})();
+// ---- the 🔊 button joins the top bar (it used to float over the log and the camp)
+document.addEventListener("DOMContentLoaded",()=>{const m=document.getElementById("hwMute"),bar=document.querySelector("#bar>div:last-child");if(m&&bar){m.style.cssText="";bar.insertBefore(m,bar.firstChild);}});
+
+// ---- sounds (WebAudio, made on the fly; the 🔇 button silences them)
+let AC=null;
+function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==="suspended")AC.resume();}catch(e){return null;}return AC;}
+function tone(f,d,type,vol,slide,delay){const c=ac();if(!c)return;const t=c.currentTime+(delay||0);const o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.12,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05);}
+function noise(d,freq,vol,delay,q){const c=ac();if(!c)return;const t=c.currentTime+(delay||0),len=Math.max(1,Math.floor(c.sampleRate*d)),buf=c.createBuffer(1,len,c.sampleRate),ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);const src=c.createBufferSource();src.buffer=buf;const fl=c.createBiquadFilter();fl.type="bandpass";fl.frequency.value=freq||1200;fl.Q.value=q||1;
+  const g=c.createGain();g.gain.value=vol||.2;src.connect(fl);fl.connect(g);g.connect(c.destination);src.start(t);}
+const EL_SOUND={
+  fire:()=>{noise(.5,900,.3);tone(180,.4,"sawtooth",.05,80);},
+  water:()=>{tone(700,.35,"sine",.12,260);noise(.35,2400,.12,.08);},
+  earth:()=>{tone(95,.45,"square",.06,45);noise(.4,260,.35);},
+  air:()=>{noise(.7,2600,.25,0,.6);tone(500,.6,"sine",.04,900);},
+  lightning:()=>{noise(.25,5200,.3);tone(1500,.25,"sawtooth",.06,180);noise(.2,3000,.2,.12);},
+  ice:()=>{tone(1800,.18,"triangle",.08);tone(2400,.22,"triangle",.07,0,.07);tone(3000,.25,"triangle",.05,0,.14);},
+  light:()=>{[880,1320,1760].forEach((f,i)=>tone(f,.35,"sine",.07,0,i*.06));},
+  shadow:()=>{tone(220,.6,"triangle",.09,90);noise(.5,420,.18);}};
+const sfx={
+  hit:()=>{noise(.14,220,.35);tone(130,.18,"square",.05,60);},
+  fizzle:()=>{noise(.45,700,.2);tone(320,.4,"triangle",.07,110);},
+  shield:()=>{tone(400,.35,"triangle",.08,900);tone(600,.35,"sine",.05,1200,.05);},
+  shatter:()=>{noise(.3,3500,.3);tone(2200,.2,"triangle",.05,800);},
+  heal:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.25,"sine",.08,0,i*.08));},
+  callOk:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.3,"triangle",.08,0,i*.09));},
+  callNo:()=>{tone(440,.18,"triangle",.08);tone(392,.3,"triangle",.08,0,.18);},
+  defeat:()=>{tone(220,.7,"sawtooth",.06,50);noise(.5,180,.25,.1);},
+  level:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,i===4?.5:.18,"square",.05,0,i*.11));},
+  medal:()=>{tone(1047,.25,"sine",.09);tone(1319,.45,"sine",.09,0,.12);tone(1568,.5,"sine",.06,0,.24);},
+  step:()=>tone(260+Math.random()*60,.06,"sine",.03),
+  charge:()=>tone(200,.8,"sawtooth",.035,700)};
+addEventListener("pointerdown",()=>ac(),{once:true,capture:true});
+function wrap(k,fn){const o=g3[k];if(typeof o!=="function")return;g3[k]=function(){try{fn.apply(null,arguments);}catch(e){}return o.apply(this,arguments);};}
+if(window.g3){
+  wrap("spell",(el)=>{(EL_SOUND[el]||EL_SOUND.light)();});
+  wrap("flinch",()=>sfx.hit());wrap("fizzle",()=>sfx.fizzle());wrap("shieldOn",()=>sfx.shield());
+  wrap("shieldOff",(side,broken)=>{if(broken){sfx.shatter();if(side==="me")medal("wall");}});
+  wrap("heal",()=>sfx.heal());wrap("call",ok=>ok?sfx.callOk():sfx.callNo());wrap("defeat",()=>sfx.defeat());
+  wrap("walk",()=>sfx.step());wrap("charge",side=>{if(side==="foe")sfx.charge();});}
+const _lu=levelUp;levelUp=function(){_lu.apply(this,arguments);sfx.level();};
+
+// ---- medals: small goals to chase, shown at camp, kept on this device
+const MEDALS=[
+  {id:"first",ic:"✨",name:"First Words",how:"cast your first correct spell"},
+  {id:"town",ic:"🏘️",name:"Town Hero",how:"win a town duel"},
+  {id:"tame",ic:"🐾",name:"Beast Whisperer",how:"tame a creature with the vocative"},
+  {id:"super",ic:"💥",name:"Super Effective",how:"hit with the element your foe is weak to"},
+  {id:"wall",ic:"🛡️",name:"Wall Builder",how:"block a hit with a shield (… voco)"},
+  {id:"heal",ic:"💚",name:"Medicus",how:"heal yourself: me sano"},
+  {id:"combo4",ic:"🔥",name:"On a Roll",how:"4 right spells in a row"},
+  {id:"combo8",ic:"⚡",name:"Latin Lightning",how:"8 right spells in a row"},
+  {id:"we",ic:"🤝",name:"Teamwork",how:"cast as “we” (-mus) with your familiar"},
+  {id:"els",ic:"🌈",name:"Every Element",how:"attack with all eight elements"},
+  {id:"explore",ic:"🧭",name:"Explorer",how:"walk through every kind of land on the map"},
+  {id:"crown",ic:"👑",name:"Crowned",how:"win a Ludus Royale"}];
+let toastT=null;
+function medal(id){if(!S)return;S.medals=S.medals||[];if(S.medals.includes(id))return;const m=MEDALS.find(x=>x.id===id);if(!m)return;S.medals.push(id);saveProgress();
+  let t=document.getElementById("medalToast");if(!t){t=document.createElement("div");t.id="medalToast";document.body.appendChild(t);}
+  t.innerHTML=`${m.ic} <b>Medal: ${m.name}</b><br><span style="font-size:12px">${m.how} · ${S.medals.length}/${MEDALS.length}</span>`;t.classList.add("on");sfx.medal();clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2800);}
+window.onGoodCast=function(){const n=sel.noun,v=sel.verb;if(!n||!v||!S.foe)return;medal("first");
+  if(sel.vform==="p1")medal("we");if(v.kind==="heal")medal("heal");
+  if((v.kind==="attack"||v.kind==="strike"||v.kind==="break")&&n.el){if(dmgMult(n.el,S.foe.el)>1)medal("super");S.els=S.els||[];if(!S.els.includes(n.el)){S.els.push(n.el);if(S.els.length>=8)medal("els");}}};
+function checkMedals(){if(S.wins>=1)medal("town");if(S.team.length)medal("tame");if((S.crowns||0)>0)medal("crown");if(S.streak>=4)medal("combo4");if(S.streak>=8)medal("combo8");}
+
+// ---- guided first spells: the next part to tap glows (first two right spells, and the first tame call)
+function tutorTarget(a){if(!S||!S.mode||S.turn!=="me"||paused||!S.foe)return null;const f=S.foe;
+  if(S.mode==="wild"&&!S.team.length&&f.hp>0&&f.hp<=f.max*.45)return{noun:f.la,ncase:"voc",verb:"venio",vform:"imp",msg:`It's weak — call it by name: ${f.forms.voc}, veni! (“${f.la}, come!”)`};
+  if((S.taught||0)>=2)return null;
+  const strong=Object.keys(BEATS).filter(k=>BEATS[k]===f.el);const n=a.nouns.find(x=>!x.isCreature&&x.el&&strong.includes(x.el))||a.nouns.find(x=>!x.isCreature&&x.el);if(!n)return null;
+  return{noun:n.la,ncase:"acc",verb:"iacio",vform:"s1",msg:`${f.la} is weak to ${n.en} — throw it: ${n.forms.acc} iacio (“I throw ${n.en}”)`};}
+window.afterRender=function(a){document.querySelectorAll("#builder .nudge").forEach(x=>x.classList.remove("nudge"));checkMedals();
+  if(!$("#hub").classList.contains("hidden")){const h=$("#medals");if(h){h.innerHTML=MEDALS.map(m=>`<span class="${(S.medals||[]).includes(m.id)?"":"no"}" title="${m.name} — ${m.how}">${m.ic}</span>`).join("");$("#medalCount").textContent=`${(S.medals||[]).length}/${MEDALS.length} · tap one to see how`;
+    h.querySelectorAll("span").forEach(sp=>sp.onclick=()=>{$("#medalCount").textContent=sp.title;});}}
+  const t=tutorTarget(a);if(!t)return;
+  const steps=[["#nouns",a.nouns.map(n=>n.la),sel.noun&&sel.noun.la,t.noun,"element"],["#nends",a.cases,sel.ncase,t.ncase,"ending"],["#verbs",a.verbs.map(v=>v.la),sel.verb&&sel.verb.la,t.verb,"action"],["#vends",a.persons,sel.vform,t.vform,"verb ending"]];
+  for(const[id,list,cur,want,what]of steps){if(cur===want)continue;const box=$(id),b=box&&box.children[list.indexOf(want)];if(!b)return;b.classList.add("nudge");
+    const l=b.offsetLeft-box.offsetLeft;if(l<box.scrollLeft||l+b.offsetWidth>box.scrollLeft+box.clientWidth)box.scrollLeft=Math.max(0,l-16);
+    $("#gloss").innerHTML=`✨ Tap the glowing ${what}. <span style="opacity:.85">${t.msg}</span>`;return;}
+  $("#castBtn").classList.add("nudge");$("#gloss").innerHTML=`✨ Now press <b>Cast</b>! ${$("#gloss").innerHTML}`;};
+
+// ---- the world: a 🎯 quest line and a glowing arrow towards it
+function goal(){if(S.wins<1)return{text:"Duel the town mage",ok:T=>T.town};
+  if(!S.team.length)return{text:"Tame a wild creature — weaken it, then call it by name",ok:T=>T.wild};
+  if(!(S.crowns>0)&&S.level>=3)return{text:"Win the Ludus Royale for the crown",ok:T=>T.arena};
+  if(S.wins<RIVALS.length-1)return{text:`Duel town mage #${S.wins+1}`,ok:T=>T.town};return null;}
+window.afterMap=function(){document.querySelectorAll("#world .nudge").forEach(x=>x.classList.remove("nudge"));if(!S)return;const here=tileAt(W.x,W.y);if(!here)return;
+  S.seen=S.seen||[];if(!S.seen.includes(here.name)){S.seen.push(here.name);if(Object.keys(TERRAIN).every(k=>S.seen.includes(TERRAIN[k].name)))medal("explore");}
+  checkMedals();const g=goal();if(!g)return;let best=null;
+  if(g.ok(here)){$("#actBtn").classList.add("nudge");$("#where").insertAdjacentHTML("beforeend",`<div class="goal">🎯 ${g.text} — you're here, press <b>${$("#actBtn").textContent}</b>!</div>`);return;}
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const T=tileAt(x,y);if(T&&g.ok(T)){const d=Math.abs(x-W.x)+Math.abs(y-W.y);if(!best||d<best.d)best={x,y,d};}}if(!best)return;
+  const dx=best.x-W.x,dy=best.y-W.y,dir=Math.abs(dx)>=Math.abs(dy)&&dx?[Math.sign(dx),0]:[0,Math.sign(dy)];
+  const btn=document.querySelector(`#dpad button[data-d="${dir[0]},${dir[1]}"]`);if(btn)btn.classList.add("nudge");
+  const way=[dx>0?`▶×${dx}`:dx<0?`◀×${-dx}`:"",dy>0?`▼×${dy}`:dy<0?`▲×${-dy}`:""].filter(Boolean).join(" ");
+  $("#where").insertAdjacentHTML("beforeend",`<div class="goal">🎯 ${g.text} · ${way}</div>`);};
+window.__latin.medal=medal;window.__latin.MEDALS=MEDALS;
+})();
+</script>
 <script>window.FEEDBACK_GAME="Elemental Latin";window.FEEDBACK_POS={right:"12px",bottom:"calc(env(safe-area-inset-bottom,0px) + 12px)"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.
