@@ -137,6 +137,23 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #stuck.show{animation:none}
   html[data-theme=cozy] #toast{background:#fffaf2;color:#3a3150;border:2px solid #f1d6b8}
   html[data-theme=space] #toast{background:#0b1530;border-color:#22e4ff;box-shadow:0 0 14px #22e4ff66}
+  /* 2026-12-08: goal line, deal line, badges; feedback button out of the way, its box above the win screen */
+  #sub{max-width:960px;margin:-6px auto 10px;padding:0 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#bcd0cd}
+  #sub .dl{font-weight:700} #sub .home{font-family:ui-monospace,Menlo,monospace}
+  #sub .bar{flex:0 0 90px;height:7px;border-radius:9px;background:#ffffff1c;overflow:hidden} #sub .bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+  #sub button{padding:4px 11px;font-size:13px} #sub .sp{flex:1}
+  #goal{max-width:924px;margin:0 auto 12px;padding:9px 40px 9px 14px;border-radius:12px;position:relative;font-size:14px;line-height:1.45;background:#0b1530cc;border:1px solid #22e4ff55;color:#d8fbff}
+  #goal b{color:#fff} #goal .x{position:absolute;right:6px;top:5px;border:0;background:none;box-shadow:none;font-size:18px;padding:2px 8px;color:inherit}
+  html[data-theme=cozy] #goal{background:#fffaf2ee;border:2px solid #f1d6b8;color:#4a3b5c} html[data-theme=cozy] #goal b{color:#22325e}
+  html[data-theme=cozy] #sub{color:#7a6658} html[data-theme=cozy] #sub .bar{background:#f1d6b8} html[data-theme=cozy] #sub .bar i{background:#ef8a5a}
+  html[data-theme=space] #sub .bar i{background:#22e4ff;box-shadow:0 0 8px #22e4ff}
+  #hwfb{top:auto!important;bottom:14px!important}   /* bottom-right: never on top of the buttons or foundations */
+  #hwfbBox{z-index:120!important}                  /* above the win / no-moves screens */
+  .win .badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:520px}
+  .win .badges span{padding:5px 11px;border-radius:999px;font-size:13px;font-weight:700;background:#ffffff18;border:1px solid #ffffff33}
+  .win .badges span.new{border-color:var(--gold);box-shadow:0 0 12px #d9b06a88}
+  html[data-theme=cozy] .win .badges span{background:#fffaf2;border:2px solid #f1d6b8;color:#4a3b5c} html[data-theme=cozy] .win .badges span.new{border-color:#ef8a5a}
+  @media (max-width:600px){ #sub{padding:0 8px;gap:7px;font-size:12px;margin-top:-2px} #sub .bar{flex-basis:54px} #goal{margin:0 7px 10px;font-size:13px} .win .stats{gap:10px;font-size:13px} .win .stats b{font-size:19px} .win .mascotWin{width:110px} .top .group.f .lbl .more{display:none} }
   @media (max-width:600px){ #mascot{display:none} html[data-theme=cozy] .brand{font-size:20px} html[data-theme=space] .brand{font-size:15px} .face .art{height:66%} .face.ace .big{font-size:26px} }
 </style></head><body>
 <header>
@@ -150,6 +167,9 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <button onclick="restart()">Restart</button>
   <button onclick="deal()">New game</button>
 </header>
+<div id="sub"><span class="dl" id="dealLbl"></span><span class="bar"><i id="homeBar"></i></span><span class="home" id="homeN">0/52 home</span><span class="sp"></span><button id="dailyBtn" onclick="dailyDeal()" title="The same deal for everyone today">☀️ Today's deal</button></div>
+<div id="goal" hidden><button class="x" onclick="closeGoal()" title="Got it">×</button><b>Goal:</b> get all 52 cards home to the 4 foundations — Ace up to King, one suit each.
+Tap a card, then tap where it goes. A card can sit on one that is <b>one higher and the other colour</b> (red 6 on black 7). Park cards in the free cells. Double-tap sends a card home. Stuck? <b>Hint</b> shows a move, <b>Undo</b> takes it back.</div>
 <div id="board">
   <div class="top">
     <div class="group">
@@ -159,7 +179,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
       </div>
     </div>
     <div class="group f">
-      <div class="lbl">Foundations — build up by suit</div>
+      <div class="lbl">Foundations<span class="more"> — build up by suit</span></div>
       <div class="cells">
         <div class="slot found" data-f="0"></div><div class="slot found" data-f="1"></div><div class="slot found" data-f="2"></div><div class="slot found" data-f="3"></div>
       </div>
@@ -170,7 +190,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="foot">A calm card game from C·Mind. Single-player, just for fun — not a medical or therapeutic product.</div>
 <img id="mascot" src="art/tea_space.png" alt="">
 <canvas id="cascade"></canvas>
-<div class="win" id="win"><img class="mascotWin" id="winCup" src="art/tea_cozy.png" alt=""><h2>You cleared the board!</h2><div class="stats" id="winStats"></div><p>Every card home. FreeCell rewards looking a few moves ahead — nicely played.</p><button onclick="hideWin();deal()">New game</button></div>
+<div class="win" id="win"><img class="mascotWin" id="winCup" src="art/tea_cozy.png" alt=""><h2>You cleared the board!</h2><div class="stats" id="winStats"></div><div class="badges" id="winBadges"></div><p>Every card home. FreeCell rewards looking a few moves ahead — nicely played.</p><button onclick="hideWin();deal()">New game</button></div>
 <div class="win" id="stuck"><button class="close" onclick="hideStuck()">×</button><h2>No moves — try New game.</h2><p>This deal has no legal moves left. Undo to try a different path, or start a new game.</p><button onclick="restart()">Restart same game</button><button onclick="deal()">New game</button></div>
 <script>
 const SUITS=['♠','♥','♦','♣'], RED=s=>s===1||s===2, RANKS=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -178,22 +198,39 @@ const $=id=>document.getElementById(id);
 let free,found,tab,sel,moves,t0,timer,hint=null,autoTimer=null,flyCancel=null,animating=false,log,turn,initialTab;
 let hintMoves=[],hintAt=0,hintSig='';
 
-function deal(){ stopAuto(); animating=false; hint=null;
+// 2026-12-08: every deal has a number (same number = same cards), and there is one shared deal each day
+let dealNo=0,isDaily=false,usedUndo=false,pausedMs=0,pauseAt=0;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dailyNo(){let h=2166136261;for(const ch of 'cmind'+todayKey()){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return 1+((h>>>0)%999999);}
+function loadSt(){try{return JSON.parse(localStorage.getItem('fc.stats')||'{}')||{};}catch(e){return {};}}
+function saveSt(st){try{localStorage.setItem('fc.stats',JSON.stringify(st));}catch(e){}}
+function dailyDeal(){ if(isDaily&&dealNo===dailyNo()){toast("You're already on today's deal");return;} deal(dailyNo(),true); toast("☀️ Today's deal — the same cards for everyone today"); }
+function deal(n,daily){ stopAuto(); animating=false; hint=null;
+  if(moves>0&&!found.every(f=>f.length===13)){const st=loadSt();if(st.streak){st.streak=0;saveSt(st);}}   // leaving a started game ends the win streak
+  dealNo=(typeof n==='number'&&n>0)?n:1+Math.floor(Math.random()*999999); isDaily=!!daily&&dealNo===dailyNo(); usedUndo=false;
+  const R=rng(dealNo);
   const d=[]; for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});
-  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
   tab=[[],[],[],[],[],[],[],[]]; for(let i=0;i<52;i++)tab[i%8].push(d[i]);
   initialTab=tab.map(col=>col.slice());
-  free=[null,null,null,null]; found=[[],[],[],[]]; sel=null; moves=0; log=[]; turn=0;
+  free=[null,null,null,null]; found=[[],[],[],[]]; sel=null; moves=0; log=[]; turn=0; pausedMs=0; pauseAt=0;
   t0=Date.now(); clearInterval(timer); timer=setInterval(tickStat,1000); hideWin(); render(); tickStat(); autoCollect();
 }
 function restart(){ stopAuto(); animating=false; hint=null; sel=null; hintMoves=[]; hintAt=0; hintSig='';
   tab=initialTab.map(col=>col.slice());
-  free=[null,null,null,null]; found=[[],[],[],[]]; log=[]; turn=0; moves=0;
+  free=[null,null,null,null]; found=[[],[],[],[]]; log=[]; turn=0; moves=0; usedUndo=false; pausedMs=0; pauseAt=0;
   t0=Date.now(); clearInterval(timer); timer=setInterval(tickStat,1000);
   hideWin(); render(); tickStat(); autoCollect();
 }
-function tickStat(){ const s=Math.floor((Date.now()-t0)/1000);
-  $('stat').textContent='moves '+moves+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+// the clock stops while the feedback box is open or the page is hidden
+function elapsed(){const now=Date.now();return Math.floor((now-t0-pausedMs-(pauseAt?now-pauseAt:0))/1000);}
+function pauseCheck(){const fb=document.getElementById('hwfbBox');const stop=document.hidden||!!(fb&&fb.classList.contains('on'));
+  if(stop&&!pauseAt)pauseAt=Date.now(); else if(!stop&&pauseAt){pausedMs+=Date.now()-pauseAt;pauseAt=0;}}
+function tickStat(){ pauseCheck(); const s=elapsed();
+  $('stat').textContent='moves '+moves+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(pauseAt?' ⏸':'');
+  const h=found?found.reduce((a,f)=>a+f.length,0):0; $('homeN').textContent=h+'/52 home'; $('homeBar').style.width=(h/52*100)+'%';
+  $('dealLbl').textContent=isDaily?"☀️ Today's deal":'Deal #'+dealNo; $('dailyBtn').hidden=isDaily;
   $('undo').disabled=animating||!(log&&log.length&&log[log.length-1].turn>0); }
 function color(c){return RED(c.s)?'red':'';}
 function isSel(pile,col,idx){return sel&&sel.pile===pile&&sel.col===col&&idx>=sel.idx;}
@@ -286,7 +323,7 @@ function stepAuto(){ autoTimer=null; if(animating)return; const fast=canFullyCle
 }
 // ---- undo (animated, reverses the whole last turn — player move + its auto-collects — card by card) ----
 function undo(){ if(animating)return; stopAuto(); if(!(log.length&&log[log.length-1].turn>0))return;
-  hideWin(); clearInterval(timer); timer=setInterval(tickStat,1000);
+  hideWin(); clearInterval(timer); timer=setInterval(tickStat,1000); usedUndo=true;
   const mt=log[log.length-1].turn; const group=[]; while(log.length&&log[log.length-1].turn===mt)group.push(log.pop());
   animating=true; moves=Math.max(0,moves-1); sel=null; hint=null; tickStat(); undoStep(group,0);
 }
@@ -353,10 +390,20 @@ function fxHome(f,fast){sndHome();const s=slotRect('found',f);if(!s)return;s.el.
   sparkle(s.r.left+s.r.width/2,s.r.top+s.r.height/2,fast?3:7);}
 function fxLand(pile,col){sndPlace();const s=slotRect(pile,col);if(s&&s.el.classList.contains('card')){s.el.classList.remove('land');void s.el.offsetWidth;s.el.classList.add('land');}}
 // best times, kept on this computer
-function winParty(){const secs=Math.floor((Date.now()-t0)/1000);let st={wins:0,best:0};try{st=JSON.parse(localStorage.getItem('fc.stats')||'{}');}catch(e){}
-  st.wins=(st.wins||0)+1;const newBest=!st.best||secs<st.best;if(newBest)st.best=secs;try{localStorage.setItem('fc.stats',JSON.stringify(st));}catch(e){}
+const BADGES={first:'🌱 First win',noundo:'🎯 No undo',quick:'⚡ Under 5 minutes',lean:'🪶 Under 100 moves',daily:"☀️ Today's deal",streak3:'🔥 3 wins in a row',streak5:'🌟 5 wins in a row',dstreak3:'📅 3 days of daily deals'};
+function winParty(){const secs=elapsed();const st=loadSt();st.wins=st.wins||0;st.best=st.best||0;
+  st.wins++;const newBest=!st.best||secs<st.best;if(newBest)st.best=secs;
+  st.streak=(st.streak||0)+1;st.bestStreak=Math.max(st.bestStreak||0,st.streak);
+  const got=[];st.badges=st.badges||{};
+  if(st.wins===1)got.push('first'); if(!usedUndo)got.push('noundo'); if(secs<300)got.push('quick'); if(moves<100)got.push('lean');
+  if(st.streak>=3)got.push('streak3'); if(st.streak>=5)got.push('streak5');
+  if(isDaily){const k=todayKey();const y=new Date(Date.now()-864e5);const yk=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    if(st.dailyLast!==k){st.dailyStreak=(st.dailyLast===yk?(st.dailyStreak||0):0)+1;st.dailyLast=k;} got.push('daily'); if(st.dailyStreak>=3)got.push('dstreak3');}
+  const fresh=got.filter(b=>!st.badges[b]);fresh.forEach(b=>st.badges[b]=todayKey());saveSt(st);
   const mm=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
-  $('winStats').innerHTML=`<span><b>${mm(secs)}</b>time</span><span><b>${moves}</b>moves</span><span><b>${mm(st.best)}</b>${newBest?'new best! 🎉':'best time'}</span><span><b>${st.wins}</b>games won</span>`;
+  $('winStats').innerHTML=`<span><b>${mm(secs)}</b>time</span><span><b>${moves}</b>moves</span><span><b>${mm(st.best)}</b>${newBest?'new best! 🎉':'best time'}</span><span><b>${st.wins}</b>games won</span><span><b>${st.streak}</b>in a row</span>`;
+  $('winBadges').innerHTML=got.map(b=>`<span class="${fresh.includes(b)?'new':''}" title="${fresh.includes(b)?'New!':'Earned again'}">${BADGES[b]}${fresh.includes(b)?' · new':''}</span>`).join('');
+  closeGoal(true);
   [0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.5,'triangle',.06,i*.12));
   startCascade();}
 // the cards bounce off the foundations when you win
@@ -373,8 +420,13 @@ function startCascade(){const c=$('cascade'),x=c.getContext('2d'),W=c.width=inne
     list=list.filter(cd=>cd.x>-cw&&cd.x<W);
     if(k<52||list.length)casRaf=requestAnimationFrame(frame);else casRaf=0;}
   stopCascade();casRaf=requestAnimationFrame(frame);setTimeout(()=>{if(casRaf){stopCascade();}},14000);}
+function closeGoal(quiet){$('goal').hidden=true;try{localStorage.setItem('fc.goalSeen','1');}catch(e){}}
 paintTheme();
-deal();
+{const m=location.search.match(/[?&]deal=(\d{1,6})/);deal(m?+m[1]:undefined);}
+try{if(!localStorage.getItem('fc.goalSeen')&&!(loadSt().wins>0))$('goal').hidden=false;}catch(e){$('goal').hidden=false;}
+// a nudge for someone who hasn't moved yet
+setTimeout(()=>{if(moves===0&&!$('goal').hidden)toast('Not sure where to start? Tap Hint ✨');},25000);
+window.__fc={state:()=>({free,found,tab,moves,dealNo,isDaily,usedUndo,secs:elapsed()}),stats:loadSt};
 </script><script>window.FEEDBACK_GAME="C·Mind FreeCell";window.FEEDBACK_POS={right:"14px",top:"70px"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.
