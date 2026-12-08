@@ -152,6 +152,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   .olAwards b{font-size:28px} .olAwards span{font-weight:900} .olAwards i{font-style:normal;font-weight:800;color:var(--accent)} .olAwards small{opacity:.75;font-size:11px} .olAwards .me{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
   @media (max-width:700px){ #netBig{font-size:54px} }
   #edgeArrow{display:none;font-size:40px;color:#3dff8a;text-shadow:0 0 10px #3dff8a,0 2px 0 #0c5a2a;z-index:6}
+  /* 2026-12-08 quality round */
+  #photoBar{left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:8px 12px;pointer-events:auto;z-index:25;font-weight:800;flex-wrap:wrap;justify-content:center;max-width:94vw}
+  body.photo .hud:not(#photoBar),body.photo #touch,body.photo #hwfb{display:none!important}
+  @media (max-width:600px){ #title .keys{display:none} #radio{top:128px} body.touch #netBar{left:auto;right:16px;transform:none;bottom:186px;flex-direction:column} body.touch #netBar button{font-size:17px;padding:4px 8px} }
 </style></head><body>
 <div id="game"></div>
 <div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦹 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
@@ -167,9 +171,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="hud" id="k9Tag">🐕 K-9 is sniffing your trail…</div>
 <div class="hud" id="gadgets"></div>
 <div class="hud" id="toasts"></div>
-<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button> <button id="radioBtn" title="Radio (N)">📻</button><button id="ctrlBtn" title="Controls (K)">🎮</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button><button id="netLeave" title="Leave the online chase">🚪 Leave</button></div>
+<div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button> <button id="radioBtn" title="Radio (N)">📻</button><button id="ctrlBtn" title="Controls (K)">🎮</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button><button id="photoBtn" title="Photo mode (F)">📸</button><button id="netLeave" title="Leave the online chase">🚪 Leave</button></div>
 <div class="hud panel" id="netBox"></div>
 <div class="hud" id="edgeArrow">➤</div>
+<div class="hud panel" id="photoBar"><span>📸 Photo mode — drag to look around, scroll to zoom</span><button id="photoSave">💾 Save picture</button><button id="photoBack">✖ Back</button></div>
 <div class="hud" id="netBar"><button id="olUse" title="Use your power-up (E or 1)">🎁</button><button data-e="😂">😂</button><button data-e="😎">😎</button><button data-e="👋">👋</button><button data-e="📯" title="Horn">📯</button></div>
 <div class="hud" id="netBig"></div><div class="hud panel" id="netRadio"></div>
 <div id="touch">
@@ -233,6 +238,6 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 (function(){var n=0;['cover_cozy.jpg','cover_space.jpg'].forEach(function(u){var i=new Image();i.onload=function(){if(++n===1)document.body.classList.add('cov');};i.src=u;});})();</script>
 <script src="three.min.js"></script>
 <script src="game.js"></script>
-<script>window.FEEDBACK_GAME="Siren Run";window.FEEDBACK_POS={right:"178px",top:"14px"};</script>
+<script>window.FEEDBACK_GAME="Siren Run";window.FEEDBACK_POS=innerWidth<=600?{right:"14px",top:"172px"}:{right:"178px",top:"14px"};</script>
 <script src="/track.js" defer></script>
 </body></html>
