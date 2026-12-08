@@ -35,6 +35,8 @@ button{font:inherit;font-weight:800;font-size:20px;padding:16px 38px;margin-top:
   background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;box-shadow:0 10px 28px rgba(56,189,248,.42)}
 a{color:#7dd3fc;text-decoration:none;font-weight:700;display:inline-block;margin-top:16px;font-size:14px}
 .small{font-size:13px;color:rgba(255,255,255,.64)}
+p.lead{font-size:17px;font-weight:700;max-width:620px;margin:12px auto 4px}
+#cont button{margin-top:10px} #cont .small{margin:4px 0 0}
 .picks{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .pick{background:rgba(9,28,66,.6);border:2px solid rgba(96,165,250,.35);border-radius:18px;padding:16px 14px;width:170px;cursor:pointer}
 .pick:hover{border-color:#38bdf8;transform:translateY(-3px)}
@@ -78,13 +80,18 @@ html[data-theme=cozy] .pick .t{color:#7a6658}
 html[data-theme=cozy] #music,html[data-theme=cozy] #pauseBtn,html[data-theme=cozy] .dev{background:rgba(122,78,54,.85);border-color:#ffe2b0;box-shadow:none;text-shadow:none}
 html[data-theme=cozy] #pad button,html[data-theme=cozy] #acts button{background:rgba(122,78,54,.78);border-color:#ffe2b0;box-shadow:none;text-shadow:none}
 html[data-theme=cozy] #pad button:active,html[data-theme=cozy] #acts button:active{background:rgba(240,138,75,.75)}
+/* 2026-12-08: on narrow screens the round buttons sit in one row at the top, clear of the map and the D-pad */
+@media (max-width:700px){#music{top:10px;right:10px}#pauseBtn{top:10px;right:62px}#themeBtn{top:10px!important;left:10px!important}
+  #start{padding-top:66px}.pick{width:150px}}
 </style></head><body>
 <canvas id="c"></canvas>
 
 <div class="overlay" id="start"><div>
   <h1>Critter<br>Quest</h1>
-  <p class="small">On a phone or tablet: use the on-screen D-pad, ● to talk/confirm and MENU for items, party and selling.<br>Four regions · shop &amp; healer · MP special moves · abilities &amp; status effects · 32 critters across nine ranks F → E → D → C → B → A → S → SS → SSS · every starter is rank F and evolves into something stronger · specialists (Attacker / Defender / Evader) · press M for the field menu</p>
-  <h2 style="margin-top:22px">Choose your first critter</h2>
+  <p class="lead"><b>Your goal:</b> explore four regions, beat their four ★ Guardians and catch all 32 critters.</p>
+  <p class="small">💻 Arrows / WASD walk · Space talks &amp; picks · M menu &nbsp;·&nbsp; 📱 D-pad walks · ● talks &amp; picks · MENU<br>Critters grow from rank F up to SSS and evolve as they level up.</p>
+  <div id="cont"></div>
+  <h2 style="margin-top:22px" id="pickH">Choose your first critter</h2>
   <div class="picks" id="picks"></div>
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
@@ -93,13 +100,13 @@ html[data-theme=cozy] #pad button:active,html[data-theme=cozy] #acts button:acti
   <h1>Your Team<br>Fainted</h1>
   <p id="revText"></p>
   <button onclick="reviveAll()">✚ Revive at the town healer</button><br>
-  <button style="background:rgba(12,34,78,.8);box-shadow:none" onclick="location.reload()">↺ Start a new adventure</button><br>
+  <button style="background:rgba(12,34,78,.8);box-shadow:none" onclick="newAdventure()">↺ Start a new adventure</button><br>
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
 
 <div class="overlay hidden" id="over"><div>
   <h1 id="ot">Champion!</h1><p id="os"></p>
-  <button onclick="location.reload()">▶ Play again</button><br>
+  <button onclick="newAdventure()">▶ Play again</button><br>
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
 
@@ -139,6 +146,10 @@ function fit(){
   HW=VW/SC;
 }
 addEventListener("resize",fit);fit();
+// 2026-12-08: small screens (phones) draw text bigger so it can be read; BPH = height of the battle's move panel
+const BIG=()=>SC<.8;
+function fs(n){return BIG()?Math.round(Math.max(n*1.3,17)):n;}
+const BPH=()=>BIG()?176:124;
 // design-space coords from a pointer event
 function toStage(cx,cy){const r=c.getBoundingClientRect();
   return{x:((cx-r.left)*(VW/r.width)-OX)/SC,y:((cy-r.top)*(VH/r.height)-OY)/SC};}
@@ -319,6 +330,8 @@ function genMap(k){
   if(ex.up){m[0][mid]=0;m[1][mid]=0;} if(ex.down){m[ROWS-1][mid]=0;m[ROWS-2][mid]=0;}
   if(ex.left){m[midr][0]=0;m[midr][1]=0;} if(ex.right){m[midr][COLS-1]=0;m[midr][COLS-2]=0;}
   for(const n of AREAS[k].npcs){m[n.r][n.c]=k==="cave"?8:0;if(m[n.r+1])m[n.r+1][n.c]=k==="cave"?8:0;}
+  const gd=GUARD[k];if(gd){const fl=k==="cave"?8:k==="peak"||k==="lake"?6:0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)m[gd.r+dr][gd.c+dc]=fl;}
   if(k==="town"){m[2][2]=4;for(const b of TOWN_HOUSES)for(let r=b.r;r<b.r+3;r++)for(let c=b.c;c<b.c+3;c++)m[r][c]=10;}
   return m;
 }
@@ -369,18 +382,36 @@ const Music=(()=>{
   function stop(){playing=false;clearInterval(timer);paint();}
   function paint(){const b=document.getElementById("music");if(b){b.textContent=on?"🔊":"🔇";b.title=on?"music on — click to mute":"music off — click to play";}}
   M.start=start;M.stop=stop;
+  // 2026-12-08: little sound effects (same mute button as the music)
+  const SFX={hit:[[220,0,.08,"square",.05],[150,.05,.1,"square",.045]],big:[[330,0,.07,"square",.06],[196,.05,.08,"square",.06],[110,.1,.16,"square",.05]],
+    miss:[[420,0,.09,"sine",.05],[300,.07,.12,"sine",.04]],coin:[[988,0,.07,"square",.035],[1319,.07,.14,"square",.035]],
+    catch:[[523,0,.1,"triangle",.09],[659,.09,.1,"triangle",.09],[784,.18,.1,"triangle",.09],[1047,.27,.22,"triangle",.1]],
+    level:[[392,0,.1,"square",.05],[523,.1,.1,"square",.05],[659,.2,.1,"square",.05],[784,.3,.3,"square",.06]],
+    goal:[[659,0,.1,"triangle",.08],[880,.1,.1,"triangle",.08],[1175,.2,.3,"triangle",.09]],
+    boss:[[110,0,.35,"sawtooth",.05],[104,.3,.35,"sawtooth",.05],[98,.6,.6,"sawtooth",.06]]};
+  M.sfx=k=>{if(!on||!SFX[k])return;try{
+    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);}
+    if(ctx.state==="suspended")ctx.resume();const t=ctx.currentTime+.01;
+    for(const [f,d0,d,ty,g] of SFX[k])tone(f,t+d0,d,ty,g);}catch(e){}};
   M.toggle=()=>{on=!on;localStorage.setItem("music",on?"on":"off");on?start():stop();paint();};
   document.addEventListener("DOMContentLoaded",paint);
   return M;
 })();
-function begin(pick){Music.start();
+function begin(pick,d){Music.start();
   starter=pick; area="town";map=genMap(area);
   player={c:8,r:8,dir:"down",step:0,px:8*T+T/2,py:8*T+T/2,walk:0};
   party=[mk(pick,5)];
   bag={orb:8,potion:3,ether:2,revive:1,cure:2};
   coins=60;caught=new Set([pick]);steps=0;
+  STATS=newStats();badges=new Set();goalIdx=0;
   state="world";battle=null;dialog=null;
-  say("Riverbend Town — talk to people, then find the tall grass!",260);
+  if(d){   // 2026-12-08: carry on from the saved game
+    party=d.party;Object.assign(bag,d.bag||{});coins=d.coins|0;caught=new Set(d.caught||[pick]);steps=d.steps|0;
+    Object.assign(STATS,d.stats||{});badges=new Set(d.badges||[]);goalIdx=d.goalIdx|0;
+    if(!party.some(p=>p.hp>0))party.forEach(p=>{p.hp=p.max;p.mp=p.mpmax;p.st=null;});
+    area=AREAS[d.area]?d.area:"town";map=genMap(area);placePlayer(d.c,d.r);player.dir=d.dir||"down";
+    say("Welcome back to "+AREAS[area].name+"!  Your goal is at the bottom of the screen.",260);
+  }else say("Welcome to Riverbend Town! Your goal is at the bottom: walk into the tall grass (bottom right).",320);
   document.getElementById("start").classList.add("hidden");document.body.classList.add("playing");
   document.getElementById("revive").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");
@@ -388,6 +419,7 @@ function begin(pick){Music.start();
 const say=(t,d=160)=>{msg=t;msgT=d;};
 const lead=()=>party.find(p=>p.hp>0)||party[0];
 const npcAt=(cl,r)=>AREAS[area].npcs.find(n=>n.c===cl&&n.r===r);
+const guardAt=(cl,r)=>{const g=GUARD[area];return g&&g.c===cl&&g.r===r?g:null;};
 
 /* ---------- movement ---------- */
 function move(dc,dr,dir){
@@ -399,7 +431,7 @@ function move(dc,dr,dir){
   if(nc<0&&ex.left)return go(ex.left,COLS-2,player.r);
   if(nc>=COLS&&ex.right)return go(ex.right,1,player.r);
   const t=map[nr]&&map[nr][nc];
-  if(t===undefined||t===2||t===3||t===7||t===10||npcAt(nc,nr))return;
+  if(t===undefined||t===2||t===3||t===7||t===10||npcAt(nc,nr)||guardAt(nc,nr))return;
   player.c=nc;player.r=nr;player.step++;steps++;
   if(player.r===0&&ex.up)return go(ex.up,player.c,ROWS-2);
   if(player.r===ROWS-1&&ex.down)return go(ex.down,player.c,1);
@@ -417,7 +449,7 @@ function hold(d){const i=HELD.indexOf(d);if(i>=0)HELD.splice(i,1);HELD.push(d);}
 function letGo(d){const i=HELD.indexOf(d);if(i>=0)HELD.splice(i,1);}
 addEventListener("blur",()=>{HELD.length=0;});
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-function go(k,cl,r){area=k;map=genMap(k);fade=22;
+function go(k,cl,r){area=k;map=genMap(k);fade=22;STATS.visited[k]=1;setTimeout(saveGame,0);
   player.c=Math.max(1,Math.min(COLS-2,cl));player.r=Math.max(1,Math.min(ROWS-2,r));
   player.px=player.c*T+T/2;player.py=player.r*T+T/2;
   say("— "+AREAS[k].name+" —",190);}
@@ -436,6 +468,10 @@ function interact(){
   if(state==="shop"){state="world";return;}
   if(state!=="world")return;
   const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.dir];
+  const gd=guardAt(player.c+d[0],player.r+d[1]);
+  if(gd){dialog=badges.has(area)?{t:"You beat the "+gd.name+" — its ★ badge is yours!",col:"#fbbf24"}
+    :{t:"The "+gd.name+" ("+SPECIES[gd.sp].n+", Lv"+gd.lvl+") guards this stone. Press ● again to battle it!",col:"#fbbf24",then:startGuardian};
+    state="dialog";return;}
   const n=npcAt(player.c+d[0],player.r+d[1]);
   if(!n)return;
   if(n.kind==="heal"){party.forEach(p=>{p.hp=p.max;p.mp=p.mpmax;p.st=null;});
@@ -447,7 +483,7 @@ const SHOP=[{k:"orb",n:"Catch Orb",p:12},{k:"potion",n:"Potion (+30 HP)",p:18},
             {k:"ether",n:"Ether (+18 MP)",p:22},{k:"cure",n:"Cure (clears status)",p:16},{k:"revive",n:"Revive",p:40}];
 function shopBuy(){const it=SHOP[shopSel];
   if(coins<it.p){say("Not enough coins!");return;}
-  coins-=it.p;bag[it.k]++;say("Bought "+it.n+"!");}
+  coins-=it.p;bag[it.k]++;STATS.buys++;Music.sfx("coin");say("Bought "+it.n+"!");}
 
 /* ---------- battle ---------- */
 function startBattle(){
@@ -455,6 +491,7 @@ function startBattle(){
   const lvl=Math.max(2,Math.round(A.lvl[0]+Math.random()*(A.lvl[1]-A.lvl[0])));
   battle={foe:mk(i,lvl),turn:"you",anim:0,log:"A wild "+SPECIES[i].n+" ("+SPECIES[i].tier+") appeared!",
           ended:false,menu:"main",sel:0,fx:[],shake:0,vfx:[]};
+  STATS.battles++;HELD.length=0;
   state="battle";
 }
 function burst(cx,cy,col,n=16){
@@ -475,7 +512,7 @@ function damage(att,def,power,type,label,isMove){
   // evasion first — Evaders slip out of the way
   const dodgeCh=Math.min(.55,(def.eva||0)*.012+(def.sp==="dodge"?.14:0)-(att.eva||0)*.003);
   if(Math.random()<dodgeCh){
-    battle.log=label+" "+def.n+" DODGED it!";
+    battle.log=label+" "+def.n+" DODGED it!";Music.sfx("miss");
     burst(def===battle.foe?W*.68:W*.30,def===battle.foe?200:400,"#e2e8f0",10);
     return 0;
   }
@@ -497,7 +534,7 @@ function damage(att,def,power,type,label,isMove){
     return 0;
   }
   battle.log=label+(e>1?" Super effective!":e<1?" Not very effective.":"")+" -"+dmg;
-  battle.shake=10;
+  battle.shake=10;Music.sfx(e>1?"big":"hit");
   const isFoe=def===battle.foe;
   burst(isFoe?W*.68:W*.30,isFoe?200:400,att.col,14);
   if(dmg>0&&def.ab==="thorns"&&isMove!=="recoil"){
@@ -547,23 +584,26 @@ function battleAct(kind,arg){
     endTurn();
   }
   else if(kind==="catch"){
-    if(!bag.orb){battle.log="No orbs left!";return;}
+    if(battle.boss){battle.log="A Guardian can't be caught — beat it to win its ★ badge!";return;}
+    if(!bag.orb){battle.log="No orbs left! Buy more at the shop in town.";return;}
     bag.orb--;
     const tierPen={F:0,E:0,D:0,C:.02,B:.05,A:.09,S:.14,SS:.2,SSS:.28}[foe.tier];
     const odds=Math.max(.05,.36+(1-foe.hp/foe.max)*.5-foe.lvl*.005-tierPen+(foe.st?.12:0));
     if(Math.random()<odds){
-      caught.add(foe.i);if(party.length<6)party.push(foe);
+      const isNew=!caught.has(foe.i),full=party.length>=6;
+      caught.add(foe.i);if(!full)party.push(foe);STATS.catches++;Music.sfx("catch");
       battle.log="Caught "+foe.n+"!";battle.ended=true;burst(W*.68,200,"#fbbf24",26);
       setTimeout(()=>{state="world";battle=null;
-        say("Caught "+foe.n+" ["+foe.tier+"]!  ("+caught.size+"/"+SPECIES.length+")");
+        say("Caught "+foe.n+" ["+foe.tier+"]!"+(isNew?"  NEW!":"")+"  ("+caught.size+"/"+SPECIES.length+")"+
+            (full?"  Your team is full (6), so it went home — it still counts in your book.":""),full?300:180);saveGame();
         if(caught.size>=SPECIES.length)win();},1000);
-    }else{battle.log="It broke free!";endTurn();}
+    }else{battle.log="It broke free!"+(foe.hp>foe.max*.5?" Wear it down first.":"");Music.sfx("miss");endTurn();}
   }
   else if(kind==="run"){
-    if(Math.random()<.6+lead().spd*.02){say("Got away safely!");state="world";battle=null;}
+    if(battle.boss||Math.random()<.6+lead().spd*.02){say(battle.boss?"You stepped back from the Guardian. Come back stronger!":"Got away safely!");state="world";battle=null;return;}
     else{battle.log="Couldn't escape!";endTurn();}
   }
-  battle.menu="main";battle.sel=0;
+  if(battle){battle.menu="main";battle.sel=0;}
 }
 function afterYou(){
   const foe=battle.foe;
@@ -571,15 +611,19 @@ function afterYou(){
     battle.ended=true;burst(W*.68,200,foe.col,30);
     const me=lead(),gain=6+foe.lvl*2+(TIERS.indexOf(foe.tier)*3),cash=8+foe.lvl*3+TIERS.indexOf(foe.tier)*4;
     me.xp+=gain;coins+=cash;
-    const res=grantLevels(me);
+    const res=grantLevels(me),boss=battle.boss;
+    STATS.wins++;Music.sfx(boss||res.levels?"level":"coin");
     setTimeout(()=>{state="world";battle=null;
       let t=foe.n+" fainted! +"+gain+" XP, +"+cash+" coins";
+      if(boss){const g=GUARD[boss];badges.add(boss);coins+=g.coins;bag.orb+=2;bag.potion+=1;
+        t="★ You beat the "+g.name+" and won its badge ("+badges.size+"/4)! +"+(cash+g.coins)+" coins, +2 orbs, +1 potion.";
+        if(badges.size===4)t+="  ALL FOUR BADGES — you are the Riverbend Champion!";}
       if(res.levels)t+=" — LEVEL UP to "+me.lvl+"!";
       for(const e of (res.evolved||[]))
         t+="  ✦ "+e.was+" EVOLVED into "+e.now+" — rank "+e.wasTier+" → "+e.tier+"!";
       if(res.learned.length)t+=" Learned "+res.learned.join(", ")+"!";
       if(res.blocked.length)t+=" ("+res.blocked[0]+")";
-      say(t,240);},950);
+      say(t,boss?380:240);saveGame();},950);
     return;
   }
   endTurn();
@@ -742,59 +786,62 @@ function menuUse(){
 function drawMenu(){
   drawWorld();
   panel(40,90,W-80,H-260);
-  x.fillStyle="#fff";x.font="900 italic 24px Inter";x.textAlign="center";x.fillText("MENU",W/2,130);
+  x.fillStyle="#fff";x.font="900 italic "+fs(24)+"px Inter";x.textAlign="center";x.fillText("MENU",W/2,130);
   // tabs
   ["ITEMS","PARTY","SELL"].forEach((t,i)=>{
     const px=W/2-165+i*110;
     x.fillStyle=i===fmTab?"rgba(56,189,248,.3)":"rgba(255,255,255,.06)";
     x.fillRect(px,142,100,28);
-    x.fillStyle=i===fmTab?"#fff":"rgba(255,255,255,.6)";x.font="900 italic 14px Inter";
+    x.fillStyle=i===fmTab?"#fff":"rgba(255,255,255,.6)";x.font="900 italic "+fs(14)+"px Inter";
     x.fillText(t,px+50,161);});
   if(fmTab===0){
     FIELD_ITEMS.forEach((it,i)=>{const yy=210+i*46;
       if(i===fmSel){x.fillStyle=PAL().sel;x.fillRect(58,yy-22,W-116,38);}
-      x.textAlign="left";x.fillStyle=bag[it.k]?"#fff":"rgba(255,255,255,.35)";x.font="700 16px Inter";
+      x.textAlign="left";x.fillStyle=bag[it.k]?"#fff":"rgba(255,255,255,.35)";x.font="700 "+fs(16)+"px Inter";
       x.fillText(it.n,76,yy);
-      x.fillStyle="rgba(255,255,255,.55)";x.font="700 11px Inter";x.fillText(it.d,76,yy+15);
-      x.textAlign="right";x.fillStyle="#fbbf24";x.font="900 italic 15px Inter";
+      x.fillStyle="rgba(255,255,255,.55)";x.font="700 "+fs(11)+"px Inter";x.fillText(it.d,76,yy+15);
+      x.textAlign="right";x.fillStyle="#fbbf24";x.font="900 italic "+fs(15)+"px Inter";
       x.fillText("x"+bag[it.k],W-76,yy);});
     const me=lead();
-    x.textAlign="center";x.fillStyle="rgba(255,255,255,.7)";x.font="700 12px Inter";
+    x.textAlign="center";x.fillStyle="rgba(255,255,255,.7)";x.font="700 "+fs(12)+"px Inter";
     x.fillText("Using on "+me.n+"  ·  HP "+me.hp+"/"+me.max+"  ·  MP "+me.mp+"/"+me.mpmax,W/2,H-300);
   }else if(fmTab===2){
-    x.textAlign="center";x.fillStyle="#fbbf24";x.font="700 12px Inter";
+    x.textAlign="center";x.fillStyle="#fbbf24";x.font="700 "+fs(12)+"px Inter";
     x.fillText("Wandering trader  ·  you have ◎ "+coins,W/2,192);
     party.forEach((p,i)=>{const yy=222+i*50;
       if(i===fmSel){x.fillStyle="rgba(251,191,36,.2)";x.fillRect(58,yy-22,W-116,42);}
       critter(88,yy,p.col,14,false,x,0,p.i);
-      x.textAlign="left";x.fillStyle="#fff";x.font="900 italic 15px Inter";
+      x.textAlign="left";x.fillStyle="#fff";x.font="900 italic "+fs(15)+"px Inter";
       x.fillText(p.n.toUpperCase()+" Lv"+p.lvl,112,yy-2);
       tierBadge(112+x.measureText(p.n.toUpperCase()+" Lv"+p.lvl).width+8,yy-2,p.tier);
-      x.fillStyle="rgba(255,255,255,.55)";x.font="700 10px Inter";
+      x.fillStyle="rgba(255,255,255,.55)";x.font="700 "+fs(10)+"px Inter";
       x.fillText(SPEC[p.sp].n+" · HP "+p.hp+"/"+p.max,112,yy+13);
-      x.textAlign="right";x.fillStyle="#fbbf24";x.font="900 italic 16px Inter";
+      x.textAlign="right";x.fillStyle="#fbbf24";x.font="900 italic "+fs(16)+"px Inter";
       x.fillText("◎"+sellPrice(p),W-76,yy+2);
-      if(fmAsk===i){x.fillStyle="#f472b6";x.font="700 10px Inter";
+      if(fmAsk===i){x.fillStyle="#f472b6";x.font="700 "+fs(10)+"px Inter";
         x.fillText("press again to confirm",W-76,yy+16);}});
-    x.textAlign="center";x.fillStyle="rgba(255,255,255,.7)";x.font="700 12px Inter";
+    x.textAlign="center";x.fillStyle="rgba(255,255,255,.7)";x.font="700 "+fs(12)+"px Inter";
     x.fillText(party.length<2?"You need at least one critter — catch more first!"
                              :"● sells the chosen critter · higher tier and level pay more",W/2,H-300);
   }else{
     party.forEach((p,i)=>{const yy=205+i*54;
       if(i===fmSel){x.fillStyle=PAL().sel;x.fillRect(58,yy-24,W-116,46);}
       critter(88,yy+2,p.col,15,false,x,0,p.i);
-      x.textAlign="left";x.fillStyle=p.hp>0?"#fff":"rgba(255,255,255,.4)";x.font="900 italic 15px Inter";
+      x.textAlign="left";x.fillStyle=p.hp>0?"#fff":"rgba(255,255,255,.4)";x.font="900 italic "+fs(15)+"px Inter";
       x.fillText(p.n.toUpperCase()+" Lv"+p.lvl,112,yy-4);
       tierBadge(112+x.measureText(p.n.toUpperCase()+" Lv"+p.lvl).width+8,yy-4,p.tier);
       bar(112,yy+2,150,p.hp,p.max,p.hp>p.max*.3?"#34d399":"#f87171",6);
       bar(112,yy+11,150,p.mp,p.mpmax,"#60a5fa",5);
-      x.fillStyle=SPEC[p.sp].col;x.font="700 10px Inter";
-      x.fillText(SPEC[p.sp].n+" · ATK "+p.atk+" DEF "+p.def+" EVA "+p.eva,272,yy+2);
-      if(p.st){x.fillStyle=EFFECTS[p.st].col;x.fillText(EFFECTS[p.st].n,272,yy+14);}});
-    x.textAlign="center";x.fillStyle="rgba(255,255,255,.7)";x.font="700 12px Inter";
+      x.fillStyle=SPEC[p.sp].col;x.font="700 "+fs(10)+"px Inter";
+      if(BIG()){x.textAlign="right";   // phones: stats on the right so they don't run into the name
+        x.fillText(SPEC[p.sp].n+" · ATK "+p.atk+" DEF "+p.def+" EVA "+p.eva,W-66,yy+16);
+        if(p.st){x.fillStyle=EFFECTS[p.st].col;x.fillText(EFFECTS[p.st].n,W-66,yy-6);}}
+      else{x.fillText(SPEC[p.sp].n+" · ATK "+p.atk+" DEF "+p.def+" EVA "+p.eva,272,yy+2);
+      if(p.st){x.fillStyle=EFFECTS[p.st].col;x.fillText(EFFECTS[p.st].n,272,yy+14);}}});
+    x.textAlign="center";x.fillStyle="rgba(255,255,255,.7)";x.font="700 "+fs(12)+"px Inter";
     x.fillText("● sets your lead critter",W/2,H-300);
   }
-  x.textAlign="center";x.fillStyle="rgba(255,255,255,.6)";x.font="700 12px Inter";
+  x.textAlign="center";x.fillStyle="rgba(255,255,255,.6)";x.font="700 "+fs(12)+"px Inter";
   x.fillText("▲▼ choose · ◀▶ switch tab · ● use/sell · M / tap outside to close",W/2,H-272);
 }
 
@@ -811,7 +858,7 @@ function press(a){
   }
   if(state==="world"){if(a==="up")move(0,-1,"up");else if(a==="down")move(0,1,"down");
     else if(a==="left")move(-1,0,"left");else if(a==="right")move(1,0,"right");else if(a==="act")interact();}
-  else if(state==="dialog"){dialog=null;state="world";}
+  else if(state==="dialog")closeDialog();
   else if(state==="shop"){if(a==="up")shopSel=(shopSel+SHOP.length-1)%SHOP.length;
     else if(a==="down")shopSel=(shopSel+1)%SHOP.length;else if(a==="act")shopBuy();else if(a==="left")state="world";}
   else if(state==="battle")battlePress(a);
@@ -840,8 +887,19 @@ function battlePress(a){
 }
 const KEYDIR={arrowup:"up",w:"up",arrowdown:"down",s:"down",arrowleft:"left",a:"left",arrowright:"right",d:"right"};
 addEventListener("keyup",e=>{const dk=KEYDIR[e.key.toLowerCase()];if(dk)letGo(dk);});
+// 2026-12-08: the 💬 feedback box (from /track.js) pauses the game; while it is open keys never steer the game
+const fbOpen=()=>{const b=document.getElementById("hwfbBox");return !!(b&&b.classList.contains("on"));};
+const pauseShown=()=>!document.getElementById("pause").classList.contains("hidden");
+let fbWas=false,fbPaused=false;
+function watchFeedback(){const on=fbOpen();
+  if(on&&!fbWas){fbWas=true;HELD.length=0;
+    if(!pauseShown()&&document.body.classList.contains("playing")){pauseGame();fbPaused=pauseShown();}}
+  else if(!on&&fbWas){fbWas=false;HELD.length=0;if(fbPaused){fbPaused=false;if(pauseShown())resumeGame();}}}
 addEventListener("keydown",e=>{
+  if(fbOpen())return;
   const k=e.key.toLowerCase();
+  if(!document.body.classList.contains("playing")){if((k==="enter"||k===" ")&&loadSave()&&!document.getElementById("start").classList.contains("hidden")){e.preventDefault();continueGame();}return;}
+  if(pauseShown()&&k!=="p"&&k!=="escape")return;          // paused (also mid-battle): only P / Esc do anything
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
   const dk=KEYDIR[k];
   if(dk){hold(dk);if(state!=="world"||!e.repeat)press(dk);}
@@ -864,13 +922,13 @@ c.addEventListener("pointerdown",e=>{
     if(i>=0&&i<list.length){if(i!==fmSel)fmAsk=-1;fmSel=i;menuUse();}
     return;
   }
-  if(state==="dialog"){dialog=null;state="world";return;}
+  if(state==="dialog"){closeDialog();return;}
   if(state==="shop"){const i=Math.floor((py-200)/44);if(i>=0&&i<SHOP.length){shopSel=i;shopBuy();}
     if(py>H-70)state="world";return;}
   if(state==="battle"&&battle&&battle.turn==="you"&&!battle.ended){
-    if(py<H-124)return;
+    if(py<H-BPH())return;
     const bx=px+OX/SC;                       // battle draws full-width
-    const list=menuList(),col=bx<HW/2?0:1,row=py<H-64?0:1,idx=row*2+col;
+    const list=menuList(),col=bx<HW/2?0:1,row=py<(BIG()?H-57:H-43)?0:1,idx=row*2+col;
     if(idx<list.length){battle.sel=idx;battlePress("act");}
     else if(battle.menu!=="main"){battle.menu="main";battle.sel=0;}
   }
@@ -1032,6 +1090,7 @@ function drawWorld(){
       x.fillStyle=n.kind==="shop"?"#fbbf24":"#34d399";
       x.fillText(n.kind==="shop"?"$":"✚",px,py-24+bob);}
   }
+  drawGuardian();
   // player (smooth walk)
   const tx=player.c*T+T/2,ty=player.r*T+T/2;
   if(state==="world"){
@@ -1057,61 +1116,94 @@ function drawWorld(){
   if(player.dir!=="up"){x.fillRect(ox-5,-12,3,3.5);x.fillRect(ox+2,-12,3,3.5);}
   x.restore();}
 
+  drawGoalMarker();drawGuardianLabel();
   // HUD — drawn across the full screen width, not just the play field
   x.save();x.translate(-OX/SC,0);
   panel(0,MAPH,HW,H-MAPH);
-  const me=lead();
+  const me=lead(),R=HW-12;
+  if(BIG()){   // 2026-12-08: phones get a bigger, simpler HUD (the details are in MENU → PARTY)
+    x.textAlign="left";x.fillStyle="#fff";x.font="900 italic 26px Inter";
+    x.fillText(me.n.toUpperCase()+" Lv"+me.lvl,12,MAPH+32);
+    tierBadge(12+x.measureText(me.n.toUpperCase()+" Lv"+me.lvl).width+10,MAPH+30,me.tier);
+    bar(12,MAPH+42,250,me.hp,me.max,me.hp>me.max*.3?"#34d399":"#f87171",14);
+    bar(12,MAPH+62,250,me.mp,me.mpmax,"#60a5fa",10);
+    bar(12,MAPH+78,250,me.xp,xpNeed(me.lvl),"#fbbf24",6);
+    x.textAlign="left";x.font="700 18px Inter";x.fillStyle="#fff";x.fillText("HP "+me.hp+"/"+me.max,272,MAPH+56);
+    x.fillStyle="rgba(255,255,255,.85)";x.font="700 16px Inter";x.fillText("MP "+me.mp+"/"+me.mpmax,272,MAPH+74);
+    if(me.st){x.fillStyle=EFFECTS[me.st].col;x.font="900 16px Inter";x.fillText(EFFECTS[me.st].n.toUpperCase(),272,MAPH+92);}
+    x.textAlign="right";x.font="900 22px Inter";x.fillStyle="#fbbf24";x.fillText("◎ "+coins,R,MAPH+32);
+    x.font="700 17px Inter";x.fillStyle="rgba(255,255,255,.9)";
+    x.fillText("◈"+bag.orb+" ♥"+bag.potion+" ✦"+bag.ether+" ✚"+bag.cure,R,MAPH+58);
+    x.fillText("📖 "+caught.size+"/"+SPECIES.length+"  "+badgeStars(),R,MAPH+82);
+    drawGoalLine(12,MAPH+120,19,HW-24);
+  }else{
   x.textAlign="left";x.fillStyle="#fff";x.font="900 italic 17px Inter";
   x.fillText(me.n.toUpperCase()+" Lv"+me.lvl,12,MAPH+24);
   tierBadge(12+x.measureText(me.n.toUpperCase()+" Lv"+me.lvl).width+10,MAPH+24,me.tier);
   bar(12,MAPH+30,170,me.hp,me.max,me.hp>me.max*.3?"#34d399":"#f87171");
   bar(12,MAPH+43,170,me.mp,me.mpmax,"#60a5fa",7);
   bar(12,MAPH+54,170,me.xp,xpNeed(me.lvl),"#fbbf24",5);
-  x.font="700 11px Inter";x.fillStyle="rgba(255,255,255,.8)";
+  x.textAlign="left";x.font="700 11px Inter";x.fillStyle="rgba(255,255,255,.8)";
   x.fillText("HP "+me.hp+"/"+me.max,190,MAPH+38);
   x.fillText("MP "+me.mp+"/"+me.mpmax,190,MAPH+50);
   x.fillStyle="#fbbf24";x.font="700 10px Inter";
   x.fillText("XP "+me.xp+"/"+xpNeed(me.lvl),190,MAPH+61);
   if(me.st){x.fillStyle=EFFECTS[me.st].col;x.fillText(EFFECTS[me.st].n.toUpperCase(),190,MAPH+24);}
-  if(me.ab&&ABIL[me.ab]){x.textAlign="left";x.fillStyle="rgba(255,255,255,.55)";x.font="700 10px Inter";
-    x.fillText("Ability: "+ABIL[me.ab].n+"  ·  Moves: "+me.mv.length+"/4",12,MAPH+76);}
-  x.fillStyle=SPEC[me.sp].col;x.font="700 10px Inter";x.textAlign="left";
-  x.fillText(SPEC[me.sp].n+"  ATK "+me.atk+" · DEF "+me.def+" · EVA "+me.eva,12,MAPH+92);
-  x.textAlign="right";x.fillStyle="rgba(255,255,255,.55)";x.font="700 10px Inter";
-  x.fillText("M = menu",HW-12,MAPH+76);
-  x.textAlign="right";x.font="700 12px Inter";x.fillStyle="#fbbf24";
-  x.fillText("◎ "+coins,HW-12,MAPH+22);
-  x.fillStyle="rgba(255,255,255,.82)";
-  x.fillText("◈"+bag.orb+"  ♥"+bag.potion+"  ✦"+bag.ether+"  ✚"+bag.cure+"  ⟳"+bag.revive,HW-12,MAPH+38);
-  x.fillText(AREAS[area].name+"  ·  "+caught.size+"/"+SPECIES.length,HW-12,MAPH+54);
-  if(msgT>0){msgT--;x.textAlign="left";x.fillStyle=PAL().log;x.font="700 12px Inter";
-    const words=String(msg).split(" ");let line="",yy=MAPH+112;
-    const per=Math.max(40,Math.floor(HW/10));
-    for(const w of words){if((line+w).length>per){x.fillText(line,12,yy);line=w+" ";yy+=15;}else line+=w+" ";}
-    x.fillText(line,12,yy);}
+  if(me.ab&&ABIL[me.ab]){x.textAlign="left";x.fillStyle="rgba(255,255,255,.6)";x.font="700 11px Inter";
+    x.fillText("Ability: "+ABIL[me.ab].n+"  ·  Moves: "+me.mv.length+"/4",12,MAPH+78);}
+  x.fillStyle=SPEC[me.sp].col;x.font="700 11px Inter";x.textAlign="left";
+  x.fillText(SPEC[me.sp].n+"  ATK "+me.atk+" · DEF "+me.def+" · EVA "+me.eva,12,MAPH+94);
+  x.textAlign="right";x.fillStyle="rgba(255,255,255,.6)";x.font="700 11px Inter";
+  x.fillText("M = menu  ·  P = pause",R,MAPH+94);
+  x.textAlign="right";x.font="700 13px Inter";x.fillStyle="#fbbf24";
+  x.fillText("◎ "+coins,R,MAPH+22);
+  x.fillStyle="rgba(255,255,255,.85)";
+  x.fillText("◈"+bag.orb+"  ♥"+bag.potion+"  ✦"+bag.ether+"  ✚"+bag.cure+"  ⟳"+bag.revive,R,MAPH+40);
+  x.fillText(AREAS[area].name+"  ·  📖 "+caught.size+"/"+SPECIES.length,R,MAPH+58);
+  x.fillText("Badges "+badgeStars(),R,MAPH+76);
+  drawGoalLine(12,MAPH+124,15,HW-24);
+  }
   x.restore();
 }
-function drawDialog(){
-  drawWorld();panel(24,H-190,W-48,104);
-  x.fillStyle=dialog.col;x.beginPath();x.arc(58,H-140,20,0,7);x.fill();
-  x.fillStyle="#fde68a";x.beginPath();x.arc(58,H-144,11,0,7);x.fill();
-  x.fillStyle="#fff";x.font="700 15px Inter";x.textAlign="left";
-  const words=dialog.t.split(" ");let line="",yy=H-155;
-  for(const w of words){if((line+w).length>38){x.fillText(line,92,yy);line=w+" ";yy+=20;}else line+=w+" ";}
-  x.fillText(line,92,yy);
-  x.fillStyle="rgba(255,255,255,.5)";x.font="700 11px Inter";x.textAlign="right";
-  x.fillText("space / tap to close",W-40,H-100);
+// 2026-12-08: messages pop up as a banner at the top of the map (readable on phones, visible over menus)
+function drawToast(){
+  if(!(msgT>0)||!msg)return;msgT--;
+  const f=fs(15),maxW=W-60;x.font="800 "+f+"px Inter";
+  const words=String(msg).split(" "),lines=[];let line="";
+  for(const w of words){const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}
+  if(line)lines.push(line);
+  const lh=f*1.3,h=lines.length*lh+f*.9,y0=12;
+  x.save();x.globalAlpha=Math.min(1,msgT/18);
+  panel(18,y0,W-36,h);
+  x.fillStyle="#fff";x.textAlign="center";
+  lines.forEach((l,i)=>x.fillText(l,W/2,y0+f*1.05+i*lh));
+  x.restore();
+}
+function drawDialog(){   // 2026-12-08: sits inside the map (it used to cover the HUD) and grows with the text
+  drawWorld();
+  const f=fs(15),lh=f*1.3;x.font="700 "+f+"px Inter";
+  const words=dialog.t.split(" "),lines=[];let line="";
+  for(const w of words){const t=line?line+" "+w:w;if(x.measureText(t).width>W-150&&line){lines.push(line);line=w;}else line=t;}
+  lines.push(line);
+  const h=Math.max(96,28+lines.length*lh+fs(11)+14),y0=MAPH-12-h;
+  panel(24,y0,W-48,h);
+  x.fillStyle=dialog.col;x.beginPath();x.arc(58,y0+42,20,0,7);x.fill();
+  x.fillStyle="#fde68a";x.beginPath();x.arc(58,y0+38,11,0,7);x.fill();
+  x.fillStyle="#fff";x.textAlign="left";x.font="700 "+f+"px Inter";
+  lines.forEach((l,i)=>x.fillText(l,92,y0+24+f*.8+i*lh));
+  x.fillStyle=dialog.then?"#fde68a":"rgba(255,255,255,.6)";x.font="700 "+fs(11)+"px Inter";x.textAlign="right";
+  x.fillText(dialog.then?"● / tap = battle!   (walk away to skip)":"space / tap to close",W-40,y0+h-10);
 }
 function drawShop(){
   drawWorld();panel(50,140,W-100,H-300);
-  x.fillStyle="#fff";x.font="900 italic 26px Inter";x.textAlign="center";x.fillText("SHOP",W/2,182);
-  x.font="700 13px Inter";x.fillStyle="#fbbf24";x.fillText("You have ◎ "+coins,W/2,204);
+  x.fillStyle="#fff";x.font="900 italic "+fs(26)+"px Inter";x.textAlign="center";x.fillText("SHOP",W/2,182);
+  x.font="700 "+fs(13)+"px Inter";x.fillStyle="#fbbf24";x.fillText("You have ◎ "+coins,W/2,204);
   SHOP.forEach((it,i)=>{const yy=240+i*44;
     if(i===shopSel){x.fillStyle=PAL().sel;x.fillRect(64,yy-20,W-128,38);}
-    x.textAlign="left";x.fillStyle="#fff";x.font="700 15px Inter";x.fillText(it.n,80,yy);
+    x.textAlign="left";x.fillStyle="#fff";x.font="700 "+fs(15)+"px Inter";x.fillText(it.n,80,yy);
     x.textAlign="right";x.fillStyle="#fbbf24";x.fillText("◎"+it.p,W-80,yy);
-    x.fillStyle="rgba(255,255,255,.5)";x.font="700 11px Inter";x.fillText("have "+bag[it.k],W-80,yy+15);});
-  x.textAlign="center";x.fillStyle="rgba(255,255,255,.65)";x.font="700 12px Inter";
+    x.fillStyle="rgba(255,255,255,.5)";x.font="700 "+fs(11)+"px Inter";x.fillText("have "+bag[it.k],W-80,yy+15);});
+  x.textAlign="center";x.fillStyle="rgba(255,255,255,.65)";x.font="700 "+fs(12)+"px Inter";
   x.fillText("▲▼ choose · ● buy · ◀ leave",W/2,H-180);
 }
 function drawBattle(){
@@ -1119,7 +1211,7 @@ function drawBattle(){
   const BP=PAL(),g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,BP.bat[0]);g.addColorStop(.55,BP.bat[1]);g.addColorStop(1,BP.bat[2]);
   x.fillStyle=g;x.fillRect(0,0,HW,H);
   const bgA=AR("bg_"+area);
-  if(bgA&&bgA.ok){const im=bgA.im,top=-OY/SC,bh=H-124-top,sc=Math.max(HW/im.width,bh/im.height);   // cover from the screen top down to the move panel (tall phones too)
+  if(bgA&&bgA.ok){const im=bgA.im,top=-OY/SC,bh=H-BPH()-top,sc=Math.max(HW/im.width,bh/im.height);   // cover from the screen top down to the move panel (tall phones too)
     x.save();x.imageSmoothingEnabled=COZY();x.drawImage(im,(HW-im.width*sc)/2,top+bh-im.height*sc,im.width*sc,im.height*sc);
     if(BP.tint){x.fillStyle=BP.tint;x.fillRect(0,top,HW,bh);}x.restore();}
   x.save();
@@ -1135,7 +1227,7 @@ function drawBattle(){
   const foe=battle.foe,me=lead();
   const sf=battle.anim>0?(battle.anim%4<2?7:-7):0,sm=battle.anim<0?(battle.anim%4<2?7:-7):0;
   if(battle.anim>0)battle.anim--;if(battle.anim<0)battle.anim++;
-  critter(HW*.68+sf,200,foe.col,44,false,x,Math.sin(frameN*.07)*4,foe.i);
+  critter(HW*.68+sf,200,foe.col,battle.boss?56:44,false,x,Math.sin(frameN*.07)*4,foe.i);
   critter(HW*.30+sm,400,me.col,56,true,x,Math.sin(frameN*.07+1)*4,me.i);
   // status auras
   const aura=(cx,cy,cr)=>{if(!cr.st)return;const E=EFFECTS[cr.st];
@@ -1148,7 +1240,8 @@ function drawBattle(){
     x.globalAlpha=Math.max(0,p.life/p.max);x.fillStyle=p.col;
     x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();return --p.life>0;});
   x.globalAlpha=1;
-  const plate=(px,py,cr)=>{panel(px,py,232,66);
+  const PK=BIG()?1.4:1;
+  const plate=(ox,oy,cr)=>{x.save();x.translate(ox,oy);x.scale(PK,PK);const px=0,py=0;panel(px,py,232,66);
     x.fillStyle="#fff";x.font="900 italic 16px Inter";x.textAlign="left";x.fillText(cr.n.toUpperCase(),px+12,py+22);
     tierBadge(px+14+x.measureText(cr.n.toUpperCase()).width,py+22,cr.tier);
     x.font="700 11px Inter";x.fillStyle="rgba(255,255,255,.72)";x.textAlign="right";
@@ -1159,20 +1252,26 @@ function drawBattle(){
     bar(px+12,py+43,208,cr.mp,cr.mpmax,"#60a5fa",7);
     if(cr!==battle.foe)bar(px+12,py+54,208,cr.xp,xpNeed(cr.lvl),"#fbbf24",4);
     if(cr.st){x.fillStyle=EFFECTS[cr.st].col;x.font="900 10px Inter";x.textAlign="right";
-      x.fillText(EFFECTS[cr.st].n.toUpperCase()+" "+cr.stT,px+220,py+62);}};
-  plate(18,44,foe);plate(HW-250,300,me);
+      x.fillText(EFFECTS[cr.st].n.toUpperCase()+" "+cr.stT,px+220,py+62);}
+    if(cr===battle.foe&&battle.boss){x.fillStyle="#fbbf24";x.font="900 italic 12px Inter";x.textAlign="left";x.fillText("★ GUARDIAN",px+12,py+62);}
+    x.restore();};
+  plate(18,Math.max(44,(64-OY)/SC),foe);plate(HW-18-232*PK,300,me);   // foe plate stays below the round buttons on short phones
   x.restore();
-  panel(0,H-124,HW,124);
-  x.fillStyle=PAL().log;x.font="700 13px Inter";x.textAlign="left";
-  const words=battle.log.split(" ");let line="",yy=H-96;
-  for(const w of words){if((line+w).length>Math.max(52,Math.floor(HW/12))){x.fillText(line,14,yy);line=w+" ";yy+=17;}else line+=w+" ";}
-  x.fillText(line,14,yy);
-  const list=menuList();
-  list.forEach((t,i)=>{const px=i%2?HW/2+8:14,py=i<2?H-52:H-22;
-    if(i===battle.sel){x.fillStyle=PAL().sel;x.fillRect(px-8,py-19,HW/2-14,26);}
-    x.fillStyle="#fff";x.font="900 italic 16px Inter";x.fillText(t,px,py);});
-  x.fillStyle="rgba(255,255,255,.5)";x.font="700 11px Inter";x.textAlign="right";
-  x.fillText(battle.menu==="main"?"◀ run":"◀ back",HW-12,H-106);
+  const P=BPH(),big=BIG();
+  const tip=battleTip();
+  if(tip){x.font="800 "+fs(13)+"px Inter";x.textAlign="center";x.lineWidth=4;x.strokeStyle="rgba(0,0,0,.55)";
+    x.strokeText(tip,HW/2,H-P-12);x.fillStyle="#fde68a";x.fillText(tip,HW/2,H-P-12);}
+  panel(0,H-P,HW,P);
+  x.fillStyle=PAL().log;x.font="700 "+fs(13)+"px Inter";x.textAlign="left";
+  {const words=battle.log.split(" "),maxW=HW-120,lh=fs(13)*1.3;let line="",yy=H-P+(big?28:28);
+   for(const w of words){const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){x.fillText(line,14,yy);line=w;yy+=lh;}else line=t;}
+   x.fillText(line,14,yy);}
+  const list=menuList(),r0=big?H-72:H-52,r1=big?H-22:H-22,bh=big?36:26;
+  list.forEach((t,i)=>{const px=i%2?HW/2+8:14,py=i<2?r0:r1;
+    if(i===battle.sel){x.fillStyle=PAL().sel;x.fillRect(px-8,py-bh+7,HW/2-14,bh);}
+    x.fillStyle="#fff";x.font="900 italic "+(big?23:16)+"px Inter";x.fillText(t,px,py);});
+  x.fillStyle="rgba(255,255,255,.6)";x.font="700 "+fs(11)+"px Inter";x.textAlign="right";
+  x.fillText(battle.menu==="main"?"◀ run":"◀ back",HW-12,H-P+(big?24:18));
   x.restore();
 }
 
@@ -1396,7 +1495,7 @@ function drawSurround(){
   x.fillStyle=v;x.fillRect(0,0,VW,VH);
 }
 function frame(){
-  frameN++;
+  frameN++;watchFeedback();
   Music.mode=state==="battle"?"battle":"world";
   if(state==="world"||state==="down"||state==="pause")drawSurround();
   else{const bg=x.createLinearGradient(0,0,0,VH);
@@ -1416,6 +1515,8 @@ function frame(){
   else if(state==="menu")drawMenu();
   else if(state==="dialog")drawDialog();
   else if(state==="shop")drawShop();
+  if(state!=="battle")drawToast();
+  if(state==="world")checkGoals();
   if(fade>0){x.fillStyle=`rgba(${PAL().dim},${fade/22})`;x.fillRect(0,0,W,H);fade--;}
   x.restore();
   if(state==="world"||state==="down"){
@@ -1423,6 +1524,104 @@ function frame(){
     x.strokeRect(OX-1,OY-1,W*SC+2,MAPH*SC+2);}
   requestAnimationFrame(frame);
 }
+
+/* ---------- 2026-12-08: goals, Guardians + badges, saving ----------
+   GOALS lead a new player step by step (shown at the bottom of the screen, each one pays a small reward).
+   Each wild region has a ★ stone with a Guardian: a strong critter that can't be caught; beat it for a badge. */
+let STATS,badges=new Set(),goalIdx=0;
+const newStats=()=>({battles:0,wins:0,catches:0,buys:0,visited:{town:1}});
+STATS=newStats();
+const GUARD={forest:{c:12,r:5,sp:8,lvl:9,name:"Forest Guardian",coins:90},
+             lake:{c:3,r:4,sp:17,lvl:12,name:"Lake Guardian",coins:120},
+             cave:{c:4,r:4,sp:9,lvl:16,name:"Cave Guardian",coins:160},
+             peak:{c:11,r:4,sp:24,lvl:21,name:"Peak Guardian",coins:220}};
+const GOALS=[
+ {t:"Walk into the tall grass (bottom right of town) to meet a wild critter",ok:()=>STATS.battles>0,rew:{coins:20},rt:"+20 coins"},
+ {t:"Win a battle: choose Fight until the wild critter faints",ok:()=>STATS.wins>0,rew:{potion:1},rt:"+1 Potion"},
+ {t:"Catch a critter: wear it down first, then choose Catch",ok:()=>STATS.catches>0,rew:{orb:3},rt:"+3 Catch Orbs"},
+ {t:"Talk to the shopkeeper ($, top left of town) and buy something",ok:()=>STATS.buys>0,rew:{coins:25},rt:"+25 coins"},
+ {t:"Go up to Whisper Forest (the ▲ at the top of town)",ok:()=>!!STATS.visited.forest,rew:{ether:1},rt:"+1 Ether"},
+ {t:"Find the glowing ★ stone in the forest and beat its Guardian",ok:()=>badges.has("forest"),rew:{revive:1},rt:"+1 Revive"},
+ {t:"Catch 6 different critters (MENU → PARTY shows your team)",ok:()=>caught.size>=6,rew:{orb:5},rt:"+5 Catch Orbs"},
+ {t:"Visit Mirror Lake (▶ from town) and beat its Guardian",ok:()=>badges.has("lake"),rew:{coins:80},rt:"+80 coins"},
+ {t:"Go through the forest to Ember Cave and beat its Guardian",ok:()=>badges.has("cave"),rew:{potion:3},rt:"+3 Potions"},
+ {t:"Climb to Frozen Peak (▶ in the cave) and beat its Guardian",ok:()=>badges.has("peak"),rew:{coins:200},rt:"+200 coins"},
+ {t:"Catch all 32 critters!",ok:()=>caught.size>=SPECIES.length,rew:{},rt:""},
+];
+function checkGoals(){
+  if(goalIdx>=GOALS.length)return;const g=GOALS[goalIdx];if(!g.ok())return;
+  for(const k in g.rew){if(k==="coins")coins+=g.rew[k];else bag[k]=(bag[k]||0)+g.rew[k];}
+  goalIdx++;Music.sfx("goal");
+  say("★ Goal done!"+(g.rt?" Reward: "+g.rt+".":"")+(GOALS[goalIdx]?"  Next: "+GOALS[goalIdx].t:""),360);saveGame();}
+const badgeStars=()=>["forest","lake","cave","peak"].map(k=>badges.has(k)?"★":"☆").join("");
+function drawGoalLine(x0,y,size,maxW){
+  const t=goalIdx<GOALS.length?"★ Goal: "+GOALS[goalIdx].t:"★ All goals done — you are a Critter Quest champion!";
+  x.textAlign="left";x.font="800 "+size+"px Inter";
+  const words=t.split(" "),lines=[];let line="";
+  for(const w of words){const s2=line?line+" "+w:w;if(x.measureText(s2).width>maxW&&line){lines.push(line);line=w;}else line=s2;}
+  lines.push(line);
+  x.fillStyle=frameN%90<45?"#fde68a":"#fbbf24";
+  lines.slice(0,2).forEach((l,i)=>x.fillText(l,x0,y+i*size*1.2));}
+function goalTarget(){const G=goalIdx;
+  if(G===0&&area==="town")return[12,13];
+  if(G===3&&area==="town")return[4,4];
+  if(G===4&&area==="town")return[8,0];
+  const gk={5:"forest",7:"lake",8:"cave",9:"peak"}[G];
+  if(gk&&area===gk){const g=GUARD[gk];return[g.c,g.r];}
+  return null;}
+function drawGoalMarker(){const g=goalTarget();if(!g||state!=="world")return;
+  const px=g[0]*T+T/2,py=g[1]*T-6+Math.sin(frameN*.12)*5;
+  x.save();x.font="900 26px Inter";x.textAlign="center";x.lineWidth=5;x.strokeStyle="rgba(0,0,0,.5)";
+  x.strokeText("▼",px,py+(g[1]===0?30:0));x.fillStyle="#fde047";x.fillText("▼",px,py+(g[1]===0?30:0));x.restore();}
+function drawGuardian(){const g=GUARD[area];if(!g)return;
+  const px=g.c*T+T/2,py=g.r*T+T/2,won=badges.has(area),gl=.5+Math.sin(frameN*.07)*.5;
+  x.save();
+  if(!won){x.globalAlpha=.25+gl*.25;x.fillStyle="#fde047";x.beginPath();x.arc(px,py+4,30+gl*6,0,7);x.fill();x.globalAlpha=1;}
+  x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.ellipse(px,py+15,17,5,0,0,7);x.fill();
+  x.fillStyle=won?"#a8a29e":"#94a3b8";x.beginPath();x.moveTo(px-14,py+15);x.lineTo(px-10,py-12);x.lineTo(px,py-18);x.lineTo(px+10,py-12);x.lineTo(px+14,py+15);x.closePath();x.fill();
+  x.strokeStyle="rgba(255,255,255,.5)";x.lineWidth=2;x.stroke();
+  x.fillStyle=won?"#fbbf24":"#fef9c3";x.font="900 18px Inter";x.textAlign="center";x.fillText("★",px,py+6);
+  if(!won)critter(px,py-34+Math.sin(frameN*.06)*3,SPECIES[g.sp].col,11,false,x,0,g.sp);
+  x.restore();}
+function drawGuardianLabel(){const g=GUARD[area];if(!g||state!=="world")return;
+  if(Math.abs(player.c-g.c)+Math.abs(player.r-g.r)!==1)return;
+  const px=g.c*T+T/2,py=g.r*T+T/2-58,won=badges.has(area);
+  x.save();x.font="800 "+fs(12)+"px Inter";x.textAlign="center";x.lineWidth=4;x.strokeStyle="rgba(0,0,0,.6)";
+  const tt=won?"★ beaten":"face it + ● to challenge";x.strokeText(tt,px,py);x.fillStyle="#fde68a";x.fillText(tt,px,py);x.restore();}
+function startGuardian(){const g=GUARD[area];if(!g||badges.has(area))return;
+  const foe=mk(g.sp,g.lvl);foe.max=foe.hp=Math.round(foe.max*1.4);
+  battle={foe,turn:"you",anim:0,log:"The "+g.name+", "+foe.n+" ("+foe.tier+"), rises up! Win to earn its ★ badge.",
+          ended:false,menu:"main",sel:0,fx:[],shake:0,vfx:[],boss:area};
+  STATS.battles++;HELD.length=0;state="battle";Music.sfx("boss");}
+function closeDialog(){const f=dialog&&dialog.then;dialog=null;state="world";if(f)f();}
+function battleTip(){if(!battle||battle.ended||battle.turn!=="you")return"";
+  if(battle.boss)return"Guardians are tough: use Special moves, and Item → Potion when low.";
+  if(!STATS.wins&&goalIdx<=1)return"Tip: choose Fight (or Special) to attack.  ◀ runs away.";
+  if(goalIdx===2&&!STATS.catches)return battle.foe.hp<battle.foe.max*.5?"It's weak now — choose Catch!":"Tip: wear it down with Fight first, then Catch it.";
+  return"";}
+// saving: on this device only (localStorage), every few seconds in the world and after big moments
+const SAVE_K="cq_save_v1";
+function saveGame(){if(!document.body.classList.contains("playing")||state==="won")return;
+  try{localStorage.setItem(SAVE_K,JSON.stringify({v:1,starter,area,c:player.c,r:player.r,dir:player.dir,party,bag,coins,
+    caught:[...caught],steps,stats:STATS,badges:[...badges],goalIdx,t:Date.now()}));}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_K)||"null");
+  return d&&d.v===1&&Array.isArray(d.party)&&d.party.length?d:null;}catch(e){return null;}}
+function continueGame(){const d=loadSave();if(d)begin(d.starter|0,d);}
+function newAdventure(){try{localStorage.removeItem(SAVE_K);}catch(e){}location.reload();}
+function placePlayer(c0,r0){   // nearest open tile to where you were (the map is drawn fresh each visit)
+  c0=Math.max(1,Math.min(COLS-2,c0|0||8));r0=Math.max(1,Math.min(ROWS-2,r0|0||8));
+  const ok=(c,r)=>c>0&&r>0&&c<COLS-1&&r<ROWS-1&&[0,4,6,8,9].includes(map[r][c])&&!npcAt(c,r)&&!guardAt(c,r);
+  for(let d=0;d<16;d++)for(let dr=-d;dr<=d;dr++)for(let dc=-d;dc<=d;dc++){
+    if(Math.max(Math.abs(dr),Math.abs(dc))!==d)continue;const c=c0+dc,r=r0+dr;
+    if(ok(c,r)){player.c=c;player.r=r;player.px=c*T+T/2;player.py=r*T+T/2;return;}}}
+setInterval(()=>{if(state==="world")saveGame();},4000);
+addEventListener("pagehide",()=>{if(state==="world"||state==="menu"||state==="pause")saveGame();});
+function showContinue(){const d=loadSave(),el=document.getElementById("cont");if(!d||!el)return;
+  const p=d.party[0]||{},b=(d.badges||[]).length;
+  el.innerHTML='<button id="contBtn">▶ Continue your adventure</button><p class="small"></p>';
+  el.querySelector("p").textContent=(p.n||"")+" Lv"+(p.lvl||"?")+" · "+(d.caught||[]).length+"/"+SPECIES.length+" caught · badges "+b+"/4";
+  el.querySelector("button").onclick=continueGame;
+  document.getElementById("pickH").textContent="…or start a new adventure";}
 
 /* ---------- starter picker ---------- */
 const STARTERS=[0,1,2,3];
@@ -1447,18 +1646,17 @@ for(const i of STARTERS){
 area="town";map=genMap("town");player={c:8,r:8,dir:"down",step:0,px:8*T+T/2,py:8*T+T/2,walk:0};
 party=[mk(0,5)];bag={orb:8,potion:3,ether:2,revive:1,cure:2};coins=60;caught=new Set([0]);steps=0;
 state="world";msg="";msgT=0;
+showContinue();
 frame();
 </script>
-<script>window.FEEDBACK_GAME="Critter Quest";window.FEEDBACK_POS={right:"12px",top:"116px"};</script>
+<script>window.FEEDBACK_GAME="Critter Quest";window.FEEDBACK_POS=innerWidth<=700?{right:"114px",top:"10px"}:{right:"12px",top:"116px"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.
-   The same question isn't asked again for 6 hours. And once, after 5 minutes of playing, when she stops for a few seconds: "How do you like it so far?" */
+   The same question isn't asked again for 6 hours. (2026-12-08: the old 5-minute "so far" ask is gone — /track.js now opens the box after 2 minutes of play.) */
 (function(){var base=null;window.hwAsk=function(title,text,what,key,hours){try{var k="hw.ask."+(key||title),t=+localStorage.getItem(k)||0;if(Date.now()-t<(hours||6)*3600e3)return false;localStorage.setItem(k,String(Date.now()));}catch(e){}
   var b=document.getElementById("hwfb"),box=document.getElementById("hwfbBox");if(!b||!box)return false;if(base===null)base=window.FEEDBACK_GAME||"";if(document.exitPointerLock)document.exitPointerLock();b.click();
   var h=box.querySelector("h2"),p=box.querySelector("p"),H=h.textContent,PP=p.textContent;h.textContent=title;p.textContent=text;if(what)window.FEEDBACK_GAME=(base||document.title)+" — "+what;
   var o=new MutationObserver(function(){if(box.className!=="on"){h.textContent=H;p.textContent=PP;window.FEEDBACK_GAME=base;o.disconnect();}});o.observe(box,{attributes:true});return true;};
- var played=0,last=Date.now(),idle=0;["keydown","pointerdown","touchstart"].forEach(function(e){addEventListener(e,function(){last=Date.now();},true);});
- setInterval(function(){if(document.hidden)return;var quiet=Date.now()-last;if(quiet<20000)played+=1;if(played>=300&&quiet>4000&&quiet<20000){played=-1e9;
-   window.hwAsk("💬 How do you like it so far?","What's fun? What's boring or hard? What should Hardy add next?","after 5 minutes of playing","sofar",72);}},1000);})();</script>
+})();</script>
 <script src="/track.js" defer></script>
 </body></html>
