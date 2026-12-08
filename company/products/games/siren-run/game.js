@@ -816,13 +816,35 @@ const gps={rel:0,dist:-1};
 function distSprite(m){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.font='900 64px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';
   x.lineWidth=12;x.strokeStyle='#0c5a2a';x.strokeText(m+' m',128,50);x.fillStyle='#fff';x.fillText(m+' m',128,50);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(3.4,1.27,1);s.renderOrder=1002;return s;}
+// 2026-12-08 Barbara: "make the arrow like [a police-chase game]" — the genre's road pointer, our own look: a glowing double chevron
+// lying flat on the road that circles the car (4.8 m out) on the side facing the target and points at it, pulsing gently,
+// with the distance next to it; a light beam over the target; a small chevron at the screen edge when the target is off screen.
+const chev=new THREE.Group();{const sh=new THREE.Shape();sh.moveTo(-1.5,-.4);sh.lineTo(0,1);sh.lineTo(1.5,-.4);sh.lineTo(1.5,-1.15);sh.lineTo(0,.25);sh.lineTo(-1.5,-1.15);sh.closePath();
+  const geo=new THREE.ShapeGeometry(sh),inner=new THREE.Group();inner.rotation.x=Math.PI/2;chev.add(inner);
+  const core=new THREE.MeshBasicMaterial({color:0x3dff8a,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-6});
+  const glow=new THREE.MeshBasicMaterial({color:0x7dffb4,side:THREE.DoubleSide,transparent:true,opacity:.35,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-5});
+  for(const oy of [0,-1.15]){const g=new THREE.Mesh(geo,glow);g.scale.set(1.35,1.35,1);g.position.y=oy-.1;g.renderOrder=995;const c=new THREE.Mesh(geo,core);c.position.y=oy;c.renderOrder=996;inner.add(g,c);}
+  chev.userData={core,glow};chev.visible=false;scene.add(chev);}
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,60,16,1,true),new THREE.MeshBasicMaterial({color:0x3dff8a,transparent:true,opacity:.18,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));beam.visible=false;scene.add(beam);
+let chevLbl=null,chevM=-1;const _pv=new THREE.Vector3();
+function updateChevron(tx,tz,d){const P=player,dir=Math.atan2(tx-P.x,tz-P.z),rel=clamp(wrap(dir-P.h),-1.9,1.9),R=4.8+1.8*Math.max(0,Math.cos(rel)),pa=P.h+rel,x=P.x+Math.sin(pa)*R,z=P.z+Math.cos(pa)*R;   // target behind: it waits beside the car (still pointing back) so you can see it
+  chev.visible=d>12;chev.position.set(x,Math.max(P.y,heightAt(x,z))+.14,z);chev.rotation.y=dir;
+  const k=1+Math.sin(clock*5)*.09;chev.scale.set(k,1,k);chev.userData.glow.opacity=.28+.18*Math.sin(clock*5);
+  const m=Math.max(10,Math.round(d/10)*10);if(m!==chevM){chevM=m;if(chevLbl){scene.remove(chevLbl);chevLbl.material.map.dispose();}chevLbl=distSprite(m);chevLbl.scale.set(2.6,.98,1);scene.add(chevLbl);}
+  chevLbl.visible=chev.visible;chevLbl.position.set(chev.position.x,chev.position.y+1.5,chev.position.z);
+  beam.visible=d>20;beam.position.set(tx,30,tz);
+  // off screen: a chevron at the edge of the screen pointing toward it
+  const el=$('edgeArrow');_pv.set(tx,P.y+2,tz).project(camera);let nx=_pv.x,ny=_pv.y;const behind=_pv.z>1;if(behind){nx=-nx;ny=-ny;}
+  const off=behind||Math.abs(nx)>.92||Math.abs(ny)>.92;
+  if(off&&state==='play'){const mx=Math.max(Math.abs(nx),Math.abs(ny))||1;nx/=mx;ny/=mx;if(behind&&Math.abs(ny)<.6)ny=-1;el.style.display='block';
+    el.style.left=(50+nx*44)+'%';el.style.top=(50-ny*42)+'%';el.style.transform=`translate(-50%,-50%) rotate(${-Math.atan2(ny,nx)}rad)`;}else el.style.display='none';}
 function updateArrows(dt){const P=player;let tx=null,tz=null;
   let high=false;if(state==='play'&&(job||race)){const T=jobTarget();if(T){tx=T.x;tz=T.z;high=T.high;}}
   if(tx!=null){goalArrow.visible=true;goalArrow.position.set(tx,(job&&job.rings?16:high?9:5)+Math.sin(clock*4)*.8,tz);goalArrow.rotation.y+=dt*2;
-    const d=Math.hypot(tx-P.x,tz-P.z);guide.visible=d>14;guide.position.set(P.x,P.y+3.5+camExtra()[1]*.9,P.z);guide.rotation.y=Math.atan2(tx-P.x,tz-P.z);gps.rel=wrap(guide.rotation.y-P.h);guide.children[0].rotation.x=Math.PI/2-(Math.cos(gps.rel)>0?.95:.75)*Math.cos(gps.rel);   // tip up when it points ahead, down when it points back at you
+    const d=Math.hypot(tx-P.x,tz-P.z);guide.visible=false;updateChevron(tx,tz,d);guide.position.set(P.x,P.y+3.5+camExtra()[1]*.9,P.z);guide.rotation.y=Math.atan2(tx-P.x,tz-P.z);gps.rel=wrap(guide.rotation.y-P.h);guide.children[0].rotation.x=Math.PI/2-(Math.cos(gps.rel)>0?.95:.75)*Math.cos(gps.rel);   // tip up when it points ahead, down when it points back at you
     {const m=Math.max(10,Math.round(d/10)*10);if(m!==gps.dist){gps.dist=m;if(guide.userData.lbl){guide.remove(guide.userData.lbl);guide.userData.lbl.material.map.dispose();}const l=distSprite(m);l.position.y=1.9;guide.add(l);guide.userData.lbl=l;}}
     const s=1+Math.sin(clock*6)*.08;guide.scale.set(s,s,s);}
-  else{goalArrow.visible=false;guide.visible=false;}
+  else{goalArrow.visible=false;guide.visible=false;chev.visible=false;beam.visible=false;if(chevLbl)chevLbl.visible=false;$('edgeArrow').style.display='none';}
   for(const c of cops){const t=copTags(c);t.g.rotation.y=-c.mesh.rotation.y;const cd=Math.hypot(c.x-P.x,c.z-P.z);t.g.visible=cd>13;t.g.scale.setScalar(clamp(cd/40,1,4));t.a.position.y=Math.sin(clock*5+c.x)*.4;
     const alert=!!c.sees;t.b.visible=true;const k=alert?(1+Math.abs(Math.sin(clock*10))*.35)*3.6:2.6;t.b.scale.set(k,k,1);}}
 
@@ -2422,7 +2444,7 @@ window.__sr={get adBoards(){return adN;},get state(){return state;},get player()
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},
   newJob(t){forceType=t||null;job=null;newJob(t);forceType=null;},spawnCop(type,d){return spawnCopNear(d||40,(d||40)+60,type);},placeRoadblock,placeSpikes,lightState,coverAt,
-  give(n){save.cash+=n;persist();},boxes,gps,get guide(){return guide;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
+  give(n){save.cash+=n;persist();},boxes,gps,get guide(){return guide;},get chev(){return chev;},get beam(){return beam;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
   set topDown(v){topDown=v;},hideNow(){timeSinceSeen=99;for(const c of [...cops])removeCop(c);},openGarage,setTheme,busted,update,
   useGadget,gcd,giveGadgets(){for(const k of GKEYS)save.gad[k]=true;persist();renderGadgetBar();},get slicks(){return slicks;},get smokes(){return smokes;},get mySpikes(){return mySpikes;},
   setDay(t){dayT=t;applyDay();},get night(){return night;},setRain(v){rain=rainWant=v;rainT=999;applyDay();},get rain(){return rain;},
