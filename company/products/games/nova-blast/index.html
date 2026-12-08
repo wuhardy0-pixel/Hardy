@@ -62,6 +62,20 @@ html[data-theme=space] h1{color:#e0fbff;text-shadow:0 0 10px #22e4ff,0 0 30px #2
 #pickCards .lvl{font-size:12px;opacity:.6}#pickCards .key{position:absolute;top:8px;left:12px;font-size:12px;opacity:.5}
 html[data-theme=cozy] #pickCards .card{background:linear-gradient(180deg,#fffaf2,#fde9d4);color:#22325e;border:3px solid #f1d6b8;box-shadow:0 6px 0 #e8c49c}
 .tagline{font-size:20px!important;color:#7ff6ff!important}html[data-theme=cozy] .tagline{color:#d0673a!important}
+/* 2026-12-08: touch buttons only while flying; on narrow phones the menus start below the round buttons;
+   each device only sees its own controls line; daily challenge button; medals row */
+body:not(.playing) #mobile,body:not(.playing) #touchHint,body.picking #mobile{display:none!important}
+body.computer .ctl-ph,body.touch .ctl-pc{display:none}
+button.alt{background:linear-gradient(135deg,#7c3aed,#f472b6);box-shadow:0 10px 30px rgba(244,114,182,.4);font-size:18px;padding:14px 28px}
+html[data-theme=cozy] button.alt{background:linear-gradient(180deg,#b9a2ff,#8b6cf0);box-shadow:0 6px 0 #6b4fc9,0 12px 24px rgba(107,79,201,.3)}
+#medals{font-size:22px;letter-spacing:2px;margin-top:6px}#medals .no{filter:grayscale(1);opacity:.28}
+.goal{display:inline-block;background:rgba(34,228,255,.14);border:1px solid rgba(34,228,255,.45);border-radius:12px;padding:8px 14px;font-weight:700}
+html[data-theme=cozy] .goal{background:#fffaf2;border-color:#f1d6b8}
+@media (max-width:620px){.overlay{place-items:start center;overflow-y:auto;padding:252px 16px 24px}.overlay p{font-size:15px}
+  #start h1,#over h1,#pause h1{font-size:44px} #start .desc{display:none} #start{padding-top:236px}}
+@media (max-height:600px) and (min-width:621px){.overlay{place-items:start center;overflow-y:auto;padding:14px 76px 20px}
+  #start h1,#over h1,#pause h1{font-size:40px} #start .desc,#start p.small.ctl-pc+p{display:none} .overlay button{margin-top:10px;padding:12px 30px;font-size:18px}
+  #pickCards .card{min-height:0;padding:10px}#pickCards .ic{font-size:28px}}
 @media (max-width:620px){#pickCards .card{width:100%;min-height:0;flex-direction:row;text-align:left;padding:12px}#pickCards .ic{font-size:30px}#pickCards{gap:10px}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -83,14 +97,18 @@ html[data-theme=cozy] #pickCards .card{background:linear-gradient(180deg,#fffaf2
 <div class="overlay" id="start"><div>
   <h1>Nova<br>Blast</h1>
   <p class="tagline"><b>Endless arena — pick an upgrade every wave</b></p>
-  <p>Fly anywhere in a giant walled arena. Enemies come from <b>every side</b>, a boss arrives every 5th wave,
+  <p class="desc">Fly anywhere in a giant walled arena. Enemies come from <b>every side</b>, a boss arrives every 5th wave,
      and after each wave you choose <b>1 of 3 upgrades</b> — spread shot, drones, homing missiles, a power dash… How far can you get?</p>
-  <p class="small"><b>Computer:</b> WASD / arrows fly · you fire at the nearest enemy (or aim with the mouse) · <b>Space</b> dash<br>
-     <b>Phone:</b> left thumb flies · right thumb aims (let go and it aims for you) · 💨 dash</p>
-  <p class="small">Red <b>chasers</b> · purple <b>orbiters</b> shoot while circling · <b>kamikazes</b> charge along a red line · orange <b>splitters</b> burst · <b>shielded</b> ones need their bubble popped.
+  <p class="goal">🎯 Goal: clear wave after wave — beat the boss on wave 5!</p>
+  <p class="small"><span class="ctl-pc"><b>Computer:</b> WASD / arrows fly · you fire by yourself at the nearest enemy (or aim with the mouse) · <b>Space</b> dash</span>
+     <span class="ctl-ph"><b>Phone:</b> left thumb flies · right thumb aims (let go and it aims for you) · 💨 dash</span></p>
+  <p class="small ctl-pc">Red <b>chasers</b> · purple <b>orbiters</b> shoot while circling · <b>kamikazes</b> charge along a red line · orange <b>splitters</b> burst · <b>shielded</b> ones need their bubble popped.
      Grab the ⭐ stars for points and ❤️ for repairs. Quick kills build a <b>combo</b>; a wave without a scratch is a <b>PERFECT</b> bonus.</p>
   <p class="small" id="bestLine"></p>
+  <div id="medals"></div>
   <button onclick="startGame()">▶ Play</button><br>
+  <button class="alt" onclick="startGame(true)">📅 Daily challenge</button>
+  <p class="small" id="dailyLine"></p>
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
 
@@ -102,7 +120,8 @@ html[data-theme=cozy] #pickCards .card{background:linear-gradient(180deg,#fffaf2
 
 <div class="overlay hidden" id="over"><div>
   <h1 id="overTitle">Game<br>Over</h1><p id="overStats"></p>
-  <button onclick="startGame()">▶ Play again</button><br>
+  <button onclick="startGame(dailyMode)">▶ Play again</button><br>
+  <a href="#" onclick="toMenu();return false" style="margin-right:18px">☰ Main menu</a>
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
 
@@ -131,6 +150,7 @@ function reset(){
   bullets=[];foes=[];foeShots=[];rocks=[];pows=[];parts=[];pops=[];warns=[];drones=[];toSpawn=[];
   stars=Array.from({length:160},()=>({x:Math.random()*1600,y:Math.random()*1600,z:Math.random()*.6+.2}));
   ups={};combo=0;lastKill=-999;score=0;wave=0;shake=0;flash=0;banner=0;picking=false;
+  MODS={dmg:1,foeSp:1,more:1,score:1,stars:1};comet=null;bannerSub="";
   for(let i=0;i<7;i++)rocks.push(makeRock(200+Math.random()*(AW-400),200+Math.random()*(AH-400),26+Math.random()*30));
   cam.x=ship.x-W/2/ZOOM;cam.y=ship.y-H/2/ZOOM;
 }
@@ -166,14 +186,22 @@ const Music=(()=>{
   document.addEventListener("DOMContentLoaded",paint);
   return M;
 })();
-function startGame(){reset();seenNew={};state="play";document.getElementById("pick").classList.add("hidden");Music.start();document.body.classList.add("playing");
+function startGame(daily){if(state==="over"&&Date.now()-overAt<900)return;   // a held Space/dash key must not skip the game-over screen
+  dailyMode=!!daily;reset();seenNew={};state="play";runStats={stars:0,comets:0};cometT=2400+Math.random()*1200;
+  document.getElementById("pick").classList.add("hidden");Music.start();document.body.classList.add("playing");document.body.classList.remove("picking");
+  if(dailyMode)applyDaily();
   document.getElementById("start").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");}
 // ---- pause / continue
-function pauseGame(){if(state!=="play")return;state="pause";keys={};touching=false;
+function pauseGame(){if(state!=="play")return;state="pause";keys={};touching=false;sticks.move=sticks.aim=null;mouse.down=false;
+  musicWas=Music.playing;Music.stop();
   document.getElementById("pause").classList.remove("hidden");}
-function resumeGame(){if(state!=="pause")return;state="play";
+function resumeGame(){if(state!=="pause")return;if(fbOpen())return;   // finish the 💬 box first
+  state="play";keys={};if(musicWas)Music.start();
   document.getElementById("pause").classList.add("hidden");}
+// 2026-12-08: the 💬 box (from /track.js) opens by itself after 2 minutes — the game waits while it is open
+let FBBOX=null,musicWas=false;
+function fbOpen(){if(!FBBOX)FBBOX=document.getElementById("hwfbBox");return !!(FBBOX&&FBBOX.classList.contains("on"));}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
 // ---- device choice (phone / computer): the hw_device cookie is shared across hardywu.com —
 // chosen at sign-in, changeable here in the pause menu
@@ -188,7 +216,8 @@ function applyDevice(){const d=HW.device;
   document.body.classList.toggle("touch",d==="phone");document.body.classList.toggle("computer",d==="computer");
   for(const [id,v] of [["devPhone","phone"],["devComp","computer"]]){const b=document.getElementById(id);if(b)b.classList.toggle("on",d===v);}}
 
-addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=true;
+addEventListener("keydown",e=>{if(fbOpen()||(e.target&&/^(TEXTAREA|INPUT)$/.test(e.target.tagName)))return;   // typing feedback never flies the ship
+  const k=e.key.toLowerCase();keys[k]=true;
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(k))e.preventDefault();
   if(k==="p"||k==="escape"){if(state==="play")pauseGame();else if(state==="pause")resumeGame();return;}
   if(picking&&["1","2","3"].includes(k)){choose(+k-1);return;}
@@ -390,7 +419,7 @@ const UPG=[
   {k:"rate",   i:"⚡",n:"Fast trigger", d:l=>`fire ${Math.round(22*l)}% faster`,max:6},
   {k:"damage", i:"💥",n:"Heavy rounds", d:l=>`+${l*50}% damage`,max:5},
   {k:"pierce", i:"🗡️",n:"Piercing",     d:l=>`shots go through ${l} enem${l>1?"ies":"y"}`,max:3},
-  {k:"drones", i:"🛰️",n:"Orbit drone",  d:l=>`${l} drone${l>1?"s":""} circle you and shoot`,max:4},
+  {k:"drones", i:"🛰️",n:"Orbit drone",  d:l=>l>1?`${l} drones circle you and shoot`:"a drone circles you and shoots",max:4},
   {k:"homing", i:"🚀",n:"Homing missiles",d:l=>`a missile every ${(3/l).toFixed(1)} s`,max:4},
   {k:"magnet", i:"🧲",n:"Magnet",       d:l=>`pull in stars from ${90+70*l} away`,max:4},
   {k:"regen",  i:"💚",n:"Shield regen", d:l=>`repair ${l} hull every second`,max:4},
@@ -412,8 +441,58 @@ const NEWS={orbiter:["NEW: ORBITERS","they circle you and shoot"],kamikaze:["NEW
   splitter:["NEW: SPLITTERS","they burst into little ones"],shielded:["NEW: SHIELDED","break the bubble first"]};
 const BOSSES=[{k:"mother",n:"MOTHERSHIP"},{k:"pyro",n:"PYRO WRAITH"},{k:"cryo",n:"CRYO WRAITH"},{k:"summoner",n:"SUMMONER"}];
 let seenNew={};
+/* ===== 2026-12-08 round: medals, golden comets, a daily challenge, first-minute goals ===== */
+let dailyMode=false,overAt=0,runStats={stars:0,comets:0},comet=null,cometT=3000,bannerSub="",toast=null,toastQ=[];
+let MODS={dmg:1,foeSp:1,more:1,score:1,stars:1};
+const MEDALS=[
+  {k:"wave1",i:"🚀",n:"Lift-off",d:"clear wave 1"},
+  {k:"perfect",i:"✨",n:"Untouchable",d:"clear a wave without a scratch"},
+  {k:"combo15",i:"🔥",n:"On fire",d:"a 15-kill combo"},
+  {k:"boss",i:"👑",n:"Boss breaker",d:"beat a boss"},
+  {k:"comet",i:"☄️",n:"Comet catcher",d:"shoot down a golden comet"},
+  {k:"max",i:"⚙️",n:"Maxed out",d:"raise an upgrade to its top level"},
+  {k:"stars",i:"⭐",n:"Stargazer",d:"collect 300 stars in one game"},
+  {k:"wave10",i:"🌌",n:"Deep space",d:"reach wave 10"},
+  {k:"score",i:"💯",n:"Big scorer",d:"20,000 points in one game"},
+  {k:"daily",i:"📅",n:"Daily pilot",d:"reach wave 5 in a daily challenge"},
+];
+let medals={};try{medals=JSON.parse(localStorage.getItem("nova_medals")||"{}")||{};}catch(e){}
+function medal(k){if(medals[k])return;const m=MEDALS.find(q=>q.k===k);if(!m)return;medals[k]=1;
+  try{localStorage.setItem("nova_medals",JSON.stringify(medals));}catch(e){}
+  toastQ.push({t:"MEDAL: "+m.i+" "+m.n,d:m.d});
+  [659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.22,"triangle",.045),i*90));}
+function paintMedals(){const el=document.getElementById("medals");if(!el)return;const n=MEDALS.filter(m=>medals[m.k]).length;
+  el.innerHTML=MEDALS.map(m=>`<span class="${medals[m.k]?"":"no"}" title="${m.n}: ${m.d}">${m.i}</span>`).join("")+
+    `<div class="small" style="letter-spacing:0;margin:2px 0 0">Medals ${n} / ${MEDALS.length}</div>`;}
+// daily challenge: one twist per day, the same for everybody that day; its own best score
+const DAILY=[
+  {n:"Glass cannon",d:"double damage, but only 60 hull",f:()=>{MODS.dmg=2;ship.hp=ship.hpmax=60;}},
+  {n:"Swarm day",d:"50% more enemies, 50% more points",f:()=>{MODS.more=1.5;MODS.score=1.5;}},
+  {n:"Hyper speed",d:"everything is faster — and so are you",f:()=>{MODS.foeSp=1.3;ups.speed=2;}},
+  {n:"Gift box",d:"start with 3 random upgrades",f:()=>{const pool=UPG.filter(u=>u.k!=="repair");for(let i=0;i<3;i++){const u=pool.splice(Math.floor(dailyRand()*pool.length),1)[0];ups[u.k]=1;if(u.k==="hull"){ship.hpmax+=25;ship.hp+=25;ship.scale=1.08;}}}},
+  {n:"Star storm",d:"enemies drop double stars, magnet on",f:()=>{MODS.stars=2;ups.magnet=1;}},
+  {n:"Drone squad",d:"start with 2 drones, but enemies are tougher",f:()=>{ups.drones=2;MODS.foeHp=1.4;}},
+  {n:"Comet shower",d:"golden comets come three times as often",f:()=>{MODS.comets=3;cometT=600;}},
+];
+const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
+let dailySeed=0;function dailyRand(){dailySeed=(dailySeed*1103515245+12345)%2147483648;return dailySeed/2147483648;}
+function todayDaily(){let h=0;for(const ch of todayKey())h=(h*31+ch.charCodeAt(0))%100003;return DAILY[h%DAILY.length];}
+function dailyBest(){try{return +localStorage.getItem("nova_daily_"+todayKey())||0;}catch(e){return 0;}}
+function applyDaily(){let h=0;for(const ch of todayKey())h=(h*31+ch.charCodeAt(0))%100003;dailySeed=h;todayDaily().f();}
+function paintDaily(){const t=todayDaily(),b=dailyBest(),el=document.getElementById("dailyLine");
+  if(el)el.innerHTML=`Today's twist: <b>${t.n}</b> — ${t.d}${b?` · your best today: ${b}`:""}`;}
+// golden comet: a rare treasure that streaks across the arena — shoot it for a shower of stars
+function spawnComet(){const S=ship,side=Math.random()<.5?-1:1,y=Math.max(150,Math.min(AH-150,S.y+(Math.random()-.5)*500));
+  comet={x:side<0?-40:AW+40,y,vx:-side*5.2,vy:(Math.random()-.5)*1.4,r:22,hp:6+Math.floor(wave/2),max:6+Math.floor(wave/2),flash:0,comet:true,t:0};
+  pop(S.x,S.y-90,"☄️ GOLDEN COMET — shoot it!","#fde047",140);tone(1500,.3,"sine",.04);setTimeout(()=>tone(1900,.3,"sine",.04),120);}
+function hitComet(d){if(!comet)return;comet.hp-=d;comet.flash=4;tone(1400,.05,"sine",.02);
+  if(comet.hp<=0){const c0=comet;comet=null;runStats.comets++;score+=Math.round(300*MODS.score);pop(c0.x,c0.y-30,"+"+Math.round(300*MODS.score)+" COMET!","#fde047",90);
+    boom(c0.x,c0.y,"#fde047",40,6);boom(c0.x,c0.y,"#fff",20,4);shake=Math.max(shake,12);
+    for(let i=0;i<24;i++){const a=Math.random()*7,v=2+Math.random()*5;pows.push({x:c0.x,y:c0.y,k:"gem",vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:900});}
+    pows.push({x:c0.x,y:c0.y,k:"heart",vx:0,vy:0,life:900});medal("comet");}}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function nearestFoe(px,py,max){let best=null,bd=max||1e9;for(const f of foes){const d=Math.hypot(f.x-px,f.y-py);if(d<bd){bd=d;best=f;}}return best;}
+function nearestFoe(px,py,max){let best=null,bd=max||1e9;for(const f of foes){const d=Math.hypot(f.x-px,f.y-py);if(d<bd){bd=d;best=f;}}
+  if(comet){const d=Math.hypot(comet.x-px,comet.y-py);if(d<Math.min(bd,650)){best=comet;}}return best;}
 function spawnWave(){
   wave++;banner=90;bannerTxt="WAVE "+wave;waveHurt=false;
   const pool=["chaser"];if(wave>=2)pool.push("orbiter");if(wave>=3)pool.push("kamikaze");if(wave>=4)pool.push("splitter");if(wave>=6)pool.push("shielded");
@@ -421,9 +500,14 @@ function spawnWave(){
   if(nw){seenNew[nw]=1;bannerTxt="WAVE "+wave+" · "+NEWS[nw][0];banner=150;pop(ship.x,ship.y-70,NEWS[nw][1],"#fde68a",150);}
   if(wave%5===0){const b=BOSSES[(wave/5-1)%BOSSES.length];bannerTxt=b.n+" INCOMING";banner=130;
     toSpawn.push({boss:b.k});for(let i=0;i<Math.min(10,wave);i++)toSpawn.push({k:"chaser"});}
-  else{const n=Math.min(34,5+wave*2);
+  else{const n=Math.round(Math.min(34,5+wave*2)*MODS.more);
     for(let i=0;i<n;i++){let k=pool[Math.floor(Math.random()*pool.length)];if(nw&&i<3)k=nw;toSpawn.push({k,elite:wave>=7&&Math.random()<.1});}}
   spawnT=40;
+  bannerSub=wave===1?"Destroy every ship — the red arrows at the edge point to them":
+    wave===2?"Tip: grab the ⭐ stars they drop · dash through danger with "+(HW.device==="computer"?"Space":"💨"):
+    wave%5===0?"Watch its pattern and keep moving — it has a health bar at the bottom":
+    (wave%5===4?"The boss comes next wave!":"");
+  if(bannerSub)banner=Math.max(banner,wave<=2?260:170);
 }
 function edgePoint(){for(let t=0;t<30;t++){const s=Math.floor(Math.random()*4),m=60;
   const p=s===0?{x:m+Math.random()*(AW-2*m),y:m}:s===1?{x:AW-m,y:m+Math.random()*(AH-2*m)}:s===2?{x:m+Math.random()*(AW-2*m),y:AH-m}:{x:m,y:m+Math.random()*(AH-2*m)};
@@ -431,8 +515,8 @@ function edgePoint(){for(let t=0;t<30;t++){const s=Math.floor(Math.random()*4),m
 function makeFoe(sp,px,py){
   if(sp.boss){const hp=50+wave*12;
     return{boss:sp.boss,x:px,y:py,vx:0,vy:0,r:64,hp,max:hp,t:0,flash:0,ang:0,dmg:22,pts:500};}
-  const d=FOE_DEF[sp.k],hk=1+wave*.08,hp=Math.ceil(d.hp*hk*(sp.elite?3:1));
-  return{k:sp.k,x:px,y:py,vx:0,vy:0,r:d.r,hp,max:hp,sp:d.sp*(1+Math.min(wave,20)*.015),dmg:d.dmg,pts:d.pts*(sp.elite?3:1),elite:sp.elite,
+  const d=FOE_DEF[sp.k],hk=(1+wave*.08)*(MODS.foeHp||1),hp=Math.ceil(d.hp*hk*(sp.elite?3:1));
+  return{k:sp.k,x:px,y:py,vx:0,vy:0,r:d.r,hp,max:hp,sp:d.sp*(1+Math.min(wave,20)*.015)*MODS.foeSp,dmg:d.dmg,pts:d.pts*(sp.elite?3:1),elite:sp.elite,
     t:Math.random()*100,flash:0,ang:0,orbit:(Math.random()<.5?1:-1),shield:sp.k==="shielded"?4+Math.floor(wave/4):0,shieldMax:4+Math.floor(wave/4),
     phase:0,pt:0};
 }
@@ -452,20 +536,22 @@ let SFX=null;function tone(f,d,type,vol){try{if(!SFX)SFX=new (window.AudioContex
   o.type=type||"square";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*.5),t+d);g.gain.setValueAtTime(vol||.03,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);g.connect(SFX.destination);o.start(t);o.stop(t+d+.02);}catch(e){}}
 function killFoe(f){f.dead=true;const now=frame;combo=(now-lastKill<120)?combo+1:1;lastKill=now;
-  const mult=1+Math.min(4,Math.floor(combo/5))*.5,pts=Math.round(f.pts*mult);score+=pts;pop(f.x,f.y-20,"+"+pts,combo>=5?"#fbbf24":"#fff");
+  if(combo>=15)medal("combo15");
+  const mult=1+Math.min(4,Math.floor(combo/5))*.5,pts=Math.round(f.pts*mult*MODS.score);score+=pts;pop(f.x,f.y-20,"+"+pts,combo>=5?"#fbbf24":"#fff");
   boom(f.x,f.y,f.boss?"#f472b6":FOE_COL[(FOE_DEF[f.k]||{spr:0}).spr],f.boss?60:16,f.boss?7:4);shake=Math.max(shake,f.boss?30:5);tone(f.boss?90:160,.2,"triangle",.04);
-  const gems=f.boss?14:f.elite?4:1+(Math.random()<.4);for(let i=0;i<gems;i++)pows.push({x:f.x+Math.random()*20-10,y:f.y+Math.random()*20-10,k:"gem",vx:Math.random()*4-2,vy:Math.random()*4-2,life:900});
+  const gems=(f.boss?14:f.elite?4:1+(Math.random()<.4))*MODS.stars;for(let i=0;i<gems;i++)pows.push({x:f.x+Math.random()*20-10,y:f.y+Math.random()*20-10,k:"gem",vx:Math.random()*4-2,vy:Math.random()*4-2,life:900});
   if(f.elite||f.boss||Math.random()<.04)pows.push({x:f.x,y:f.y,k:"heart",vx:0,vy:0,life:900});
   if(f.k==="splitter")for(let i=0;i<2;i++){const m=makeFoe({k:"mini"},f.x+(i?14:-14),f.y);m.vx=(i?3:-3);foes.push(m);}
-  if(f.boss)flash=16;}
+  if(f.boss){flash=16;medal("boss");}}
 function damageFoe(f,d){if(f.k==="shielded"&&f.shield>0){f.shield-=d;f.flash=4;f.shT=0;if(f.shield<=0){f.shield=0;boom(f.x,f.y,"#7dd3fc",14,4);}return;}
   f.hp-=d;f.flash=5;if(f.hp<=0&&!f.dead)killFoe(f);}
 function playerFire(){
-  const n=1+lv("spread"),dmg=1+.5*lv("damage"),step=.16;
+  const n=1+lv("spread"),dmg=(1+.5*lv("damage"))*MODS.dmg,step=.16;
   for(let i=0;i<n;i++){const a=ship.ang+(i-(n-1)/2)*step;
     bullets.push({x:ship.x+Math.cos(a)*22*ship.scale,y:ship.y+Math.sin(a)*22*ship.scale,vx:Math.cos(a)*13+ship.vx*.3,vy:Math.sin(a)*13+ship.vy*.3,life:70,dmg,pierce:lv("pierce"),hits:[]});}
   tone(880,.05,"square",.012);}
 function update(){
+  if(state==="play"&&fbOpen())pauseGame();
   frame++;
   if(shake>0)shake--;if(flash>0)flash--;if(banner>0)banner--;
   parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;return --p.life>0;});
@@ -536,6 +622,11 @@ function update(){
       if(S.dashT>0&&!f.boss){damageFoe(f,lv("dash")?4+lv("dash")*2:1);f.vx=ax*-8;f.vy=ay*-8;}
       else{hurt(f.dmg);f.vx=-ax*6;f.vy=-ay*6;if(f.k==="kamikaze"){f.phase=0;}}}
   }
+  // ---- golden comet
+  if(state==="play"&&!picking&&!comet&&!foes.some(f=>f.boss)&&--cometT<=0){spawnComet();cometT=Math.round((2700+Math.random()*1500)/(MODS.comets||1));}
+  if(comet){comet.x+=comet.vx;comet.y+=comet.vy;comet.t++;if(comet.flash>0)comet.flash--;
+    if(frame%2===0)parts.push({x:comet.x,y:comet.y,vx:-comet.vx*.25+Math.random()-.5,vy:Math.random()-.5,life:26,max:26,col:Math.random()<.5?"#fde047":"#fb923c",r:4+Math.random()*4});
+    if(comet.x<-80||comet.x>AW+80)comet=null;}
   // ---- rocks drift and bounce
   for(const r of rocks){r.x+=r.vx;r.y+=r.vy;r.a+=r.spin;
     if(r.x<r.r||r.x>AW-r.r)r.vx*=-1;if(r.y<r.r||r.y>AH-r.r)r.vy*=-1;
@@ -546,6 +637,7 @@ function update(){
       if(b.target){const a=Math.atan2(b.target.y-b.y,b.target.x-b.x);b.vx+=Math.cos(a)*.9;b.vy+=Math.sin(a)*.9;const v=Math.hypot(b.vx,b.vy);if(v>10){b.vx*=10/v;b.vy*=10/v;}}
       if(frame%2===0)parts.push({x:b.x,y:b.y,vx:0,vy:0,life:12,max:12,col:"#fb923c",r:3});}
     b.x+=b.vx;b.y+=b.vy;if(--b.life<=0||b.x<0||b.y<0||b.x>AW||b.y>AH){b.dead=true;continue;}
+    if(comet&&dist(b,comet)<comet.r+6){b.dead=true;hitComet(b.dmg);continue;}
     for(const f of foes){if(f.dead||b.hits.includes(f))continue;if(dist(b,f)<f.r+5){b.hits.push(f);damageFoe(f,b.dmg);
       parts.push({x:b.x,y:b.y,vx:b.vx*.1,vy:b.vy*.1,life:8,max:8,col:"#fff",r:4});if(b.hits.length>b.pierce){b.dead=true;break;}}}
     if(!b.dead)for(const r of rocks)if(dist(b,r)<r.r){b.dead=true;r.hp-=b.dmg;r.flash=4;if(r.hp<=0&&!r.dead){r.dead=true;boom(r.x,r.y,"#cbd5e1",18,4);
@@ -563,7 +655,7 @@ function update(){
   for(const p of pows){p.x+=p.vx;p.y+=p.vy;p.vx*=.92;p.vy*=.92;const d=dist(p,S);
     if(d<mag&&state==="play"){p.vx+=(S.x-p.x)/d*1.4;p.vy+=(S.y-p.y)/d*1.4;}
     if(d<S.r+12&&state==="play"){p.dead=true;if(p.k==="heart"){S.hp=Math.min(S.hpmax,S.hp+20);pop(S.x,S.y-30,"+20 hull","#86efac");tone(660,.2,"sine",.04);}
-      else{score+=5;tone(1200+Math.random()*300,.06,"sine",.015);}}
+      else{score+=5;runStats.stars++;if(runStats.stars>=300)medal("stars");tone(1200+Math.random()*300,.06,"sine",.015);}}
     if(--p.life<=0)p.dead=true;}
   pows=pows.filter(p=>!p.dead);
 }
@@ -584,8 +676,10 @@ function waveDone(){
   let bonus=50*wave;if(!waveHurt)bonus*=2;score+=bonus;
   pop(ship.x,ship.y-60,(waveHurt?"WAVE CLEAR +":"PERFECT! +")+bonus,waveHurt?"#7dd3fc":"#fbbf24",120);
   if(wave>bestWave){bestWave=wave;try{localStorage.setItem("nova_bestwave",bestWave);}catch(e){}}
+  [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.16,"triangle",.04),i*80));
+  medal("wave1");if(!waveHurt)medal("perfect");if(wave>=10)medal("wave10");if(dailyMode&&wave>=5)medal("daily");if(score>=20000)medal("score");
   showPick();}
-function showPick(){picking=true;state="pick";
+function showPick(){picking=true;state="pick";document.body.classList.add("picking");
   const can=UPG.filter(u=>lv(u.k)<u.max&&(u.k!=="repair"||ship.hp<ship.hpmax*.75));
   const opts=[];const pool=can.filter(u=>u.k!=="repair");while(opts.length<3&&pool.length)opts.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   if(can.find(u=>u.k==="repair")&&ship.hp<ship.hpmax*.5)opts[2]=UPG.find(u=>u.k==="repair");
@@ -595,15 +689,20 @@ function showPick(){picking=true;state="pick";
   setTimeout(()=>document.getElementById("pick").classList.remove("hidden"),650);}
 function choose(i){const u=(window._opts||[])[i];if(!u||!picking)return;
   if(u.k==="repair")ship.hp=Math.min(ship.hpmax,ship.hp+50);
-  else{ups[u.k]=lv(u.k)+1;if(u.k==="hull"){ship.hpmax+=25;ship.hp+=25;ship.scale=1+.08*lv("hull");}}
+  else{ups[u.k]=lv(u.k)+1;if(u.k==="hull"){ship.hpmax+=25;ship.hp+=25;ship.scale=1+.08*lv("hull");}if(lv(u.k)>=u.max)medal("max");}
   tone(523,.12,"triangle",.05);setTimeout(()=>tone(784,.18,"triangle",.05),90);
-  document.getElementById("pick").classList.add("hidden");picking=false;state="play";ship.inv=60;foeShots=[];spawnWave();}
+  document.getElementById("pick").classList.add("hidden");document.body.classList.remove("picking");picking=false;state="play";ship.inv=60;foeShots=[];spawnWave();}
 function endGame(){
-  state="over";document.body.classList.remove("playing");
+  state="over";overAt=Date.now();keys={};document.body.classList.remove("playing");comet=null;
+  if(score>=20000)medal("score");
+  let dailyTxt="";if(dailyMode){const db=dailyBest(),nb=score>db;if(nb)try{localStorage.setItem("nova_daily_"+todayKey(),score);}catch(e){}
+    dailyTxt=`<br><span class="small">📅 Daily challenge (${todayDaily().n}): ${nb?"<b>new best today!</b>":"your best today is "+db}</span>`;}
+  const todo=MEDALS.filter(m=>!medals[m.k]).slice(0,2).map(m=>m.i+" "+m.d).join(" · ");
   if(score>best){best=score;try{localStorage.setItem("nova_best",best);}catch(e){}}
   if(wave>bestWave){bestWave=wave;try{localStorage.setItem("nova_bestwave",bestWave);}catch(e){}}
   const list=UPG.filter(u=>lv(u.k)).map(u=>u.i+" "+lv(u.k)).join(" &nbsp;");
-  document.getElementById("overStats").innerHTML=`You reached <b>wave ${wave}</b> with <b>${score}</b> points.<br>${list?`<span class="small">Your upgrades: ${list}</span><br>`:""}<span class="small">Best: ${best} points · wave ${bestWave}</span>`;
+  document.getElementById("overStats").innerHTML=`You reached <b>wave ${wave}</b> with <b>${score}</b> points.<br>${list?`<span class="small">Your upgrades: ${list}</span><br>`:""}<span class="small">Best: ${best} points · wave ${bestWave}</span>${dailyTxt}${todo?`<br><span class="small">Next medals: ${todo}</span>`:""}`;
+  paintMedals();paintDaily();
   document.getElementById("over").classList.remove("hidden");
 }
 /* ---------------- drawing ---------------- */
@@ -644,6 +743,12 @@ function draw(){
   for(const p of pows){if(p.life<120&&frame%10<5)continue;
     if(p.k==="heart"){x.font="22px sans-serif";x.textAlign="center";x.fillText("❤️",p.x,p.y+8);continue;}
     x.fillStyle=cozy?"#f59e0b":"#fde047";x.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+frame*.05,rr=i%2?3.5:8;x.lineTo(p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr);}x.fill();}
+  // golden comet
+  if(comet){const g=x.createRadialGradient(comet.x,comet.y,2,comet.x,comet.y,comet.r*2.2);g.addColorStop(0,"#fffbe6");g.addColorStop(.35,"#fde047");g.addColorStop(1,"rgba(251,146,60,0)");
+    x.fillStyle=g;x.beginPath();x.arc(comet.x,comet.y,comet.r*2.2,0,7);x.fill();
+    x.fillStyle=comet.flash>0?"#fff":"#facc15";x.strokeStyle="#b45309";x.lineWidth=3;x.beginPath();
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2+comet.t*.08,rr=i%2?comet.r*.5:comet.r;x.lineTo(comet.x+Math.cos(a)*rr,comet.y+Math.sin(a)*rr);}x.closePath();x.fill();x.stroke();
+    const bw=40;x.fillStyle="rgba(3,16,44,.8)";x.fillRect(comet.x-bw/2,comet.y-comet.r-16,bw,5);x.fillStyle="#fde047";x.fillRect(comet.x-bw/2,comet.y-comet.r-16,bw*Math.max(0,comet.hp/comet.max),5);}
   // enemies
   for(const f of foes){
     if(f.boss){const spr=f.boss==="mother"?BOSS_SPR:MINI_SPR[f.boss];x.save();x.translate(f.x,f.y);if(f.boss==="mother")x.rotate(Math.sin(f.t*.02)*.15);
@@ -686,13 +791,16 @@ function drawHud(cozy){
     const cx=W/2,cy=H/2,a=Math.atan2(sy-cy,sx-cx),m=26,k=Math.min((W/2-m)/Math.abs(Math.cos(a)||1e-6),(H/2-m)/Math.abs(Math.sin(a)||1e-6));
     const px=cx+Math.cos(a)*k,py=cy+Math.sin(a)*k;x.save();x.translate(px,py);x.rotate(a);x.fillStyle=f.boss?"#f472b6":cozy?"#e0574a":"#ff4d6d";x.globalAlpha=.85;
     x.beginPath();x.moveTo(10,0);x.lineTo(-6,-7);x.lineTo(-6,7);x.closePath();x.fill();x.restore();}
+  if(comet){const sx=(comet.x-cam.x)*ZOOM,sy=(comet.y-cam.y)*ZOOM;if(sx<0||sx>W||sy<0||sy>H){const a=Math.atan2(sy-H/2,sx-W/2),m=30,
+    k=Math.min((W/2-m)/Math.abs(Math.cos(a)||1e-6),(H/2-m)/Math.abs(Math.sin(a)||1e-6));x.font="22px sans-serif";x.textAlign="center";x.fillText("☄️",W/2+Math.cos(a)*k,H/2+Math.sin(a)*k+8);}}
   x.globalAlpha=1;
   const narrow=W<620;
   x.fillStyle=cozy?"rgba(34,50,94,.82)":"rgba(2,8,28,.55)";x.fillRect(0,0,W,narrow?74:64);
   x.fillStyle="#fff";x.font=`900 italic ${narrow?22:28}px Inter,sans-serif`;x.textAlign="left";x.fillText(String(score).padStart(6,"0"),16,narrow?30:36);
   x.font="700 13px Inter,sans-serif";x.fillStyle="rgba(255,255,255,.75)";
   const left=foes.length+toSpawn.length+warns.length;
-  x.fillText("WAVE "+Math.max(1,wave)+(state==="play"&&left?"  ·  "+left+" left":""),16,narrow?52:56);
+  const toBoss=5-(Math.max(1,wave)%5);
+  x.fillText("WAVE "+Math.max(1,wave)+(state==="play"&&left?"  ·  "+left+" left":"")+(toBoss<5&&!narrow?"  ·  boss in "+toBoss:"")+(dailyMode?"  ·  📅":""),16,narrow?52:56);
   x.textAlign="right";x.fillText("BEST "+best+" · W"+bestWave,W-16,narrow?52:56);
   const bw=Math.min(190,W*.4),bx=W-bw-16,by=narrow?10:14,pct=Math.max(0,ship.hp/ship.hpmax);
   x.fillStyle="rgba(3,16,44,.85)";x.fillRect(bx,by,bw,16);
@@ -716,7 +824,17 @@ function drawHud(cozy){
     const hg=x.createLinearGradient(bx2,0,bx2+bw2,0);hg.addColorStop(0,"#f472b6");hg.addColorStop(1,"#fbbf24");x.fillStyle=hg;x.fillRect(bx2,by2,bw2*Math.max(0,boss.hp/boss.max),12);
     x.fillStyle=cozy?"#22325e":"#f9a8d4";x.font="900 italic 13px Inter,sans-serif";x.textAlign="center";x.fillText(BOSSES.find(b=>b.k===boss.boss).n,W/2,by2-6);}
   if(banner>0){x.globalAlpha=Math.min(1,banner/22);x.fillStyle="#fff";x.font=`900 italic ${Math.min(42,W*.075)}px Inter,sans-serif`;x.textAlign="center";
-    x.strokeStyle=cozy?"#22325e":"rgba(2,8,28,.9)";x.lineWidth=7;x.lineJoin="round";x.strokeText(bannerTxt,W/2,H*.36);x.fillText(bannerTxt,W/2,H*.36);x.globalAlpha=1;}
+    x.strokeStyle=cozy?"#22325e":"rgba(2,8,28,.9)";x.lineWidth=7;x.lineJoin="round";x.strokeText(bannerTxt,W/2,H*.36);x.fillText(bannerTxt,W/2,H*.36);
+    if(bannerSub){x.font=`800 ${narrow?14:18}px Inter,sans-serif`;x.lineWidth=5;const lines=narrow&&bannerSub.length>34?splitHalf(bannerSub):[bannerSub];
+      lines.forEach((l,i)=>{x.strokeText(l,W/2,H*.36+34+i*20);x.fillStyle=cozy?"#ffe7a8":"#fde68a";x.fillText(l,W/2,H*.36+34+i*20);});}
+    x.globalAlpha=1;}
+  if(!toast&&toastQ.length)toast={...toastQ.shift(),life:200};
+  if(toast){const a=Math.min(1,toast.life/25,(200-toast.life)/12+.01),ty=(narrow?118:104);x.globalAlpha=a;x.textAlign="center";
+    const tw=Math.min(W-32,360);x.fillStyle=cozy?"rgba(255,250,242,.95)":"rgba(10,20,50,.92)";x.fillRect(W/2-tw/2,ty,tw,50);
+    x.strokeStyle="#fbbf24";x.lineWidth=2;x.strokeRect(W/2-tw/2,ty,tw,50);
+    x.fillStyle=cozy?"#22325e":"#fde68a";x.font="900 16px Inter,sans-serif";x.fillText(toast.t,W/2,ty+22);
+    x.fillStyle=cozy?"#5a4a6a":"rgba(255,255,255,.8)";x.font="600 12px Inter,sans-serif";x.fillText(toast.d,W/2,ty+40);x.globalAlpha=1;
+    if(--toast.life<=0)toast=null;}
   // phone sticks
   for(const s of [sticks.move,sticks.aim])if(s){x.globalAlpha=.35;x.strokeStyle=cozy?"#22325e":"#fff";x.lineWidth=3;x.beginPath();x.arc(s.ox,s.oy,56,0,7);x.stroke();
     const dx=s.x-s.ox,dy=s.y-s.oy,d=Math.hypot(dx,dy),k=d>56?56/d:1;x.globalAlpha=.55;x.fillStyle=x.strokeStyle;x.beginPath();x.arc(s.ox+dx*k,s.oy+dy*k,22,0,7);x.fill();x.globalAlpha=1;}
@@ -725,6 +843,10 @@ function drawHud(cozy){
   if(flash>0){x.fillStyle=`rgba(255,255,255,${flash/34})`;x.fillRect(0,0,W,H);}
 }
 reset();
+function toMenu(){state="menu";dailyMode=false;document.getElementById("over").classList.add("hidden");document.getElementById("start").classList.remove("hidden");
+  document.getElementById("bestLine").textContent=best?("Your best: "+best+" points · wave "+bestWave):"";paintMedals();paintDaily();}
+function splitHalf(t){const m=t.length/2;let i=t.lastIndexOf(" ",m);if(i<0)i=t.indexOf(" ");return i<0?[t]:[t.slice(0,i),t.slice(i+1)];}
+paintMedals();paintDaily();
 document.getElementById("bestLine").textContent=best?("Your best: "+best+" points · wave "+bestWave):"";
 (function loop(){update();draw();requestAnimationFrame(loop);})();
 </script>
@@ -736,8 +858,6 @@ document.getElementById("bestLine").textContent=best?("Your best: "+best+" point
   var b=document.getElementById("hwfb"),box=document.getElementById("hwfbBox");if(!b||!box)return false;if(base===null)base=window.FEEDBACK_GAME||"";if(document.exitPointerLock)document.exitPointerLock();b.click();
   var h=box.querySelector("h2"),p=box.querySelector("p"),H=h.textContent,PP=p.textContent;h.textContent=title;p.textContent=text;if(what)window.FEEDBACK_GAME=(base||document.title)+" — "+what;
   var o=new MutationObserver(function(){if(box.className!=="on"){h.textContent=H;p.textContent=PP;window.FEEDBACK_GAME=base;o.disconnect();}});o.observe(box,{attributes:true});return true;};
- var played=0,last=Date.now(),idle=0;["keydown","pointerdown","touchstart"].forEach(function(e){addEventListener(e,function(){last=Date.now();},true);});
- setInterval(function(){if(document.hidden)return;var quiet=Date.now()-last;if(quiet<20000)played+=1;if(played>=300&&quiet>4000&&quiet<20000){played=-1e9;
-   window.hwAsk("💬 How do you like it so far?","What's fun? What's boring or hard? What should Hardy add next?","after 5 minutes of playing","sofar",72);}},1000);})();</script>
+ /* 2026-12-08: the old "after 5 minutes" question is gone — /track.js now opens the box by itself after 2 minutes, then every 6 */})();</script>
 <script src="/track.js" defer></script>
 </body></html>
