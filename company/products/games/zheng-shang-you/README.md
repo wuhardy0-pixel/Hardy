@@ -13,3 +13,5 @@ House rules (Barbara's family version, 2026-10-14):
 
 Controls: tap cards to select, Play / Pass / Hint. P or Esc pauses. 💬 feedback button.
 Sign-in: no sign-in code inside the game; the server's sign-in gate wraps /play/zsy.
+
+2026-12-08: playable cards glow on your turn, coach lines for the first two games, sounds made in code, smarter computers near the end of a hand, today's wins tally. Test hooks: `__zsy.legalPlays()`, `__zsy.paused`.
