@@ -15,7 +15,7 @@ let b;const paint=()=>{if(b){b.textContent=off?"🔇":"🔊";b.title=off?"Sound 
 document.addEventListener("DOMContentLoaded",()=>{b=document.createElement("button");b.id="hwMute";b.type="button";b.style.cssText="position:fixed;left:10px;top:46%;z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
 b.addEventListener("click",e=>{e.stopPropagation();set(!off);b.blur();});["pointerdown","mousedown","touchstart"].forEach(k=>b.addEventListener(k,e=>e.stopPropagation()));document.body.appendChild(b);paint();});
 window.hwMute={set,get off(){return off;}};})();</script>
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <script>/* the site's Cozy / Space style (same cookie as hardywu.com), set before the page paints (2026-12-02) */
     (function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
     document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
@@ -41,11 +41,22 @@ window.hwMute={set,get off(){return off;}};})();</script>
             </div>
             <div id="status-effects"></div>
         </div>
+        <button id="pauseBtn" type="button" class="hidden" title="Pause (P)">⏸</button>
+        <div id="toast"></div>
+
+        <!-- Pause (2026-12-08): ⏸, P or Esc; also while the 💬 box is open -->
+        <div id="pause-screen" class="glass-modal hidden">
+            <h1 class="glow-text">PAUSED</h1>
+            <p>Goal: shoot every Zorg ship in each level, then beat the boss at level 10.<br>
+               Keyboard: arrows or WASD fly · Space shoots · P pauses<br>Phone: drag to fly, it shoots by itself</p>
+            <button id="pause-go" class="glow-btn">CONTINUE ▶</button>
+            <button id="pause-map" class="glow-btn">WORLD MAP</button>
+        </div>
 
         <!-- Start Screen Modals -->
         <div id="start-screen" class="glass-modal active">
             <h1 class="glow-text">NOVA STRIKE</h1>
-            <p class="tagline">A space campaign — 4 worlds, 40 levels, a boss at the end of each world.<br>Answer math questions to unlock power-ups!</p>
+            <p class="tagline">Captain Nova, the Zorgs stole the Star Lantern! Chase them through 4 worlds and beat a boss at the end of each one.<br>Catch power-up boxes and answer a quick sum to power up. Earn 🏅 medals on the way!</p>
             <div class="modes">
                 <button id="start-btn" class="glow-btn mode-btn"><span class="mi">🚀</span>1 PLAYER<small>Arrows or WASD to fly · Space to shoot<br>Phone: drag to fly, it fires by itself</small></button>
                 <button id="start-2p" class="glow-btn mode-btn"><span class="mi">🚀🚀</span>2 PLAYERS<small>Same keyboard, fly together!<br>P1: Arrows + Space · P2: WASD + 1</small></button>
@@ -57,6 +68,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
             <h1 class="glow-text">WORLD MAP</h1>
             <p class="sub-text">Get the Star Lantern back from the Zorgs! <span id="map-mode"></span> · <a href="#" id="map-players">change players</a></p>
             <div id="map-worlds"></div>
+            <div id="medals"></div>
         </div>
 
         <!-- Story card before each world -->
@@ -97,8 +109,8 @@ window.hwMute={set,get off(){return off;}};})();</script>
         </div>
     </div>
 
-    <script src="game.js?v=8"></script>
-<script>window.FEEDBACK_GAME="Nova Strike";window.FEEDBACK_POS={right:"14px",top:"60px"};</script>
+    <script src="game.js?v=9"></script>
+<script>window.FEEDBACK_GAME="Nova Strike";window.FEEDBACK_POS={left:"8px",top:"calc(46% + 100px)"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.
    The same question isn't asked again for 6 hours. And once, after 5 minutes of playing, when she stops for a few seconds: "How do you like it so far?" */

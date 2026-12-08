@@ -66,6 +66,55 @@ let twistText = null, mines = [], floaters = [], hearts = [];
 let combo = 0, lastKillAt = -99, gameClock = 0, mineTimer = 0, eliteMade = false;
 function floatText(x, y, t, col) { floaters.push({ x, y, t, col, life: 1.2 }); }
 
+// 2026-12-08 quality round: hits you can feel (shake + red flash + a thud), flawless-level bonus,
+// boss names with a big health bar and an angry second half, medals saved on the world map, little chimes.
+let shake = 0, hitFlash = 0, levelHurt = false, clearText = null, bossBanner = 0, lastHitSfx = 0;
+let mathRight = 0, minesShot = 0, usedTouch = false;
+const BOSS_NAMES = ['ZORG MOTHERSHIP', 'FROST TITAN', 'MAGMA BEAST', 'THE ZORG KING'];
+function hurt(p, amt, quiet) {
+    p.health -= amt; levelHurt = true;
+    if (p.health <= 0) { p.health = 0; p.isDead = true; }
+    if (!quiet) { shake = Math.max(shake, 0.25); hitFlash = 0.35; if (gameClock - lastHitSfx > 0.15) { lastHitSfx = gameClock; sfx('hit'); } }
+}
+let actx = null;
+function sfx(kind) {             // tiny made-up chimes (no files); the mute button silences them too
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const N = { hit: [[150, .14, 'square']], medal: [[660, .1], [880, .1], [1320, .22]], clear: [[523, .09], [659, .09], [784, .09], [1047, .24]],
+                    power: [[440, .07], [660, .07], [880, .16]], wrong: [[300, .12, 'sawtooth'], [200, .2, 'sawtooth']], angry: [[110, .5, 'sawtooth']] }[kind];
+        let t = actx.currentTime;
+        for (const [f, d, w] of N) {
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = w || 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+            o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + 0.03); t += d * 0.8;
+        }
+    } catch (e) {}
+}
+const MEDALS = [
+    { k: 'first',    e: '💥', n: 'First Zorg down' },
+    { k: 'combo',    e: '🔥', n: 'Combo x4' },
+    { k: 'flawless', e: '✨', n: 'Flawless level (no hits)' },
+    { k: 'math',     e: '🧮', n: 'Math whiz: 5 right answers in one go' },
+    { k: 'elite',    e: '🥇', n: 'Beat a gold elite' },
+    { k: 'mines',    e: '💣', n: 'Mine sweeper: shoot 5 mines' },
+    { k: 'boss1',    e: '🛸', n: 'Beat the Zorg Mothership' },
+    { k: 'boss2',    e: '🧊', n: 'Beat the Frost Titan' },
+    { k: 'boss3',    e: '🌋', n: 'Beat the Magma Beast' },
+    { k: 'boss4',    e: '👑', n: 'Beat the Zorg King' },
+];
+function myMedals() { try { return JSON.parse(localStorage.getItem('ns_medals') || '{}'); } catch (e) { return {}; } }
+let toastTimer = null;
+function earnMedal(k) {
+    const m = myMedals(); if (m[k]) return;
+    m[k] = Date.now(); try { localStorage.setItem('ns_medals', JSON.stringify(m)); } catch (e) {}
+    const md = MEDALS.find(x => x.k === k), el = document.getElementById('toast'); if (!md || !el) return;
+    el.innerHTML = `<span>${md.e}</span><div><small>NEW MEDAL!</small><b>${md.n}</b></div>`;
+    el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3200);
+    sfx('medal');
+}
+
 // UI Elements
 const scoreDiv = document.getElementById('score-val');
 const healthBar = document.getElementById('health-bar');
@@ -205,11 +254,49 @@ const keys = {
     w: false, a: false, s: false, d: false, ' ': false, '1': false
 };
 
+// 2026-12-08: pause (⏸ button, P or Esc, tab hidden, or while the 💬 feedback box is open)
+let paused = false, pausedBy = null;
+const fbOpen = () => { const b = document.getElementById('hwfbBox'); return !!(b && b.classList.contains('on')); };
+const playing = () => gameRunning && !gameOver && !gameWon;
+function releaseKeys() { for (const k in keys) keys[k] = false; touchCtl.on = false; touchCtl.id = null; }
+function setPaused(on, why) {
+    if (on) {
+        if (paused || !playing()) return;
+        paused = true; pausedBy = why || 'player'; releaseKeys();
+        if (audio.bgm) audio.bgm.pause();
+        document.getElementById('pause-screen').classList.toggle('hidden', why === 'feedback');
+    } else {
+        if (!paused) return;
+        paused = false; pausedBy = null; releaseKeys(); lastTime = performance.now();
+        document.getElementById('pause-screen').classList.add('hidden');
+        if (audio.bgm && playing()) audio.bgm.play().catch(e => {});
+    }
+    paintPauseBtn();
+}
+function paintPauseBtn() { const b = document.getElementById('pauseBtn'); if (!b) return;
+    const ui = document.getElementById('ui-layer'); if (ui) ui.style.visibility = gameRunning ? '' : 'hidden';   // no empty score / health bars on the menus
+    b.classList.toggle('hidden', !playing()); b.textContent = paused ? '▶' : '⏸'; b.title = paused ? 'Continue' : 'Pause (P)'; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true, 'hidden'); });
+window.addEventListener('blur', releaseKeys);
+setInterval(() => {                       // the feedback box (from /track.js) pauses the game while it is open
+    if (fbOpen()) { if (!paused) setPaused(true, 'feedback'); }
+    else if (paused && pausedBy === 'feedback') setPaused(false);
+}, 200);
+
 window.addEventListener('keydown', e => {
+    const tg = e.target && e.target.tagName;
+    if (tg === 'TEXTAREA' || (tg === 'INPUT' && e.target.id !== 'math-input') || fbOpen()) return;   // typing never steers the ship
+    if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !isMathModalOpen && !storyOpen) {
+        if (paused) { if (pausedBy !== 'feedback') setPaused(false); } else setPaused(true, 'player');
+        return;
+    }
+    if (paused) return;
+    if (tg === 'INPUT') return;
     let k = e.key.toLowerCase();
     if(keys.hasOwnProperty(k)) keys[k] = true;
     else if(keys.hasOwnProperty(e.key)) keys[e.key] = true;
-    
+    if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
+
     if (storyOpen && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); closeStory(); return; }
     if (storyOpen) return;
     if(e.key === ' ' && !isMathModalOpen && gameRunning && !gameOver && !gameWon && !player1.isDead) player1.shoot();
@@ -254,9 +341,11 @@ class Player {
         this.burnTimer = 0;
         this.burnTickTimer = 0;
         this.isDead = false;
+        this.grace = 0;          // a moment of safety after bumping into a boss
     }
     update(dt) {
         if (this.isDead) return;
+        if (this.grace > 0) this.grace -= dt;
         if (this.freezeTimer > 0) {
             this.freezeTimer -= dt * 1000;
         }
@@ -264,8 +353,7 @@ class Player {
             this.burnTimer -= dt * 1000;
             this.burnTickTimer -= dt * 1000;
             if (this.burnTickTimer <= 0) {
-                this.health -= 5;
-                if(this.health <= 0) this.isDead = true;
+                hurt(this, 5, true);
                 this.burnTickTimer = 2000;
             }
         }
@@ -277,7 +365,7 @@ class Player {
                     this.powerups[key].active = false;
                     this.powerups[key].count = 0;
                     if(key === 'speed') this.speed = this.baseSpeed;
-                    if(key === 'more_damage') this.damage = 20;
+                    if(key === 'more_damage') this.damage = 30;   // back to normal (was 20: weaker than the start)
                     updateStatusUI();
                 }
             }
@@ -326,7 +414,7 @@ class Player {
             ctx.strokeStyle = '#00ffcc';
             ctx.stroke();
         }
-        drawFit(ctx, images.player, this.x, this.y, this.w, this.h);
+        if (!(this.grace > 0 && Math.floor(gameClock * 12) % 2)) drawFit(ctx, images.player, this.x, this.y, this.w, this.h);
         if (this.freezeTimer > 0) {
             ctx.fillStyle = 'rgba(0, 200, 255, 0.5)';
             ctx.fillRect(this.x, this.y, this.w, this.h);
@@ -522,6 +610,10 @@ class Enemy {
             }
         }
         if (this.isBoss) {
+            if (!this.angry && this.health < this.maxHealth / 2) {     // second half of the fight: the boss gets angry
+                this.angry = true; this.baseCooldown *= 0.75; this.cooldown *= 0.75;
+                bossBanner = 2.2; shake = 0.5; sfx('angry');
+            }
             this.bossMoveTimer -= dt * 1000;
             if (this.bossMoveTimer <= 0) {
                 let rng = Math.random();
@@ -569,10 +661,7 @@ class Enemy {
                         if (p && !p.isDead) {
                             let pRect = { x: p.x + 20, y: p.y + 20, w: p.w - 40, h: p.h - 40 };
                             if (AABB(pRect, lRect)) {
-                                if (!p.powerups.shield.active) {
-                                    p.health -= 20 * dt;
-                                    if (p.health <= 0) p.isDead = true;
-                                }
+                                if (!p.powerups.shield.active) hurt(p, 20 * dt, true);
                             }
                         }
                     });
@@ -681,7 +770,16 @@ class Enemy {
             ctx.beginPath(); ctx.arc(this.x + this.w / 2, this.y + this.h / 2, this.w * 0.62, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
         }
+        if (this.isBoss && this.angry) {          // angry boss: a red pulsing glow
+            ctx.save(); const g = ctx.createRadialGradient(this.x + this.w / 2, this.y + this.h / 2, 20, this.x + this.w / 2, this.y + this.h / 2, this.w * 0.75);
+            g.addColorStop(0, `rgba(255, 40, 40, ${0.35 + Math.sin(gameClock * 8) * 0.15})`); g.addColorStop(1, 'rgba(255, 40, 40, 0)');
+            ctx.fillStyle = g; ctx.fillRect(this.x - this.w * 0.3, this.y - this.h * 0.3, this.w * 1.6, this.h * 1.6); ctx.restore();
+        }
         if (this.img) drawFit(ctx, this.img, this.x, this.y, this.w, this.h);
+        if (this.isBoss && this.world === 4) {   // the Zorg King wears his crown
+            ctx.save(); ctx.font = '64px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('👑', this.x + this.w / 2, this.y + 18 + Math.sin(gameClock * 3) * 4); ctx.restore();
+        }
         if (this.role === 'shield' && this.shieldDown <= 0) {
             ctx.save(); ctx.strokeStyle = '#66ddff'; ctx.lineWidth = 6; ctx.shadowColor = '#00ccff'; ctx.shadowBlur = 18;
             ctx.beginPath(); ctx.ellipse(this.x + this.w / 2, this.y + this.h * 0.8, this.w * 0.6, this.h * 0.35, 0, 0.1, Math.PI - 0.1); ctx.stroke();
@@ -743,7 +841,7 @@ class EnemyBullet {
     update(dt) {
         this.x += this.dx * this.speed * dt;
         this.y += this.dy * this.speed * dt;
-        if(this.y > GAME_HEIGHT || this.x < 0 || this.x > GAME_WIDTH) this.markedForDeletion = true;
+        if(this.y > GAME_HEIGHT || this.y < -40 || this.x < 0 || this.x > GAME_WIDTH) this.markedForDeletion = true;
     }
     draw(ctx) {
         // glowing neon capsule pointing the way it flies
@@ -873,6 +971,8 @@ function promptMathQuestion(kind, pObj) {
     mathEquation.innerHTML = question.eqStr;
     mathInput.value = '';
     mathFeedback.classList.add('hidden');
+    delete mathModal.dataset.done;
+    releaseKeys();
     mathModal.classList.remove('hidden');
     mathInput.focus();
 }
@@ -900,7 +1000,10 @@ function handleMathSubmit() {
     }
     
     if (Math.abs(val - currentMathAnswer) < 0.05) {
+        if (mathModal.dataset.done) return;          // Enter pressed twice: count it once
+        mathModal.dataset.done = '1';
         playerAcquiringPowerup.applyPowerup(activePowerUpKind);
+        sfx('power'); if (++mathRight >= 5) earnMedal('math');
         
         let count = playerAcquiringPowerup.powerups[activePowerUpKind].count;
         let stackMsg = count > 1 ? ` (Stack x${count})` : '';
@@ -910,18 +1013,20 @@ function handleMathSubmit() {
         
         setTimeout(() => {
             mathModal.classList.add('hidden');
-            isMathModalOpen = false;
+            isMathModalOpen = false; mathInput.blur(); lastTime = performance.now();
         }, 1500);
 
         playerAcquiringPowerup.powerups.shield.active = true;
         playerAcquiringPowerup.powerups.shield.timer = Math.max(playerAcquiringPowerup.powerups.shield.timer, 3000); 
     } else {
-        mathFeedback.innerText = `Incorrect! System rebooting shield... Solution was ${currentMathAnswer}`;
+        if (mathModal.dataset.done) return;
+        mathModal.dataset.done = '1'; sfx('wrong');
+        mathFeedback.innerText = `Not quite! The answer was ${currentMathAnswer}. Next power-up, try again!`;
         mathFeedback.classList.remove('hidden');
         mathFeedback.className = "text-danger";
         setTimeout(() => {
             mathModal.classList.add('hidden');
-            isMathModalOpen = false;
+            isMathModalOpen = false; mathInput.blur(); lastTime = performance.now();
         }, 2000);
     }
 }
@@ -953,6 +1058,7 @@ function handleCollisions() {
         lasers.forEach(l => {
             if (!m.dead && !l.markedForDeletion && AABB(l, m)) {
                 l.markedForDeletion = true; m.dead = true; score += 30;
+                if (++minesShot >= 5) earnMedal('mines');
                 particles.push(new Explosion(m.x + m.w / 2, m.y + m.h / 2));
                 floatText(m.x + m.w / 2, m.y, '+30', '#ff8888');
             }
@@ -979,6 +1085,10 @@ function handleCollisions() {
                         gain *= Math.min(4, 1 + Math.floor((combo - 1) / 2));
                     }
                     score += gain;
+                    earnMedal('first');
+                    if (!e.isBoss && combo >= 7) earnMedal('combo');
+                    if (e.role === 'elite') earnMedal('elite');
+                    if (e.isBoss) { earnMedal('boss' + world); shake = 0.6; for (let i = 0; i < 5; i++) particles.push(new Explosion(e.x + Math.random() * e.w, e.y + Math.random() * e.h)); }
                     floatText(e.x + e.w / 2, e.y + e.h / 2, '+' + gain, e.role === 'elite' ? '#ffd700' : '#00ffcc');
                     if (e.role === 'elite' || Math.random() < 0.15) hearts.push({ x: e.x + e.w / 2 - 22, y: e.y + e.h / 2, w: 44, h: 44 });
                     enemiesActive--;
@@ -996,7 +1106,7 @@ function handleCollisions() {
             if(AABB(pRect, mRect)) {
                 m.markedForDeletion = true;
                 particles.push(new Explosion(m.x + m.w/2, m.y + m.h/2));
-                if(!p.powerups.shield.active) p.health -= 30;
+                if(!p.powerups.shield.active) hurt(p, 30);
             }
         });
 
@@ -1005,7 +1115,7 @@ function handleCollisions() {
             if(AABB(bRect, pRect)) {
                 b.markedForDeletion = true;
                 if(!p.powerups.shield.active) {
-                    p.health -= 20;
+                    hurt(p, 20);
                     if (b.isIce) {
                         p.freezeTimer = 10000;
                     }
@@ -1025,14 +1135,16 @@ function handleCollisions() {
                     enemiesActive--;
                     particles.push(new Explosion(e.x + e.w/2, e.y + e.h/2));
                 }
-                if(!p.powerups.shield.active) p.health -= e.role === 'diver' ? 25 : 40;
+                if (e.isBoss) {                 // bumping the boss: one hit, a push back and a moment of safety (was 40 every frame = instant death)
+                    if (p.grace <= 0) { if (!p.powerups.shield.active) hurt(p, 40); p.grace = 1.2; p.y = Math.min(GAME_HEIGHT - p.h, e.y + e.h + 10); }
+                } else if(!p.powerups.shield.active) hurt(p, e.role === 'diver' ? 25 : 40);
             }
         });
 
         mines.forEach(m => {
             if (!m.dead && AABB(pRect, m)) {
                 m.dead = true; particles.push(new Explosion(m.x + m.w / 2, m.y + m.h / 2));
-                if (!p.powerups.shield.active) p.health -= 25;
+                if (!p.powerups.shield.active) hurt(p, 25);
             }
         });
         hearts.forEach(h => {
@@ -1127,7 +1239,7 @@ function startLevel() {
     }
     enemiesSpawned = 0;
     enemiesActive = 0;
-    eliteMade = false; mines = []; mineTimer = 3;
+    eliteMade = false; mines = []; mineTimer = 3; levelHurt = false;
     const nt = TWISTS.find(t => t.lv === levelInWorld());
     twistText = (!isBossLevel && nt) ? nt : null;
     levelTransiting = true;
@@ -1145,7 +1257,9 @@ function closeStory() {
     document.getElementById('story-modal').classList.add('hidden');
 }
 function showMap() {
-    gameRunning = false; storyOpen = false;
+    gameRunning = false; storyOpen = false; paused = false; pausedBy = null;
+    document.getElementById('pause-screen').classList.add('hidden'); paintPauseBtn();
+    if (audio.bgm) audio.bgm.pause();
     ['start-screen', 'game-over-screen', 'game-won-screen', 'story-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
     const p = loadProg();
     document.getElementById('map-worlds').innerHTML = WORLDS.map((s, i) => {
@@ -1154,6 +1268,9 @@ function showMap() {
             <span class="we">${open ? s.e : '🔒'}</span><b>World ${w}</b><span>${s.n}</span>
             <span class="bar"><i style="width:${b * 10}%"></i></span><span class="wl">${open ? (b >= 10 ? '⭐ cleared' : b + ' / 10 levels') : 'beat World ' + (w - 1) + ' to unlock'}</span></button>`;
     }).join('') ;
+    const mm = myMedals(), got = MEDALS.filter(m => mm[m.k]).length;
+    document.getElementById('medals').innerHTML = `<b>🏅 Medals ${got} / ${MEDALS.length}</b>` +
+        MEDALS.map(m => `<span class="medal ${mm[m.k] ? 'got' : ''}" title="${m.n}${mm[m.k] ? '' : ' (not yet)'}">${m.e}<i>${m.n}</i></span>`).join('');
     document.getElementById('map-mode').textContent = twoPlayers ? '🚀🚀 2 players' : '🚀 1 player';
     document.getElementById('map-screen').classList.remove('hidden');
 }
@@ -1161,7 +1278,7 @@ function startWorldRun(w) {
     startWorld = w;
     document.getElementById('map-screen').classList.add('hidden');
     initGame();
-    gameRunning = true;
+    gameRunning = true; paintPauseBtn();
     if (!loopStarted) { loopStarted = true; requestAnimationFrame(gameLoop); }   // the loop needs the players to exist
     if (audio.bgm) audio.bgm.play().catch(e => {});
 }
@@ -1188,11 +1305,12 @@ function drawBackground(ctx, dt) {
 }
 
 function gameLoop(timestamp) {
-    let dt = (timestamp - lastTime) / 1000;
+    let dt = Math.max(0, Math.min(0.05, (timestamp - lastTime) / 1000));   // a slow frame or a return to the tab can't teleport things
     lastTime = timestamp;
 
-    if (!isMathModalOpen && !storyOpen && gameRunning && !gameOver && !gameWon) {
+    if (!isMathModalOpen && !storyOpen && !paused && gameRunning && !gameOver && !gameWon) {
         if (touchCtl.on) player1.shoot();
+        shake = Math.max(0, shake - dt); hitFlash = Math.max(0, hitFlash - dt); bossBanner = Math.max(0, bossBanner - dt);
         score += dt * 10;
         
         if (levelTextTimer > 0) {
@@ -1232,6 +1350,11 @@ function gameLoop(timestamp) {
 
         // Level Complete Checking
         if (enemiesSpawned === enemiesToSpawn && enemiesActive === 0 && !levelTransiting && !gameWon) {
+            let bonus = 0;
+            if (!levelHurt) { bonus = 100 * world; score += bonus; earnMedal('flawless'); }
+            clearText = isBossLevel ? `${BOSS_NAMES[world - 1]} DEFEATED!` : 'LEVEL CLEAR!';
+            if (bonus) clearText += `   ✨ FLAWLESS +${bonus}`;
+            sfx('clear');
             currentLevel++;
             startLevel();
         }
@@ -1243,8 +1366,8 @@ function gameLoop(timestamp) {
         powerups = powerups.filter(p => !p.markedForDeletion);
         particles = particles.filter(p => !p.markedForDeletion);
 
-        let spaceStr = (world === 1) ? `SPACE` : (world === 2 ? `ICE` : `VOLCANO-${world-2}`);
-        scoreDiv.innerText = `${spaceStr} · Level ${currentLevel} · Score: ${Math.floor(score)}`;
+        const left = Math.max(0, enemiesToSpawn - enemiesSpawned + enemiesActive);
+        scoreDiv.innerText = `World ${world} · Level ${levelInWorld()}/10 · ${isBossLevel ? 'BOSS' : '🛸 ' + left + ' left'} · Score ${Math.floor(score)}`;
         
         healthBar.style.width = Math.max(0, (player1.health / player1.maxHealth) * 100) + '%';
         if (player1.isDead) { healthBar.style.width = '0%'; healthBar.parentElement.style.opacity = '0.5'; }
@@ -1257,6 +1380,8 @@ function gameLoop(timestamp) {
         else { healthBarP2.style.background = 'linear-gradient(90deg, #00ffcc, #3366ff, #00ffcc)'; healthBarP2.parentElement.style.boxShadow = '0 0 10px rgba(0,0,0,0.5)'; healthBarP2.parentElement.style.opacity = '1'; }
     }
 
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * 24 * shake / 0.25, (Math.random() - 0.5) * 24 * shake / 0.25);
     drawBackground(ctx, dt);
     
     powerups.forEach(p => p.draw(ctx));
@@ -1297,6 +1422,14 @@ function gameLoop(timestamp) {
         player1.draw(ctx);
         player2.draw(ctx);
     }
+    ctx.restore();
+    if (hitFlash > 0) {                        // red edges when you get hit
+        const g = ctx.createRadialGradient(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_HEIGHT * 0.35, GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH * 0.7);
+        g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${hitFlash * 1.4})`);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    }
+    drawBossBar(ctx);
+    drawHint(ctx);
 
     if (levelTransiting && !gameOver && !gameWon) {
         const cz = isCozy();
@@ -1305,18 +1438,61 @@ function gameLoop(timestamp) {
         ctx.fillStyle = cz ? '#22325e' : '#00ffcc';
         ctx.font = cz ? '700 64px Fredoka, sans-serif' : '60px Orbitron';
         ctx.textAlign = 'center';
-        let tx = isBossLevel ? `BOSS IMMINENT` : `WORLD ${world} - LEVEL ${currentLevel}`;
+        let tx = isBossLevel ? `BOSS: ${BOSS_NAMES[world - 1]}` : `WORLD ${world} - LEVEL ${levelInWorld()}`;
         ctx.fillText(tx, GAME_WIDTH/2, GAME_HEIGHT/2);
+        if (clearText) {
+            ctx.fillStyle = cz ? '#2f9a5a' : '#7dff9c'; ctx.font = cz ? '700 40px Fredoka, sans-serif' : '36px Orbitron';
+            ctx.fillText(clearText, GAME_WIDTH/2, GAME_HEIGHT/2 - 90);
+        }
+        ctx.fillStyle = cz ? '#4a3b5c' : '#ffffff'; ctx.font = '600 28px Inter, sans-serif';
+        ctx.fillText(isBossLevel ? 'GOAL: beat the boss! Dodge the big laser when its stripe glows.' : `GOAL: shoot all ${enemiesToSpawn} Zorg ships`, GAME_WIDTH/2, GAME_HEIGHT/2 + 55);
         if (twistText) {
             ctx.fillStyle = cz ? '#e0703a' : '#ffd700'; ctx.font = cz ? '700 42px Fredoka, sans-serif' : '40px Orbitron';
-            ctx.fillText(twistText.t, GAME_WIDTH/2, GAME_HEIGHT/2 + 70);
+            ctx.fillText(twistText.t, GAME_WIDTH/2, GAME_HEIGHT/2 + 125);
             ctx.fillStyle = cz ? '#4a3b5c' : '#ffffff'; ctx.font = '24px Inter, sans-serif';
-            ctx.fillText(twistText.s, GAME_WIDTH/2, GAME_HEIGHT/2 + 112);
+            ctx.fillText(twistText.s, GAME_WIDTH/2, GAME_HEIGHT/2 + 165);
         }
         ctx.shadowBlur = 0;
     }
 
     requestAnimationFrame(gameLoop);
+}
+
+function drawBossBar(ctx) {
+    const b = enemies.find(e => e.isBoss && !e.markedForDeletion);
+    if (!b || gameOver || gameWon) return;
+    const cz = isCozy(), W = 560, x = (GAME_WIDTH - W) / 2, y = GAME_HEIGHT - 34, f = Math.max(0, b.health / b.maxHealth);
+    ctx.save();
+    ctx.fillStyle = cz ? 'rgba(255,248,238,0.9)' : 'rgba(0,0,0,0.55)'; ctx.fillRect(x - 6, y - 42, W + 12, 66);
+    ctx.fillStyle = cz ? '#f3e2cd' : '#331018'; ctx.fillRect(x, y, W, 18);
+    ctx.fillStyle = b.angry ? '#ff3344' : (cz ? '#f0855a' : '#ff9a3d'); ctx.fillRect(x, y, W * f, 18);
+    ctx.font = cz ? '700 22px Fredoka, sans-serif' : '20px Orbitron'; ctx.textAlign = 'center';
+    ctx.fillStyle = cz ? '#22325e' : '#ffffff';
+    ctx.fillText(BOSS_NAMES[b.world - 1] + (b.angry ? '  😡' : ''), GAME_WIDTH / 2, y - 14);
+    if (bossBanner > 0) {
+        ctx.globalAlpha = Math.min(1, bossBanner); ctx.fillStyle = '#ff3344';
+        ctx.font = cz ? '700 54px Fredoka, sans-serif' : '50px Orbitron';
+        if (cz) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.strokeText('THE BOSS IS ANGRY!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40); }
+        ctx.fillText('THE BOSS IS ANGRY!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40);
+    }
+    ctx.restore();
+}
+// the first minute of World 1: a short reminder of the controls and the goal
+function drawHint(ctx) {
+    if (!gameRunning || gameOver || gameWon || storyOpen || levelTransiting || world !== 1 || currentLevel > 2 || gameClock > 45) return;
+    const touch = usedTouch || matchMedia('(pointer: coarse)').matches;
+    const l1 = touch ? 'Drag your finger to fly - your ship shoots by itself' : 'Arrows or WASD fly  ·  Space shoots  ·  P pauses';
+    const l2 = 'Shoot every Zorg ship to finish the level. Catch the glowing box for a power-up!';
+    const cz = isCozy();
+    ctx.save(); ctx.globalAlpha = Math.min(1, (45 - gameClock) / 2);
+    ctx.fillStyle = cz ? 'rgba(255,248,238,0.88)' : 'rgba(0,10,25,0.7)';
+    const W = 900, H = 78, x = (GAME_WIDTH - W) / 2, y = GAME_HEIGHT - H - 160;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, W, H, 18) : ctx.rect(x, y, W, H); ctx.fill();
+    ctx.textAlign = 'center'; ctx.fillStyle = cz ? '#22325e' : '#00ffcc'; ctx.font = cz ? '700 26px Fredoka, sans-serif' : '700 24px Inter, sans-serif';
+    ctx.fillText(l1, GAME_WIDTH / 2, y + 32);
+    ctx.fillStyle = cz ? '#4a3b5c' : '#ffffff'; ctx.font = '20px Inter, sans-serif';
+    ctx.fillText(l2, GAME_WIDTH / 2, y + 60);
+    ctx.restore();
 }
 
 function initGame() {
@@ -1331,6 +1507,8 @@ function initGame() {
     powerups = [];
     particles = [];
     mines = []; hearts = []; floaters = []; combo = 0; lastKillAt = -99; gameClock = 0;
+    shake = 0; hitFlash = 0; bossBanner = 0; clearText = null; mathRight = 0; minesShot = 0;
+    paused = false; pausedBy = null; document.getElementById('pause-screen').classList.add('hidden');
     score = 0;
     currentLevel = (startWorld - 1) * 10 + 1;
     world = startWorld;
@@ -1348,13 +1526,13 @@ function initGame() {
 function triggerGameOver() {
     gameOver = true;
     finalScoreSpan.innerText = Math.floor(score);
-    gameOverScreen.classList.remove('hidden');
+    gameOverScreen.classList.remove('hidden'); paintPauseBtn();
 }
 
 function triggerWin() {
     gameWon = true; noteProgress();
     winScoreSpan.innerText = Math.floor(score);
-    gameWonScreen.classList.remove('hidden');
+    gameWonScreen.classList.remove('hidden'); paintPauseBtn();
 }
 
 let assetsReady = false, loopStarted = false;
@@ -1374,25 +1552,42 @@ document.getElementById('map-players').addEventListener('click', () => { documen
 restartBtn.addEventListener('click', () => {      // retry the world you were in
     gameOverScreen.classList.add('hidden');
     startWorld = Math.min(4, Math.max(1, world));
-    initGame(); gameRunning = true;
+    initGame(); gameRunning = true; paintPauseBtn();
+    if (audio.bgm) audio.bgm.play().catch(e => {});
 });
 document.getElementById('over-map-btn').addEventListener('click', showMap);
+document.getElementById('pauseBtn').addEventListener('click', e => { e.currentTarget.blur(); paused ? setPaused(false) : setPaused(true, 'player'); });
+document.getElementById('pause-go').addEventListener('click', () => setPaused(false));
+document.getElementById('pause-map').addEventListener('click', showMap);
 winRestartBtn.addEventListener('click', showMap);
 
 // phone / tablet: drag to fly (the ship rides just above your finger) and it fires by itself
-canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; const p = toGame(e);
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || paused) return; usedTouch = true; const p = toGame(e);
     touchCtl.on = true; touchCtl.id = e.pointerId; touchCtl.x = p.x; touchCtl.y = p.y; e.preventDefault(); });
 canvas.addEventListener('pointermove', e => { if (!touchCtl.on || e.pointerId !== touchCtl.id) return; const p = toGame(e); touchCtl.x = p.x; touchCtl.y = p.y; });
 const liftTouch = e => { if (e.pointerId === touchCtl.id) { touchCtl.on = false; touchCtl.id = null; } };
 addEventListener('pointerup', liftTouch); addEventListener('pointercancel', liftTouch);
 canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-function toGame(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * GAME_WIDTH / r.width, y: (e.clientY - r.top) * GAME_HEIGHT / r.height }; }
+function toGame(e) {
+    const r = canvas.getBoundingClientRect();
+    if (!sideways) return { x: (e.clientX - r.left) * GAME_WIDTH / r.width, y: (e.clientY - r.top) * GAME_HEIGHT / r.height };
+    // turned a quarter clockwise: the game's x runs down the screen and its y runs right-to-left
+    const s = r.height / GAME_WIDTH, dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    return { x: GAME_WIDTH / 2 + dy / s, y: GAME_HEIGHT / 2 - dx / s };
+}
 
 // the 1280×720 screen shrinks (or grows a little) to fit any window, phones included
+// 2026-12-08: a phone held upright shows the game turned sideways (twice as big as squeezing it
+// into the width), so it is readable and playable either way you hold the phone.
+let sideways = false;
 function fitScreen() {
-    const s = Math.min(innerWidth / GAME_WIDTH, innerHeight / GAME_HEIGHT, 1.5);
-    document.getElementById('game-container').style.setProperty('--fit', s.toFixed(4));
+    sideways = innerHeight > innerWidth * 1.15 && innerWidth < 820;
+    const s = sideways ? Math.min(innerHeight / GAME_WIDTH, innerWidth / GAME_HEIGHT)
+                       : Math.min(innerWidth / GAME_WIDTH, innerHeight / GAME_HEIGHT, 1.5);
+    const gc = document.getElementById('game-container');
+    gc.style.setProperty('--fit', s.toFixed(4)); gc.style.setProperty('--rot', sideways ? '90deg' : '0deg');
+    document.body.classList.toggle('sideways', sideways);
     document.body.classList.toggle('tiny', s < 0.45);
 }
-addEventListener('resize', fitScreen); fitScreen();
+addEventListener('resize', fitScreen); fitScreen(); paintPauseBtn();

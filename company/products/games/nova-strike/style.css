@@ -264,3 +264,28 @@ html[data-theme=cozy] .world b{font-family:Fredoka,sans-serif}
 html[data-theme=cozy] .world .bar{background:#f3e2cd}html[data-theme=cozy] .world .bar i{background:linear-gradient(90deg,#f2a28e,#f6c46b,#9fd3a8)}
 html[data-theme=cozy] .mode-btn small{color:#fff}
 html[data-theme=cozy] #map-screen a{color:#d0673a}
+
+/* ===== 2026-12-08: pause, medals, toast, phones held upright ===== */
+#game-container{transform:scale(var(--fit,1)) rotate(var(--rot,0deg))}
+#pauseBtn{position:absolute;top:52px;right:20px;z-index:8;width:60px;height:60px;border-radius:50%;
+  font-size:28px;line-height:1;padding:0;cursor:pointer;color:#fff;background:rgba(0,20,40,.6);border:2px solid rgba(0,255,204,.6)}
+html[data-theme=cozy] #pauseBtn{background:#fffaf2;color:#22325e;border:3px solid #f1d6b8;box-shadow:0 4px 0 #e8c49c}
+#pause-screen{width:min(760px,88%);box-sizing:border-box;z-index:12}
+#pause-go,#pause-map{margin:20px 8px 0}
+#medals{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+#medals b{width:100%;font-size:1.1rem}
+.medal{position:relative;font-size:2rem;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;
+  background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);filter:grayscale(1);opacity:.4;cursor:help}
+.medal.got{filter:none;opacity:1;border-color:#ffd700;box-shadow:0 0 12px rgba(255,215,0,.5)}
+.medal i{display:none;position:absolute;bottom:58px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 14px Inter,sans-serif;
+  background:#111;color:#fff;padding:5px 9px;border-radius:8px;z-index:2}
+.medal:hover i{display:block}
+html[data-theme=cozy] .medal{background:#fff8ee;border-color:#f1d6b8}html[data-theme=cozy] .medal.got{border-color:#f0b24a}
+#toast{position:absolute;right:96px;top:56px;z-index:9;display:flex;gap:14px;align-items:center;padding:14px 22px;border-radius:16px;
+  background:rgba(20,16,0,.85);border:2px solid #ffd700;color:#fff;box-shadow:0 0 24px rgba(255,215,0,.5);
+  transform:translateX(140%);transition:transform .35s ease;pointer-events:none}
+#toast.on{transform:none}
+#toast span{font-size:2.6rem}#toast small{display:block;color:#ffd700;font:700 14px Orbitron,sans-serif;letter-spacing:1px}
+#toast b{font-size:1.3rem}
+html[data-theme=cozy] #toast{background:#fffaf2;color:#22325e;border:3px solid #f0b24a;box-shadow:0 6px 0 #e8c49c}
+html[data-theme=cozy] #toast small{color:#d0673a;font-family:Fredoka,sans-serif}
