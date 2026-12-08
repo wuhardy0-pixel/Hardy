@@ -3885,8 +3885,12 @@ function hud(){$("#hot").innerHTML=SL.slice(0,9).map((st,i)=>{const B=st&&BL[st.
   const id=heldId();$("#held").textContent=id?BL[id].n:"";heldMesh(id);bars();}
 function lock(){if(!playing)return;const c=$("#view");if(c.requestPointerLock)c.requestPointerLock();}
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===$("#view");setTimeout(()=>$("#pause").classList.toggle("hidden",locked||!playing||bagOpen()||ME.dead),60);});
-$("#view").addEventListener("mousedown",e=>{if(!playing)return;if(!locked){lock();return;}if(ME.dead)return;if(e.button===0){if(deflectFire())return;const mh=mobAim();if(mh&&(!target||mh.t<target.t)){attack(mh.m);return;}mouseL=true;swing=1;if(MODE==="creative"&&target)breakIt(target);}if(e.button===2){mouseR=true;if(heldId()===ID.SHIELD)return;if(heldId()===ID.SPYGLASS){zoom=true;return;}if(heldId()===ID.CROSSBOW&&!(target&&useBlock(target))){if(SL[SEL]&&SL[SEL].l)shootCross();else bowT=performance.now();return;}if((BL[heldId()].bow||heldId()===ID.TRIDENT)&&!(target&&useBlock(target))){bowT=performance.now();return;}useHeld();}});
-addEventListener("mouseup",e=>{if(e.button===0)mouseL=false;dig.t=0;if(e.button===2){zoom=false;mouseR=false;}if(e.button===2&&bowT){const el=performance.now()-bowT,p=Math.min(1,el/900);bowT=0;if(heldId()===ID.CROSSBOW){if(el>=1000)loadCross();}else if(p>.12&&BL[heldId()].bow)shootBow(p);else if(p>.15&&heldId()===ID.TRIDENT)throwTrident(p);}});
+// 2026-12-08: the dig/hit and use/place presses are shared by the mouse and the phone buttons
+function pressL(){if(deflectFire())return;const mh=mobAim();if(mh&&(!target||mh.t<target.t)){attack(mh.m);return;}mouseL=true;swing=1;if(MODE==="creative"&&target)breakIt(target);}
+function pressR(){mouseR=true;if(heldId()===ID.SHIELD)return;if(heldId()===ID.SPYGLASS){zoom=true;return;}if(heldId()===ID.CROSSBOW&&!(target&&useBlock(target))){if(SL[SEL]&&SL[SEL].l)shootCross();else bowT=performance.now();return;}if((BL[heldId()].bow||heldId()===ID.TRIDENT)&&!(target&&useBlock(target))){bowT=performance.now();return;}useHeld();}
+$("#view").addEventListener("mousedown",e=>{if(!playing)return;if(!locked){lock();return;}if(ME.dead)return;if(e.button===0)pressL();if(e.button===2)pressR();});
+function releaseBtn(btn){if(btn===0)mouseL=false;dig.t=0;if(btn===2){zoom=false;mouseR=false;}if(btn===2&&bowT){const el=performance.now()-bowT,p=Math.min(1,el/900);bowT=0;if(heldId()===ID.CROSSBOW){if(el>=1000)loadCross();}else if(p>.12&&BL[heldId()].bow)shootBow(p);else if(p>.15&&heldId()===ID.TRIDENT)throwTrident(p);}}
+addEventListener("mouseup",e=>releaseBtn(e.button));
 addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("mousemove",e=>{if(!locked)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-e.movementY*.0024));});
 addEventListener("wheel",e=>{if(!locked)return;SEL=(SEL+(e.deltaY>0?1:8))%9;hud();});
@@ -3953,7 +3957,7 @@ function loadChunks(){const pcx=Math.floor(P.x/CS),pcz=Math.floor(P.z/CS);let to
   CHUNKS.forEach((c,k)=>{if(Math.abs(c.cx-pcx)>RD+2||Math.abs(c.cz-pcz)>RD+2){for(const m of ["mesh","water"])if(c[m]){scene.remove(c[m]);c[m].geometry.dispose();}CHUNKS.delete(k);}});}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   const active=playing&&!ME.dead&&!bagOpen()&&(locked||window.__bwFree);
-  if(playing){const y0=P.y;if(!bagOpen()&&!ME.dead){const px=P.x,pz=P.z;step(dt);fallCheck();needs(active?dt:0,Math.hypot(P.x-px,P.z-pz)>.001,keys.ShiftLeft||keys.ShiftRight);}
+  if(playing){const y0=P.y;if(!bagOpen()&&!ME.dead&&(locked||window.__bwFree)){const px=P.x,pz=P.z;step(dt);fallCheck();needs(active?dt:0,Math.hypot(P.x-px,P.z-pz)>.001,keys.ShiftLeft||keys.ShiftRight);}
     loadChunks();stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);furnTick(dt);stepLit(active?dt:0);stepRain(dt);stepBoats(active?dt:0);stepFishing(dt);stepCarts(active?dt:0);stepFire(active?dt:0);stepThrown(active?dt:0);stepOrbs(dt);brewTick(dt);stepRockets(dt);if(playing)rsTick(dt);stepTrids(active?dt:0);stepMap();stepCamps(active?dt:0);cageTick(active?dt:0);hushTick(active?dt:0);v17Tick(active?dt:0);v18Tick(active?dt:0);v19Tick(active?dt:0);v20Tick(active?dt:0);v21Tick(active?dt:0);v22Tick(active?dt:0);hopperTick(dt);beaconTick(dt);brushStep(active?dt:0);if(active)stepFx(dt);stepSigns(dt);stepStorm(dt);stepMusic();
     if(!ME.dead&&inPortal()){if(!P.portalLock){P.portalT=(P.portalT||0)+dt;if(P.portalT>(MODE==="creative"?.6:2.2)){P.portalT=0;if(portalHere()===ID.SKYPORTAL)skyTravel();else if(DIM!==2)travel();}}}else{P.portalT=0;P.portalLock=false;}growT-=dt;if(growT<=0){growT=1;growTick();}
     target=(locked||window.__bwFree)?aim():null;outline.visible=!!target;if(target)outline.position.set(target.x+.5,target.y+.5,target.z+.5);
@@ -3983,6 +3987,147 @@ requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
 ["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{MONSTERS=!MONSTERS;try{localStorage.setItem("blockwild.monsters",MONSTERS?"1":"0");}catch(e){}monLabel();};});monLabel();
 $("#respawn").onclick=respawn;$("#signOk").onclick=signDone;
-window.__bw={AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+// ---------------- 2026-12-08 v44: phone controls, a starter guide, badges and a daily challenge ----------------
+// Phones and tablets: a thumb stick (left), drag anywhere to look, ⛏ dig/hit (hold), ✋ use/place, ⬆ jump, ⬇ crouch, 🎒 bag, ⏸ pause; tap the hotbar to pick.
+// The 💬 feedback box pauses the game, and keys held when it opens are let go (typing in it never walks you about).
+const TOUCH=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||/[?&]touch=1/.test(location.search);
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+function letGo(){for(const k in keys)keys[k]=false;if(mouseL||mouseR)releaseBtn(mouseR?2:0);mouseL=false;dig.t=0;}
+let tPaused=false;
+function pauseGame(){letGo();if(!playing)return;if(TOUCH){tPaused=true;locked=false;if(!bagOpen()&&!ME.dead)$("#pause").classList.remove("hidden");}else if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();}
+{const _lock=lock;lock=function(){if(!TOUCH)return _lock();if(!playing)return;if($("#hwfbBox.on"))return;tPaused=false;locked=true;$("#pause").classList.add("hidden");};}
+addEventListener("blur",letGo);document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
+{let hooked=false;const hook=()=>{const box=document.getElementById("hwfbBox");if(!box||hooked)return;hooked=true;let was=false;
+  new MutationObserver(()=>{const on=box.classList.contains("on");if(on&&!was)pauseGame();if(!on&&was)letGo();was=on;}).observe(box,{attributes:true,attributeFilter:["class"]});};
+ const iv=setInterval(()=>{hook();if(hooked)clearInterval(iv);},500);}
+// the hotbar: tap or click a slot to hold it
+$("#hot").addEventListener("pointerdown",e=>{const s=e.target.closest(".slot");if(!s)return;e.preventDefault();e.stopPropagation();const i=[...s.parentNode.children].indexOf(s);if(i>=0){SEL=i;hud();}});
+{const st=document.createElement("style");st.textContent=`
+#goal{position:fixed;left:12px;top:34px;max-width:min(560px,calc(100vw - 90px));background:rgba(0,0,0,.5);border:1px solid rgba(157,240,122,.45);border-radius:10px;padding:6px 30px 6px 10px;font:600 14px/1.35 system-ui;text-shadow:0 1px 2px #000;z-index:5}
+#goal b{color:#9df07a}#goal .gx{position:absolute;right:4px;top:2px;width:22px;height:22px;border:0;background:none;color:#fff;opacity:.6;font-size:15px;cursor:pointer;padding:0}
+#goal.pop{animation:gpop .6s}@keyframes gpop{30%{transform:scale(1.06);background:rgba(60,120,30,.8)}}
+#goal:not(.hidden)~#fx{top:96px}
+#bwBadges{margin-top:12px;text-align:left}#bwBadges h3{margin:6px 0;font-size:16px;color:#ffd24a}#bwBadges .bg{display:flex;flex-wrap:wrap;gap:6px}
+#bwBadges .bg span{width:40px;height:40px;border-radius:10px;background:#2a3050;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:help}#bwBadges .bg span.no{filter:grayscale(1);opacity:.28}
+#bwBadges .dl{font-size:14px;margin:8px 0 2px;opacity:.9}#bwBadges .dl i{display:block;height:8px;border-radius:4px;background:#333;margin-top:4px;overflow:hidden}#bwBadges .dl i u{display:block;height:100%;background:#ffd24a;width:var(--p)}
+#bwBadge{position:fixed;left:50%;top:104px;transform:translateX(-50%);background:linear-gradient(135deg,#3a2a6a,#1d2238);border:2px solid #ffd24a;border-radius:14px;padding:10px 18px;font:800 16px system-ui;z-index:13;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;animation:bdg 3.6s forwards}
+#bwBadge small{display:block;font-weight:600;font-size:13px;opacity:.85}@keyframes bdg{0%{opacity:0;transform:translate(-50%,-20px) scale(.8)}10%{opacity:1;transform:translate(-50%,0) scale(1.05)}15%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
+.tc{position:fixed;z-index:8;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+body.bwT .tc{display:flex}
+.tb{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,40,.45);color:#fff;font-size:26px;align-items:center;justify-content:center}
+.tb.on{background:rgba(255,210,74,.55)}
+#tDig{right:16px;bottom:178px;width:76px;height:76px;font-size:32px}#tUse{right:100px;bottom:122px}#tJump{right:16px;bottom:96px;height:70px}
+#tDown{right:104px;bottom:198px;width:50px;height:50px;font-size:20px}
+#tBag,#tPause{right:14px;width:44px;height:44px;font-size:20px;border-radius:12px}#tPause{top:112px}#tBag{top:162px}
+#tStick{left:16px;bottom:96px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25)}
+#tKnob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+body.bwBag #tBag{display:flex;z-index:30}
+@media (max-width:600px){.slot{width:36px;height:36px}.slot img{width:28px;height:28px;margin:3px}#hot{gap:2px;padding:3px;bottom:8px}
+ #bars{width:min(476px,94vw);bottom:58px}#bars span{width:15px;height:15px}#xpbar{width:min(440px,90vw);bottom:52px}#held{bottom:96px;font-size:14px}
+ #pos{display:none}#bagIn{zoom:.82}#toast{top:30%;font-size:14px}#goal{font-size:13px;top:36px}#mode{font-size:14px}h1{font-size:34px}}
+@media (max-width:600px) and (pointer:coarse){#held{bottom:250px}}
+body.bwTouch #pos{display:none}
+@media (max-height:500px){#tJump{bottom:20px}#tDig{bottom:100px}#tUse{bottom:40px}#tDown{bottom:132px}#tStick{bottom:20px}#tPause,#tBag{top:8px}#tBag{right:64px}#held{bottom:96px}}`;document.head.appendChild(st);}
+{const g=document.createElement("div");g.id="goal";g.className="hidden";$("#fx").before(g);}
+// ---- the phone controls ----
+if(TOUCH){document.body.classList.add("bwTouch");
+  try{R.setPixelRatio(Math.min(1.5,devicePixelRatio));resize();}catch(e){}
+  const k=$(".keys");if(k)k.innerHTML="<b>On a phone or tablet</b><br>Left thumb stick: walk · drag anywhere on the right to look around<br><b>⛏</b> hold to dig a block or hit a creature · <b>✋</b> put a block down, eat, open doors, chests and tables<br><b>⬆</b> jump (tap twice in Creative to fly) · <b>⬇</b> crouch / fly down / get off<br><b>🎒</b> your bag and making things · tap the hotbar to pick a block · <b>⏸</b> pause<br>Survival: watch your ❤️ hearts and 🍗 hunger. Monsters come out at night — build a shelter and light torches.";
+  const mk=(id,html,cls)=>{const b=document.createElement("div");b.id=id;b.className="tc "+(cls||"tb");b.innerHTML=html;document.body.appendChild(b);return b;};
+  const key=(code,down)=>dispatchEvent(new KeyboardEvent(down?"keydown":"keyup",{code}));
+  const hold=(el,down,up)=>{el.addEventListener("touchstart",e=>{e.preventDefault();el.classList.add("on");down();},{passive:false});
+    const end=e=>{e.preventDefault();el.classList.remove("on");up();};el.addEventListener("touchend",end,{passive:false});el.addEventListener("touchcancel",end,{passive:false});};
+  const ok=()=>playing&&locked&&!ME.dead&&!bagOpen();
+  hold(mk("tDig","⛏"),()=>{if(ok())pressL();},()=>releaseBtn(0));
+  hold(mk("tUse","✋"),()=>{if(ok())pressR();},()=>releaseBtn(2));
+  hold(mk("tJump","⬆"),()=>key("Space",true),()=>key("Space",false));
+  hold(mk("tDown","⬇"),()=>key("ShiftLeft",true),()=>key("ShiftLeft",false));
+  hold(mk("tBag","🎒"),()=>{if(playing&&!ME.dead){key("KeyE",true);key("KeyE",false);}},()=>{});
+  hold(mk("tPause","⏸"),()=>pauseGame(),()=>{});
+  const stick=mk("tStick",'<div id="tKnob"></div>',"x"),knob=stick.firstChild;let sid=null,ox=0,oy=0;
+  const setStick=(dx,dy)=>{const l=Math.hypot(dx,dy),m=Math.min(1,l/55),a=Math.atan2(dy,dx);const x=l?Math.cos(a)*m:0,y=l?Math.sin(a)*m:0;knob.style.transform=`translate(${x*45}px,${y*45}px)`;
+    keys.KeyW=y<-.35;keys.KeyS=y>.35;keys.KeyA=x<-.35;keys.KeyD=x>.35;};
+  stick.addEventListener("touchstart",e=>{e.preventDefault();const t=e.changedTouches[0];sid=t.identifier;const r=stick.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2;setStick(t.clientX-ox,t.clientY-oy);},{passive:false});
+  stick.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===sid)setStick(t.clientX-ox,t.clientY-oy);},{passive:false});
+  const sEnd=e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===sid){sid=null;setStick(0,0);}};stick.addEventListener("touchend",sEnd,{passive:false});stick.addEventListener("touchcancel",sEnd,{passive:false});
+  // look: drag on the world
+  const look={};const view=$("#view");
+  view.addEventListener("touchstart",e=>{e.preventDefault();if(playing&&!locked&&!ME.dead&&!bagOpen()&&!$("#hwfbBox.on"))lock();for(const t of e.changedTouches)look[t.identifier]={x:t.clientX,y:t.clientY};},{passive:false});
+  view.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches){const L=look[t.identifier];if(!L)continue;if(locked){P.yaw-=(t.clientX-L.x)*.0065;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-(t.clientY-L.y)*.0065));}L.x=t.clientX;L.y=t.clientY;}},{passive:false});
+  const lEnd=e=>{for(const t of e.changedTouches)delete look[t.identifier];};view.addEventListener("touchend",lEnd);view.addEventListener("touchcancel",lEnd);
+}
+// ---- stats, badges and the daily challenge (kept on this device, across worlds) ----
+const STATS=Object.assign({dug:0,stone:0,logs:0,ores:0,diamonds:0,placed:0,plants:0,kills:0,eats:0,walk:0,nights:0,pets:0,deep:0,guide:0},lsGet("blockwild.stats",{}));
+const GOT=lsGet("blockwild.badges",{});
+const BADGES=[["wood","🪓","First wood","Chop your first log",s=>s.logs>=1],["stone","⛏️","Stone age","Dig 10 stone",s=>s.stone>=10],["build","🏗️","Builder","Build with 50 blocks",s=>s.placed>=50],
+ ["castle","🏰","Master builder","Build with 500 blocks",s=>s.placed>=500],["garden","🌷","Green thumb","Plant 10 seeds, saplings or flowers",s=>s.plants>=10],["diamond","💎","Shiny!","Dig a diamond ore",s=>s.diamonds>=1],
+ ["night","🌙","Night owl","Live through a whole night in Survival",s=>s.nights>=1],["brave","🗡️","Brave","Beat 5 monsters",s=>s.kills>=5],["friend","🐾","Best friends","Tame an animal",s=>s.pets>=1],
+ ["snack","🍞","Snack time","Eat 10 times",s=>s.eats>=10],["walk","🥾","Explorer","Walk 1000 blocks",s=>s.walk>=1000],["deep","🕳️","Deep digger","Dig down to height 10",s=>s.deep>=1],
+ ["guide","🌟","Off to a good start","Finish the starter guide",s=>s.guide>=1],["daily","📅","Daily hero","Finish a daily challenge",s=>s.daily>=1]];
+const DAILY=[["stone",25,"Dig 25 stone"],["logs",12,"Chop 12 wood"],["placed",40,"Build with 40 blocks"],["walk",400,"Walk 400 blocks"],["eats",3,"Eat 3 times"],["kills",3,"Beat 3 monsters"],["ores",6,"Dig 6 ores"],["plants",8,"Plant 8 seeds, saplings or flowers"],["dug",60,"Dig 60 blocks of any kind"]];
+const bwDay=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
+function dailyNow(){let D=lsGet("blockwild.daily",null);if(!D||D.day!==bwDay()){let h=0;for(const c of bwDay())h=(h*31+c.charCodeAt(0))>>>0;D={day:bwDay(),i:h%DAILY.length,p:0,done:false};lsSet("blockwild.daily",D);}return D;}
+function jingle(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.18,"triangle",.07),i*110));}
+function confetti(){const d=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));const x=P.x+d.x*2.2,y=P.y+EYE+d.y*2.2+.3,z=P.z+d.z*2.2;[0xffd24a,0x9df07a,0xff6ad5,0x6ab0ff,0xff8a3a].forEach(c=>burstColor(x,y,z,c,7));}
+function bigNote(t,s){const old=$("#bwBadge");if(old)old.remove();const el=document.createElement("div");el.id="bwBadge";el.innerHTML=t+(s?`<small>${s}</small>`:"");document.body.appendChild(el);setTimeout(()=>el.remove(),3700);}
+let statsDirty=false,badgeQ=[];
+function stat(k,n){STATS[k]=(STATS[k]||0)+(n||1);statsDirty=true;
+  if(survival()){const D=dailyNow(),C=DAILY[D.i];if(!D.done&&C[0]===k){const before=D.p;D.p=Math.min(C[1],D.p+(n||1));const q=x=>Math.floor(x/C[1]*4);
+    if(D.p>=C[1]){D.done=true;STATS.daily=(STATS.daily||0)+1;give(ID.EMERALD,3);addXp(15,P.x,P.y+1,P.z);badgeQ.push(["📅 Daily challenge done!",C[2]+" — you got 3 emeralds"]);}
+    else if(q(D.p)>q(before)&&k!=="walk"||k==="walk"&&Math.floor(D.p/100)>Math.floor(before/100))toast(`📅 ${C[2]}: ${Math.floor(D.p)}/${C[1]}`,1600);lsSet("blockwild.daily",D);}}
+  checkBadges();}
+function checkBadges(){for(const [id,em,nm,why,ok] of BADGES)if(!GOT[id]&&ok(STATS)){GOT[id]=Date.now();lsSet("blockwild.badges",GOT);badgeQ.push([`🏅 New badge: ${em} ${nm}`,why]);}}
+// hooks: digging, building, beating monsters, eating
+{const _b=breakIt;breakIt=function(t){_b(t);if(!t||get(t.x,t.y,t.z)===t.b)return;const n=BL[t.b].n;stat("dug");if(t.b===ID.STONE||t.b===ID.COBBLESTONE||/^(Deepslate|Granite|Diorite|Andesite)$/.test(n))stat("stone");if(/(^|\s)log$/i.test(n))stat("logs");if(/ore$/i.test(n))stat("ores");if(/diamond ore/i.test(n))stat("diamonds");
+  if(guideOn()&&G.step===4&&(t.b===ID.STONE||t.b===ID.COBBLESTONE||/^(Deepslate|Granite|Diorite|Andesite)$/.test(n)))G.stone++;};}
+{const _p=place;place=function(){const t=target;const x=t&&t.x+t.n[0],y=t&&t.y+t.n[1],z=t&&t.z+t.n[2],b0=t?get(x,y,z):0;_p();if(!t)return;const b1=get(x,y,z);if(b1&&b1!==b0){stat("placed");if(BL[b1].plant)stat("plants");}};}
+{const _h=hitMob;hitMob=function(m,...a){const was=m.hp;const r=_h(m,...a);if(was>0&&m.hp<=0&&m.K&&m.K.atk&&!m.K.animal&&!m.K.wolf&&!m.tamed)stat("kills");return r;};}
+{const _e=eat;eat=function(id){const f=ME.food;const r=_e(id);if(r!==false&&(ME.food!==f||r))stat("eats");return r;};}
+// ---- the starter guide (new Survival worlds): wood → planks → crafting table → pickaxe → stone ----
+const G={step:99,stone:0,seed:0};
+function guideOn(){return playing&&survival()&&G.step<5&&G.seed===SEED;}
+const have=re=>{let n=0;for(const s of SL)if(s&&re.test(BL[s.id].n))n+=s.n;return n;};
+function guideText(){const T=TOUCH,dig=T?"hold <b>⛏</b>":"hold the <b>left mouse button</b>",use=T?"<b>✋</b>":"<b>right click</b>",bag=T?"<b>🎒</b>":"<b>E</b>";
+  return [`🌳 <b>Step 1 of 5:</b> find a tree and ${dig} on its trunk to collect wood (${Math.min(3,have(/(^|\s)log$/i))}/3)`,
+   `🎒 <b>Step 2:</b> open your bag (${bag}) and put a log in the small 2×2 square — take the planks out`,
+   `🧰 <b>Step 3:</b> fill the 2×2 square with 4 planks to make a crafting table`,
+   `🔨 <b>Step 4:</b> close the bag, put the table down (${use}), use it (${use}) and make a wooden pickaxe — <b>📖</b> shows how`,
+   `⛏️ <b>Step 5:</b> dig 3 stone with your new pickaxe (${Math.min(3,G.stone)}/3) — grey stone is under the grass, or in hills`][G.step]||"";}
+let gShown="";
+function guideTick(){const el=$("#goal");if(!guideOn()){if(!el.classList.contains("hidden"))el.classList.add("hidden");return;}
+  const before=G.step;
+  if(G.step===0&&have(/(^|\s)log$/i)>=3)G.step=1;
+  if(G.step===1&&have(/planks$/i)>=1)G.step=2;
+  if(G.step===2&&(count(ID.CRAFTINGTABLE)>0||have(/pickaxe$/i)))G.step=3;
+  if(G.step===3&&have(/pickaxe$/i)>0)G.step=4;
+  if(G.step===4&&G.stone>=3){G.step=5;lsSet("blockwild.guide",{seed:SEED,step:5});STATS.guide=1;statsDirty=true;give(ID.TORCH,8);give(ID.BREAD,3);
+    badgeQ.push(["🌟 You did it! Starter guide finished","8 torches and 3 bread for you. Now build a little house before night — monsters come out in the dark!"]);checkBadges();el.classList.add("hidden");return;}
+  if(G.step!==before){lsSet("blockwild.guide",{seed:SEED,step:G.step});jingle();el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");}
+  const h=guideText()+'<button class="gx" title="Hide the starter guide">✕</button>';if(h!==gShown){gShown=h;el.innerHTML=h;el.querySelector(".gx").onclick=()=>{G.step=99;lsSet("blockwild.guide",{seed:SEED,step:99});el.classList.add("hidden");};}
+  el.classList.remove("hidden");}
+{const _s=start;start=function(saved,mode){_s(saved,mode);if(TOUCH&&MODE==="creative")$("#mode").textContent="Creative — tap ⬆ twice to fly";G.stone=0;G.seed=SEED;const g=lsGet("blockwild.guide",null);
+  if(!saved&&mode==="survival"){G.step=0;lsSet("blockwild.guide",{seed:SEED,step:0});}else G.step=g&&g.seed===SEED?g.step:99;gShown="";
+  const D=dailyNow(),C=DAILY[D.i];if(survival()&&!D.done&&G.step>=5)setTimeout(()=>{if(playing)toast(`📅 Today's challenge: ${C[2]} (${Math.floor(D.p)}/${C[1]}) — 3 emeralds`,3500);},1500);};}
+// the pause window shows your badges and today's challenge
+function badgeBox(){let el=$("#bwBadges");if(!el){el=document.createElement("div");el.id="bwBadges";$("#pause .box").appendChild(el);}
+  const D=dailyNow(),C=DAILY[D.i],n=BADGES.filter(b=>GOT[b[0]]).length;
+  el.innerHTML=`<div class="dl">📅 <b>Today's challenge</b> (Survival): ${C[2]} — ${D.done?"✅ done! Come back tomorrow for a new one.":`${Math.floor(D.p)}/${C[1]}, prize 3 emeralds`}<i><u style="--p:${Math.round(D.p/C[1]*100)}%"></u></i></div>
+   <h3>🏅 Badges ${n}/${BADGES.length}</h3><div class="bg">${BADGES.map(([id,em,nm,why])=>`<span class="${GOT[id]?"":"no"}" title="${nm} — ${why}${GOT[id]?" ✅":""}">${em}</span>`).join("")}</div>`;}
+{const D=dailyNow(),tip=document.createElement("p");tip.className="tip";tip.id="bwDailyTip";tip.textContent=`📅 Today's challenge: ${DAILY[D.i][2]}${D.done?" — done ✅":""} · 🏅 ${BADGES.filter(b=>GOT[b[0]]).length}/${BADGES.length} badges`;const m=$("#menu .box .tip");if(m)m.after(tip);}
+new MutationObserver(()=>{if(!$("#pause").classList.contains("hidden"))badgeBox();}).observe($("#pause"),{attributes:true,attributeFilter:["class"]});
+// every quarter second: walking, nights, pets, depth, the guide, badge pop-ups, phone control visibility
+let v44T=0,lastP=null,wasNight=false,petMax=0,badgeT=0;
+setInterval(()=>{const dt=.25;
+  document.body.classList.toggle("bwT",TOUCH&&playing&&locked&&!bagOpen()&&!ME.dead);document.body.classList.toggle("bwBag",TOUCH&&playing&&bagOpen());
+  if(!playing){lastP=null;return;}
+  if(lastP&&survival()&&!P.fly&&!ME.dead){const d=Math.hypot(P.x-lastP.x,P.z-lastP.z);if(d>.05&&d<4)stat("walk",d);}lastP={x:P.x,z:P.z};
+  if(survival()&&!DIM){const n=clock>.56&&clock<.93;if(n&&!ME.dead)wasNight=true;if(ME.dead)wasNight=false;if(!n&&wasNight&&(clock>.93||clock<.2)){wasNight=false;stat("nights");}}
+  const pets=MOBS.filter(m=>m.tamed&&!/golem/.test(m.kind||"")).length;if(pets>petMax){if(petMax||pets)stat("pets",pets-petMax);petMax=pets;}
+  if(survival()&&P.y<=10&&!STATS.deep)stat("deep");
+  guideTick();
+  badgeT-=dt;if(badgeQ.length&&badgeT<=0){const [t,s]=badgeQ.shift();bigNote(t,s);jingle();try{confetti();}catch(e){}badgeT=3.8;}
+  v44T+=dt;if(v44T>=10&&statsDirty){v44T=0;statsDirty=false;lsSet("blockwild.stats",STATS);}},250);
+addEventListener("beforeunload",()=>lsSet("blockwild.stats",STATS));
+window.__bw={STATS,GOT,BADGES,G,dailyNow,DAILY,pauseGame,get locked(){return locked;},get TOUCH(){return TOUCH;},AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
