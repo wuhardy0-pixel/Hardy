@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Math Game — Hardy Wu</title>
+<style>
+:root{--bg:#0d1326;--panel:#18213d;--edge:#2c3a66;--ink:#f3f6ff;--dim:#9aa7cc;--accent:#ffd84a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Inter,Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;padding:12px 16px 20px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+header{width:100%;max-width:640px;display:flex;align-items:center;justify-content:center;position:relative;min-height:44px}
+h1{margin:0;font-size:22px}h1 span{color:var(--accent)}
+.tools{position:absolute;right:0;top:0}
+.tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font-size:19px;cursor:pointer}
+.board{width:100%;max-width:640px;margin-top:10px;background:linear-gradient(#1d4f8a,#173d6b);border-radius:16px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 2px #2f68ad}
+.lcdframe{background:#0f1218;border-radius:8px;padding:8px}
+canvas#lcd{display:block;width:100%;height:auto;border-radius:3px}
+.hud{width:100%;max-width:640px;display:flex;gap:8px;margin-top:10px;font-size:15px;font-weight:700}
+.hud div{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:8px 6px;flex:1;text-align:center;white-space:nowrap}
+.msg{min-height:20px;margin:10px 0 0;color:var(--dim);font-size:14px;text-align:center;max-width:640px}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:360px;margin-top:12px}
+.keypad button{height:62px;border-radius:12px;border:1px solid #3a4a7a;background:#eef1f8;color:#111a33;font-size:26px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;touch-action:manipulation}
+.keypad button small{font-size:11px;font-weight:700;margin-top:3px;opacity:.75}
+.keypad button.l{background:#e25a6a;color:#fff;border-color:#ff98a4}
+.keypad button.s{background:#ffd84a;color:#3a2a00}
+.keypad button.e{background:#3bb273;color:#fff}
+.keypad button:active,.keypad button.on{transform:translateY(2px);filter:brightness(.85)}
+.trophies{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:640px;margin-top:14px}
+.trophies span{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:5px 10px;font-size:13px;opacity:.35}
+.trophies span.got{opacity:1;border-color:var(--accent)}
+.keys{color:var(--dim);font-size:13px;margin-top:10px;text-align:center}
+.badge{position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);background:#22305a;border:1px solid var(--accent);padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:20;text-align:center}
+.badge.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:600px){h1{font-size:18px}.board{padding:8px}.lcdframe{padding:6px}.hud{font-size:13px}.keypad button{height:58px}.keys{display:none}}
+@media (hover:none){.keys{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Math <span>Game</span></h1>
+  <div class="tools"><button id="sound" title="Sound on/off">🔊</button></div>
+</header>
+<div class="board"><div class="lcdframe"><canvas id="lcd" width="784" height="160"></canvas></div></div>
+<div class="hud">
+  <div>Right <span id="right">0/0</span></div>
+  <div>In a row <span id="streak">0</span></div>
+  <div>Mode <span id="mode">Times</span></div>
+  <div>Race best <span id="rbest">0</span></div>
+</div>
+<p class="msg" id="msg">Type the answer on the keypad, then press # to check it.</p>
+<div class="keypad" id="keypad"></div>
+<div class="trophies" id="trophies"></div>
+<p class="keys">Keyboard: numbers, Enter = #, Backspace = *, and the letters A B C D</p>
+<div class="badge" id="badge"></div>
+
+<script>window.FEEDBACK_GAME="Math Game";window.FEEDBACK_POS={left:"16px",top:"12px"};</script>
+<script src="/track.js" defer></script>
+<script>
+// Math Game, browser edition of Hardy's Arduino game (Math_Game.ino): same 16x2 screen,
+// same keypad, same happy tune and the same fart noise for a wrong answer. 2026-12-08.
+(function(){
+"use strict";
+var W=16,H=2;
+function load(k,d){try{var v=localStorage.getItem("mathgame_"+k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem("mathgame_"+k,JSON.stringify(v));}catch(e){}}
+
+// ---------- buzzer ----------
+var actx=null,osc=null,soundOn=load("sound",true);
+function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}if(actx.state==="suspended")actx.resume();return actx;}
+function tone(freq,ms,at){
+  if(!soundOn)return;var a=audio();if(!a)return;var t0=a.currentTime+(at||0)/1000;
+  var o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.045,t0+.005);g.gain.setValueAtTime(.045,t0+ms/1000*.9);g.gain.linearRampToValueAtTime(0,t0+ms/1000);
+  o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+ms/1000+.02);
+}
+function seq(list){var t=0;list.forEach(function(n){tone(n[0],n[1],t);t+=n[2];});return t;}
+function startSound(){return seq([[523,100,120],[659,100,120],[784,150,180]]);}
+function correctSound(){return seq([[523,100,120],[659,100,120],[784,100,120],[1047,180,200]]);}
+function fanfare(){return seq([[784,90,120],[784,90,120],[784,90,120],[1047,200,230],[988,90,120],[1047,90,120],[1319,300,330]]);}
+function fartSound(){ // Hardy's fart, note for note
+  var l=[],i;for(i=0;i<18;i++)l.push([70+Math.random()*90,35,25+Math.random()*30]);
+  l.push([90,180,200]);for(var f=130;f>60;f-=5)l.push([f,20,25]);return seq(l);
+}
+
+// ---------- LCD ----------
+var cv=document.getElementById("lcd"),cx=cv.getContext("2d"),PITCH=8,MARGIN=12;
+// 5x7 dot font for ASCII 32-126 (from the Adafruit GFX glcdfont, BSD licence)
+var FONT="000000000000005f00000007000700147f147f14242a7f2a12231308646236495620500008070300001c2241000041221c002a1c7f1c2a08083e080800807030000808080808000060600020100804023e5149453e00427f400072494949462141494d331814127f1027454545393c4a49493141211109073649494936464949291e0000140000004034000000081422411414141414004122140802015909063e415d594e7c1211127c7f494949363e414141227f4141413e7f494949417f090909013e414151737f0808087f00417f41002040413f017f081422417f404040407f021c027f7f0408107f3e4141413e7f090909063e4151215e7f09192946264949493203017f01033f4040403f1f2040201f3f4038403f631408146303047804036159494d43007f4141410204081020004141417f04020102044040404040000307080020545478407f284444383844444428384444287f385454541800087e090218a4a49c787f0804047800447d40002040403d007f1028440000417f40007c047804787c080404783844444438fc1824241818242418fc7c08040408485454542404043f44243c4040207c1c2040201c3c4030403c44281028444c9090907c4464544c440008364100000077000000413608000201020402";
+var gc={};
+function glyph(ch){if(gc[ch])return gc[ch];var code=ch.charCodeAt(0),rows=[0,0,0,0,0,0,0,0];
+  if(code>=32&&code<=126)for(var c=0;c<5;c++){var col=parseInt(FONT.substr(((code-32)*5+c)*2,2),16);for(var r=0;r<8;r++)if(col>>r&1)rows[r]|=16>>c;}
+  return gc[ch]=rows;}
+var scr;function clear(){scr=[[],[]];for(var y=0;y<H;y++)for(var x=0;x<W;x++)scr[y][x]=" ";}
+function print(x,y,s){s=String(s);for(var i=0;i<s.length;i++)if(x+i<W)scr[y][x+i]=s[i];}
+var cursorOn=false;
+function draw(){
+  cx.fillStyle="#7ec8ff";cx.fillRect(0,0,cv.width,cv.height);
+  var gr=cx.createLinearGradient(0,0,0,cv.height);gr.addColorStop(0,"rgba(255,255,255,.2)");gr.addColorStop(1,"rgba(0,0,40,.12)");cx.fillStyle=gr;cx.fillRect(0,0,cv.width,cv.height);
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){var rows=glyph(scr[y][x]);
+    if(cursorOn&&y===curY&&x===curX&&Math.floor(performance.now()/450)%2===0)rows=rows.slice(0,7).concat([31]);
+    for(var r=0;r<8;r++)for(var c=0;c<5;c++){var on=rows[r]&(16>>c);
+      cx.fillStyle=on?"#0b2a66":"rgba(10,40,110,.10)";
+      cx.fillRect(MARGIN+(x*6+c)*PITCH,MARGIN+(y*9+r)*PITCH,PITCH-1,PITCH-1);}}
+}
+
+// ---------- game ----------
+var MODES=["Times","Plus","Minus","Mix"];
+var g={mode:load("mode",0),n1:0,n2:0,op:"x",ans:0,typed:"",score:0,total:0,streak:0,bestStreak:0,
+  racing:false,raceEnd:0,raceScore:0,raceBest:load("raceBest",0),busy:false,last:"",paused:false,pauseLeft:0};
+var curX=4,curY=1;
+var trophies=load("trophies",{});
+var TROPHIES=[
+  ["first","First right answer"],["row5","5 in a row"],["row10","10 in a row"],["race10","10 in one race"],
+  ["race20","20 in one race"],["allmodes","Right in every mode"],["big","An answer over 100"],["fifty","50 right answers"]];
+var modesRight=load("modesRight",{}),lifetime=load("lifetime",0);
+function award(id){if(trophies[id])return;trophies[id]=1;save("trophies",trophies);var t=TROPHIES.find(function(x){return x[0]===id;});flash("🏆 "+t[1]+"!");drawTrophies();}
+function drawTrophies(){document.getElementById("trophies").innerHTML=TROPHIES.map(function(t){return '<span class="'+(trophies[t[0]]?"got":"")+'">🏆 '+t[1]+'</span>';}).join("");}
+
+function make(){
+  var kind=g.mode===3?Math.floor(Math.random()*3):g.mode;
+  if(kind===0){g.n1=1+r(9);g.n2=1+r(9);g.op="x";g.ans=g.n1*g.n2;}
+  else if(kind===1){g.n1=2+r(49);g.n2=2+r(49);g.op="+";g.ans=g.n1+g.n2;}
+  else{g.n1=5+r(95);g.n2=1+r(g.n1);g.op="-";g.ans=g.n1-g.n2;}
+  g.kind=kind;
+}
+function r(n){return Math.floor(Math.random()*n);}
+function newQuestion(){
+  var tries=0;do{make();tries++;}while(g.n1+g.op+g.n2===g.last&&tries<10);
+  g.last=g.n1+g.op+g.n2;g.typed="";g.busy=false;
+  show();
+}
+function show(){
+  clear();print(0,0,g.n1+" "+g.op+" "+g.n2+" = ?");print(0,1,"Ans:"+g.typed);
+  curX=4+g.typed.length;curY=1;cursorOn=true;
+  if(g.racing){var s=Math.max(0,Math.ceil(left()/1000));print(13,0,(s<10?" ":"")+s+"s");}
+  hud();
+}
+function left(){return g.paused?g.pauseLeft:g.raceEnd-performance.now();}
+function screen(l1,l2){clear();cursorOn=false;print(0,0,l1);print(0,1,l2||"");}
+function later(ms,fn){g.busy=true;setTimeout(function(){fn();},ms);}
+
+function key(k){
+  audio();
+  if(g.paused)return;
+  if(g.busy)return;
+  if(k>="0"&&k<="9"){if(g.typed.length<3){g.typed+=k;tone(700,30);show();}}
+  else if(k==="*"){g.typed="";tone(300,80);show();msg("Cleared. Type your answer again.");}
+  else if(k==="#"){if(!g.typed){tone(250,60);msg("Type an answer first, then press #.");return;}check();}
+  else if(k==="A"){tone(500,100);g.streak=0;msg("Skipped. Here's another one.");newQuestion();}
+  else if(k==="B"){if(g.racing){msg("Finish the race first (C stops it).");return;}g.mode=(g.mode+1)%4;save("mode",g.mode);tone(880,60);
+    screen("Mode: "+MODES[g.mode],"B = change again");msg(["Times tables up to 9 × 9.","Adding numbers up to 50.","Taking away — never below zero.","A mix of times, plus and minus."][g.mode]);hud();later(1100,newQuestion);}
+  else if(k==="C"){if(g.racing)finishRace();else startRace();}
+  else if(k==="D"){tone(880,60);screen("Right "+g.score+"/"+g.total,("Row "+g.bestStreak+" Race "+g.raceBest));msg("Your best streak this game, and your best 60-second race.");later(2500,newQuestion);}
+}
+function check(){
+  var a=parseInt(g.typed,10);g.total++;cursorOn=false;g.busy=true;
+  if(a===g.ans){
+    g.score++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);if(g.racing)g.raceScore++;
+    lifetime++;save("lifetime",lifetime);modesRight[g.kind]=1;save("modesRight",modesRight);
+    award("first");if(g.streak>=5)award("row5");if(g.streak>=10)award("row10");if(g.ans>100)award("big");if(lifetime>=50)award("fifty");
+    if(modesRight[0]&&modesRight[1]&&modesRight[2])award("allmodes");
+    screen("Correct!"+(g.streak>=3?" "+g.streak+" row":""),g.racing?"Race:"+g.raceScore:"Score:"+g.score);
+    var t;
+    if(g.racing){tone(1047,90);t=350;}
+    else if(g.streak%5===0){t=fanfare()+1200;flash("🔥 "+g.streak+" in a row!");}
+    else t=correctSound()+1200;
+    msg(["Nice!","Yes!","Correct!","Brilliant!","Spot on!"][r(5)]);
+    later(t,after);
+  }else{
+    g.streak=0;
+    screen("Wrong!",g.n1+g.op+g.n2+"="+g.ans);
+    var t2=g.racing?(tone(120,200),900):fartSound()+1200;
+    msg("The answer was "+g.ans+". Next one!");
+    later(t2,after);
+  }
+  hud();
+}
+function after(){if(g.racing&&left()<=0){finishRace();return;}newQuestion();}
+function startRace(){
+  g.busy=true;screen("60 second race!","Best: "+g.raceBest);msg("Answer as many as you can in 60 seconds!");
+  var i=3;(function count(){if(i>0){print(13,1,String(i));tone(660,120);i--;setTimeout(count,800);}else{tone(1320,250);
+    g.racing=true;g.raceScore=0;g.streak=0;g.raceEnd=performance.now()+60000;lastSec=-1;newQuestion();}})();
+}
+function finishRace(){
+  g.racing=false;var rec=g.raceScore>g.raceBest;if(rec){g.raceBest=g.raceScore;save("raceBest",g.raceBest);}
+  if(g.raceScore>=10)award("race10");if(g.raceScore>=20)award("race20");
+  screen((rec?"NEW RECORD! ":"Time up! ")+g.raceScore,"Best race: "+g.raceBest);
+  msg(rec?"A new record! Press C to race again.":"Press C to try to beat "+g.raceBest+".");
+  var t=rec?fanfare():startSound();later(Math.max(t,2500),newQuestion);hud();
+}
+var lastSec=-1;
+function tick(){
+  var fb=document.getElementById("hwfbBox"),open=!!(fb&&fb.className==="on");
+  if(open&&!g.paused){g.paused=true;g.pauseLeft=g.raceEnd-performance.now();}
+  else if(!open&&g.paused){g.paused=false;g.raceEnd=performance.now()+g.pauseLeft;}
+  if(g.racing&&!g.paused){
+    var l=left();
+    if(l<=0&&!g.busy){finishRace();}
+    else if(!g.busy){var s=Math.ceil(l/1000);if(s!==lastSec){lastSec=s;show();if(s<=5)tone(1200,30);}}
+  }
+  draw();requestAnimationFrame(tick);
+}
+function hud(){
+  document.getElementById("right").textContent=g.score+"/"+g.total;
+  document.getElementById("streak").textContent=g.streak;
+  document.getElementById("mode").textContent=MODES[g.mode];
+  document.getElementById("rbest").textContent=g.raceBest;
+}
+function msg(s){document.getElementById("msg").textContent=s;}
+var bt=0;function flash(s){var b=document.getElementById("badge");b.textContent=s;b.className="badge on";clearTimeout(bt);bt=setTimeout(function(){b.className="badge";},2000);}
+
+// ---------- keypad (same layout as the real one) ----------
+var LAYOUT=[["1",""],["2",""],["3",""],["A","skip"],["4",""],["5",""],["6",""],["B","mode"],["7",""],["8",""],["9",""],["C","race"],["*","delete"],["0",""],["#","enter"],["D","stats"]];
+var kp=document.getElementById("keypad");
+LAYOUT.forEach(function(k){var b=document.createElement("button");b.dataset.k=k[0];
+  b.className=/[ABCD]/.test(k[0])?"l":k[0]==="#"?"e":k[0]==="*"?"s":"";
+  b.innerHTML=k[0]+(k[1]?"<small>"+k[1]+"</small>":"");
+  b.addEventListener("click",function(){key(k[0]);});kp.appendChild(b);});
+function typing(e){var t=e.target;return t&&(t.tagName==="TEXTAREA"||t.tagName==="INPUT"||t.isContentEditable);}
+window.addEventListener("keydown",function(e){
+  if(typing(e))return;var fb=document.getElementById("hwfbBox");if(fb&&fb.className==="on")return;
+  var k=null;
+  if(/^[0-9]$/.test(e.key))k=e.key;else if(e.key==="Enter"||e.key==="#")k="#";else if(e.key==="Backspace"||e.key==="Delete"||e.key==="*"||e.key==="Escape")k="*";
+  else if(/^[abcdABCD]$/.test(e.key))k=e.key.toUpperCase();
+  if(!k)return;e.preventDefault();
+  var b=kp.querySelector('[data-k="'+k+'"]');if(b){b.classList.add("on");setTimeout(function(){b.classList.remove("on");},120);}
+  key(k);
+});
+document.getElementById("sound").addEventListener("click",function(){soundOn=!soundOn;save("sound",soundOn);this.textContent=soundOn?"🔊":"🔇";});
+document.getElementById("sound").textContent=soundOn?"🔊":"🔇";
+
+// start: title, key guide, first sum (taps skip ahead)
+drawTrophies();hud();
+screen("Math Game!","Times under 10");g.busy=true;
+var started=false;
+function begin(){if(started)return;started=true;screen("#=enter *=delete","A skip B C race");msg("# checks your answer, * deletes it. A skips, B changes the sums, C is a 60-second race, D shows your stats.");
+  setTimeout(newQuestion,2200);}
+setTimeout(begin,1400);
+kp.addEventListener("pointerdown",function(){audio();if(!started){begin();}},{capture:true});
+window.__math={g:g,key:key};
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
