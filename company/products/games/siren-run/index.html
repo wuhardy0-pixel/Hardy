@@ -156,6 +156,9 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   #photoBar{left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:8px 12px;pointer-events:auto;z-index:25;font-weight:800;flex-wrap:wrap;justify-content:center;max-width:94vw}
   body.photo .hud:not(#photoBar),body.photo #touch,body.photo #hwfb{display:none!important}
   @media (max-width:600px){ #title .keys{display:none} #radio{top:128px} body.touch #netBar{left:auto;right:16px;transform:none;bottom:186px;flex-direction:column} body.touch #netBar button{font-size:17px;padding:4px 8px} }
+  #abilBtn{font-size:24px!important;background:#ff9a3a!important;color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1} #abilBtn small{font-size:10px;font-weight:900} #abilBtn:disabled{opacity:.5}
+  #scoop{left:50%;top:34%;transform:translateX(-50%);display:none;pointer-events:auto;padding:10px 12px;text-align:center;z-index:12;max-width:94vw} #scoop.on{display:block} #scoop div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  #scoop button{display:flex;flex-direction:column;align-items:center;font-size:15px} #scoop button small{font-size:10px;opacity:.7}
 </style></head><body>
 <div id="game"></div>
 <div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦹 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
@@ -174,8 +177,9 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 <div class="hud" id="btnsTop"><button id="themeBtn" title="Change the look"></button><button id="muteBtn" title="Sound">🔊</button><button id="garageBtn">🔧 Garage</button> <button id="radioBtn" title="Radio (N)">📻</button><button id="ctrlBtn" title="Controls (K)">🎮</button><button id="progBtn" title="Rank, stats and achievements (P)">🏆</button><button id="photoBtn" title="Photo mode (F)">📸</button><button id="netLeave" title="Leave the online chase">🚪 Leave</button></div>
 <div class="hud panel" id="netBox"></div>
 <div class="hud" id="edgeArrow">➤</div>
+<div class="hud panel" id="scoop"><b>🥅 Scooped! What happens to them? <span id="scoopT"></span></b><div><button data-s="0">🍩 Donut drop<small>1</small></button><button data-s="1">🤪 Tickle<small>2</small></button><button data-s="2">🚶 On foot<small>3</small></button><button data-s="3">🎈 Balloons<small>4</small></button></div></div>
 <div class="hud panel" id="photoBar"><span>📸 Photo mode — drag to look around, scroll to zoom</span><button id="photoSave">💾 Save picture</button><button id="photoBack">✖ Back</button></div>
-<div class="hud" id="netBar"><button id="olUse" title="Use your power-up (E or 1)">🎁</button><button data-e="😂">😂</button><button data-e="😎">😎</button><button data-e="👋">👋</button><button data-e="📯" title="Horn">📯</button></div>
+<div class="hud" id="netBar"><button id="abilBtn" style="display:none">⭐</button><button id="olUse" title="Use your power-up (E or 1)">🎁</button><button data-e="😂">😂</button><button data-e="😎">😎</button><button data-e="👋">👋</button><button data-e="📯" title="Horn">📯</button></div>
 <div class="hud" id="netBig"></div><div class="hud panel" id="netRadio"></div>
 <div id="touch">
   <div id="tStick"><div id="tKnob"></div></div>

@@ -3375,6 +3375,22 @@ def _sr_start(r, swap=False, jail=None, vault=None):
             "last": "No jailbreaks — be the last robber standing!"}[r["mode"]]
     _sr_event(r, f"🚨 Round {r['round']}: {SR_MODE_NAMES[r['mode']]}. {goal}", "start")
 SR_MODE_NAMES = {"classic": "🚓 Classic chase", "heist": "🏦 Heist", "infection": "🧟 Infection", "last": "🏁 Last robber standing"}
+SR_ABIL = {"ketchup": 3, "bubbles": 6, "bounce": 4, "scoop": 8}   # shortest gap between uses (the game's own cooldowns are longer)
+def _sr_abil(r, p, k, ab, now):
+    x, z, h = p["s"][0], p["s"][1], p["s"][3]; nm = p["name"]
+    if k in ("ketchup", "bubbles"):
+        back = -6 if k == "ketchup" else 0
+        r["hz_n"] += 1
+        r["hazards"].append({"n": r["hz_n"], "k": "oil" if k == "ketchup" else "smoke", "skin": k, "x": round(x + _math.sin(h) * back, 2),
+                             "z": round(z + _math.cos(h) * back, 2), "h": round(h, 3), "team": p["team"], "until": now + (15 if k == "ketchup" else 7)})
+        _sr_event(r, f"🌭 {nm} squirted a ketchup slick!" if k == "ketchup" else f"🫧 {nm} vanished in a bubble cloud!", "use", p["id"], item=k)
+    elif k == "bounce":
+        _sr_event(r, f"💥 BOING! {nm}'s bumper car bounced everyone away!", "bounce", p["id"], x=x, z=z, team=p["team"])
+    elif k == "scoop":
+        t = next((q for q in r["players"] if q["id"] == ab.get("target") and q["team"] == "cop" and q["s"] and not q["left"]), None)
+        if not t or _sr_d(t["s"], p["s"]) > 20: return
+        to = list(_sr_far_spot(r, [t["s"][:2]], []))
+        _sr_event(r, f"🥅 {nm} scooped up {t['name']} and dropped them at the donut shop! 🍩", "scoop", p["id"], target=t["id"], to=to)
 def _sr_end(r, winner, why=""):
     r["status"], r["winner"] = "over", winner
     _sr_event(r, why or ("👮 The police caught everybody!" if winner == "cops" else "🦝 Time's up — the robbers got away!"), "end")
@@ -3590,6 +3606,11 @@ def sr_tick(code):
                 rt = str(x.get("radio") or "")[:90]
                 if rt and now - r.get("radio_t", 0) > 2.5:
                     r["radio_t"] = now; _sr_event(r, re.sub(r"[<>&\"\x00-\x1f]", "", rt), "radio")
+        # 2026-12-08 funny cars: a robber's car ability (ketchup slick, bubble cloud, boing blast, net scoop)
+        ab = x.get("abil"); ak = ab.get("k") if isinstance(ab, dict) else ab
+        if (ak in SR_ABIL and r["status"] == "play" and now >= r["began"] and me["team"] == "robber" and not me["jailed"]
+                and me["s"] and now - me.get("abil_t_" + ak, 0) > SR_ABIL[ak]):
+            me["abil_t_" + ak] = now; _sr_abil(r, me, ak, ab if isinstance(ab, dict) else {}, now)
         em = x.get("emote")
         if em in SR_EMOTES and now - me["emote_t"] > 1.2:
             me["emote_t"] = now; _sr_event(r, em, "emote", me["id"])
