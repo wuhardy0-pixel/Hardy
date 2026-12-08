@@ -153,7 +153,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   @media (max-width:700px){ #netBig{font-size:54px} }
 </style></head><body>
 <div id="game"></div>
-<div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦝 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
+<div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦹 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
 <div class="hud panel" id="botL"><div id="speed">0 <small>km/h</small></div><div class="lbl">❤️ Car</div><div class="bar" id="hp"><i></i></div><div class="lbl">⚡ Nitro</div><div class="bar" id="nos"><i></i></div><div id="flat" style="display:none">💥 Flat tyres — find a 🔧</div></div>
 <div class="hud panel" id="msg"></div>
@@ -178,10 +178,10 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 </div>
 <div class="ov on" id="title"><div class="card panel">
   <h1>SIREN RUN</h1>
-  <p style="font-size:18px">🦝 Pick up the raccoon bandits and their loot bags.<br>🚓 Lose the police — break their line of sight, take alleys, jump ramps.<br>🏠 Get to the hideout when nobody is watching. 💰 Spend your cash on new cars.</p>
+  <p style="font-size:18px">🦹 Pick up the masked bandits and their loot bags.<br>🚓 Lose the police — break their line of sight, take alleys, jump ramps.<br>🏠 Get to the hideout when nobody is watching. 💰 Spend your cash on new cars.</p>
   <p class="keys">More stars bring more police: fast interceptors, 🏍️ motorbikes, ramming SUVs, 🚧 roadblocks, spike strips, a 🐕 K-9 unit and a 🚁 helicopter. Hide in the tunnel, the parking garage, the warehouse or under park trees, or get a 🎨 new paint job.</p>
   <p class="keys">🌆 A big town: downtown towers, docks, factories, a hilly suburb and a desert loop over the bay. ☀️🌙 Day turns to night, and sometimes it rains. 🧰 Buy gadgets, ⭐ hunt 20 hidden gold stars, 🎖️ rank up and 🏆 collect achievements.</p>
-  <p class="keys">🏁 Street races at the chequered flags · 📸 speed cameras · 🌀 drift zones · 🚂 trains and a 🌉 drawbridge that stop the police · 🦨 the Skunk Gang wants your loot · 🪝 tow trucks and 👮 boss cars at high stars · ✨ custom parts · 📻 radio · 📅 daily challenges · 🌫️ fog and ❄️ snow · shortcuts: the storm drain, fences you can smash, and a rooftop run downtown.</p>
+  <p class="keys">🏁 Street races at the chequered flags · 📸 speed cameras · 🌀 drift zones · 🚂 trains and a 🌉 drawbridge that stop the police · 🥷 the Grabber Gang wants your loot · 🪝 tow trucks and 👮 boss cars at high stars · ✨ custom parts · 📻 radio · 📅 daily challenges · 🌫️ fog and ❄️ snow · shortcuts: the storm drain, fences you can smash, and a rooftop run downtown.</p>
   <p class="keys" id="keysLine" data-x="1"><kbd>↑</kbd><kbd>W</kbd> drive · <kbd>↓</kbd><kbd>S</kbd> brake / reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift · <kbd>Shift</kbd> nitro · <kbd>B</kbd> look back · <kbd>R</kbd> reset · <kbd>G</kbd> garage · <kbd>H</kbd> horn · <kbd>1</kbd>–<kbd>4</kbd> gadgets · <kbd>N</kbd> radio · <kbd>P</kbd> progress</p>
   <p><button class="big" id="playBtn">▶ Drive</button> <button class="big" id="onlineBtn" style="background:#3f7de0">🌐 Online chase</button> <button id="garageBtn2">🔧 Garage</button> <button id="progBtn2">🏆 Progress</button> <button id="ctrlBtn2">🎮 Controls</button></p>
   <p class="keys">If the police stop you and box you in, you're busted and the bandit's loot is gone.</p>
@@ -220,7 +220,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
 </div></div>
 <div class="ov" id="hint" style="z-index:25"><div class="card panel" style="max-width:460px">
   <h2>🚗 How to drive</h2><div id="hintBody"></div>
-  <p class="keys">Pick up the 🦝 bandit at the yellow light, lose the police, and drop the bandit at the 🟢 hideout.</p>
+  <p class="keys">Pick up the 🦹 bandit at the yellow light, lose the police, and drop the bandit at the 🟢 hideout.</p>
   <p><button class="big" id="hintOk">▶ Got it — drive!</button> <button id="hintCtrl">🎮 All controls</button></p>
 </div></div>
 <div class="ov" id="busted"><div class="card panel">

@@ -1,5 +1,5 @@
 /* Siren Run — an original cartoon getaway-driving game (local only, 2026-12-02).
-   Pick up raccoon bandits, lose the police, deliver them to a hideout, buy faster cars. */
+   Pick up masked bandits, lose the police, deliver them to a hideout, buy faster cars. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -138,7 +138,7 @@ const lampMat=TM(std(),{color:0xfff2c8,emissive:0xfff0c0,emissiveIntensity:.2},{
 const poleMat=TM(std(),{color:0x7d8fb3,emissive:0},{color:0x22243e,emissive:0});
 
 // made-up adverts: billboards on some roofs and the smashable stunt boards (Gemini pictures, drawn-text fallback)
-const ADS=[['SIREN COLA','#ef8a5a','ad_cola'],['RACCOON TV','#5a7bd8','ad_tv'],['TOP SPEED','#3fae6a','ad_speed'],['CRASH ME!','#d65aa8','ad_crash']];
+const ADS=[['SIREN COLA','#ef8a5a','ad_cola'],['SIREN NEWS','#5a7bd8','ad_tv'],['TOP SPEED','#3fae6a','ad_speed'],['CRASH ME!','#d65aa8','ad_crash']];
 const adMats=ADS.map(([t,col,f])=>{const tex=canvasTex(256,128,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
   g.fillStyle='#fff';g.font='900 40px Trebuchet MS, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2);});tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const m=TM(new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,roughness:.6}),{emissiveIntensity:.18},{emissiveIntensity:.75});artTex('art/'+f+'.jpg',m,['map','emissiveMap']);return m;});
@@ -594,17 +594,31 @@ function makeCar(kind,cozyCol,spaceCol,opt){opt=opt||{};
   const hc=new THREE.Mesh(hconeGeo,hconeMat);hc.position.set(0,.09,L/2);g.add(hc);
   scene.add(g);return g;
 }
-// raccoon bandit with a loot bag
-function makeRaccoon(){const g=new THREE.Group();
-  const fur=std({color:0x9b98a8,roughness:1}),light=std({color:0xe9e4ee}),dark=std({color:0x2b2836}),bag=std({color:0xc8925a}),gold=std({color:0xffd35a,emissive:0xffb020,emissiveIntensity:.4});
-  const S=(r,m,x,y,z,sx,sy,sz)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);s.position.set(x,y,z);if(sx)s.scale.set(sx,sy,sz);s.castShadow=true;g.add(s);return s;};
-  S(.6,fur,0,.85,0,1,1.15,.9);S(.38,light,0,.8,.38,1,1.2,.5);S(.48,fur,0,1.75,0);S(.3,dark,0,1.82,.3,1.5,.45,.6);
-  S(.09,light,-.16,1.85,.46);S(.09,light,.16,1.85,.46);S(.045,dark,-.16,1.85,.54);S(.045,dark,.16,1.85,.54);S(.17,light,0,1.62,.42);S(.07,dark,0,1.67,.58);
-  [-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.15,.3,8),fur);e.position.set(s*.3,2.18,0);g.add(e);});
-  for(let k=0;k<5;k++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.2-k*.02,.22-k*.02,.32,10),k%2?dark:fur);t.position.set(0,.6+k*.22,-.6-k*.18);t.rotation.x=-.7;g.add(t);}
+// 2026-12-07 Barbara: "make the people not raccoons but into actual people" — a cartoon human bandit: beanie, black eye-mask,
+// striped shirt, loot bag. Each one gets a skin tone and shirt colour of its own.
+const BANDIT_LOOKS=[[0xf2c7a5,0x2a63c8],[0xc98b5e,0xd8473a],[0x8a5a3c,0x2a9a6a],[0xf6d2b8,0x8a4ad0],[0xa86b45,0xe08a1a],[0xe8b48c,0x30304a]];
+let banditN=0;
+function stripeMat(col){const t=canvasTex(32,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'#'+col.toString(16).padStart(6,'0');g.fillRect(0,i*h/8,w,h/8);}});t.wrapS=t.wrapT=THREE.RepeatWrapping;return std({map:t});}
+function makeBandit(){const g=new THREE.Group(),[skinC,shirtC]=BANDIT_LOOKS[banditN++%BANDIT_LOOKS.length];
+  const skin=std({color:skinC}),shirt=stripeMat(shirtC),pants=std({color:0x2c2f45}),dark=std({color:0x1d1b26}),white=std({color:0xffffff}),bag=std({color:0xc8925a}),gold=std({color:0xffd35a,emissive:0xffb020,emissiveIntensity:.4}),shoe=std({color:0x3a2a22});
+  const add=(geo,m,x,y,z,rx,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(rz)o.rotation.z=rz;o.castShadow=true;g.add(o);return o;};
+  for(const sx of [-.17,.17]){add(new THREE.CylinderGeometry(.13,.12,.62,10),pants,sx,.38,0);add(new THREE.SphereGeometry(.15,10,8),shoe,sx,.08,.07).scale.set(1,.6,1.4);}
+  add(new THREE.CylinderGeometry(.34,.4,.78,14),shirt,0,1.04,0);
+  add(new THREE.SphereGeometry(.34,14,10),shirt,0,1.42,0).scale.set(1,.45,.9);
+  const arms=[];for(const sx of [-1,1]){const arm=new THREE.Group();arm.position.set(sx*.42,1.36,0);const up=new THREE.Mesh(new THREE.CylinderGeometry(.1,.09,.62,10),shirt);up.position.y=-.3;up.castShadow=true;
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),skin);hand.position.y=-.64;arm.add(up,hand);arm.rotation.z=sx*.25;g.add(arm);arms.push(arm);}
+  add(new THREE.CylinderGeometry(.11,.12,.14,10),skin,0,1.55,0);
+  add(new THREE.SphereGeometry(.4,18,14),skin,0,1.88,0);
+  for(const sx of [-1,1])add(new THREE.SphereGeometry(.09,8,6),skin,sx*.39,1.88,0);                  // ears
+  const mask=add(new THREE.CylinderGeometry(.41,.41,.17,20,1,true,-1.25,2.5),dark,0,1.93,0);mask.material=std({color:0x15141c,side:THREE.DoubleSide});
+  for(const sx of [-.15,.15]){add(new THREE.SphereGeometry(.075,10,8),white,sx,1.94,.36);add(new THREE.SphereGeometry(.035,8,6),dark,sx,1.94,.425);}
+  add(new THREE.TorusGeometry(.1,.025,6,12,Math.PI),dark,0,1.74,.35,0,Math.PI);                    // smile
+  add(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),dark,0,2.0,0);                     // beanie
+  add(new THREE.CylinderGeometry(.43,.43,.12,18),dark,0,2.03,0);
   const hat=new THREE.Group();{const hb=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,16),dark),ht=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.55,16),dark),band=new THREE.Mesh(new THREE.CylinderGeometry(.305,.305,.1,16),gold);
-    ht.position.y=.3;band.position.y=.1;hat.add(hb,ht,band);hat.position.set(0,2.2,0);hat.visible=false;g.add(hat);g.userData.hat=hat;}
-  const b=S(.42,bag,.7,1.0,.1);const coin=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.05,14),gold);coin.rotation.x=Math.PI/2;coin.position.set(.7,1.05,.53);g.add(coin);
+    ht.position.y=.3;band.position.y=.1;hat.add(hb,ht,band);hat.position.set(0,2.22,0);hat.visible=false;g.add(hat);g.userData.hat=hat;}
+  add(new THREE.SphereGeometry(.38,14,10),bag,.62,.82,.12);const coin=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.05,14),gold);coin.rotation.x=Math.PI/2;coin.position.set(.62,.86,.5);g.add(coin);
+  arms[1].rotation.z=.55;g.userData.arms=arms;
   scene.add(g);return g;}
 function makeMarker(col){const g=new THREE.Group();
   const ring=new THREE.Mesh(new THREE.TorusGeometry(6,.35,8,48),new THREE.MeshBasicMaterial({color:col}));ring.rotation.x=Math.PI/2;ring.position.y=.3;g.add(ring);
@@ -766,9 +780,9 @@ $('muteBtn').textContent=muted?'🔇':'🔊';$('muteBtn').onclick=()=>{audioInit
 // ---------------- game state ----------------
 let topDown=false;
 let state='title',heat=0,job=null,timeSinceSeen=99,lastSeen={x:0,z:0},bustT=0,shake=0,lookBack=false,msgT=0,spawnT=0,angry=false,clock=0;
-let evaded=false,driftT=0,airT=0,paintBusy=0,rbT=9,spikeT=7,respT=0;const EVADE_T0=7.5;const evadeT=()=>heat<1.6?4.5:heat<2.6?6:heat<3.6?8:EVADE_T0;const bustLim=()=>heat<1.6?3.8:heat<2.6?3:heat<3.6?2.3:1.9;
+let evaded=false,driftT=0,airT=0,paintBusy=0,rbT=9,spikeT=7,respT=0;const EVADE_T0=6;const evadeT=()=>heat<1.6?3.5:heat<2.6?4.5:heat<3.6?6:EVADE_T0;const bustLim=()=>heat<1.6?5:heat<2.6?4:heat<3.6?3.2:2.6;   // 2026-12-07 "make it easier": was 4.5/6/8/7.5 s and 3.8/3/2.3/1.9 s
 const pickMarker=makeMarker(0xffd23a),hideMarker=makeMarker(0x3fdc7a);const crooks=[];let heistTruck=null;
-function crookMesh(i){while(crooks.length<=i)crooks.push(makeRaccoon());return crooks[i];}
+function crookMesh(i){while(crooks.length<=i)crooks.push(makeBandit());return crooks[i];}
 // ---- 2026-12-02 Barbara: "green arrow to show where the robber is, and a red arrow and exclamation point over police" ----
 // Arrows draw on top of everything (seen through buildings) so they're easy to spot.
 function topMat(col,op){return new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op==null?1:op,depthTest:false,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});}
@@ -787,13 +801,26 @@ function bangSprite(){const c=document.createElement('canvas');c.width=c.height=
 // big green arrow bobbing over the waiting bandit (and over the hideout once he's in the car)
 const goalArrow=arrowMesh(0x2fe36a,1.6);goalArrow.visible=false;scene.add(goalArrow);
 // small green arrow above your car that points the way
-const guide=new THREE.Group();{const a=flatArrow(0x18e05a,5);a.rotation.x=-0.42;a.position.z=-1.4;a.scale.setScalar(.36);guide.add(a);}guide.visible=false;scene.add(guide);
+// 2026-12-07: the arrow lies flat over the car and points along the road (it used to stand nearly upright, so from behind it always looked like "straight on")
+const guide=new THREE.Group();{const gm=new THREE.MeshStandardMaterial({color:0x22e86a,emissive:0x0c8a3a,emissiveIntensity:.7,roughness:.4,depthTest:false}),om=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.BackSide,depthTest:false});
+  const a=new THREE.Group();const sh=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,1.7,14),gm);sh.position.y=.85;const hd=new THREE.Mesh(new THREE.ConeGeometry(.6,1.1,18),gm);hd.position.y=2.2;
+  const sho=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,1.8,14),om);sho.position.y=.85;const hdo=new THREE.Mesh(new THREE.ConeGeometry(.72,1.32,18),om);hdo.position.y=2.22;
+  sho.renderOrder=hdo.renderOrder=996;sh.renderOrder=hd.renderOrder=997;a.add(sho,hdo,sh,hd);a.rotation.x=Math.PI/2;a.position.z=-1.3;guide.add(a);guide.userData.tip=hd;}guide.visible=false;scene.add(guide);
 function copTags(c){if(c.tag)return c.tag;const g=new THREE.Group(),a=arrowMesh(0xff2338,.75),b=bangSprite();a.position.y=0;b.position.y=6.4;g.add(a,b);
   g.position.y=4.2;c.mesh.add(g);c.tag={g,a,b};return c.tag;}
+// 2026-12-07 Barbara: "the green arrow doesn't tell direction" → "no gps just an arrow to show where the thing is". The old flat
+// arrow had been tipped nearly upright, so from behind it always looked like "straight on" whichever way it really pointed.
+// Now a solid 3D arrow over the car points straight at the target (as the crow flies); its tip rises when the target is ahead
+// and dips when it is behind you, so it reads right on screen at every heading; the distance floats above it.
+const gps={rel:0,dist:-1};
+function distSprite(m){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.font='900 64px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.lineWidth=12;x.strokeStyle='#0c5a2a';x.strokeText(m+' m',128,50);x.fillStyle='#fff';x.fillText(m+' m',128,50);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(3.4,1.27,1);s.renderOrder=1002;return s;}
 function updateArrows(dt){const P=player;let tx=null,tz=null;
   let high=false;if(state==='play'&&(job||race)){const T=jobTarget();if(T){tx=T.x;tz=T.z;high=T.high;}}
   if(tx!=null){goalArrow.visible=true;goalArrow.position.set(tx,(job&&job.rings?16:high?9:5)+Math.sin(clock*4)*.8,tz);goalArrow.rotation.y+=dt*2;
-    const d=Math.hypot(tx-P.x,tz-P.z);guide.visible=d>14;guide.position.set(P.x,P.y+2.7+camExtra()[1]*.9,P.z);guide.rotation.y=Math.atan2(tx-P.x,tz-P.z);
+    const d=Math.hypot(tx-P.x,tz-P.z);guide.visible=d>14;guide.position.set(P.x,P.y+3.5+camExtra()[1]*.9,P.z);guide.rotation.y=Math.atan2(tx-P.x,tz-P.z);gps.rel=wrap(guide.rotation.y-P.h);guide.children[0].rotation.x=Math.PI/2-(Math.cos(gps.rel)>0?.95:.75)*Math.cos(gps.rel);   // tip up when it points ahead, down when it points back at you
+    {const m=Math.max(10,Math.round(d/10)*10);if(m!==gps.dist){gps.dist=m;if(guide.userData.lbl){guide.remove(guide.userData.lbl);guide.userData.lbl.material.map.dispose();}const l=distSprite(m);l.position.y=1.9;guide.add(l);guide.userData.lbl=l;}}
     const s=1+Math.sin(clock*6)*.08;guide.scale.set(s,s,s);}
   else{goalArrow.visible=false;guide.visible=false;}
   for(const c of cops){const t=copTags(c);t.g.rotation.y=-c.mesh.rotation.y;const cd=Math.hypot(c.x-P.x,c.z-P.z);t.g.visible=cd>13;t.g.scale.setScalar(clamp(cd/40,1,4));t.a.position.y=Math.sin(clock*5+c.x)*.4;
@@ -829,10 +856,10 @@ function updateJobHud(){jobPic();if(race){$('job').textContent=race.count>0?`�
   if(job.type==='stunt'){$('job').textContent=job.sub==='jump'?`🎬 Stunt: jump ${job.need} m+ off the 🟡 marked ramp`:`🎬 Stunt: smash the billboards · ${4-job.boards.length}/4 · ⏱ ${Math.ceil(Math.max(0,job.timer))}s`;return;}
   if(job.rings){$('job').textContent=`⭕ Ring ${job.ri+1}/${job.rings.length} · ⏱ ${Math.ceil(Math.max(0,job.timer))}s · loot $${lootNow()}`;return;}
   if(job.type==='heist'&&!job.picked)t='💎 Big heist — stop at the 🟡 armoured truck';
-  else if(q&&!job.picked)t=`🦝 ${q.name} is waiting — 🟡 yellow light`;
-  else if(q)t=`🦝 Now pick up ${q.name} 🟡 · loot $${lootNow()}`;
-  else t=`🦝 loot $${lootNow()} → 🟢 hideout`;
-  if(job.stolen)t+=` · 🦨 -$${job.stolen}`;
+  else if(q&&!job.picked)t=`🦹 ${q.name} is waiting — 🟡 yellow light`;
+  else if(q)t=`🦹 Now pick up ${q.name} 🟡 · loot $${lootNow()}`;
+  else t=`🦹 loot $${lootNow()} → 🟢 hideout`;
+  if(job.stolen)t+=` · 🥷 -$${job.stolen}`;
   if(job.type==='hot'&&job.picked)t+=job.timer>0?` · ⏱ ${Math.ceil(job.timer)}s`:' · cooled off';
   const tag=jobTag();$('job').textContent=(tag&&job.type!=='heist'?tag+' · ':'')+t;}
 function lootNow(){if(!job)return 0;return Math.max(0,lootRaw()-(job.stolen|0));}
@@ -846,10 +873,10 @@ function board(){if(disguised()>0&&cops.some(c=>!c.parked&&c.spin<=0&&Math.hypot
     for(let k=0;k<(job.type==='heist'?4:job.type==='vip'?2:1);k++)spawnCopNear(job.type==='heist'?60:100,job.type==='heist'?120:170);}
   else heat=Math.min(5,heat+.6);
   const nx=curSpot();
-  if(nx){pickMarker.position.set(nx.px,0,nx.pz);pickMarker.visible=true;hideMarker.visible=false;msg(`🦝 ${q.name} hopped in! Now grab ${nx.name} — follow the green arrow`,3.2);}
+  if(nx){pickMarker.position.set(nx.px,0,nx.pz);pickMarker.visible=true;hideMarker.visible=false;msg(`🦹 ${q.name} hopped in! Now grab ${nx.name} — follow the green arrow`,3.2);}
   else if(job.type==='checkpoint'){pickMarker.visible=false;hideMarker.visible=false;buildRings();msg(`⭕ ${q.name} hopped in! Fly through all ${job.rings.length} rings in ${job.ringTime}s for double loot`,3.2);}
   else{pickMarker.visible=false;hideMarker.position.set(job.hide.x,0,job.hide.z);hideMarker.visible=true;
-    msg(job.type==='heist'?'💎 Truck cracked! Lose the cops, then go to the 🟢 hideout':job.type==='hot'?`🔥 Hot loot! Reach the 🟢 hideout in ${job.timer}s for extra cash`:`🦝 ${q.name} hopped in! Lose the cops, then go to the 🟢 hideout`,3.5);}
+    msg(job.type==='heist'?'💎 Truck cracked! Lose the cops, then go to the 🟢 hideout':job.type==='hot'?`🔥 Hot loot! Reach the 🟢 hideout in ${job.timer}s for extra cash`:`🦹 ${q.name} hopped in! Lose the cops, then go to the 🟢 hideout`,3.5);}
   jingle([0,4,7,12],'square',.07);updateJobHud();}
 function deliver(){const pay=lootNow();runS.delivered++;runS.earned+=pay;stat('jobsDone');if(snow>.5)stat('snowJobs');removeRival();rivalT=rnd(40,80);unhook();save.cash+=pay;save.jobs++;save.bestHeat=Math.max(save.bestHeat,Math.ceil(job.maxHeat));
   const dur=clock-(job.pickT||clock);stat('earned',pay);if(dur>5){stat('longestChase',dur,true);const s=ST();if(!s.fastest||dur<s.fastest)s.fastest=dur;}
@@ -865,7 +892,7 @@ function busted(why){if(state!=='play')return;state='busted';const lost=job&&job
   else $('bText').textContent=(why||`The police caught ${job.spots.slice(0,job.idx).map(q=>q.name).join(' and ')}.`)+` The $${lost} loot is gone.`;
   $('bTitle').textContent='🚔 BUSTED!';$('bRun').innerHTML=runSummary();jingle([7,4,0,-5],'square',.08,.18);
   if(soloBuf.length>12){soloRep={frames:soloBuf.slice(),k:0,dur:3.2,ang:Math.random()*6};const el=$('netBig');el.textContent='📼 BUSTED!';el.style.display='block';}else $('busted').classList.add('on');}
-function afterBust(){$('busted').classList.remove('on');runS=newRun();soloBuf.length=0;endRace();removeRival();unhook();clearRings();if(job&&job.boards)for(const p of job.boards)removeProp(p);clearGadgets();job=null;heat=0;angry=false;bustT=0;hideMarker.visible=false;pickMarker.visible=false;clearChase();
+function afterBust(){$('busted').classList.remove('on');runS=newRun();soloBuf.length=0;soloRep=null;$('netBig').style.display='none';endRace();removeRival();unhook();clearRings();if(job&&job.boards)for(const p of job.boards)removeProp(p);clearGadgets();job=null;heat=0;angry=false;bustT=0;hideMarker.visible=false;pickMarker.visible=false;clearChase();
   for(const m of crooks)m.visible=false;if(heistTruck)heistTruck.visible=false;
   while(cops.length)removeCop(cops[0]);Object.assign(player,{x:GARAGE.x,z:GARAGE.z+2,h:Math.PI/2,vx:0,vz:0,y:0,vy:0,health:player.spec.hp,nitro:player.spec.nitroCap,popped:false});rebuildMesh();
   newJob();state='play';}
@@ -980,7 +1007,7 @@ function collect(p){p.g.visible=false;p.t=p.kind==='wrench'?10+Math.random()*6:2
   burst(p.x,1,p.z,20,p.kind==='cash'?[0xffd23a,0xffffff]:p.kind==='nitro'?[0x22e4ff,0xffffff]:[0xff8a3a,0xffffff],5,4,10,.6);
   if(p.kind==='cash')bonus(20+Math.floor(Math.random()*5)*10,'💰 CASH');
   else if(p.kind==='nitro'){P.nitro=P.spec.nitroCap;pop('⚡ NITRO FULL');tone(990,.15,'sine',.07);}
-  else{P.health=Math.min(P.spec.hp,P.health+P.spec.hp*.45);const was=P.popped;P.popped=false;rebuildMesh();pop(was?'🔧 TYRES FIXED':'🔧 REPAIRED');jingle([0,7],'triangle',.08);}}
+  else{P.health=Math.min(P.spec.hp,P.health+P.spec.hp*.6);const was=P.popped;P.popped=false;rebuildMesh();pop(was?'🔧 TYRES FIXED':'🔧 REPAIRED');jingle([0,7],'triangle',.08);}}
 // 2026-12-06 Barbara: "make the paint make the police man not recognize you for 20 minutes" — a real-clock disguise, saved,
 // broken only by crashing into a police car or picking up a bandit right in front of one. Solo game only (online rounds ignore it).
 const DISGUISE_MS=20*60*1000;
@@ -1012,7 +1039,7 @@ function toast(ic,title,sub){const el=document.createElement('div');el.className
   el.querySelector('.tt').textContent=title;el.querySelector('small').textContent=sub||'';$('toasts').appendChild(el);setTimeout(()=>el.remove(),4200);}
 // ---- achievements ----
 const ACH=[
-  {id:'first',ic:'🦝',n:'First Ride',d:'Deliver your first bandit',ok:s=>save.jobs>=1},
+  {id:'first',ic:'🦹',n:'First Ride',d:'Deliver your first bandit',ok:s=>save.jobs>=1},
   {id:'jobs10',ic:'💼',n:'Regular',d:'Deliver 10 bandits',ok:s=>save.jobs>=10},
   {id:'heist',ic:'💎',n:'Big Score',d:'Finish an armoured-truck heist',ok:s=>(s.heists|0)>=1},
   {id:'wanted',ic:'⭐',n:'Most Wanted',d:'Reach 5 police stars',ok:s=>(s.maxStars|0)>=5},
@@ -1030,7 +1057,7 @@ const ACH=[
   {id:'rank5',ic:'🎖️',n:'Street Legend',d:'Reach rank 6',ok:s=>levelOf(save.xp)>=6},
   {id:'race',ic:'🏁',n:'Checkered Flag',d:'Win a street race',ok:s=>(s.racesWon|0)>=1},
   {id:'boss',ic:'👮',n:'Boss Fight',d:'Out-drive a boss police car',ok:s=>(s.bossBeat|0)>=1},
-  {id:'rival',ic:'🦨',n:'Not Today',d:'Get your loot back from the Skunk Gang',ok:s=>(s.rivalBeat|0)>=1},
+  {id:'rival',ic:'🥷',n:'Not Today',d:'Get your loot back from the Grabber Gang',ok:s=>(s.rivalBeat|0)>=1},
   {id:'train',ic:'🚂',n:'Level Crossing Hero',d:'Beat a train across a crossing',ok:s=>(s.trainBeat|0)>=1},
   {id:'snow',ic:'❄️',n:'Snow Day',d:'Deliver a bandit in the snow',ok:s=>(s.snowJobs|0)>=1},
 ];
@@ -1221,7 +1248,7 @@ function renderProg(){const L=levelOf(save.xp),a=xpNeed(L),b=xpNeed(L+1),s=ST();
   $('pRank').innerHTML=`<b>🎖️ Level ${L} — ${rankName(L)}</b><div class="bar" style="margin:6px 0"><i style="width:${Math.round((save.xp-a)/(b-a)*100)}%;background:var(--accent)"></i></div><small>${save.xp-a} / ${b-a} XP to level ${L+1}</small>`;
   $('pStars').innerHTML=`<b>⭐ Gold stars: ${save.found.length} / 20</b><div class="starrow">${GOLD.map(g=>save.found.includes(g.i)?'⭐':'☆').join('')}</div><small>${save.found.length>=20?'Starlight unlocked! 🌟':'Find all 20 to unlock the gold Starlight car. Some float over ramps — you have to jump for them.'}</small>`;
   const f=v=>v==null?'—':v;const tm=v=>v?(v>=60?Math.floor(v/60)+'m '+Math.round(v%60)+'s':Math.round(v)+'s'):'—';
-  const rows=[['🦝 Bandits delivered',save.jobs],['💰 Cash earned',s.earned?'$'+s.earned.toLocaleString():'—'],['⏱️ Fastest delivery',tm(s.fastest)],['🚨 Longest chase survived',tm(s.longestChase)],
+  const rows=[['🦹 Bandits delivered',save.jobs],['💰 Cash earned',s.earned?'$'+s.earned.toLocaleString():'—'],['⏱️ Fastest delivery',tm(s.fastest)],['🚨 Longest chase survived',tm(s.longestChase)],
     ['📏 Longest jump',s.longestJump?s.longestJump+' m':'—'],['🌀 Longest drift',s.bestDrift?s.bestDrift.toFixed(1)+' s':'—'],['💥 Police cars wrecked',f(s.wrecked)],['😎 Times you lost them',f(s.escapes)],
     ['⭐ Most stars',f(s.maxStars)],['💨 Near misses',f(s.nearMiss)],['🧰 Gadgets used',f(s.gadgets)],['💎 Heists',f(s.heists)]];
   $('pStats').innerHTML=rows.map(([k,v])=>`<div><span>${k}</span><b>${v==null?0:v}</b></div>`).join('');
@@ -1385,25 +1412,25 @@ function updateCamsZones(dt,spd){const P=player;
 // ---- rival gang: they try to snatch your loot bag ----
 let rival=null,rivalT=60;
 const rivalTag=(()=>{const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#7a3cc8';x.beginPath();x.roundRect?x.roundRect(4,4,248,56,20):x.rect(4,4,248,56);x.fill();
-  x.fillStyle='#fff';x.font='900 30px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🦨 SKUNK GANG',128,34);return new THREE.CanvasTexture(c);})();
+  x.fillStyle='#fff';x.font='900 30px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🥷 GRABBER GANG',128,34);return new THREE.CanvasTexture(c);})();
 function spawnRival(){const P=player;const opts=GN.filter(n=>{const d=Math.hypot(n.x-P.x,n.z-P.z);return d>90&&d<170;});if(!opts.length)return;const n=opts[Math.floor(Math.random()*opts.length)];
   rival=newVehicle({type:'rival',x:n.x,z:n.z,h:Math.atan2(P.x-n.x,P.z-n.z),mass:1.4,r:2.2,mode:'hunt',t:0,close:0,loot:0,mesh:makeCar('muscle',0x7a4ab0,0x39ff88)});
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:rivalTag,depthTest:false}));sp.scale.set(8,2,1);sp.position.y=4.5;sp.renderOrder=1000;rival.mesh.add(sp);others.push(rival);
-  msg('🦨 The Skunk Gang wants your loot bag — don\'t let them get close!',2.8);tone(220,.3,'sawtooth',.05);tone(207,.3,'sawtooth',.05,.3);}
+  msg('🥷 The Grabber Gang wants your loot bag — don\'t let them get close!',2.8);tone(220,.3,'sawtooth',.05);tone(207,.3,'sawtooth',.05,.3);}
 function removeRival(){if(!rival)return;scene.remove(rival.mesh);others.splice(others.indexOf(rival),1);rival=null;}
 function rivalHit(r,imp){if(!job||!job.picked)return;
   if(r.mode==='hunt'&&imp>5){r.hits=(r.hits||0)+1;if(r.hits>=2)steal(r);}
-  else if(r.mode==='flee'&&imp>7){job.stolen=0;r.mode='gone';r.spin=2.5;stat('rivalBeat');bonus(100,'💪 LOOT BACK');msg('💪 You got your loot back from the Skunk Gang!',2.2);checkAch();}}
-function steal(r){if(r.mode!=='hunt')return;const amt=Math.round(lootNow()*.5);job.stolen=(job.stolen||0)+amt;r.loot=amt;r.mode='flee';r.t=0;crashSnd(.4);msg(`🦨 They grabbed half the loot ($${amt})! Ram them to get it back`,2.8);}
+  else if(r.mode==='flee'&&imp>7){job.stolen=0;r.mode='gone';r.spin=2.5;stat('rivalBeat');bonus(100,'💪 LOOT BACK');msg('💪 You got your loot back from the Grabber Gang!',2.2);checkAch();}}
+function steal(r){if(r.mode!=='hunt')return;const amt=Math.round(lootNow()*.5);job.stolen=(job.stolen||0)+amt;r.loot=amt;r.mode='flee';r.t=0;crashSnd(.4);msg(`🥷 They grabbed half the loot ($${amt})! Ram them to get it back`,2.8);}
 function updateRival(dt){const P=player;
   if(job&&job.picked&&!rival){rivalT-=dt;if(rivalT<=0){rivalT=rnd(70,120);if(Math.random()<.6)spawnRival();}}
   if(!rival)return;const r=rival;r.t+=dt;const d=Math.hypot(P.x-r.x,P.z-r.z);
   if(r.spin>0){r.spin-=dt;r.h+=dt*7;stepCar(r,{gas:false,brake:true,steer:0},{max:30,acc:20,grip:8,turn:2.6},dt);}
   else if(r.mode==='hunt'){const tg=routeTo(r,P.x+P.vx*.3,P.z+P.vz*.3,d<120);stepCar(r,aiDrive(r,tg[0],tg[1],dt,true),{max:P.spec.max*1.03,acc:28,grip:9*(1-.2*rain),turn:2.8},dt);
-    if(d<5.5){r.close+=dt;if(r.close>1.4)steal(r);}else r.close=Math.max(0,r.close-dt);if(r.t>55){r.mode='gone';msg('🦨 The Skunk Gang gave up',1.4);}}
+    if(d<5.5){r.close+=dt;if(r.close>1.4)steal(r);}else r.close=Math.max(0,r.close-dt);if(r.t>55){r.mode='gone';msg('🥷 The Grabber Gang gave up',1.4);}}
   else{const ax=r.x+(r.x-P.x),az=r.z+(r.z-P.z);const tg=r.mode==='gone'?wander(r):routeTo(r,clamp(ax,0,WORLD),clamp(az,0,WORLD),false);
     stepCar(r,aiDrive(r,tg[0],tg[1],dt,true),{max:P.spec.max*(r.mode==='flee'?.97:.8),acc:26,grip:9,turn:2.7},dt);
-    if(r.mode==='flee'&&(r.t>35||d>320)){msg(`🦨 The Skunk Gang got away with $${r.loot}`,2);r.mode='gone';}}
+    if(r.mode==='flee'&&(r.t>35||d>320)){msg(`🥷 The Grabber Gang got away with $${r.loot}`,2);r.mode='gone';}}
   if(r.mode==='gone'&&d>220)removeRival();if(!job||!job.picked){if(d>150||!job)removeRival();}}
 
 // ---- tow truck (4★) and the boss car (5★) ----
@@ -1440,8 +1467,8 @@ function musicStep(s,t){const st=radio,bar=Math.floor(s/16)%4,b=s%16;
     if(b===0)mNote(hz(ch[0]-24),t,1.8,'sine',.1);}
   else if(st===3){const ch=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]][bar];mNote(hz(ch[b%3]+12),t,.09,'square',.035);if(b%2===0)mNote(hz(ch[0]-12+(b%4?7:0)),t,.12,'square',.05);
     if(b%8===4)mNoise(t,.08,.07,3000);if(b%4===0)mKick(t,.2);}}
-const DJ=['Breaking news: a raccoon getaway driver is tearing up the town — stay off the roads, folks!','Police chief says: "We\'ll catch that car… eventually."','Traffic report: very heavy police traffic around… oh, wherever you are. Heh.',
-  'Our helicopter reporter says the suspect drives "really, really fast".','Weather update: {w}. Drive careful out there!','Callers say a mysterious car keeps squeezing through the storm drain.','The Skunk Gang has been seen sniffing around for loot bags tonight.'];
+const DJ=['Breaking news: a masked getaway driver is tearing up the town — stay off the roads, folks!','Police chief says: "We\'ll catch that car… eventually."','Traffic report: very heavy police traffic around… oh, wherever you are. Heh.',
+  'Our helicopter reporter says the suspect drives "really, really fast".','Weather update: {w}. Drive careful out there!','Callers say a mysterious car keeps squeezing through the storm drain.','The Grabber Gang has been seen sniffing around for loot bags tonight.'];
 function radioSay(t){const el=$('radioT');el.textContent=t;tickT=6;}
 function setRadio(i){radio=(i+4)%4;try{localStorage.setItem('sirenrun.radio',radio);}catch(e){}radioSay(radio?`📻 ${STATIONS[radio].n} — ${['','chase beats all night','smooth tunes for slow cruising','bleeps and bloops from the arcade'][radio]}`:'📻 Radio off');}
 function updateRadio(dt){if(!AC||muted)return;musInit();if(!musGain)return;
@@ -1453,7 +1480,7 @@ const DAILY=[{id:'del3',t:'Deliver 3 bandits',k:'jobsDone',need:3,cash:400},{id:
   {id:'jump25',t:'Jump 25 m in one go',k:'longestJump',need:25,max:1,cash:350},{id:'drift4',t:'Hold a 4-second drift',k:'bestDrift',need:4,max:1,cash:300},{id:'race1',t:'Win a street race',k:'racesWon',need:1,cash:500},
   {id:'cam160',t:'Hit 160 km/h on a speed camera',k:'topSpeed',need:160,max:1,cash:350},{id:'lose3',t:'Lose the police 3 times',k:'escapes',need:3,cash:400},{id:'gad5',t:'Use 5 gadgets',k:'gadgets',need:5,cash:300},
   {id:'stunt1',t:'Finish a stunt job',k:'stunts',need:1,cash:400},{id:'zone',t:'Score 1500 in a drift zone',k:'driftScore',need:1500,max:1,cash:400},{id:'near10',t:'Get 10 near misses',k:'nearMiss',need:10,cash:300},
-  {id:'rival',t:'Get your loot back from the Skunk Gang',k:'rivalBeat',need:1,cash:450},{id:'boss',t:'Out-drive a boss police car',k:'bossBeat',need:1,cash:600},{id:'train',t:'Beat a train across a level crossing',k:'trainBeat',need:1,cash:400}];
+  {id:'rival',t:'Get your loot back from the Grabber Gang',k:'rivalBeat',need:1,cash:450},{id:'boss',t:'Out-drive a boss police car',k:'bossBeat',need:1,cash:600},{id:'train',t:'Beat a train across a level crossing',k:'trainBeat',need:1,cash:400}];
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function dailyNow(){const td=today();let D=save.daily;if(!D||D.date!==td){let h=0;for(const ch of td)h=(h*31+ch.charCodeAt(0))>>>0;const pool=[...DAILY],ids=[];
     for(let k=0;k<3;k++){h=(h*1103515245+12345)>>>0;ids.push(pool.splice(h%pool.length,1)[0].id);}D=save.daily={date:td,ids,c:{},m:{},done:{}};persist();}return D;}
@@ -1542,9 +1569,9 @@ function carHit(a,b){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),R=a.r+b.r;i
     if(me.type==='player'){const mon=CARS[save.sel].kind==='monster'&&other.mass<2.5;
       if(imp>3){me.hitT=clock;driftT=0;}
       if(mon&&imp>5&&!(other.squash>0))crush(other);
-      if(imp>5){me.health-=(imp-5)*0.6*me.spec.armour*(other.type==='cop'?COP_TYPES[other.ctype||'patrol'].dmg*(heat>3?.6:1):1)*(mon?.25:1);shake=Math.max(shake,clamp(imp/35,0,.7));crashSnd(imp/45);}
-      if(other.type==='cop'&&!(disguised()>0&&imp<=6)){if(disguised()>0)blowDisguise('💥 You crashed into the police — they know it\'s you!');if(imp>6)heat+=heat<2?0.06:0.18;angry=true;timeSinceSeen=0;if(other.ctype==='bike'&&imp>3)fallBike(other);else if(me.mass>=2&&imp>9&&other.mass<me.mass+.5){spinCop(other,2.6);if(!mon&&msgT<.5)msg('💪 Shoved!',1);}else if(imp>24&&other.mass<3){spinCop(other,1.6);}}
-      if(other.type==='traffic'&&job&&job.picked&&imp>8)heat+=0.05;
+      if(imp>5){me.health-=(imp-5)*(net?0.6:0.42)*me.spec.armour*(other.type==='cop'?COP_TYPES[other.ctype||'patrol'].dmg*(heat>3?.6:1):1)*(mon?.25:1);shake=Math.max(shake,clamp(imp/35,0,.7));crashSnd(imp/45);}
+      if(other.type==='cop'&&!(disguised()>0&&imp<=6)){if(disguised()>0)blowDisguise('💥 You crashed into the police — they know it\'s you!');if(imp>6)heat+=heat<2?0.04:0.12;angry=true;timeSinceSeen=0;if(other.ctype==='bike'&&imp>3)fallBike(other);else if(me.mass>=2&&imp>9&&other.mass<me.mass+.5){spinCop(other,2.6);if(!mon&&msgT<.5)msg('💪 Shoved!',1);}else if(imp>24&&other.mass<3){spinCop(other,1.6);}}
+      if(other.type==='traffic'&&job&&job.picked&&imp>8)heat+=0.03;
       if(other.type==='rival')rivalHit(other,imp);if(other.type==='racer'&&imp>14)other.spin=1;}
   }}
 
@@ -1579,7 +1606,7 @@ function update(dt){
   if(P.x>BAY.x0&&P.x<BAY.x1&&P.y<.6&&!BRIDGES.some(z=>Math.abs(P.z-z)<LRH+1)){burst(P.x,.5,P.z,60,[0x8fd3ff,0xffffff],8,10,14,1);crashSnd(.4);
     const L=P.x-BAY.x0<BAY.x1-P.x;Object.assign(P,{x:L?BAY.x0-6:BAY.x1+6,h:L?-Math.PI/2:Math.PI/2,vx:0,vz:0});P.health-=P.spec.hp*.1;msg('🌊 SPLASH! Use the bridges to cross the bay',2);camInit=false;}
   if(r.hit>6){const dmg=(r.hit-6)*0.35*P.spec.armour;P.health-=dmg;P.hitT=clock;driftT=0;shake=Math.max(shake,clamp(r.hit/40,0,.6));crashSnd(r.hit/50);burst(r.hx,1,r.hz,Math.min(26,r.hit|0),[0xffd35a,0xff8a3a,0xffffff],5,4,14,.5);
-    if(job&&job.picked)heat+=0.02;}
+    if(job&&job.picked)heat+=0.01;}
   // skid marks
   if(P.onGround&&(Math.abs(P.vl)>4.5||(inp.brake&&P.vf>12))){const fx=Math.sin(P.h),fz=Math.cos(P.h);for(const sx of [-.95,.95])skid(P.x-fx*1.4-fz*sx,P.z-fz*1.4+fx*sx,P.h,P.y);
     if(Math.random()<.3)burst(P.x-fx*2,.3,P.z-fz*2,1,THEME==='cozy'?0xffffff:0x9b7bff,1,1.5,-.5,.7);}
@@ -1591,7 +1618,7 @@ function update(dt){
   if(P.health<P.spec.hp*.5&&spd>10&&Math.random()<.06)burst(P.x,1,P.z,3,[0xffd35a,0xffffff],3,3,12,.4);
   dentCheck();
   // police
-  const cs=COPSPEC(),disg=disguised()>0;let seenNow=false;const chasing=!!((job&&job.picked)||angry);const myCover=coverAt(P.x,P.z);const seeR=(heat<1.6?115:heat<2.6?140:heat<3.6?170:190)*(1-.32*night)*(1-.15*rain)*(1-.45*fogW)*(1-.1*snow);
+  const cs=COPSPEC(),disg=disguised()>0;let seenNow=false;const chasing=!!((job&&job.picked)||angry);const myCover=coverAt(P.x,P.z);const seeR=(heat<1.6?105:heat<2.6?125:heat<3.6?155:175)*(1-.32*night)*(1-.15*rain)*(1-.45*fogW)*(1-.1*snow);
   {const stN=Math.max(1,Math.ceil(heat-.001));soloRoleT-=dt;if(soloRoleT<=0){soloRoleT=.7;soloRoles(stN,disg);}soloRadar(dt,stN,disg,chasing);}
   for(const c of [...cops]){
     if(c.squash>0)c.squash-=dt;c.hold=false;
@@ -1606,7 +1633,7 @@ function update(dt){
       if(chasing&&d<16){c.wake=(c.wake||0)+dt;if(c.wake>1.2){c.parked=false;c.mode='chase';c.mass=T.mass;}}continue;}
     c.sees=canSee;if(c.sees){seenNow=true;c.mode='chase';}
     const ram=T.ram&&c.sees&&d<35;const spec={max:Math.min(P.spec.max*1.32*.94,(cs.max+T.max+(ram?4:0)))*(c.flat>0?.62:1),   // 2026-12-07: never faster than your nitro
-     acc:cs.acc+T.acc,grip:cs.grip,turn:cs.turn+T.turn};
+     acc:(cs.acc+T.acc)*.9,grip:cs.grip,turn:cs.turn+T.turn};
     let tgt;
     if(c.ctype==='k9'&&c.sniff>0&&!c.sees){c.sniff-=dt;tgt=routeTo(c,P.x,P.z,d<45);if(Math.random()<dt*.7)bark(c);
       if(d<22&&!disg){seenNow=true;c.sees=true;c.mode='chase';c.sniff=0;evaded=false;msg('🐕 Woof! The K-9 found you!',1.6);bark(c);}}
@@ -1625,15 +1652,15 @@ function update(dt){
     for(const c of cops)if(!c.parked)c.mode='wander';tone(660,.12,'triangle',.07);tone(880,.16,'triangle',.07,.1);}}
   // heat
   if(job&&job.picked&&disg){heat=Math.max(1,heat-dt*.5);}
-  else if(job&&job.picked){heat=Math.min(5,heat+dt/(job.type==='vip'?14:heat<2?45:heat<3?30:20));stat('maxStars',Math.ceil(heat-.001),true);if(timeSinceSeen>7)heat=Math.max(1,heat-dt*.08);job.maxHeat=Math.max(job.maxHeat,heat);
+  else if(job&&job.picked){heat=Math.min(5,heat+dt/(job.type==='vip'?20:heat<2?65:heat<3?45:30));stat('maxStars',Math.ceil(heat-.001),true);if(timeSinceSeen>4)heat=Math.max(1,heat-dt*.15);job.maxHeat=Math.max(job.maxHeat,heat);
     if(job.type==='hot'&&job.timer>0){job.timer-=dt;if(job.timer<=0){job.timer=0;msg('⏰ Too slow — the hot loot cooled off',2);}}}
   else if(angry){if(timeSinceSeen>8){angry=false;heat=0;msg('😮‍💨 They gave up',1.5);}}
   const st=Math.ceil(heat-0.001);if(job&&job.picked&&st>=5&&!job.boss)spawnBoss();
   // how many police cars are out (2026-12-07: while you're out of sight, back-up arrives from further away)
   const active=cops.filter(c=>!c.parked);
-  const want=job&&job.picked?(st<=1?2:st===2?3:Math.min(10,2+Math.round(st*1.5))):3;
+  const want=job&&job.picked?(st<=1?1:st===2?2:st===3?4:Math.min(10,2+Math.round(st*1.5))):3;
   spawnT-=dt;
-  if(active.length<want&&spawnT<=0){const hid=timeSinceSeen>2;const c=spawnCopNear(job&&job.picked?(hid?150:60):110,job&&job.picked?(hid?280:140):240);if(c){c.mode=chasing?'search':'wander';active.push(c);}spawnT=job&&job.picked?(st>=4?1.5:st===3?2.2:st===2?3.5:5):5;}
+  if(active.length<want&&spawnT<=0){const hid=timeSinceSeen>2;const c=spawnCopNear(job&&job.picked?(hid?150:60):110,job&&job.picked?(hid?280:140):240);if(c){c.mode=chasing?'search':'wander';active.push(c);}spawnT=job&&job.picked?(st>=4?1.5:st===3?3:st===2?5:7):5;}
   for(const c of [...cops]){if(c.parked)continue;const d=Math.hypot(P.x-c.x,P.z-c.z);if((active.length>want&&d>200&&!c.sees&&!c.boss)||d>(c.boss?700:420)){removeCop(c);active.splice(active.indexOf(c),1);}}
   // roadblocks (3★) and spike strips (4★)
   if(job&&job.picked&&st>=3){rbT-=dt;if(rbT<=0){const ok=placeRoadblock();rbT=ok?14:3;if(ok){const b=blocks[blocks.length-1];if(b)callout(`📻 Dispatch: roadblock going up at ${crossName(b.i*BL,b.j*BL)}!`);}}}
@@ -1674,12 +1701,12 @@ function update(dt){
   if(P.health<=0){P.health=0;busted(job&&job.picked?`Your car broke down and the police caught your bandit.`:'Your car broke down.');}
   // pick up / deliver
   const q=curSpot();
-  if(job&&q&&Math.hypot(P.x-q.px,P.z-q.pz)<6.5){
+  if(job&&q&&Math.hypot(P.x-q.px,P.z-q.pz)<9){
     if(job.type==='heist'&&!job.picked){if(spd<5){job.crack+=dt;if(job.crack>=2.2)board();}else{job.crack=Math.max(0,job.crack-dt);if(msgT<.5)msg('🛑 Stop in the ring to crack the truck!',1);}}
-    else if(spd<14)board();else if(msgT<.5)msg('🐢 Slow down so they can hop in!',1);}
+    else if(spd<18)board();else if(msgT<.5)msg('🐢 Slow down so they can hop in!',1);}
   else if(job&&job.crack>0)job.crack=Math.max(0,job.crack-dt*.5);
   // 2026-12-07 Barbara: "when you reach the hideout you can just drop off even if there are police following you" — always; the chase ends
-  if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<7){const tail=cops.some(c=>!c.parked&&Math.hypot(c.x-P.x,c.z-P.z)<60);deliver();
+  if(job&&job.picked&&!curSpot()&&!job.rings&&Math.hypot(P.x-job.hide.x,P.z-job.hide.z)<10){const tail=cops.some(c=>!c.parked&&Math.hypot(c.x-P.x,c.z-P.z)<60);deliver();
     for(const c of cops)if(!c.parked){c.mode='wander';c.sees=false;c.role='tail';}bustT=0;timeSinceSeen=99;if(tail)setTimeout(()=>pop('🚓 The gang slams the hideout door — the police lose you!'),900);}
 }
 
@@ -1737,8 +1764,8 @@ function drawHud(){
    $('worldT').textContent=`⭐ ${save.found.length}/20 · ${night>.5?'🌙':dusk>.35?'🌇':'☀️'} ${clockText()}${rain>.3?' 🌧️':''}`;}
   const k9=cops.find(c=>c.ctype==='k9'&&c.sniff>0);const kt=$('k9Tag');kt.style.display=k9&&state==='play'?'block':'none';
   drawGadgetBar();
-  {let t='';const b=cops.find(c=>c.boss);if(hooked)t='🪝 HOOKED! Hit ⚡ nitro to snap the cable';else if(race&&race.count>0)t='🏁 '+Math.ceil(race.count);else if(rival&&rival.mode==='flee')t='🦨 They have your loot — ram them!';
-   else if(rival&&rival.mode==='hunt')t='🦨 Skunk Gang closing in!';else if(b)t='👮 '+b.boss+' is chasing you';
+  {let t='';const b=cops.find(c=>c.boss);if(hooked)t='🪝 HOOKED! Hit ⚡ nitro to snap the cable';else if(race&&race.count>0)t='🏁 '+Math.ceil(race.count);else if(rival&&rival.mode==='flee')t='🥷 They have your loot — ram them!';
+   else if(rival&&rival.mode==='hunt')t='🥷 Grabber Gang closing in!';else if(b)t='👮 '+b.boss+' is chasing you';
    const e=$('evtTag');e.style.display=t&&state==='play'?'block':'none';e.textContent=t;e.classList.toggle('big',!!(race&&race.count>0));}
   $('radioN').textContent=radio?STATIONS[radio].n:'📻 Off';$('radioT').style.display=tickT>0?'block':'none';
   const ck=$('crack');if(job&&job.type==='heist'&&!job.picked&&job.crack>0){ck.style.display='block';ck.textContent='🔓 Cracking the truck… '+Math.round(job.crack/2.2*100)+'%';}else ck.style.display='none';
@@ -1839,7 +1866,7 @@ function loop(now){requestAnimationFrame(loop);pollPad();let dt=Math.min(.05,(no
   drawFrame(dt);}
 
 // ---------------- garage ----------------
-function openGarage(){if(net&&net.live){msg('🔧 No garage during an online chase',1.4);return;}if(job&&job.picked){msg('🦝 Drop the bandit at the hideout first!',1.6);return;}if(state==='play'||state==='title'||state==='busted'){$('busted').classList.remove('on');$('title').classList.remove('on');}
+function openGarage(){if(net&&net.live){msg('🔧 No garage during an online chase',1.4);return;}if(job&&job.picked){msg('🦹 Drop the bandit at the hideout first!',1.6);return;}if(state==='play'||state==='title'||state==='busted'){$('busted').classList.remove('on');$('title').classList.remove('on');}
   state='garage';renderGarage();$('garage').classList.add('on');}
 function renderGarage(){$('gCash').textContent='💰 $'+save.cash.toLocaleString()+' · '+save.jobs+' bandits delivered';
   const max={max:60,acc:38,grip:10,hp:270},L=levelOf(save.xp);
@@ -1884,7 +1911,7 @@ $('gClose').onclick=closeGarage;$('bOk').onclick=afterBust;$('bGarage').onclick=
 buildPlayer(false);neonGroup.visible=THEME==='space';applyLights();buildMapBase();paintThemeBtn();renderGadgetBar();
 $('progBtn').onclick=()=>{audioInit();openProg();};$('ctrlBtn').onclick=$('ctrlBtn2').onclick=()=>{audioInit();openCtrl();};$('cClose').onclick=closeCtrl;$('cReset').onclick=resetBinds;$('hintOk').onclick=()=>{audioInit();closeHint();};$('hintCtrl').onclick=()=>{closeHint();openCtrl();};
 [...document.querySelectorAll('#cLayout button')].forEach(b=>b.onclick=()=>setTouchLayout(b.dataset.l));renderKeysLine();addEventListener('gamepadconnected',()=>pollPad());$('radioBtn').onclick=()=>{audioInit();setRadio(radio+1);};$('radio').onclick=()=>{audioInit();setRadio(radio+1);};$('progBtn2').onclick=()=>{audioInit();openProg();};$('pClose').onclick=closeProg;
-spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',8]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
+spawnTraffic();for(const [kind,n] of [['cash',7],['nitro',4],['wrench',12]])for(let k=0;k<n;k++)pickups.push(makePickup(kind));
 for(let k=0;k<2;k++){const c=spawnCopNear(100,300,'patrol');if(c)c.mode='wander';}
 // ================= 2026-12-06: the online chase's ideas in the normal game (Barbara: "add this to the normal mode") =================
 // Smarter police: what one car sees they all know; one tails, the others cut you off at the next crossing, take the parallel
@@ -1953,9 +1980,9 @@ function soloHud(dt){const nb=$('netBar');nb.style.display=state==='play'||soloR
   for(const q of a.cars){const c=q[0];if(!c.mesh.parent)continue;const qb=b.cars.find(o=>o[0]===c)||q;const r=L(q.slice(1),qb.slice(1));c.mesh.position.set(r[0],r[2],r[1]);c.mesh.rotation.set(0,r[3],0);}
   R.ang+=dt*.6;camera.position.set(me[0]+Math.cos(R.ang)*15,me[2]+6,me[1]+Math.sin(R.ang)*15);camera.lookAt(me[0],me[2]+1,me[1]);}
 function runSummary(){const R=runS,T=[];const add=(v,ic,t,sub)=>{if(v>0)T.push({v,ic,t,sub});};
-  add(R.delivered*3,'🦝','Getaway Pro',R.delivered+' bandit'+(R.delivered>1?'s':'')+' delivered');
+  add(R.delivered*3,'🦹','Getaway Pro',R.delivered+' bandit'+(R.delivered>1?'s':'')+' delivered');
   add(R.escapes*2,'😎','Slippery Eel',R.escapes+' escape'+(R.escapes>1?'s':''));
-  add(R.near,'💨','Whisker Close',R.near+' near miss'+(R.near>1?'es':''));
+  add(R.near,'💨',"Hair's Breadth",R.near+' near miss'+(R.near>1?'es':''));
   add(R.drift,'🌀','Drift Wizard',R.drift+' big drift'+(R.drift>1?'s':''));
   add(R.air*1.5,'🛫','Frequent Flyer',R.air+' big jump'+(R.air>1?'s':''));
   add(R.wrecked*1.5,'💥','Bumper Car Champ',R.wrecked+' police car'+(R.wrecked>1?'s':'')+' wrecked');
@@ -2051,7 +2078,7 @@ function netRoundStart(v){const my=net,me=my.me;my.round=v.round;my.live=true;my
   document.body.classList.add('online');state='play';audioInit();
   netBuildWorld(v);netSyncCars(v);
   const M=NET_MODES[v.mode]||NET_MODES.classic;
-  msg((me.team==='cop'?'🚓 You are POLICE! Stay next to a robber for 2 seconds to bust them.':'🦝 You are a ROBBER! '+(v.mode==='heist'?'Carry 💰 bags to the 🏦 vault.':'Grab 💰 cash and don\'t get caught.'))+' · '+M[0],4.5);}
+  msg((me.team==='cop'?'🚓 You are POLICE! Stay next to a robber for 2 seconds to bust them.':'🦹 You are a ROBBER! '+(v.mode==='heist'?'Carry 💰 bags to the 🏦 vault.':'Grab 💰 cash and don\'t get caught.'))+' · '+M[0],4.5);}
 function netRoundOver(v){const my=net;my.live=false;state='title';$('bust').style.display='none';$('netBig').style.display='none';$('netRadio').style.display='none';my.replay=null;
   netClearWorld();for(const c of my.cars.values())c.mesh.visible=false;
   const won=my.me&&((v.winner==='cops')===(my.me.team==='cop'));jingle(won?[0,4,7,12,16,19,24]:[7,4,0,-5],won?'triangle':'square',.1,.08);netPanel();}
@@ -2063,7 +2090,7 @@ function netBuildMe(team){const my=net;if(!team||my.team===team)return;my.team=t
   P.health=P.spec.hp;P.nitro=P.spec.nitroCap;}
 function netTag(name,team,bot){const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d'),cop=team==='cop';
   x.fillStyle=cop?'#1d3a8add':'#9a4a12dd';x.fillRect(0,0,320,64);x.strokeStyle=cop?'#8fb8ff':'#ffc07a';x.lineWidth=5;x.strokeRect(3,3,314,58);
-  x.fillStyle='#fff';x.font='900 30px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((cop?'👮 ':'🦝 ')+name+(bot?' 🤖':''),160,34);
+  x.fillStyle='#fff';x.font='900 30px Trebuchet MS, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((cop?'👮 ':'🦹 ')+name+(bot?' 🤖':''),160,34);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(8,1.6,1);s.renderOrder=1000;s.position.y=3.9;return s;}
 function textSprite(t,w,h,px){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.font=`900 ${px}px Trebuchet MS, sans-serif`;x.textAlign='center';x.textBaseline='middle';
   x.lineWidth=8;x.strokeStyle='#1a1a2a';x.strokeText(t,w/2,h/2+2);x.fillStyle='#fff';x.fillText(t,w/2,h/2+2);
@@ -2288,9 +2315,9 @@ function netHud(){const now=performance.now(),dt=Math.min(.1,(now-netLastF)/1000
   const my=net,box=$('netBox'),bar=$('netBar');if(!my||!my.live||!my.view){box.style.display='none';bar.style.display='none';return;}box.style.display='block';bar.style.display='flex';
   const v=my.view,me=my.me,left=Math.max(0,my.endsAt-netNow()),hs=netStartIn(),cd=netCountIn();const t=Math.ceil(left),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
   const rob=v.players.filter(p=>p.team==='robber'&&!p.busted&&!p.jailed).length,M=NET_MODES[v.mode]||NET_MODES.classic;
-  const rows=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score).slice(0,8).map(p=>`<div class="nr ${p.id===v.you?'me':''} ${p.team}">${p.team==='cop'?'👮':p.jailed?'🔒':'🦝'} <span>${esc(p.name)}${p.bot?' 🤖':''}${p.carry?' 💰'+p.carry:''}</span>${p.combo>1?`<i>x${p.combo}</i>`:''}<b>${p.score}</b></div>`).join('');
+  const rows=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score).slice(0,8).map(p=>`<div class="nr ${p.id===v.you?'me':''} ${p.team}">${p.team==='cop'?'👮':p.jailed?'🔒':'🦹'} <span>${esc(p.name)}${p.bot?' 🤖':''}${p.carry?' 💰'+p.carry:''}</span>${p.combo>1?`<i>x${p.combo}</i>`:''}<b>${p.score}</b></div>`).join('');
   const I=me.item?ITEM_INFO[me.item]:null;
-  box.innerHTML=`<div class="nt ${my.team}">${my.team==='cop'?'🚓 POLICE':my.inJail?'🔒 IN JAIL':'🦝 ROBBER'}</div><div class="nc">${M[0]} · ⏱ ${mm}:${ss} · 🦝 ${rob} free</div>`+
+  box.innerHTML=`<div class="nt ${my.team}">${my.team==='cop'?'🚓 POLICE':my.inJail?'🔒 IN JAIL':'🦹 ROBBER'}</div><div class="nc">${M[0]} · ⏱ ${mm}:${ss} · 🦹 ${rob} free</div>`+
     (v.mode==='heist'?`<div class="nc">🏦 Vault ${v.bank}/${v.target}${me.carry?` · you carry 💰${me.carry}`:''}</div>`:'')+
     (cd<=0&&hs>0?`<div class="nh">🚦 ${my.team==='cop'?'Wait —':'Go!'} robbers' head start ${Math.ceil(hs)}</div>`:'')+
     (me.safe>0?`<div class="nh" style="background:#3fae6acc">🛡️ Safe for ${Math.ceil(me.safe)}</div>`:'')+
@@ -2329,7 +2356,7 @@ function netAwards(list){const A=[],has=(f,t,ic,sub)=>{const best=[...list].sort
   return A.slice(0,6);}
 function netPanel(){const el=$('olBody');if(!el)return;const my=net;
   if(!my){if(el.dataset.v==='join')return;el.dataset.v='join';const lk=save.sel;
-    el.innerHTML=`<h2>🌐 Online chase</h2><p>Cops and robbers with friends. 🦝 Robbers grab 💰 cash and 🎁 power-ups and try not to get caught. 🚓 Police stay right next to a robber for 2 seconds to bust them — then it's off to 🔒 jail, unless a friend breaks them out.</p>
+    el.innerHTML=`<h2>🌐 Online chase</h2><p>Cops and robbers with friends. 🦹 Robbers grab 💰 cash and 🎁 power-ups and try not to get caught. 🚓 Police stay right next to a robber for 2 seconds to bust them — then it's off to 🔒 jail, unless a friend breaks them out.</p>
     <p><label>Your name <input id="olName" class="olIn" maxlength="14" placeholder="Driver" value="${esc(netName())}"></label></p>
     <p class="keys">Robbers drive your own car (${esc(CARS[lk].name)}). Police get a patrol car. Empty places are filled with 🤖 computer cars, so you can play on your own too.</p>
     <p><button class="big" id="olQuick">⚡ Quick play</button> <button id="olNew">➕ Private room</button></p>
@@ -2349,17 +2376,17 @@ function netPanel(){const el=$('olBody');if(!el)return;const my=net;
   const modes=v.host?`<div class="olModes">${Object.entries(NET_MODES).map(([k,m])=>`<button data-m="${k}" class="${v.mode===k?'on':''}">${m[0]}</button>`).join('')}</div>`:'';
   const hex=n=>'#'+(n>>>0).toString(16).padStart(6,'0').slice(-6);
   const paints=`<div class="olPaint">🎨 <button data-p="-1" class="${pi<0?'on':''}" style="background:${hex(carCols(save.sel)[THEME])}" title="Your garage colour">★</button>${PAINTS.map((p,i)=>`<button data-p="${i}" class="${pi===i?'on':''}" style="background:${hex(p[THEME])}" title="${p.n}"></button>`).join('')}</div>`;
-  const pickRow=lbl=>`<p>${lbl} ${tick('robber','🦝 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>`;
+  const pickRow=lbl=>`<p>${lbl} ${tick('robber','🦹 Robber')} ${tick('cop','🚓 Police')} ${tick('any','🎲 Either')}</p>`;
   if(v.status==='over'){const list=[...v.players].filter(p=>p.team).sort((a,b)=>b.score-a.score);const lastEv=[...v.events].reverse().find(e=>e.k==='end');
     const aw=netAwards(list);
-    el.innerHTML=`<h2>${v.winner==='cops'?'👮 The police win!':'🦝 The robbers win!'}</h2>${lastEv?`<p>${esc(lastEv.t)}</p>`:''}
+    el.innerHTML=`<h2>${v.winner==='cops'?'👮 The police win!':'🦹 The robbers win!'}</h2>${lastEv?`<p>${esc(lastEv.t)}</p>`:''}
       <div class="olAwards">${aw.map(a=>`<div class="${a.p.id===v.you?'me':''}"><b>${a.ic}</b><span>${a.t}</span><i>${esc(a.p.name)}${a.p.bot?' 🤖':''}</i><small>${a.sub}</small></div>`).join('')}</div>
-      <div class="olList">${list.map((p,i)=>`<div class="${p.id===v.you?'me':''}">${i+1}. ${p.last_team==='cop'?'👮':'🦝'} ${esc(p.name)}${p.bot?' 🤖':''} <small>${p.stats.cash?'💰'+p.stats.cash+' ':''}${p.stats.busts?'🚔'+p.stats.busts+' ':''}${p.stats.frees?'🗝️'+p.stats.frees+' ':''}${p.jailed?'(in jail)':p.busted?'(busted)':''}</small><b>${p.score}</b></div>`).join('')}</div>
+      <div class="olList">${list.map((p,i)=>`<div class="${p.id===v.you?'me':''}">${i+1}. ${p.last_team==='cop'?'👮':'🦹'} ${esc(p.name)}${p.bot?' 🤖':''} <small>${p.stats.cash?'💰'+p.stats.cash+' ':''}${p.stats.busts?'🚔'+p.stats.busts+' ':''}${p.stats.frees?'🗝️'+p.stats.frees+' ':''}${p.jailed?'(in jail)':p.busted?'(busted)':''}</small><b>${p.score}</b></div>`).join('')}</div>
       ${pickRow('Next chase as:')}${modes||`<p class="keys">Next mode: ${M[0]}</p>`}${paints}
       <p>${v.host?'<button class="big" id="olStart">▶ Play again</button> <button id="olSwap">🔁 Rematch — swap sides</button>':'Waiting for the host to start the next chase…'} <button id="olLeave">🚪 Leave</button></p><p id="olErr" class="olErr"></p>`;}
   else{const link=location.origin+location.pathname+'?room='+v.code;
     el.innerHTML=`<h2>🌐 Room <span class="olCode">${v.code}</span></h2><p class="keys">Tell friends the code, or send <a href="${link}" target="_blank">this link</a>.${v.public?' Anyone pressing Quick play can join too.':' Only people with the code can join.'}</p>
-      <div class="olList">${humans.map(p=>`<div class="${p.id===v.you?'me':''}">${p.host?'⭐':'🧑'} ${esc(p.name)}${p.online?'':' (away)'} <small>${p.pick==='cop'?'🚓 wants police':p.pick==='robber'?'🦝 wants robber':'🎲 either'}</small></div>`).join('')}
+      <div class="olList">${humans.map(p=>`<div class="${p.id===v.you?'me':''}">${p.host?'⭐':'🧑'} ${esc(p.name)}${p.online?'':' (away)'} <small>${p.pick==='cop'?'🚓 wants police':p.pick==='robber'?'🦹 wants robber':'🎲 either'}</small></div>`).join('')}
       ${Array.from({length:Math.max(0,6-humans.length)},()=>'<div class="off">🤖 computer car</div>').join('')}</div>
       <p class="keys"><b>${M[0]}</b> — ${M[1]}</p>${modes}
       ${pickRow('I want to be:')}${paints}
@@ -2395,7 +2422,7 @@ window.__sr={get adBoards(){return adN;},get state(){return state;},get player()
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},
   newJob(t){forceType=t||null;job=null;newJob(t);forceType=null;},spawnCop(type,d){return spawnCopNear(d||40,(d||40)+60,type);},placeRoadblock,placeSpikes,lightState,coverAt,
-  give(n){save.cash+=n;persist();},boxes,get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
+  give(n){save.cash+=n;persist();},boxes,gps,get guide(){return guide;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
   set topDown(v){topDown=v;},hideNow(){timeSinceSeen=99;for(const c of [...cops])removeCop(c);},openGarage,setTheme,busted,update,
   useGadget,gcd,giveGadgets(){for(const k of GKEYS)save.gad[k]=true;persist();renderGadgetBar();},get slicks(){return slicks;},get smokes(){return smokes;},get mySpikes(){return mySpikes;},
   setDay(t){dayT=t;applyDay();},get night(){return night;},setRain(v){rain=rainWant=v;rainT=999;applyDay();},get rain(){return rain;},
