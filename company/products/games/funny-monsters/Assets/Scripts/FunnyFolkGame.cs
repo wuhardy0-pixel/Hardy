@@ -180,7 +180,7 @@ public class FunnyFolkGame : MonoBehaviour
     void DrawEquipment(){GUI.Label(new Rect(0,35,Screen.width,55),"EQUIPMENT CLOSET",title);GUI.Label(new Rect(Screen.width/2-300,95,600,55),"Equipping: "+active.name+" • Current: "+active.equipment,label);for(int i=0;i<equipment.Count;i++){string item=equipment[i];string bonus=item=="Cardboard Helmet"?"+5 Defense":item=="Grandma's Slipper"?"+7 Attack":"+3 Attack, +3 Defense";if(GUI.Button(new Rect(Screen.width/2-260,165+i*75,520,58),item+" — "+bonus,button))Equip(item);}if(GUI.Button(new Rect(Screen.width/2-100,420,200,48),"BACK TO TEAM",button))mode=Mode.Team;}
     void Equip(string item){active.equipment=item;active.equipAttack=item=="Golden Plunger"?10:item=="Grandma's Slipper"?7:item=="Wi-Fi Cape"?3:0;active.equipDefense=item=="Cardboard Helmet"?5:item=="Wi-Fi Cape"?3:0;message=active.name+" equipped "+item+". Fashion experts have left the server.";}
     void UseTreat(bool inBattle){if(treats<=0){message="No Level Treats left. Only crumbs and emotional damage.";return;}treats--;active.xp+=30;message=active.name+" ate a Level Treat and gained 30 XP!";CheckLevelAndEvolution(active);if(inBattle){EnemyTurn();mode=Mode.Battle;}}
-    void CheckLevelAndEvolution(Fighter f){while(f.xp>=f.level*50){f.xp-=f.level*50;f.level++;f.maxHp+=10;f.hp=f.maxHp;f.attack+=3;f.defense+=2;message+=" LEVEL UP!";}if(f.level>=5&&f.evolutionStage==0)Evolve(f);else if(f.level>=10&&f.evolutionStage==1)Evolve(f);}
+    void CheckLevelAndEvolution(Fighter f){while(f.xp>=f.level*50){f.xp-=f.level*50;f.level++;f.maxHp+=10;f.hp=f.maxHp;f.attack+=3;f.defense+=2;message+=" LEVEL UP!";}while((f.level>=5&&f.evolutionStage==0)||(f.level>=10&&f.evolutionStage==1))Evolve(f);}
     void Evolve(Fighter f){f.evolutionStage++;f.name=(f.evolutionStage==1?"Mega ":"Ultra ")+f.name;f.maxHp+=20;f.hp=f.maxHp;f.attack+=5;f.defense+=5;f.moves.Add(new Move{name=f.type+" Evolution Blast",joke="Evolution has no indoor voice.",power=32+f.evolutionStage*5,cost=3,type=f.type});message+=" EVOLUTION! "+f.name+" reached Form "+(f.evolutionStage+1)+"!";}
 
     void AddStarter(int index)
@@ -224,7 +224,13 @@ public class FunnyFolkGame : MonoBehaviour
 
     void EnemyTurn()
     {
-        if(!CanAct(enemy)){TickStatus(enemy);active.energy=Mathf.Min(5,active.energy+1);return;}if(Dodged(active)){message+=" "+active.name+" used Lag Dodge!";return;}Move move=enemy.moves[random.Next(enemy.moves.Count)];int targetDefense=active.defense+active.equipDefense+(active.status=="Stinky"?-4:0);int damage=Mathf.Max(1,move.power+enemy.attack-targetDefense);if(enemy.status=="Blind")damage=Mathf.Max(1,(int)(damage*.6f));if(enemy.ability=="Clean Sweep"&&active.status!="Healthy")damage=(int)(damage*1.25f);active.hp-=damage;move.extra?.Invoke(enemy,active);enemy.energy=Mathf.Min(5,enemy.energy+1);active.energy=Mathf.Min(5,active.energy+1);message+="  "+enemy.name+" replied with "+move.name+" for "+damage+"!";if(enemy.ability=="Comfort Aura")enemy.hp=Mathf.Min(enemy.maxHp,enemy.hp+5);TickStatus(enemy);if(active.hp<=0){active.hp=active.maxHp;active.status="Healthy";active.statusTurns=0;coins=Mathf.Max(0,coins-30);mode=Mode.Explore;message="You woke up at the Snack Center. Someone charged a 30-coin inconvenience fee.";}
+        if(enemy.hp<=0){WinBattle();return;}if(!CanAct(enemy)){active.energy=Mathf.Min(5,active.energy+1);if(enemy.hp<=0)WinBattle();else CheckFaint();return;}if(Dodged(active)){message+=" "+active.name+" used Lag Dodge!";return;}Move move=enemy.moves[random.Next(enemy.moves.Count)];int targetDefense=active.defense+active.equipDefense+(active.status=="Stinky"?-4:0);int damage=Mathf.Max(1,move.power+enemy.attack-targetDefense);if(enemy.status=="Blind")damage=Mathf.Max(1,(int)(damage*.6f));if(enemy.ability=="Clean Sweep"&&active.status!="Healthy")damage=(int)(damage*1.25f);active.hp-=damage;move.extra?.Invoke(enemy,active);enemy.energy=Mathf.Min(5,enemy.energy+1);active.energy=Mathf.Min(5,active.energy+1);message+="  "+enemy.name+" replied with "+move.name+" for "+damage+"!";if(enemy.ability=="Comfort Aura")enemy.hp=Mathf.Min(enemy.maxHp,enemy.hp+5);TickStatus(enemy);if(enemy.hp<=0){WinBattle();return;}CheckFaint();
+    }
+
+    // 2026-12-08: burns and dizziness can knock someone out too, so every enemy turn ends here.
+    void CheckFaint()
+    {
+        if(active.hp<=0){active.hp=active.maxHp;active.status="Healthy";active.statusTurns=0;coins=Mathf.Max(0,coins-30);mode=Mode.Explore;message="You woke up at the Snack Center. Someone charged a 30-coin inconvenience fee.";}
     }
 
     static void ApplyStatus(Fighter f,string status,int turns){f.status=status;f.statusTurns=turns;}
@@ -238,7 +244,7 @@ public class FunnyFolkGame : MonoBehaviour
 
     void TryRecruit()
     {
-        if(snackBalls<=0){message="No Snack Balls left.";return;}snackBalls--;float chance=.25f+.55f*(1f-(float)enemy.hp/enemy.maxHp);if(random.NextDouble()<chance){collection.Add(enemy);party.Add(enemy);coins+=20;mode=Mode.Explore;message=enemy.name+" joined your party after seeing the dental plan!";}else{message="It escaped because the snack was the wrong flavor.";EnemyTurn();}
+        if(teamBattle){message="Guardians, rivals and bosses have jobs. They politely refuse the Snack Ball.";return;}if(snackBalls<=0){message="No Snack Balls left.";return;}snackBalls--;float chance=.25f+.55f*(1f-(float)enemy.hp/enemy.maxHp);if(random.NextDouble()<chance){collection.Add(enemy);party.Add(enemy);coins+=20;mode=Mode.Explore;message=enemy.name+" joined your party after seeing the dental plan!";}else{message="It escaped because the snack was the wrong flavor.";EnemyTurn();}
     }
 
     void WinBattle(){wins++;int reward=enemy.name.Contains("Guardian")?75:40;coins+=reward;treats++;active.xp+=25;active.energy=5;string award=" You found a Level Treat!";if(enemy.name.Contains("Guardian")){string badge=enemy.type+" Badge";if(!badges.Contains(badge)){badges.Add(badge);award+=" NEW "+badge+"!";}}if(enemy.name.Contains("Rival")&&!badges.Contains("Chicken Badge")){badges.Add("Chicken Badge");award+=" You earned the Chicken Badge!";}if(enemy.name.Contains("Poop Golem")&&!badges.Contains("Golden Plunger Badge")){badges.Add("Golden Plunger Badge");equipment.Add("Golden Plunger");award+=" You earned the Golden Plunger Badge and equipment!";}message="Victory! +"+reward+" coins."+award;CheckLevelAndEvolution(active);mode=Mode.Explore;}

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Funny Folk Online — Hardy Wu</title>
+<meta name="description" content="Hardy's Funny Folk Online: collect ridiculous people, teach them joke moves, win badges in Giggle Town.">
+<style>
+:root{--bg:#060b1a;--panel:#0f1a36;--panel2:#16244a;--line:rgba(120,160,255,.28);--ink:#f3f6ff;--dim:#a9b6d8;--gold:#ffd12e;--good:#3ddc84;--bad:#ff5a5f;--blue:#3b82f6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Inter,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:var(--gold)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:linear-gradient(#2c6df5,#1d4fc4);border-color:#6aa0ff}
+button.gold{background:linear-gradient(#f5b900,#c98a00);color:#1b1200;border-color:#ffe07a}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 66px 8px 12px;min-height:50px;background:rgba(15,26,54,.9);border-bottom:1px solid var(--line)}
+.topbar h1{font-size:18px;margin:0;color:var(--gold);letter-spacing:.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar button{padding:6px 10px;font-size:14px}
+.scroll{flex:1;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.wrap{max-width:900px;margin:0 auto}
+/* title */
+#title{align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 50% 30%,#1d2f66,#060b1a 70%);padding:16px}
+#title h1{font-size:clamp(34px,8vw,64px);margin:0;color:var(--gold);text-shadow:0 4px 0 #8a4b00,0 8px 24px rgba(0,0,0,.6);line-height:1}
+#title .sub{color:var(--dim);max-width:520px;margin:12px auto 18px;font-size:16px}
+#title img{width:min(200px,40vw);border-radius:16px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
+#title .btns{display:flex;flex-direction:column;gap:10px;width:min(320px,90vw);margin-top:16px}
+#title .btns button{font-size:18px;padding:14px}
+#title .note{font-size:13px;color:var(--dim);margin-top:14px;max-width:420px}
+/* starter */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.card img{width:100%;max-width:200px;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.card h3{margin:8px 0 4px}
+.card p{margin:4px 0 10px;color:var(--dim);font-size:14px}
+@media (max-width:560px){.cards.starters{grid-template-columns:1fr}.cards.starters .card{display:grid;grid-template-columns:96px 1fr;gap:4px 12px;text-align:left;align-items:center}.cards.starters .card img{grid-row:span 3;width:96px}.cards.starters .card h3,.cards.starters .card p{margin:0}}
+/* explore */
+#explore .main{flex:1;display:flex;gap:10px;padding:8px;min-height:0}
+#mapBox{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;position:relative}
+#map{display:block;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5);touch-action:none}
+#side{width:300px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.hud{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px}
+.hud .row{display:flex;gap:10px;flex-wrap:wrap}
+.hud b{color:var(--gold)}
+.partner{display:flex;gap:8px;align-items:center;margin-top:6px}
+.partner img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+.bar{height:9px;background:#2a1a24;border-radius:6px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--good);transition:width .35s}
+.bar.mid i{background:#ffc531}.bar.low i{background:var(--bad)}
+.goal{background:#1c2a12;border:1px solid #5c8a2a;border-radius:12px;padding:8px 10px;font-size:14px;color:#e6ffcf}
+.msg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;min-height:44px;line-height:1.35}
+.pad{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px;touch-action:none}
+.dpad button{padding:0;font-size:22px;border-radius:12px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;max-width:190px}
+.acts button{padding:10px 6px;font-size:14px}
+.acts #btnA{grid-column:span 2;padding:14px 6px;font-size:15px}
+.keys{font-size:12px;color:var(--dim)}
+@media (max-width:900px){
+ #explore .main{flex-direction:column;padding:6px;gap:6px}
+ #side{width:auto;flex:1}
+ #mapBox{flex:0 0 auto}
+ .keys{display:none}
+ .hud{font-size:13px;padding:6px 8px}
+ .goal,.msg{font-size:13px;padding:6px 8px}
+ .msg{min-height:38px}
+}
+/* battle */
+#battle .arena{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0;max-width:980px;width:100%;margin:0 auto}
+.fighters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:10px;position:relative;overflow:visible}
+.fcard img{width:150px;height:150px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.fcard .info{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.fcard .nm{font-weight:900;font-size:16px}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:800;margin:2px 4px 2px 0;background:#26345e}
+.pips{letter-spacing:2px;color:#62d0ff}
+.fcard.enemy{flex-direction:row-reverse;text-align:right}
+.fcard.hit{animation:shake .35s}
+.fcard.flash img{animation:flash .35s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes flash{50%{filter:brightness(2.4) saturate(.2)}}
+.float{position:absolute;top:30%;left:50%;font-weight:900;font-size:26px;color:#fff;text-shadow:0 2px 0 #b00,0 0 10px #f00;pointer-events:none;animation:up 1s forwards;z-index:5}
+.float.heal{text-shadow:0 2px 0 #070,0 0 10px #0f0}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+#bmsg{min-height:62px}
+.tip{font-size:13px;color:#cfe8ff;background:#13305a;border-radius:10px;padding:6px 10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions button{padding:12px 8px;font-size:15px;min-height:54px}
+.actions button small{display:block;font-weight:500;font-size:12px;color:var(--dim);margin-top:2px}
+.actions .wide{grid-column:span 2}
+@media (max-width:700px){
+ .fighters{grid-template-columns:1fr;gap:6px}
+ .fcard{padding:7px}
+ .fcard img{width:76px;height:76px}
+ .fcard .info{font-size:12.5px}
+ .fcard .nm{font-size:14px}
+ .fcard .ab{display:none}
+ #battle .arena{padding:6px;gap:6px}
+ .actions{gap:6px}.actions button{min-height:48px;padding:8px 6px;font-size:14px}
+ #bmsg{font-size:13px;min-height:54px}
+}
+/* lists */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center}
+.item img{width:60px;height:60px;border-radius:10px;object-fit:cover}
+.item .grow{flex:1;min-width:0;font-size:14px}
+.item .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.item .btns button{padding:8px 10px;font-size:13px}
+@media (max-width:560px){.item{flex-wrap:wrap}.item .grow{flex:1 1 calc(100% - 80px)}.item .btns{flex:1 1 100%}.item .btns button{flex:1}}
+.item.faint img{filter:grayscale(1) brightness(.6)}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.dex div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:11px}
+.dex img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.dex .unseen span{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:#0a1228;font-size:34px;font-weight:900;color:#2c3c6a}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:14px}
+.ach div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;opacity:.5}
+.ach div.got{opacity:1;border-color:var(--gold)}
+.ach b{display:block;font-size:14px}
+h2{margin:6px 0 10px;color:var(--gold)}
+#toast{position:fixed;left:50%;top:58px;font-size:14px;transform:translateX(-50%) translateY(-20px);background:#2b1f00;border:2px solid var(--gold);color:#fff3c4;padding:10px 16px;border-radius:14px;font-weight:800;z-index:60;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="title" class="screen on">
+  <img src="art/player_commander.png" alt="">
+  <h1>FUNNY FOLK<br>ONLINE</h1>
+  <div class="sub">Collect ridiculous people, teach them tactical joke moves, explore Giggle Town and win all the badges.</div>
+  <div class="btns" id="titleBtns"></div>
+  <div class="note">A game by Hardy. Playing with friends online isn't ready in the web version yet — this is the solo adventure.</div>
+</div>
+
+<div id="starter" class="screen">
+  <div class="topbar"><h1>Choose your first funny person</h1></div>
+  <div class="scroll"><div class="wrap"><div class="cards starters" id="starterCards"></div></div></div>
+</div>
+
+<div id="explore" class="screen">
+  <div class="topbar"><h1>Giggle Town</h1><button id="btnMute" title="Sound on/off">🔊</button><button id="btnMenu" title="Back to title">☰</button></div>
+  <div class="main">
+    <div id="mapBox"><canvas id="map"></canvas></div>
+    <div id="side">
+      <div class="hud" id="hud"></div>
+      <div class="goal" id="goal"></div>
+      <div class="msg" id="emsg"></div>
+      <div class="pad">
+        <div class="dpad" id="dpad">
+          <span></span><button data-d="0,1" aria-label="Up">▲</button><span></span>
+          <button data-d="-1,0" aria-label="Left">◀</button><span></span><button data-d="1,0" aria-label="Right">▶</button>
+          <span></span><button data-d="0,-1" aria-label="Down">▼</button><span></span>
+        </div>
+        <div class="acts">
+          <button id="btnA" class="go">A · Talk</button>
+          <button id="btnTeam">Team</button>
+          <button id="btnDex">Folkdex</button>
+        </div>
+      </div>
+      <div class="keys">Arrows/WASD move · Space/Enter talk · Tab team · F Folkdex</div>
+    </div>
+  </div>
+</div>
+
+<div id="battle" class="screen">
+  <div class="topbar"><h1 id="btitle">RIDICULOUS BATTLE</h1><button id="btnMute2" title="Sound on/off">🔊</button></div>
+  <div class="arena">
+    <div class="fighters"><div class="fcard enemy" id="fEnemy"></div><div class="fcard" id="fYou"></div></div>
+    <div class="msg" id="bmsg"></div>
+    <div class="tip" id="btip" hidden></div>
+    <div class="actions" id="bact"></div>
+  </div>
+</div>
+
+<div id="panel" class="screen">
+  <div class="topbar"><h1 id="ptitle"></h1><button id="pback">Back</button></div>
+  <div class="scroll"><div class="wrap" id="pbody"></div></div>
+</div>
+
+<div id="toast"></div>
+<script>window.FEEDBACK_GAME="Funny Folk Online";window.FEEDBACK_POS={right:"10px",top:"3px"};</script>
+<script src="game.js"></script>
+<script src="/track.js" defer></script>
+</body>
+</html>
