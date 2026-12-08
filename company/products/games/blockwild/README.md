@@ -7,6 +7,7 @@ Hardy's own block-building game. It is in the same family as other block-buildin
 - An endless world, made as you walk: hills, beaches, oceans, snowy mountains, winding caves, trees, and coal, iron and gold ores.
 - **Survival:** dig blocks (hold the mouse), collect them and build with what you have. Press E to open your bag and to make planks, glass, bricks, lamps, wool, bookshelves and metal blocks.
 - **Creative:** every block is yours. Tap Space twice to fly.
+- **Phones and tablets** (2026-12-08): thumb stick, drag to look, buttons to dig, place, jump, crouch, open the bag and pause. New Survival worlds start with a 5-step guide; 14 badges and a daily challenge to collect.
 - Farming (hoe, seeds, bone meal), doors, stairs, slabs, fences, ladders, glass panes, lava and buckets, bow and arrows, TNT, the Fizzler (a monster that explodes), and rain.
 - Villager trading (emeralds), tame wolves, rabbits, foxes, goats, fish; jungle, savanna, swamp, badlands and cherry lands; big caverns, ravines, dripstone and mossy caves, amethyst geodes, copper; spyglass, compass, clock, cake, lanterns, coloured glass.
 - Horses to tame and ride (with a saddle), boats to row, and fishing with a rod.
