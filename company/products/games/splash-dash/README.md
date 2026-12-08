@@ -347,6 +347,10 @@ Doing nothing never finishes.
 - js/parkrides.js has the real slide channels (ridden in the park with steering, coins, speed and a splash landing), the Speed Drop tower, the diving boards and in-park cliff jump with tricks, the bucket rope, the rolling wave pool and the park/ride camera orbit.
 - The camera: drag or right-drag to orbit, scroll or pinch to zoom, Q/R to turn. CAM_PLACES.park is set in parkrides.js, which loads after camfree.js.
 
+## Quality round (2026-12-08)
+- js/hudfix.js covers the phone layouts, the 💬 feedback button finding a free spot, pausing/freezing while #hwfbBox.on, the short first-race hint, the 🌊 HOLD glide button and the portrait tip.
+- js/goals.js has the goals path card on the menu (save.goalsDone), 📈 My Times (save.times per event, an SVG chart) and the 👻 PB ghost in your lane (save.ghostBeat).
+
 ## Characters (3D models)
 
 - **Body and animations:** swimmers use the **KayKit "Adventurers" character pack by Kay Lousberg** (CC0 / public domain). The skeleton and animations come from the "Rogue" model, trimmed to 15 clips (Idle, Walking, Running, Cheer, Sit, Jump and more) in `models/swimmer.glb`.

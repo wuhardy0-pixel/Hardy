@@ -55,7 +55,7 @@ function buildPark() {
   mk(new THREE.BoxGeometry(5, 2.4, 3), 0xff6aa8, -12, 1.2, 36); sign("🍦 SNACKS", -12, 4, 36, 5); PARK.solid.push([-15, -9, 34, 38]);
   for (let k = 0; k < 5; k++) mk(new THREE.BoxGeometry(1, 2.2, 0.8), [0x2f5fd8, 0xe8453c, 0x3fae6a][k % 3], -16 + k * 1.1, 1.1, -38); sign("🔒 LOCKERS", -14, 3.6, -38, 4);
   for (const [x, z] of [[-18, 10], [14, -14], [26, 16], [-20, -14]]) { mk(new THREE.BoxGeometry(1.2, 2.5, 1.2), 0xffffff, x, 1.25, z); mk(new THREE.BoxGeometry(1.4, 0.2, 1.4), 0xe8453c, x, 2.6, z); }
-  mk(new THREE.BoxGeometry(4, 3, 0.3), 0x2f5fd8, 0, 1.5, -44); sign("🗺️ PARK MAP", 0, 4, -44, 5); sign("🎟️ SPLASH DASH WATER PARK", 0, 8, -48, 14);
+  mk(new THREE.BoxGeometry(4, 3, 0.3), 0x2f5fd8, 8, 1.5, -44); sign("🗺️ PARK MAP", 8, 4, -44, 5); sign("🎟️ SPLASH DASH WATER PARK", 0, 8, -48, 14);
   // things to use
   const it = (id, label, x, z, use) => PARK.items.push({ id, label, at: [x, z], use });
   it("tube", "🛝 Tube Slide", -20, 18, () => rideStart("tube")); it("drop", "⚡ Speed Drop", -28, 18, () => rideStart("drop")); it("racer", "🌀 Twisty Racer vs friends", -20, 26, () => rideStart("racer")); it("raft", "🛟 Family Raft", -28, 26, () => rideStart("raft"));
@@ -63,7 +63,7 @@ function buildPark() {
   it("swing", "🐒 Rope Swing", 32, 20, () => rideStart("swing")); it("pirate", "🏴‍☠️ Pirate Ship cannons", -26, -16, () => rideStart("pirate")); it("course", "🎈 Obstacle Course", -8, 34, () => rideStart("course"));
   it("rings", "💍 Ring Dive", 16, 26, () => rideStart("rings")); it("joust", "🥊 Noodle Joust", 28, 26, () => rideStart("joust")); it("cliff", "🧗 Cliff Jumps", -24, -6, () => rideStart("cliff"));
   it("food", "🍦 Snack stand", -12, 33.5, () => parkFood()); it("locker", "🔒 Lockers", -14, -36.5, () => toast("🔒 Your bag is safe in locker #" + (10 + (sea().season % 80)) + "!"));
-  it("map", "🗺️ Park map & records", 0, -42.5, () => parkMap()); it("exit", "🚗 Leave the park", 0, -46, () => parkLeave());
+  it("map", "🗺️ Park map & records", 8, -42.5, () => parkMap()); it("exit", "🚗 Leave the park", 0, -46, () => parkLeave());
 }
 // ---------- enter / leave ----------
 function enterPark(again) {

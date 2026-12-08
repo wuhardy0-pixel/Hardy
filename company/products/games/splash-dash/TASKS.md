@@ -195,3 +195,12 @@
   - The wave pool surface really rolls, with a foam line on the crest, and the wave-pool ride camera no longer sits inside the sign. The lazy river float has a ring.
   - Free camera in the park while walking and riding: drag or right-drag to orbit, scroll or pinch to zoom, Q/R to turn, ⟲ to reset. (It was never switched on there because park.js loads before camfree.js.)
   - Tested: every ride starts, finishes and returns you to walking; the camera moves while walking and while riding; the bucket soaks you; the old park walk-through test passes.
+- 2026-12-08 Quality round (js/hudfix.js, js/goals.js, park.js, parkrides.js):
+  - Played start to finish headlessly at desktop, phone landscape and phone portrait (menu, My Times, achievements, locker, home, meet, quick races, results, ocean, relay, wild, training, diving, water park + slide, Dolphin Dash, Deep Dive, car drive): no page errors, frames steady at about 60 fps.
+  - First 2 minutes: a "🎯 Start here: Swim your first race" card at the top of the menu with a one-line tip and a big ▶ Swim! button. The first-race "How to swim" card is now four short lines (button names on phones, key names on computers) instead of a wall of text that ran off phone screens.
+  - Goals path (6 goals, 🪙 +30 each): first race → first win → first meet → water park slide → 5 badges → beat your ghost.
+  - 📈 My Times: every pool race you finish is kept per event; a chart shows your times over time with your new bests and your best ever.
+  - 👻 Ghost: in a race you've swum before, a see-through ghost swims your best time in your lane; beat it for a toast and the last goal.
+  - 💬 feedback button: the game finds a free spot on every screen (next to 🎮 ⏸ in races, a free corner elsewhere), so it never covers the HUD, buttons or panels. While the feedback box is open, races pause (pause menu, Resume when done) and walking, rides, drives and meets freeze. Typing in the box never moves your swimmer.
+  - Phones: touch screens are detected from the start, so hints name the buttons. In portrait the HUD panels no longer overlap (title, place, stamina, pace, message, rhythm panel, emote button, joystick vs the house/meet buttons). The breathe label sits above the rhythm panel. There's a one-time "turn your phone sideways" tip, and a 🌊 HOLD button lets touch players do the underwater glide (it used to say "hold ↓").
+  - Water park: the camera no longer starts stuck behind the PARK MAP board (board moved aside), and the slide camera keeps the rider in view at the start of Twisty Racer and Family Raft.
