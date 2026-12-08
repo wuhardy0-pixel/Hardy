@@ -1326,7 +1326,7 @@ function endGame(won) {
   if (G.PZ || G.opts.exp || G.vs) { SND[won ? "win" : "lose"](); MODES.end(G, won); updateHud(); return; }
   const r = META.finishMap(G, won, sideResults(won));
   if (won) SND.win(); else SND.lose();
-  if (won && window.hwAsk) setTimeout(() => window.hwAsk("💬 You won! How was it?", "Which tower or hero was your favourite? Was it too easy or too hard?", "won " + nameOf(G.M), "won", 6), 2500);
+  if (won && window.hwAsk) { const mapName = nameOf(G.M); setTimeout(() => window.hwAsk("💬 You won! How was it?", "Which tower or hero was your favourite? Was it too easy or too hard?", "won " + mapName, "won", 6), 2500); }   // name taken now: G is gone if Maps is tapped quickly
   const nextOk = won && !G.endless && G.mi + 1 < MAPS.length;
   let body;
   if (G.endless) body = `<h2>${theme() === "cozy" ? "The keep finally fell" : "The station finally fell"}</h2><div class="stars">♾️ ${G.wave}</div><p>You held out to wave ${G.wave}. Knocked out: ${G.stats.kills}.</p>
@@ -1406,10 +1406,11 @@ $("objBtn").onclick = () => toggleObjectives();
 $("keepBtn").onclick = () => STRAT.keepPanel();
 
 // ---------- main loop ----------
+// 2026-12-08: floating texts also fade during the planning pause (they used to hang there until the next wave)
 let last = performance.now(), hudT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (G && !G.over) { for (let i = 0; i < G.speed; i++) update(dt); hudT += dt; if (hudT > 0.2) { hudT = 0; updateHud(); if (G.selHero) showHeroInfo(); } }
+  if (G && !G.over) { for (let i = 0; i < G.speed; i++) update(dt); if (G.planning) { for (const f of G.fx) f.life += dt; G.fx = G.fx.filter(f => f.life < f.max); } hudT += dt; if (hudT > 0.2) { hudT = 0; updateHud(); if (G.selHero) showHeroInfo(); } }
   else if (G) { for (const f of G.fx) f.life += dt; G.fx = G.fx.filter(f => f.life < f.max); }
   draw();
   requestAnimationFrame(frame);

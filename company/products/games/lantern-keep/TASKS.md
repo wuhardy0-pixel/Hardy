@@ -165,3 +165,14 @@
     - real phones and sound
     - how a person feels about contracts and elites, and whether doctrines are balanced against each other (only their numbers were checked)
     - Hard and Easy with elites
+- 2026-12-08 quality round ("make the games all better"). New file js/coach.js plus two small fixes in game.js; balance unchanged.
+  - **Fixed:**
+    - The 💬 feedback button sat over the tower panel's × close button on computers and over the first tower in the side bar on phones held sideways; on phones held upright the 🔊 button sat on the map and 💬 on the advisor button. Now 💬 is above 🔊 at the left edge, and on upright phones both sit in the free space of the top bar. Checked with no overlaps at 1280×800, 844×390, 360×740, 390×844 and 430×932.
+    - The feedback box (it now opens by itself after 2 minutes) pauses the map, and closing it carries on. It sits above every other screen.
+    - Floating texts (+gold, "Rank 1!") hung frozen on the map during the planning pause until the next wave; they now fade.
+    - Winning and tapping 🗺️ Maps within 2.5 s caused a page error (the "You won!" question looked up a map that was already closed).
+  - **First 2 minutes:** a brand-new player's first map now has a short coach: the goal (stop every wave; leaks cost ❤️; survive all waves), then "tap this tower" (it pulses), "tap beside the road", "press ▶ Start wave" (pulses), and a last tip on gold, upgrades and speed. "Skip tips" ends it; it shows once (`save.tips.coach`). The old one-line toast is hidden while it runs.
+  - **New:**
+    - "Wave N cleared!" over the map, with ✨ Perfect wave / Perfect ×N for waves with no leaks, and "Perfect waves: X of Y" on the end card.
+    - 📅 Today's challenge on the world map (after the first win): one map you've won plus one challenge (No Upgrades, Six Towers or Iron Keep), the same all day. Winning it marks the day ✔ and grows a 🔥 day streak (`save.daily`). Losing it does not make the region fall or raise threat.
+  - **Tested headless** (Playwright, http.server): the coach start to finish by clicking (pick, build, start) on computer and upright phone; feedback box pauses/resumes; map 1 played to a win with the stats note; today's challenge loss (world map unchanged) and win (✔ and streak); daily hidden for new players; the round-5 suite still passes 47/47. No page errors.

@@ -30,6 +30,7 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
   - research, hero skills, achievements, endless leaderboard, guide
   - the look switch and title cover
 - `js/strat.js`: round 5 strategy (doctrines, command points + orders, contracts, elites, rout, keep upgrades, stances). Loaded before `game.js`, which calls `STRAT.*` at a few hooks.
+- `js/coach.js` (2026-12-08, loaded last): first-map coach for new players, feedback box pauses the map, "Wave cleared" + perfect-wave streak, 📅 Today's challenge (`save.daily`). Test hook `window.LKC`.
 - `js/modes.js`: round 4 extra modes:
   - Versus with the rival AI
   - Expedition: run, rewards, events
