@@ -14,6 +14,7 @@ behind the body; you walk relative to where the camera looks.
 
 Controls
 - Computer: W A S D / arrows walk, Shift runs, Space jumps, click the world to lock the mouse and look, click to shoot (hold for the rifle), R reloads, G drops what you hold, 1 / 2 / 3 pick the gun, Esc frees the mouse, P pauses.
+- Emotes (2026-12-08): J or 😀 opens 👋 😂 ❤️ 👍 🎉 😮 🎆 — everyone in the room sees them; wave at someone who waves back for a high five.
 - Phone: left joystick walks, drag on the right half looks, FIRE (hold for the rifle), RELOAD, GUN switches, JUMP and RUN. ⇄ swaps the camera shoulder.
 
 Files: `index.html` (HUD, overlays, controls markup), `game.js` (world, body, input, collision, camera), `three.min.js` (Three.js r158). Served at /play/elementum/<file>.

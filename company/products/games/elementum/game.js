@@ -1820,6 +1820,7 @@ function mpApply(list){const seen=new Set();
       if(k==="fortis"){FX.stars(at,"gold",5,1.6);if(!P.down&&o.g.position.distanceTo(P.pos)<12)drinkFortis(o.name);}
       else if(k==="shot"){if(o.rig)o.rig.up("2H_Ranged_Shoot",{once:true,dur:.35,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});muzzle(at.clone().add(new THREE.Vector3(-Math.sin(o.yaw)*.6,0,-Math.cos(o.yaw)*.6)),new THREE.Vector3(-Math.sin(o.yaw),0,-Math.cos(o.yaw)),0xffd27a,.4);}
       else if(k==="punch"){if(o.rig)o.rig.up("Unarmed_Melee_Attack_Punch_A",{once:true,dur:.4,restart:true,then:()=>o.rig.up("Unarmed_Idle")});}
+      else if(k==="emo"||k==="fw")emoRemote(o,k,id);   // 2026-12-08 emotes and fireworks
       else if(SPELLS[k]){const el=SPELLS[k].el;if(o.rig)o.rig.up(SPELL_ANIM[SPELLS[k].kind]||"Spellcast_Shoot",{once:true,dur:.6,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});FX.stars(at,el,3,1.2);flash(at,FX.HEX[el],4,.25);popNum(at.clone().add(new THREE.Vector3(0,1.2,0)),SPELLS[k].name,"spell","scroll_"+SPELLS[k].el);}}}
   for(const id in MP.others)if(!seen.has(id)){if(MP.others[id].car)scene.remove(MP.others[id].car.g);scene.remove(MP.others[id].g);delete MP.others[id];}
   const n=Object.keys(MP.others).length;$("#online").textContent=`👥 ${MP.room==="PUBLIC"?"Public":(MP.roomName&&!/^Room /.test(MP.roomName)?MP.roomName:"Room "+MP.room)} · ${MP.ok?n+1:"…"}`;}
@@ -2174,7 +2175,7 @@ const stickEnd=e=>{if(e.pointerId!==stickId)return;stickId=null;stick.x=stick.y=
 stickEl.addEventListener("pointerup",stickEnd);stickEl.addEventListener("pointercancel",stickEnd);
 $("#jump").addEventListener("pointerdown",e=>{e.preventDefault();jumpQ=true;});
 $("#run").addEventListener("pointerdown",e=>{e.preventDefault();runBtn=!runBtn;$("#run").classList.toggle("on",runBtn);});
-$("#fire").addEventListener("pointerdown",e=>{e.preventDefault();G.firing=true;});["pointerup","pointercancel","pointerleave"].forEach(ev=>$("#fire").addEventListener(ev,()=>{G.firing=false;}));
+$("#fire").addEventListener("pointerdown",e=>{e.preventDefault();G.firing=true;G.tapQ=true;});/* tapQ: a quick tap shorter than one frame still punches / shoots once */["pointerup","pointercancel","pointerleave"].forEach(ev=>$("#fire").addEventListener(ev,()=>{G.firing=false;}));
 $("#reloadBtn").addEventListener("pointerdown",e=>{e.preventDefault();reload();});
 $("#wswitch").addEventListener("pointerdown",e=>{e.preventDefault();select(SEL+1);});
 $("#cswitch").addEventListener("pointerdown",e=>{e.preventDefault();cycleCrystal();});
@@ -2210,7 +2211,7 @@ function step(dt){stepSleep();let inp=P.sleeping?{x:0,z:0,l:0}:needsInput(moveIn
   // guns
   G.cool=Math.max(0,G.cool-dt);G.recoil=Math.max(0,G.recoil-dt*7);
   if(G.reloading>0){G.reloading-=dt;if(G.reloading<=0){G.reloading=0;G.ammo=WEAPONS[G.id].mag;if(G.item)G.item.ammo=G.ammo;const m=muzzleWorld();FX.stars(m,crystalEl(),2,.5);}hud();}
-  if(G.firing){useHeld(!G.firedOnce);G.firedOnce=true;}else G.firedOnce=false;
+  if(G.firing||G.tapQ){G.tapQ=false;useHeld(!G.firedOnce);G.firedOnce=true;}else G.firedOnce=false;
   if(G.ammo===0&&!G.reloading&&held()&&held().t==="weapon")reload();   // an empty gun reloads by itself
   stepBolts(dt);stepEnemies(dt);stepMagic(dt);stepPickups(dt);stepDummyGuns(dt);stepStall(dt);stepLife(dt);stepMP(dt);
   for(const t of TREES){if(t.down)continue;const dx=P.pos.x-t.g.position.x,dz=P.pos.z-t.g.position.z,l=Math.hypot(dx,dz);if(l<.7&&P.pos.y<2){P.pos.x=t.g.position.x+dx/l*.7;P.pos.z=t.g.position.z+dz/l*.7;}}
@@ -2461,7 +2462,7 @@ equip("rifle",null);select(0);   // you start with nothing: fists only — chop 
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());tAcc+=dt;
   {const run=tweens;tweens=[];const keep=run.filter(w=>{w.t+=dt;const t=Math.min(1,w.t/w.dur);w.fn(t);if(t>=1){w.done&&w.done();return false;}return true;});tweens=keep.concat(tweens);}   // tweens started inside a finishing tween are kept
-  if(started&&!paused&&!bagOpen&&!designOpen())step(dt);else animate(dt);SPARK.step(dt);PUFF.step(dt);FX.step(dt);updateCam(dt);placeBars();
+  if(started&&!paused&&!bagOpen&&!designOpen())step(dt);else animate(dt);SPARK.step(dt);PUFF.step(dt);if(FWP)FWP.step(dt);FX.step(dt);updateCam(dt);placeBars();
   $("#pos").textContent=`x ${P.pos.x.toFixed(1)}  y ${P.pos.y.toFixed(1)}  z ${P.pos.z.toFixed(1)}${P.run?"  run":""}`;R.render(scene,cam);}
 WORLD.STATIC=BLOCKS.length;
 RNG=Math.random;   // the world is built: from here on, random is random
@@ -3431,7 +3432,7 @@ function callForBall(){if(!onPitch(P.pos))return;popNum(P.pos.clone().add(new TH
   if(fieldOwner()===MP.id)SOC.call={n:meName(),t:performance.now()};else share({k:"inv",f:"call",a:[LUD.x,0,LUD.z]});}
 // the keys (2026-11-27, Barbara: "add a menu to tell users what keys do what"): ⌨️ button or H; on the pitch a small soccer box shows its keys
 var KEYS_HTML=`<h3>⌨️ Keys</h3><div class="kc"><div><b>Moving</b><p><kbd>W A S D</kbd> walk<br><kbd>Shift</kbd> run<br><kbd>Space</kbd> jump<br>Mouse: look around</p>
-<b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>B</kbd> give your robots a job (from anywhere)<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)</p></div>
+<b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>B</kbd> give your robots a job (from anywhere)<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)<br><kbd>J</kbd> emotes &amp; fireworks — everyone in the room sees them<br>Wave 👋 at someone who waves back: high five!</p></div>
 <div><b>⚽ Soccer</b><p>Walk to the ball: it stays at your feet (dribbling)<br><kbd>T</kbd> shoot where you look<br><kbd>V</kbd> pass to your team<br><kbd>V</kbd> without the ball: call for a pass<br><kbd>Shift</kbd> sprint with the ball</p>
 <b>🛝 Playground</b><p><kbd>T</kbd> get on / off<br><kbd>W</kbd> swing, spin, rock harder · <kbd>S</kbd> slow down<br><kbd>Space</kbd> jump off / push the see-saw</p>
 <b>Menus</b><p><kbd>E</kbd> bag & forge · <kbd>P</kbd> orders · <kbd>M</kbd> rooms<br><kbd>C</kbd> call your pets · <kbd>H</kbd> this list · <kbd>Esc</kbd> pause</p></div></div><p class="kx">Press H or tap anywhere to close</p>`;
@@ -3859,7 +3860,7 @@ let goalAC=null;function goalTone(){try{const c=goalAC||(goalAC=new (window.Audi
 function goalHud(pop){const el=$("#goal");if(!el)return;const next=GOALS.find(g=>!GOAL.done[g.k]);const n=GOALS.filter(g=>GOAL.done[g.k]).length;
   if(!started||!next){el.classList.add("hidden");return;}
   el.classList.remove("hidden");el.classList.toggle("min",GOAL.hide);
-  el.innerHTML=GOAL.hide?`🎯 <b>${n}/${GOALS.length}</b>`:`🎯 <b>Next:</b> <span class="gt">${next.t}</span><small>${n}/${GOALS.length} · +${next.pay} 🪙</small>`;
+  el.innerHTML=GOAL.hide?`🎯 <b>${n}/${GOALS.length}</b>`:`🎯 <b>Next:</b> <span class="gt">${next.t}</span><small>${n}/${GOALS.length} · +${next.pay} 🪙</small><small class="gf">${GOAL.find||""}</small>`;
   if(pop){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");}}
 function stepGoals(){if(!started)return;let got=null;
   for(const g of GOALS){if(GOAL.done[g.k])continue;if(GOAL.noted[g.k]||(g.ok&&g.ok())){GOAL.done[g.k]=Date.now();got=g;addItem({t:"coin",n:g.pay});break;}}
@@ -3868,5 +3869,63 @@ function stepGoals(){if(!started)return;let got=null;
   goalHud(!!got);}
 $("#goal").addEventListener("click",()=>{GOAL.hide=!GOAL.hide;goalSave();goalHud();});
 setInterval(stepGoals,700);
-window.__el={GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
+// 2026-12-08 quality round: the first two goals say how far the nearest tree / grey rock is and which way (an arrow from where you look).
+// Only where things are, never how to do a problem. Your screen only.
+function goalFind(){const el=$("#goal");if(!el||el.classList.contains("hidden")||GOAL.hide)return;const next=GOALS.find(g=>!GOAL.done[g.k]);
+  const list=next&&next.k==="wood"?TREES.filter(t=>!t.down).map(t=>t.g):next&&next.k==="iron"?NODES.filter(n=>!n.down&&n.kind==="ferrum").map(n=>n.g):null;
+  const f=el.querySelector(".gf");if(!list||!list.length||P.inCar){GOAL.find="";if(f)f.textContent="";return;}
+  let best=null,bd=1e9;for(const g of list){const d=Math.hypot(g.position.x-P.pos.x,g.position.z-P.pos.z);if(d<bd){bd=d;best=g;}}
+  const dx=best.position.x-P.pos.x,dz=best.position.z-P.pos.z,s=Math.sin(look.yaw),c=Math.cos(look.yaw),a=Math.atan2(dx*c-dz*s,-dx*s-dz*c);
+  const arrow="⬆↗➡↘⬇↙⬅↖"[((Math.round(a/(Math.PI/4))%8)+8)%8];
+  GOAL.find=bd<3?"it's right here":`nearest ${next.k==="wood"?"🌳":"🪨"} ${Math.round(bd)} m ${arrow}`;if(f)f.textContent=GOAL.find;}
+setInterval(goalFind,300);
+// 2026-12-08: emotes, high fives and fireworks — everyone in the room sees them (sent with your player update as "fx", like punches and spells).
+// J (or the 😀 button) opens the picker. Two players who wave 👋 at each other within 3 s and 4 m get a high five.
+const EMOTES=[["👋","Wave"],["😂","Haha"],["❤️","Love"],["👍","Nice"],["🎉","Party"],["😮","Wow"],["🎆","Firework"]];
+const FW_COLORS=[0xff5a5a,0xffd36a,0x6ae0ff,0x9dff7a,0xd38aff,0xffffff];
+const EMO={myWave:-99,waves:{},hi5:{},fwT:-99,open:false};
+function emoBubble(g,emoji){if(g.userData.emo){g.remove(g.userData.emo);g.userData.emo.material.map.dispose();}
+  const cv=document.createElement("canvas");cv.width=cv.height=128;const x=cv.getContext("2d");x.font="96px system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(emoji,64,70);
+  const t=new THREE.CanvasTexture(cv);if("colorSpace" in t)t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:false,transparent:true}));
+  s.scale.set(.9,.9,1);s.position.y=3.2;s.renderOrder=11;g.add(s);g.userData.emo=s;
+  tween(3.2,k=>{s.position.y=3.2+k*.5;s.material.opacity=k<.75?1:1-(k-.75)/.25;const p=k<.12?k/.12:1;s.scale.set(.9*p,.9*p,1);},()=>{if(g.userData.emo===s){g.remove(s);s.material.map.dispose();g.userData.emo=null;}});}
+function emoTone(notes,type){try{const c=goalAC||(goalAC=new (window.AudioContext||window.webkitAudioContext)());if(c.state==="suspended")c.resume();notes.forEach((n,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.07;o.type=type||"triangle";o.frequency.value=523*Math.pow(2,n/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.32);});}catch(e){}}
+var FWP=null;   // firework sparks: bigger than SPARK so they read from far away (stepped in the main loop)
+function firework(at,yaw,ci,near){if(!FWP)FWP=pool(700,.5);const hex=FW_COLORS[ci%FW_COLORS.length],col=C(hex),f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const top=at.clone().addScaledVector(f,18).add(new THREE.Vector3(0,8+(ci%3),0)),from=at.clone().addScaledVector(f,1).add(new THREE.Vector3(0,1.4,0)),p=from.clone();   // it flies up and away from where you face, so you see it burst
+  if(near)emoTone([-12,-7],"sawtooth");
+  tween(1.1,k=>{p.lerpVectors(from,top,1-(1-k)*(1-k));FWP.emit(p,rnd3(.5),C(0xffd9a0),.45,{grav:1,drag:1});},()=>{
+    for(let i=0;i<110;i++){const v=rnd3(1).normalize().multiplyScalar(rnd(6,9));FWP.emit(top,v,Math.random()<.8?col:C(0xffffff),rnd(1.1,1.8),{grav:2.5,drag:1.1});}
+    for(let i=0;i<40;i++){const v=rnd3(1).normalize().multiplyScalar(rnd(2,4));SPARK.emit(top,v,C(0xffffff),rnd(.6,1),{grav:2,drag:1});}
+    flash(top,hex,10,.6);if(near)emoTone([12,7,16],"square");});}
+function highFive(name,o){const k=name||"?";if(performance.now()/1000-(EMO.hi5[k]||-99)<5)return;EMO.hi5[k]=performance.now()/1000;
+  const mid=P.pos.clone().add(o.g.position).multiplyScalar(.5).add(new THREE.Vector3(0,1.8,0));sparks(mid,26,0xffd36a);FX.stars(mid,"gold",6,1.6);emoTone([0,4,7,12,16]);
+  const b=$("#goalDone");b.innerHTML=`🙌 High five!<small>with ${String(name||"a friend").replace(/[<>&]/g,"")}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on");}
+function emote(i){if(!started||P.down||paused)return;const e=EMOTES[i];if(!e)return;const now=performance.now()/1000;
+  if(e[1]==="Firework"){if(now-EMO.fwT<4){lawSay("🎆 The next firework is ready in a moment.");return;}EMO.fwT=now;const ci=Math.floor(Math.random()*FW_COLORS.length);firework(P.pos.clone(),P.yaw,ci,true);mpFx("fw:"+ci);emoPick(false);return;}
+  emoBubble(body,e[0]);mpFx("emo:"+i);if(RIG)RIG.up("Spellcast_Raise",{once:true,dur:.8,restart:true,then:()=>RIG.up("2H_Ranged_Aiming")});emoTone([7,12]);
+  if(i===0){EMO.myWave=now;for(const id in MP.others){const o=MP.others[id],w=EMO.waves[id];if(w&&now-w<3&&o.g.position.distanceTo(P.pos)<4)highFive(o.name,o);}}
+  emoPick(false);}
+// what another player's emote / firework looks like here (called from mpApply)
+function emoRemote(o,k,id){const now=performance.now()/1000;EMO.last={k,id,name:o.name};
+  if(k==="fw"){if(o.g.position.distanceTo(P.pos)<160)firework(o.g.position.clone(),o.yaw||0,(+id|0),o.g.position.distanceTo(P.pos)<60);return;}
+  const e=EMOTES[+id|0];if(!e||e[1]==="Firework")return;emoBubble(o.g,e[0]);if(o.rig)o.rig.up("Spellcast_Raise",{once:true,dur:.8,restart:true,then:()=>o.rig.up(o.hi?"2H_Ranged_Aiming":"Unarmed_Idle")});
+  if((+id|0)===0){EMO.waves[o.id]=now;if(now-EMO.myWave<3&&o.g.position.distanceTo(P.pos)<4&&!P.down)highFive(o.name,o);}}
+function emoPick(on){let b=document.getElementById("emoBox");if(on===undefined)on=!EMO.open;if(on&&(!started||P.down))return;
+  if(!b){b=document.createElement("div");b.id="emoBox";b.className="hidden";b.innerHTML=EMOTES.map((e,i)=>`<button type="button" data-e="${i}" title="${e[1]}">${e[0]}<small>${touch?"":i+1}</small></button>`).join("");
+    b.addEventListener("click",ev=>{const x=ev.target.closest("[data-e]");if(x)emote(+x.dataset.e);});["pointerdown","mousedown","touchstart"].forEach(t=>b.addEventListener(t,ev=>ev.stopPropagation()));document.body.appendChild(b);}
+  EMO.open=on;b.classList.toggle("hidden",!on);if(on&&document.exitPointerLock)document.exitPointerLock();}
+{const b=document.createElement("button");b.id="emoBtn";b.type="button";b.textContent="😀";b.title="Emotes and fireworks — everyone in the room sees them (J)";b.style.cssText="position:fixed;left:10px;top:calc(46% - 48px);z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
+  b.addEventListener("click",e=>{e.stopPropagation();emoPick();b.blur();});["pointerdown","mousedown","touchstart"].forEach(k=>b.addEventListener(k,e=>e.stopPropagation()));document.body.appendChild(b);}
+// while the picker is open, 1–7 pick an emote (instead of the hotbar); J or Esc closes it
+addEventListener("keydown",e=>{if(e.target&&e.target.matches&&e.target.matches("input,textarea"))return;if(designOpen()||bagOpen)return;
+  if(e.code==="KeyJ"&&started){e.stopImmediatePropagation();emoPick();return;}
+  if(!EMO.open)return;const d=/^Digit([1-7])$/.exec(e.code);if(d){e.stopImmediatePropagation();emote(+d[1]-1);}else if(e.key==="Escape"){e.stopImmediatePropagation();emoPick(false);}},true);
+// 2026-12-08: the 💬 feedback box (from /track.js; it also opens by itself after a while) pauses the game while it is open, and lets go of
+// every key and the stick, so nothing keeps walking or firing while you type. It un-pauses when it closes, if it was the one that paused.
+{let mine=false;const hook=()=>{const box=document.getElementById("hwfbBox");if(!box)return setTimeout(hook,800);
+  new MutationObserver(()=>{if(box.className==="on"){for(const k in keys)keys[k]=false;stick.x=stick.y=0;runBtn=false;G.firing=false;emoPick(false);if(started&&!paused){togglePause();mine=true;}}
+    else if(mine){mine=false;if(paused)togglePause();}}).observe(box,{attributes:true,attributeFilter:["class"]});};hook();}
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false;G.firing=false;});   // switching windows while holding W no longer keeps you walking
+window.__el={EMO,EMOTES,emote,emoPick,goalFind,GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
 })();
