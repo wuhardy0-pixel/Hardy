@@ -44,12 +44,11 @@ body {
     0 0 40px rgba(224, 192, 96, 0.3),
     0 0 80px rgba(224, 192, 96, 0.1),
     inset 0 0 40px rgba(0,0,0,0.5);
-  /* Scale canvas to fit screen beautifully (Itch.io Mode) */
-  max-width: 100vw;
-  max-height: 100vh;
-  width: 100vw;
-  height: 100vh;
-  object-fit: contain;
+  /* 2026-12-08: the whole 4:3 picture fits the window with the key hints underneath
+     (it used to fill the window edge to edge, so the frame hugged the screen and the hints were cut off) */
+  width: min(100vw, calc((100vh - 44px) * 4 / 3));
+  height: auto;
+  aspect-ratio: 4 / 3;
   cursor: default;
 }
 
@@ -75,6 +74,7 @@ body {
 /* Responsive: on small screens, hide controls hint */
 @media (max-height: 580px) {
   #controls-hint { display: none; }
+  #gameCanvas { width: min(100vw, calc(100vh * 4 / 3)); }
 }
 
 /* Prevent text selection while playing */
@@ -85,3 +85,50 @@ html[data-theme=cozy], html[data-theme=cozy] body { background: #fbefdc; }
 html[data-theme=cozy] body { background: radial-gradient(ellipse at 25% 20%, #fff7e8 0%, transparent 55%), radial-gradient(ellipse at 80% 85%, #f6dcc0 0%, transparent 55%), #fbefdc; }
 html[data-theme=cozy] #gameCanvas { border-color: #f2c58f; box-shadow: 0 0 0 1px #e8b07a, 0 10px 40px rgba(190,130,80,0.35); }
 html[data-theme=cozy] #controls-hint span { color: #8a6a58; background: #fffaf2; border-color: #f1d6b8; }
+
+/* ===== 2026-12-08: phone / tablet controls (js/touch.js adds body.touch) ===== */
+body.touch { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.touch #controls-hint { display: none; }
+body.touch #gameCanvas { width: min(100vw, calc(100vh * 4 / 3)); }
+body.touch #hwMute { top: 6px !important; left: 10px !important; }
+body.touch #themeBtn { top: 6px !important; left: 56px !important; }
+#tpad { position: fixed; inset: 0; pointer-events: none; z-index: 60; font-family: 'Press Start 2P', monospace; }
+#tpad button { pointer-events: auto; touch-action: none; border: 2px solid rgba(255,255,255,.55); color: #fff; background: rgba(20,24,48,.55);
+  font: inherit; font-size: 18px; line-height: 1; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#tpad button.on { background: rgba(255,216,74,.75); color: #222; }
+#tdpad { position: absolute; left: 14px; bottom: 22px; width: 186px; height: 186px; }
+#tdpad button { position: absolute; width: 62px; height: 62px; border-radius: 14px; }
+#tdpad .u { left: 62px; top: 0; } #tdpad .d { left: 62px; bottom: 0; } #tdpad .l { left: 0; top: 62px; } #tdpad .r { right: 0; top: 62px; }
+#tab { position: absolute; right: 14px; bottom: 34px; width: 170px; height: 150px; }
+#tab button { position: absolute; width: 76px; height: 76px; border-radius: 50%; font-size: 22px; }
+#tab .ta { right: 0; top: 0; background: rgba(200,50,60,.7); }
+#tab .tb { left: 0; bottom: 0; background: rgba(60,70,140,.7); }
+#tmid { position: absolute; left: 50%; transform: translateX(-50%); bottom: 230px; display: flex; gap: 8px; }
+#tmid button { font-size: 10px; padding: 10px 12px; border-radius: 12px; }
+#tmid .tparty { display: none; }
+#tpad.party #tmid .tparty { display: block; background: rgba(120,80,20,.75); }
+/* portrait: picture at the top, the pad in the space below */
+@media (orientation: portrait) {
+  body.touch #game-wrapper { position: fixed; top: 56px; left: 0; right: 0; }
+  body.touch #gameCanvas { width: 100vw; border-left: 0; border-right: 0; border-radius: 0; }
+}
+#tsay { display: none; }
+@media (orientation: portrait) {
+  body.touch #tsay { display: block; position: fixed; left: 12px; right: 12px; z-index: 55; pointer-events: none; white-space: pre-line;
+    font-family: 'Press Start 2P', monospace; font-size: 12px; line-height: 1.7; text-align: center; color: #3a2a20;
+    background: rgba(255,250,240,.85); border: 2px solid #f1c58f; border-radius: 12px; padding: 10px 12px; min-height: 20px; }
+  html[data-theme=space] body.touch #tsay { color: #e8eeff; background: rgba(10,14,40,.8); border-color: #e0c060; }
+  body.touch #tsay:empty { display: none; }
+  #tab { width: 160px; }
+}
+/* landscape: picture in the middle, the pad on the sides */
+@media (orientation: landscape) {
+  #tdpad { left: 8px; bottom: 10px; width: 156px; height: 156px; }
+  #tdpad button { width: 52px; height: 52px; }
+  #tdpad .u, #tdpad .d { left: 52px; } #tdpad .l, #tdpad .r { top: 52px; }
+  #tab { right: 8px; bottom: 14px; width: 140px; height: 124px; }
+  #tab button { width: 62px; height: 62px; }
+  #tmid { left: auto; right: 8px; transform: none; bottom: auto; top: 112px; flex-direction: column; align-items: flex-end; }
+  #tpad.party #tmid { top: 60px; }
+  #tmid button { font-size: 9px; padding: 8px 10px; }
+}

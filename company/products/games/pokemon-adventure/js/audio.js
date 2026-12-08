@@ -222,6 +222,14 @@ class AudioEngine {
                 this._note(330, now + 0.08, 0.08, 'square', 0.3);
                 break;
             }
+            case 'treasure': {   // 2026-12-08: hidden treasure picked up
+                [988, 1319, 1568].forEach((f, i) => this._note(f, now + i * 0.06, 0.09, 'triangle', 0.4));
+                break;
+            }
+            case 'sticker': {    // 2026-12-08: a new sticker
+                [659, 784, 1047, 1319].forEach((f, i) => this._note(f, now + 0.15 + i * 0.09, 0.12, 'square', 0.3));
+                break;
+            }
             case 'badgeobtained': {
                 const medal = [784, 880, 988, 1047, 1175, 1319, 1480, 1568];
                 medal.forEach((f, i) => this._note(f, now + i * 0.07, 0.07, 'square', 0.5));

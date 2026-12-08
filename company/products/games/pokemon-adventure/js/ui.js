@@ -169,10 +169,10 @@ class UI {
                 }
                 this._text(opt, this.W / 2, y, hl ? '#FFD700' : '#A0C0A0', 10, 'center');
             });
-            this._text('↑↓ Select  Enter Confirm  N = New Game', this.W / 2, this.H - 12, '#555577', 6, 'center');
+            this._text('↑↓ Select  Enter Confirm  N = New Game', this.W / 2, this.H - 12, '#555577', 8, 'center');
         } else {
             if (Math.floor(frame / 40) % 2 === 0) {
-                this._text('PRESS ENTER TO START', this.W / 2, this.H * 0.88, '#A0F0A0', 10, 'center');
+                this._text(document.body.classList.contains('touch') ? 'TAP TO START' : 'PRESS ENTER TO START', this.W / 2, this.H * 0.88, '#A0F0A0', 10, 'center');
             }
             this._text('v1.0  ★  Hardy_Game', this.W / 2, this.H - 12, '#666688', 7, 'center');
         }
@@ -204,9 +204,9 @@ class UI {
                 if (hl) this._text('▶', W / 2 - 72, y, '#60F0FF', 10, 'left');
                 this._text(opt, W / 2, y, hl ? '#60F0FF' : '#B0C0E0', 10, 'center');
             });
-            this._text('↑↓ Select  Enter Confirm  N = New Game', W / 2, H - 12, '#8090B8', 6, 'center');
+            this._text('↑↓ Select  Enter Confirm  N = New Game', W / 2, H - 12, '#8090B8', 8, 'center');
         } else {
-            if (Math.floor(frame / 40) % 2 === 0) this._text('PRESS ENTER TO START', W / 2, H * 0.88, '#80F8FF', 10, 'center');
+            if (Math.floor(frame / 40) % 2 === 0) this._text(document.body.classList.contains('touch') ? 'TAP TO START' : 'PRESS ENTER TO START', W / 2, H * 0.88, '#80F8FF', 10, 'center');
             this._text('v1.1  ★  Hardy_Game', W / 2, H - 12, '#8090B8', 7, 'center');
         }
     }
@@ -241,9 +241,9 @@ class UI {
                 if (hl) this._text('▶', W / 2 - 72, y, '#E0703A', 10, 'left');
                 this._text(opt, W / 2, y, hl ? '#E0703A' : '#5A4A6A', 10, 'center');
             });
-            this._text('↑↓ Select  Enter Confirm  N = New Game', W / 2, H - 12, '#8A6A58', 6, 'center');
+            this._text('↑↓ Select  Enter Confirm  N = New Game', W / 2, H - 12, '#8A6A58', 8, 'center');
         } else {
-            if (Math.floor(frame / 40) % 2 === 0) this._text('PRESS ENTER TO START', W / 2, H * 0.88, '#E0703A', 10, 'center');
+            if (Math.floor(frame / 40) % 2 === 0) this._text(document.body.classList.contains('touch') ? 'TAP TO START' : 'PRESS ENTER TO START', W / 2, H * 0.88, '#E0703A', 10, 'center');
             this._text('v1.1  ★  Hardy_Game', W / 2, H - 12, '#8A6A58', 7, 'center');
         }
     }
@@ -659,13 +659,14 @@ class UI {
     // ---- IN-GAME MENU ----
     drawMenu(game, frame) {
         const W = this.W, H = this.H;
-        this._box(W - 200, 10, 190, 236, '#1a1a2e', '#e0c060');
-        const items = ['POKÉMON', 'BAG', 'SAVE', 'NEW GAME', 'CLOSE'];
+        const items = (typeof MENU_ITEMS !== 'undefined') ? MENU_ITEMS : ['POKÉMON', 'BAG', 'SAVE', 'NEW GAME', 'CLOSE'];
+        this._box(W - 200, 10, 190, 56 + items.length * 28, '#1a1a2e', '#e0c060');
         this._text('MENU', W - 185, 36, '#FFD700', 10);
         items.forEach((item, i) => {
             const hl = game.menuCursor === i;
             const color = item === 'NEW GAME' ? (hl ? '#FF6060' : '#CC4444') : (hl ? '#FFD700' : '#CCCCCC');
-            this._text((hl ? '▶ ' : '  ') + item, W - 185, 60 + i * 28, color, 9);
+            const label = item === 'NEW GAME' && hl && game.menuConfirmNew ? 'SURE? ENTER' : item;
+            this._text((hl ? '▶ ' : '  ') + label, W - 185, 60 + i * 28, color, 9);
         });
     }
 
@@ -832,7 +833,7 @@ class UI {
     }
 
     // ---- WIN SCREEN ----
-    drawWin(frame) {
+    drawWin(frame, badges = 3) {
         const ctx = this.ctx;
         const W = this.W, H = this.H;
         const grad = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, H);
@@ -845,7 +846,7 @@ class UI {
         this._text('YOU WIN!', W / 2, H / 2 - 40, '#FFFFFF', 36, 'center');
         ctx.shadowBlur = 0;
         this._text('You are a Pokémon Master!', W / 2, H / 2 + 10, '#FFF', 10, 'center');
-        this._text(`Badges: ${frame}`, W / 2, H / 2 + 40, '#FFD700', 10, 'center');
+        this._text(`Badges: ${badges}`, W / 2, H / 2 + 40, '#5A1000', 10, 'center');
         if (Math.floor(frame / 40) % 2 === 0) {
             this._text('Press ENTER to play again', W / 2, H - 40, '#FFFFFF', 9, 'center');
         }
@@ -862,6 +863,7 @@ class UI {
         this._text('WHITE OUT...', W / 2, H / 2 - 20, '#E03030', 24, 'center');
         ctx.shadowBlur = 0;
         this._text('All Pokémon have fainted.', W / 2, H / 2 + 24, '#888', 10, 'center');
+        this._text('Tip: heal at a nurse, and train in tall grass first.', W / 2, H / 2 + 54, '#8890B0', 8, 'center');
         if (Math.floor(frame / 40) % 2 === 0) {
             this._text('Press ENTER to retry', W / 2, H - 40, '#AAAACC', 9, 'center');
         }

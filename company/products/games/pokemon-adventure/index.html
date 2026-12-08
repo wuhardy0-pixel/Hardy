@@ -42,6 +42,7 @@ window.hwMute={set,get off(){return off;}};})();</script>
       <span>Enter / Space: Interact</span>
       <span>Esc / M: Menu</span>
       <span>B: Back</span>
+      <span>Enter in battle: faster text</span>
     </div>
   </div>
 
@@ -54,7 +55,8 @@ window.hwMute={set,get off(){return off;}};})();</script>
   <script src="js/audio.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
-<script>window.FEEDBACK_GAME="Pokémon Adventure";window.FEEDBACK_POS={right:"14px",top:"60px"};</script>
+  <script src="js/touch.js"></script>
+<script>window.FEEDBACK_GAME="Pokémon Adventure";window.FEEDBACK_POS=document.body.classList.contains("touch")?{right:"10px",top:"6px"}:{right:"14px",top:"60px"};</script>
 <script>/* feedback pop-ups (Barbara, 2026-11-26: "add a comment pop-up after she does something … pop up the feedback for the other games too").
    hwAsk(title, question, what) opens the 💬 box (from /track.js) with its own question; "what" is added to what Hardy sees she was playing.
    The same question isn't asked again for 6 hours. And once, after 5 minutes of playing, when she stops for a few seconds: "How do you like it so far?" */

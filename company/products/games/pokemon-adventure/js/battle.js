@@ -695,6 +695,7 @@ class BattleEngine {
             if (this.playerPokemon.equipment && this.playerPokemon.equipment.effect === 'weapon_franks_crown') {
                 xpGain *= 2;
             }
+            if (this.enemyPokemon.sparkly) xpGain *= 2;   // 2026-12-08: sparkly ones give double XP
             const events = this.playerPokemon.gainXP(xpGain);
             this.addMessage(`${this.playerPokemon.name} gained ${xpGain} XP!`);
             events.forEach(e => {
