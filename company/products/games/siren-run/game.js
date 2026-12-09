@@ -32,7 +32,7 @@ const CARS={
   franks:{name:"Frank's Franks",desc:'Hot-dog van. 🌭 J squirts a ketchup slick that spins out the police behind you.',price:2800,max:34,acc:20,grip:7.6,turn:2.3,mass:1.7,hp:170,r:2.4,kind:'hotdog',ab:'ketchup',cozy:0xffd36b,space:0xffb020},
   splash:{name:'Splish Splash',desc:'A bathtub on wheels. Floats across the bay; 🫧 J blows a bubble cloud to hide in.',price:2400,max:33,acc:21,grip:8,turn:2.6,mass:1.2,hp:140,r:2.2,kind:'tub',ab:'bubbles',floats:true,cozy:0xffffff,space:0xbfe8ff},
   rocketcart:{name:'Rocket Cart',desc:'A shopping cart with a rocket strapped on. 🚀 J fires it for a huge burst of speed.',price:4200,max:35,acc:25,grip:8.4,turn:3,mass:.8,hp:90,r:1.9,kind:'cart',ab:'rocket',cozy:0xc8ccd8,space:0x9be3ff},
-  homer:{name:"Homer's Van",desc:'Goofy van with a giant net. 🥅 J next to a police car scoops them up — then you pick what happens to them.',price:5200,max:34,acc:20,grip:7.4,turn:2.2,mass:1.8,hp:190,r:2.4,kind:'netvan',ab:'scoop',cozy:0xa07ad8,space:0x9b5bff},
+  homer:{name:"Homer's Van",desc:'White van with HOMER\'S on the side and a giant net. 🥅 J next to a police car scoops them up — then you pick what happens to them.',price:5200,max:34,acc:20,grip:7.4,turn:2.2,mass:1.8,hp:190,r:2.4,kind:'netvan',ab:'scoop',cozy:0xf6f6f2,space:0xeef4ff},   // 2026-12-09: a white van with HOMER'S on the sides and back
   starlight:{name:'Starlight',desc:'The gold star car. Find all 20 hidden ⭐ gold stars to unlock it.',price:0,stars:20,max:57,acc:36,grip:9.6,turn:2.9,mass:1.1,hp:150,r:2.1,kind:'super',cozy:0xffd35a,space:0xffc020},
 };
 const UPS={speed:['⚙️','Engine'],grip:['🛞','Tyres'],armour:['🛡️','Armour'],nitro:['⚡','Nitro']};
@@ -542,6 +542,7 @@ const CAR_SHAPE={truck:{L:5.8,W:2.5,bodyH:1.1,wr:.62,wy:.62},tow:{L:5.8,W:2.5,bo
   netvan:{L:5.0,W:2.3,wr:.5,wy:.5,cabH:1,cabL:3.4},tub:{L:3.7,W:2.1,bodyH:.9,cabH:.05,cabL:.5,wr:.32,wy:.32},cart:{L:3.1,W:1.8,bodyH:.9,cabH:.05,cabL:.5,wr:.3,wy:.3}};
 // funny cars (2026-12-08): their extra parts are added in funnyDecor()
 const FUNNY_KINDS=['jumper','bumper','hotdog','tub','cart','netvan'];
+let HOMER_TEX=null;
 const fMat={};const FM=(k,c,o)=>fMat[k]||(fMat[k]=std(Object.assign({color:c},o||{})));
 // kinds: hatch sport super muscle truck sedan taxi van icecream bus monster suv armored; opt.police adds the light bar, opt.own gives the car its own paint
 // headlight beams on the road at night (one shared additive material)
@@ -1979,7 +1980,13 @@ function funnyDecor(g,kind,paint,wheels,d){const body=g.userData.body,add=(geo,m
   else if(kind==='netvan'){const arm=add(cylG(.07,2.6,8),FM('pole',0xff8a3a),.4,top+d.cabH+1.4,-.6);arm.rotation.x=.35;
     const hoop=add(new THREE.TorusGeometry(.6,.06,8,20),chromeMat,.4,top+d.cabH+2.7,.0);hoop.rotation.x=1.2;
     const net=add(new THREE.ConeGeometry(.58,1,12,1,true),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.55,side:THREE.DoubleSide,wireframe:true}),.4,top+d.cabH+2.35,.25);net.rotation.x=1.2+Math.PI;
-    for(let k=0;k<7;k++){const dot=add(new THREE.SphereGeometry(.18,8,6),FM('dot',0xffffff),(k%2?1:-1)*(W/2+.01),.9+(k%3)*.35,-L/2+.7+k*.6);dot.scale.set(.15,1,1);}}
+    // HOMER'S in fun red letters on both sides and the back (a canvas decal, so it reads in the game)
+    for(const o of body.children)if(o.material===glassMat)o.material=paint;   // a plain white box body; just a windscreen and small front side windows
+    const cf=d.cabZ+d.cabL/2;add(boxG(W*.84,d.cabH*.55,.06),glassMat,0,top+d.cabH*.58,cf+.02);for(const sx of[-1,1])add(boxG(.06,d.cabH*.5,.7),glassMat,sx*(W/2+.01),top+d.cabH*.58,cf-.45);
+    const lt=homerTex(),dm=new THREE.MeshBasicMaterial({map:lt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    const sy=top+d.cabH*.5,sl=Math.min(L*.6,(d.cabL-1)*.95),sh=sl*.28;
+    for(const sx of[-1,1]){const dm2=add(new THREE.PlaneGeometry(sl,sh),dm,sx*(W/2+.03),sy,d.cabZ-.5);dm2.rotation.y=sx*Math.PI/2;dm2.castShadow=false;}
+    const bk=add(new THREE.PlaneGeometry(W*.8,W*.8*.28),dm,0,sy,d.cabZ-d.cabL/2-.03);bk.rotation.y=Math.PI;bk.castShadow=false;}
   else if(kind==='tub'||kind==='cart'){for(const o of body.children)o.visible=false;
     if(kind==='tub'){const tub=add(new THREE.CylinderGeometry(1,.82,.95,24),FM('tub',0xffffff,{roughness:.25}),0,d.wr+.75,0,g);tub.scale.set(W/2,1,L/2);
       const water=add(new THREE.CircleGeometry(.92,24),FM('bath',0x6bc8ff,{roughness:.1}),0,d.wr+1.15,0,g);water.rotation.x=-Math.PI/2;water.scale.set(W/2,L/2,1);
@@ -1994,6 +2001,9 @@ function funnyDecor(g,kind,paint,wheels,d){const body=g.userData.body,add=(geo,m
       const rk=add(cylG(.32,1.5,14),FM('rocket',0xe8473a),0,d.wr+1.55,-.2,g);rk.rotation.x=Math.PI/2;const nose=add(new THREE.ConeGeometry(.32,.6,14),FM('rocket',0xe8473a),0,d.wr+1.55,.85,g);nose.rotation.x=Math.PI/2;
       for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5]){const fin=add(boxG(.05,.45,.45),FM('fin',0x6a8fd8),Math.cos(a)*.35,d.wr+1.55+Math.sin(a)*.35,-.8,g);fin.rotation.z=a;}
       g.userData.flame.position.set(0,d.wr+1.55,-1.3);}}}
+function homerTex(){if(HOMER_TEX)return HOMER_TEX;const c=document.createElement('canvas');c.width=512;c.height=144;const x=c.getContext('2d');x.font='900 104px "Trebuchet MS", "Arial Black", sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.lineJoin='round';x.lineWidth=16;x.strokeStyle='#ffffff';x.strokeText("HOMER'S",256,76);x.fillStyle='#d8262e';x.fillText("HOMER'S",256,76);x.lineWidth=4;x.strokeStyle='#7a0e14';x.strokeText("HOMER'S",256,76);
+  HOMER_TEX=new THREE.CanvasTexture(c);if('colorSpace' in HOMER_TEX)HOMER_TEX.colorSpace=THREE.SRGBColorSpace;HOMER_TEX.anisotropy=4;return HOMER_TEX;}
 function myAbil(){if(net&&net.live&&net.team==='cop')return null;const c=CARS[save.sel];return c&&c.ab?c.ab:null;}
 function abilitySpec(s,inp){const k=myAbil();if(net&&net.live&&(net.inJail||netCountIn()>0)){abilT=0;return s;}if(abilT>0&&k==='rocket'){inp.gas=true;return Object.assign({},s,{max:s.max*1.75,acc:s.acc*2.3});}
   if(player.spec.floats&&player.x>BAY.x0&&player.x<BAY.x1&&!BRIDGES.some(z=>Math.abs(player.z-z)<LRH+1)&&!player.spec.hover)return Object.assign({},s,{max:s.max*.7});   // the bathtub paddles across slowly
