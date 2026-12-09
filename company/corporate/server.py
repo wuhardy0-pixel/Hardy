@@ -3375,22 +3375,27 @@ def _sr_start(r, swap=False, jail=None, vault=None):
             "last": "No jailbreaks — be the last robber standing!"}[r["mode"]]
     _sr_event(r, f"🚨 Round {r['round']}: {SR_MODE_NAMES[r['mode']]}. {goal}", "start")
 SR_MODE_NAMES = {"classic": "🚓 Classic chase", "heist": "🏦 Heist", "infection": "🧟 Infection", "last": "🏁 Last robber standing"}
-SR_ABIL = {"ketchup": 3, "bubbles": 6, "bounce": 4, "scoop": 8}   # shortest gap between uses (the game's own cooldowns are longer)
+SR_ABIL = {"ketchup": .35, "bubbles": 5, "bounce": 1.5, "scoop": 5}   # shortest gap between uses (the game's own cooldowns are longer; the sauce trail drops a blob every few metres)
 def _sr_abil(r, p, k, ab, now):
     x, z, h = p["s"][0], p["s"][1], p["s"][3]; nm = p["name"]
     if k in ("ketchup", "bubbles"):
-        back = -6 if k == "ketchup" else 0
+        if k == "ketchup" and sum(1 for q in r["hazards"] if q.get("by") == p["id"]) >= 14: return   # a trail, not a flood
+        back = -3 if k == "ketchup" else 0; skin = "mustard" if k == "ketchup" and ab.get("mustard") else k
         r["hz_n"] += 1
-        r["hazards"].append({"n": r["hz_n"], "k": "oil" if k == "ketchup" else "smoke", "skin": k, "x": round(x + _math.sin(h) * back, 2),
-                             "z": round(z + _math.cos(h) * back, 2), "h": round(h, 3), "team": p["team"], "until": now + (15 if k == "ketchup" else 7)})
-        _sr_event(r, f"🌭 {nm} squirted a ketchup slick!" if k == "ketchup" else f"🫧 {nm} vanished in a bubble cloud!", "use", p["id"], item=k)
+        r["hazards"].append({"n": r["hz_n"], "k": "oil" if k == "ketchup" else "smoke", "skin": skin, "by": p["id"], "x": round(x + _math.sin(h) * back, 2),
+                             "z": round(z + _math.cos(h) * back, 2), "h": round(h, 3), "team": p["team"], "until": now + (14 if k == "ketchup" else 7)})
+        if k == "bubbles" or not p.get("sauce_said") or now - p["sauce_said"] > 6:
+            p["sauce_said"] = now
+            _sr_event(r, f"🌭 {nm} is painting the road with ketchup and mustard!" if k == "ketchup" else f"🫧 {nm} vanished in a bubble cloud!", "use", p["id"], item=k)
     elif k == "bounce":
         _sr_event(r, f"💥 BOING! {nm}'s bumper car bounced everyone away!", "bounce", p["id"], x=x, z=z, team=p["team"])
     elif k == "scoop":
-        t = next((q for q in r["players"] if q["id"] == ab.get("target") and q["team"] == "cop" and q["s"] and not q["left"]), None)
-        if not t or _sr_d(t["s"], p["s"]) > 20: return
-        to = list(_sr_far_spot(r, [t["s"][:2]], []))
-        _sr_event(r, f"🥅 {nm} scooped up {t['name']} and dropped them at the donut shop! 🍩", "scoop", p["id"], target=t["id"], to=to)
+        ids = ab.get("targets") or ([ab.get("target")] if ab.get("target") is not None else [])
+        for tid in list(ids)[:2]:
+            t = next((q for q in r["players"] if q["id"] == tid and q["team"] == "cop" and q["s"] and not q["left"]), None)
+            if not t or _sr_d(t["s"], p["s"]) > 24: continue
+            to = list(_sr_far_spot(r, [t["s"][:2]], []))
+            _sr_event(r, f"🥅 {nm} scooped up {t['name']} and dropped them at the donut shop! 🍩", "scoop", p["id"], target=t["id"], to=to)
 def _sr_end(r, winner, why=""):
     r["status"], r["winner"] = "over", winner
     _sr_event(r, why or ("👮 The police caught everybody!" if winner == "cops" else "🦝 Time's up — the robbers got away!"), "end")
