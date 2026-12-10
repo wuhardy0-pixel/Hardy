@@ -3,6 +3,8 @@
   <url><loc>https://hardywu.com/</loc></url>
   <url><loc>https://hardywu.com/apps</loc></url>
   <url><loc>https://hardywu.com/apps/news-tracker</loc></url>
+  <url><loc>https://hardywu.com/apps/market-watch</loc></url>
+  <url><loc>https://hardywu.com/apps/stock-tracker</loc></url>
   <url><loc>https://hardywu.com/games</loc></url>
   <url><loc>https://hardywu.com/games/football-sim</loc></url>
   <url><loc>https://hardywu.com/games/nova-blast</loc></url>
@@ -16,9 +18,6 @@
   <url><loc>https://hardywu.com/games/siren-run</loc></url>
   <url><loc>https://hardywu.com/games/lantern-keep</loc></url>
   <url><loc>https://hardywu.com/games/splash-dash</loc></url>
-  <url><loc>https://shop.hardywu.com/products/crab-gauge</loc></url>
-  <url><loc>https://shop.hardywu.com/products/customizable-lunchbox</loc></url>
-  <url><loc>https://shop.hardywu.com/products/dual-ruler</loc></url>
   <url><loc>https://hardywu.com/llms.txt</loc></url>
   <url><loc>https://hardywu.com/products.json</loc></url>
 </urlset>

@@ -147,6 +147,9 @@ PORTFOLIO = {
     "robotics": {"title": "Robotics", "emoji": "🤖", "blurb": "Robot projects. Coming soon.", "hidden": True,   # part of the Shop now
         "items": {}},
 }
+PORTFOLIO["apps"]["items"]["stock-tracker"] = {"name": "Stock Tracker", "emoji": "📈",   # Barbara, 2026-12-10
+    "desc": "Write down why you bought a stock with one button. AI turns your notes into clear reasons and checks them against the news every day, so you know when to hold, add or sell.",
+    "link": "/stocks", "link_label": "Open"}
 # every game has two painted covers (2026-11-18): cute for the Cozy style, neon for Space — site/images/item_<slug>_<style>.jpg
 for _slug, _it in PORTFOLIO["games"]["items"].items():
     if (IMG_DIR / f"item_{_slug}_cozy.jpg").exists():
@@ -1163,6 +1166,7 @@ def friendly_label(path):
     if p == "/":
         return "Home page"
     if p == "/feedback": return "Feedback"
+    if p == "/stocks": return "Stock Tracker"
     if p == "/orders":
         return "Orders"
     if p == "/activity":
@@ -2121,6 +2125,7 @@ def dest(tgt):
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
                "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "marketwatch": "logmarket", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
                "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim","3d": "log3d", "": "log"}
+LOGIN_SHORT["stocktracker"] = "logstocks"          # Stock Tracker (2026-12-10)
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
 
 def login_slug_from_host():
@@ -2140,6 +2145,7 @@ def login_url_for(key):
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
 PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash","/news": "newstracker", "/market": "marketwatch"}
+PLAY_KEYS["/stocks"] = "stocktracker"              # Stock Tracker (2026-12-10): served here, sign-in logstocks
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2509,12 +2515,17 @@ def require_passcode():
         ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p == "/market" or p.startswith("/api/market/") or p.startswith("/go/")
               or open_paths
               or any(p == f"/{sec}" or p.startswith(f"/{sec}/") for sec in PORTFOLIO))
+        stocks_path = p == "/stocks" or p == "/api/stocks" or p.startswith("/api/stocks/")   # Stock Tracker (2026-12-10)
+        ok = ok or stocks_path
         if not ok:
             return redirect(APP_HOST + p)  # app bookmarks saved on hardywu.com
         if open_paths:
             return None
         # browsing is open to everyone; playing a game (or Hardy's report) asks who you are
         needs_login = p.startswith("/play/") or p in ("/activity", "/orders", "/feedback", "/news", "/market", "/costs") or p.startswith("/api/news/") or p.startswith("/api/market/") or p.startswith("/api/elementum/")   # /approve/ checks its own code first
+        needs_login = needs_login or stocks_path
+        if stocks_path and p.startswith("/api/") and not visitor():
+            return jsonify(error="Please sign in."), 401   # Stock Tracker's calls answer in JSON
         if needs_login and not visitor() and p.startswith("/api/elementum/"):
             return jsonify(error="Please sign in."), 401   # Elementum multiplayer: a game call, not a page
         if needs_login and not visitor():
@@ -4372,6 +4383,352 @@ ELEM_ROOMS = {}   # code -> {"name": str, "t": last used, "born": when it was ma
 # The public world was born when the growing town started.
 ELEM_PUBLIC_BORN = 1795372800.0   # 2026-11-22 18:40 UTC, when the growing town went live
 ELEM_ROOMS_FILE = str(DATA_DIR / "elementum_rooms.json")
+# ============================ Stock Tracker ===================================
+# Its own app (Barbara, 2026-12-10): "push a button to document the reasons I bought a stock, and if any of those
+# reasons change, I can either sell or buy more". Served at /stocks on play.hardywu.com (sign-in: logstocks.hardywu.com).
+# Per login. Self-contained: its own news fetch (Google News RSS), prices (Yahoo's public chart data, no key) and
+# AI (OpenAI if its key works, else Gemini on Vertex AI, project hardywu-site-758a, via gcloud).
+import urllib.request as _sk_ur, urllib.parse as _sk_up, xml.etree.ElementTree as _sk_ET, email.utils as _sk_eu
+STOCK_DIR = APP_DIR.parent / "stock-tracker"
+STOCK_UA = "stock-tracker-reader/1.0"
+STOCK_GEMINI_MODELS = ("gemini-3-flash-preview", "gemini-3.1-flash-lite")
+STOCK_GCLOUD = "/opt/homebrew/share/google-cloud-sdk/bin/gcloud"     # launchd's PATH has no gcloud
+STOCK_NOTE = "Not financial advice — your decision."
+STOCK_VERDICTS = {"hold": "Your reasons still hold — consider holding or adding", "review": "Some reasons changed — review", "sell": "Main reasons broken — consider selling"}
+_stock_state = {"openai_down_until": 0.0, "tok": "", "tok_exp": 0.0}
+_stock_cache = {}                       # quotes (10 min) and news (15 min), in memory
+_stock_tok_lock = threading.Lock()
+def _stock_init():
+    con = db(); con.executescript("""
+    CREATE TABLE IF NOT EXISTS stock_entries(id TEXT PRIMARY KEY, user_key TEXT NOT NULL, ticker TEXT NOT NULL, company TEXT, currency TEXT, bought_on TEXT, price_then REAL,
+      notes TEXT, summary TEXT, reasons TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL DEFAULT 'holding', changed INTEGER NOT NULL DEFAULT 0,
+      price_now REAL, price_at TEXT, last_check_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS stock_entries_user ON stock_entries(user_key);
+    CREATE TABLE IF NOT EXISTS stock_checks(id INTEGER PRIMARY KEY AUTOINCREMENT, stock_id TEXT NOT NULL, at TEXT NOT NULL, verdict TEXT NOT NULL, note TEXT,
+      results TEXT NOT NULL, price REAL, auto INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS stock_checks_stock ON stock_checks(stock_id, at);
+    CREATE TABLE IF NOT EXISTS stock_events(id INTEGER PRIMARY KEY AUTOINCREMENT, stock_id TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, price REAL);
+    """); con.commit(); con.close()
+_stock_init()
+def stock_user():
+    em = (visitor() or session.get("email") or "").strip().lower()
+    return "stocks_" + re.sub(r"[^a-z0-9]+", "_", em)[:60] if em else ("stocks_local" if is_local_request() else None)
+def _stock_gtoken():
+    """A Google Cloud access token from gcloud, kept until shortly before it expires (they last an hour)."""
+    with _stock_tok_lock:
+        if _stock_state["tok"] and time.time() < _stock_state["tok_exp"]: return _stock_state["tok"]
+        import subprocess
+        exe = shutil.which("gcloud") or STOCK_GCLOUD
+        _stock_state["tok"] = subprocess.check_output([exe, "auth", "print-access-token"], timeout=30).decode().strip()
+        _stock_state["tok_exp"] = time.time() + 50 * 60
+        return _stock_state["tok"]
+def _stock_ai(system, user, max_tokens=1500):
+    """JSON from the AI: OpenAI first when its key works, otherwise Gemini (two models). Raises RuntimeError if none answers."""
+    errs = []
+    if os.environ.get("OPENAI_API_KEY") and time.time() > _stock_state["openai_down_until"]:
+        try:
+            from openai import OpenAI
+            r = OpenAI().chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=max_tokens, response_format={"type": "json_object"},
+                                                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
+            return json.loads(r.choices[0].message.content or "")
+        except Exception as e:                                              # noqa: BLE001
+            errs.append("openai: " + type(e).__name__)
+            if type(e).__name__ in ("AuthenticationError", "PermissionDeniedError", "RateLimitError"): _stock_state["openai_down_until"] = time.time() + 600
+    body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": max(4096, max_tokens * 3), "responseMimeType": "application/json"}}
+    for model in STOCK_GEMINI_MODELS:
+        try:
+            url = f"https://aiplatform.googleapis.com/v1/projects/hardywu-site-758a/locations/global/publishers/google/models/{model}:generateContent"
+            req = _sk_ur.Request(url, json.dumps(body).encode(), {"Authorization": "Bearer " + _stock_gtoken(), "Content-Type": "application/json"})
+            d = json.loads(_sk_ur.urlopen(req, timeout=90).read())
+            c = (d.get("candidates") or [{}])[0]
+            txt = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []) if not p.get("thought")).strip()
+            txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt)
+            if txt:
+                j = json.loads(txt)
+                if isinstance(j, dict): return j
+            errs.append(f"{model}: empty ({c.get('finishReason')})")
+        except Exception as e:                                              # noqa: BLE001
+            if getattr(e, "code", None) == 401: _stock_state["tok_exp"] = 0      # token went stale: fetch a new one next time
+            errs.append(f"{model}: {getattr(e, 'code', '') or type(e).__name__}")
+    print("[stocks] ai failed:", "; ".join(errs), flush=True)
+    raise RuntimeError("AI unavailable")
+def _stock_quote(ticker):
+    """Latest price for a ticker: {price, currency, name, at}; cached 10 minutes; None if unknown."""
+    t = ticker.upper(); c = _stock_cache.get("q:" + t)
+    if c and time.time() - c[0] < 600: return c[1]
+    try:
+        req = _sk_ur.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{_sk_up.quote(t)}?range=5d&interval=1d", headers={"User-Agent": STOCK_UA})
+        m = json.loads(_sk_ur.urlopen(req, timeout=10).read())["chart"]["result"][0]["meta"]
+        out = {"price": float(m["regularMarketPrice"]), "currency": m.get("currency") or "USD", "name": m.get("longName") or m.get("shortName") or t,
+               "at": datetime.datetime.fromtimestamp(m.get("regularMarketTime") or time.time(), datetime.timezone.utc).isoformat()}
+    except Exception as e:                                                  # noqa: BLE001
+        print("[stocks] quote", t, type(e).__name__, flush=True); return None
+    _stock_cache["q:" + t] = (time.time(), out); return out
+def _stock_close_on(ticker, day):
+    """The closing price on (or just after) a past date 'YYYY-MM-DD'."""
+    try:
+        d = datetime.datetime.fromisoformat(day[:10]).replace(tzinfo=datetime.timezone.utc); p1 = int(d.timestamp())
+        req = _sk_ur.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{_sk_up.quote(ticker.upper())}?period1={p1}&period2={p1 + 8 * 86400}&interval=1d", headers={"User-Agent": STOCK_UA})
+        closes = json.loads(_sk_ur.urlopen(req, timeout=10).read())["chart"]["result"][0]["indicators"]["quote"][0]["close"]
+        return next((round(float(c), 4) for c in closes if c is not None), None)
+    except Exception: return None                                           # noqa: BLE001
+def _stock_short(name, ticker):
+    n = name or ""
+    for _ in range(3): n = re.sub(r"(?i)[,\s]+(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|class [a-z]|n\.?v|s\.?a|ag|se)\.?$", "", n.strip())
+    return n.strip() or ticker
+def _stock_rss(q):
+    """Google News search results for q (title, link, source, published), cached 15 minutes."""
+    c = _stock_cache.get("n:" + q.lower())
+    if c and time.time() - c[0] < 900: return c[1]
+    url = "https://news.google.com/rss/search?q=" + _sk_up.quote(q + " when:30d") + "&hl=en-US&gl=US&ceid=US:en"
+    out = []
+    try:
+        root = _sk_ET.fromstring(_sk_ur.urlopen(_sk_ur.Request(url, headers={"User-Agent": STOCK_UA}), timeout=15).read())
+        for it in root.findall(".//item")[:40]:
+            title = (it.findtext("title") or "").strip(); src = it.find("{https://news.google.com/rss}source"); src = (src.text if src is not None else "") or ""
+            if not src and " - " in title: title, src = title.rsplit(" - ", 1)
+            elif src and title.endswith(" - " + src): title = title[: -len(src) - 3]
+            try: ts = _sk_eu.parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(datetime.timezone.utc).isoformat()
+            except Exception: ts = ""                                       # noqa: BLE001
+            out.append({"title": title, "link": (it.findtext("link") or "").strip(), "source": src.strip(), "published": ts, "snippet": ""})
+    except Exception as e:                                                  # noqa: BLE001
+        print("[stocks] news", q, type(e).__name__, flush=True); return c[1] if c else []
+    _stock_cache["n:" + q.lower()] = (time.time(), out); return out
+def _stock_news(st, cap=25):
+    """Recent headlines about the company, newest first, one per headline: Google News for '<company> stock',
+    plus whatever the News Tracker's memory already holds (read-only, best effort)."""
+    name = _stock_short(st.get("company"), st["ticker"])
+    items = _stock_rss(f"{name} stock") + (_stock_rss(f"{st['ticker']} stock") if name.upper() != st["ticker"].upper() else [])
+    try:
+        since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=45)).isoformat()
+        words = [w for w in (name, st["ticker"]) if len(w) >= 3]    # a 1–2 letter ticker would match every headline
+        if words:
+            con = db(); items += [dict(r) for r in con.execute("SELECT link,title,source,published,snippet FROM news_items WHERE (" + " OR ".join("title LIKE ?" for _ in words) + ") AND published >= ? ORDER BY published DESC LIMIT 60",
+                                                               (*[f"%{w}%" for w in words], since))]; con.close()
+    except Exception: pass                                                  # noqa: BLE001
+    seen, out = set(), []
+    for it in sorted(items, key=lambda i: i.get("published") or "", reverse=True):
+        k = re.sub(r"[^a-z0-9]+", " ", (it.get("title") or "").lower()).strip()[:90]
+        if not k or k in seen or not it.get("link"): continue
+        seen.add(k); out.append(it)
+        if len(out) >= cap: break
+    return out
+def _stock_row(con, u, sid):
+    r = con.execute("SELECT * FROM stock_entries WHERE id=? AND user_key=?", (sid, u)).fetchone()
+    return dict(r) if r else None
+def _stock_out(con, st, quote=None):
+    st = dict(st); st["reasons"] = json.loads(st.get("reasons") or "[]")
+    if quote: st["price_now"], st["price_at"] = quote["price"], quote["at"]
+    if st.get("price_now") and st.get("price_then"): st["change_pct"] = round((st["price_now"] / st["price_then"] - 1) * 100, 2)
+    st["checks"] = [dict(r, results=json.loads(r["results"])) for r in con.execute("SELECT * FROM stock_checks WHERE stock_id=? ORDER BY at DESC LIMIT 20", (st["id"],))]
+    st["events"] = [dict(r) for r in con.execute("SELECT * FROM stock_events WHERE stock_id=? ORDER BY at DESC LIMIT 50", (st["id"],))]
+    st["verdict_text"] = STOCK_VERDICTS.get(st["checks"][0]["verdict"]) if st["checks"] else None
+    st.pop("user_key", None); return st
+@app.get("/stocks")
+def stocks_page():
+    return _nocache(send_from_directory(STOCK_DIR, "index.html", max_age=0))
+@app.get("/api/stocks")
+def stocks_list():
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db(); rows = [dict(r) for r in con.execute("SELECT * FROM stock_entries WHERE user_key=? ORDER BY changed DESC, updated_at DESC", (u,))]; con.close()
+    import concurrent.futures as _cf
+    with _cf.ThreadPoolExecutor(max(1, min(6, len(rows)))) as ex:
+        quotes = dict(zip([r["id"] for r in rows], ex.map(lambda r: _stock_quote(r["ticker"]) if r["status"] != "sold" else None, rows)))
+    con = db()
+    for r in rows:
+        q = quotes.get(r["id"])
+        if q: con.execute("UPDATE stock_entries SET price_now=?, price_at=? WHERE id=?", (q["price"], q["at"], r["id"]))
+    con.commit(); out = [_stock_out(con, r, quotes.get(r["id"])) for r in rows]; con.close()
+    return jsonify(ok=True, stocks=out, note=STOCK_NOTE, name=session.get("v_name") or "")
+@app.post("/api/stocks")
+def stocks_add():
+    """📝 Why I bought it: a ticker and her reasons in plain words; the date and price are recorded automatically."""
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    x = request.get_json(silent=True) or {}
+    ticker = re.sub(r"[^A-Z0-9.\-^=]", "", str(x.get("ticker") or "").upper().strip().lstrip("$"))[:12]
+    notes = str(x.get("notes") or "").strip()[:4000]
+    if not ticker: return jsonify(error="Type the stock's ticker, like AAPL for Apple."), 400
+    if len(notes) < 3: return jsonify(error="Write a few words about why you are buying it."), 400
+    q = _stock_quote(ticker)
+    if not q: return jsonify(error=f"I couldn't find a price for “{ticker}”. Check the ticker (US stocks: AAPL; others need the market, e.g. 7203.T)."), 400
+    con = db()
+    if con.execute("SELECT COUNT(*) FROM stock_entries WHERE user_key=?", (u,)).fetchone()[0] >= 60: con.close(); return jsonify(error="Sixty stocks is the limit — remove one first."), 400
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    bought_on = str(x.get("bought_on") or "")[:10]
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", bought_on) or bought_on > today: bought_on = today
+    try: paid = float(x.get("price_paid")) if x.get("price_paid") not in (None, "") else None
+    except (TypeError, ValueError): paid = None
+    recent = bought_on >= (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    price_then = paid if paid and paid > 0 else (q["price"] if recent else (_stock_close_on(ticker, bought_on) or q["price"]))
+    sid = "sk_" + uuid.uuid4().hex[:12]; now = now_iso()
+    con.execute("INSERT INTO stock_entries(id,user_key,ticker,company,currency,bought_on,price_then,notes,reasons,status,price_now,price_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (sid, u, ticker, q["name"], q["currency"], bought_on, price_then, notes, "[]", "holding", q["price"], q["at"], now, now))
+    con.execute("INSERT INTO stock_events(stock_id,at,kind,note,price) VALUES(?,?,?,?,?)", (sid, now, "bought", notes, price_then))
+    con.commit(); st = _stock_out(con, _stock_row(con, u, sid), q); con.close()
+    return jsonify(ok=True, stock=st)
+@app.post("/api/stocks/<sid>/explain")
+def stocks_explain(sid):
+    """✨ Explain my research: her notes + recent news → a company summary and 3–6 specific, checkable reasons (a draft she edits, then saves)."""
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db(); st = _stock_row(con, u, sid); con.close()
+    if not st: return jsonify(error="That stock isn't in your list."), 404
+    x = request.get_json(silent=True) or {}
+    notes = str(x.get("notes") or st.get("notes") or "").strip()[:4000]
+    extra = "\n".join(f"- {r.get('text')}" for r in json.loads(st.get("reasons") or "[]"))
+    news = _stock_news(st, 20)
+    heads = "\n".join(f"- [{(i.get('published') or '')[:10]}] {i['title']} ({i.get('source','')})" for i in news)
+    try:
+        j = _stock_ai("You help a private investor write down WHY she bought a stock, so months later she can check whether those reasons still hold. "
+                      "Her own notes are the main source; recent headlines are context. Return JSON "
+                      '{"summary":"2-3 plain sentences: what the company does and what is going on with it lately","reasons":[{"text":"one specific, checkable reason (max 14 words)","disproof":"what news would prove this reason wrong (one short line)"}]} '
+                      "with 3 to 6 reasons. Keep her intent: turn vague notes into specific, checkable statements like 'Revenue growing more than 20% a year', 'New CEO turning the business around', 'Wins the X contract'. "
+                      "Only use numbers she gave or the headlines show. Plain English, no jargon, never tell her to buy or sell.",
+                      f"Ticker: {st['ticker']} ({st.get('company') or ''})\nBought on: {st.get('bought_on')} at {st.get('price_then')} {st.get('currency') or ''}\n"
+                      f"Her notes: {notes}\n" + (f"Reasons she already listed:\n{extra}\n" if extra else "") + f"Recent headlines:\n{heads or '(none found)'}", 2500)
+        reasons = [{"text": str(r.get("text") or "").strip()[:200], "disproof": str(r.get("disproof") or "").strip()[:200]} for r in (j.get("reasons") or []) if isinstance(r, dict) and r.get("text")][:6]
+        if not reasons: raise RuntimeError("no reasons")
+    except Exception:                                                       # noqa: BLE001
+        # no AI right now: hand back her own notes split into a list, so she can still tidy and save them
+        parts = [p.strip(" -•*\t") for p in re.split(r"[\n;]+|(?<=[.!?])\s+|,\s+(?:and\s+)?", notes) if len(p.strip(" -•*\t")) > 3][:6]
+        if not parts: return jsonify(error="The AI helper isn't answering right now — try again in a minute."), 502
+        return jsonify(ok=True, ai=False, summary=st.get("summary") or "", reasons=[{"text": p[:200], "disproof": ""} for p in parts], news=news[:8],
+                       message="The AI helper isn't answering right now, so here are your own notes as a list — edit them and save.")
+    return jsonify(ok=True, ai=True, summary=str(j.get("summary") or "").strip()[:800], reasons=reasons, news=news[:8])
+@app.post("/api/stocks/<sid>/save")
+def stocks_save(sid):
+    """Save the (edited) list of reasons, her notes and the company summary."""
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    x = request.get_json(silent=True) or {}
+    con = db(); st = _stock_row(con, u, sid)
+    if not st: con.close(); return jsonify(error="That stock isn't in your list."), 404
+    sets, vals, note = [], [], None
+    if isinstance(x.get("reasons"), list):
+        reasons = [{"text": str(r.get("text") or "").strip()[:200], "disproof": str(r.get("disproof") or "").strip()[:200]} for r in x["reasons"][:10] if isinstance(r, dict) and str(r.get("text") or "").strip()]
+        old = [r["text"] for r in json.loads(st.get("reasons") or "[]")]
+        added = [r["text"] for r in reasons if r["text"] not in old]; dropped = [t for t in old if t not in [r["text"] for r in reasons]]
+        if added or dropped: note = "; ".join(filter(None, ["Added: " + " · ".join(added) if added else "", "Removed: " + " · ".join(dropped) if dropped else ""]))[:1500]
+        sets.append("reasons=?"); vals.append(json.dumps(reasons))
+    if "notes" in x: sets.append("notes=?"); vals.append(str(x.get("notes") or "").strip()[:4000])
+    if "summary" in x: sets.append("summary=?"); vals.append(str(x.get("summary") or "").strip()[:800])
+    if sets:
+        con.execute(f"UPDATE stock_entries SET {', '.join(sets)}, updated_at=? WHERE id=?", (*vals, now_iso(), sid))
+        if note: con.execute("INSERT INTO stock_events(stock_id,at,kind,note,price) VALUES(?,?,?,?,?)", (sid, now_iso(), "reasons", note, st.get("price_now")))
+    con.commit(); out = _stock_out(con, _stock_row(con, u, sid)); con.close()
+    return jsonify(ok=True, stock=out)
+def stock_check(sid, auto=False):
+    """🔍 Compare each saved reason with the latest news: ✅ true / ⚠️ weaker / ❌ broken / ❔ no news, with why + sources."""
+    con = db(); st = con.execute("SELECT * FROM stock_entries WHERE id=?", (sid,)).fetchone(); con.close()
+    if not st: return None, "That stock isn't in your list."
+    st = dict(st); reasons = json.loads(st.get("reasons") or "[]")
+    if not reasons: return None, "Save some reasons first — tap ✨ Explain my research or ✏️ Edit reasons."
+    news = _stock_news(st, 25)
+    q = _stock_quote(st["ticker"])
+    heads = "\n".join(f"{k+1}. [{(i.get('published') or '')[:10]}] {i['title']} ({i.get('source','')})" + (f" — {i['snippet'][:160]}" if i.get("snippet") else "") for k, i in enumerate(news))
+    rlist = "\n".join(f"{k+1}. {r['text']}" + (f" (would be wrong if: {r['disproof']})" if r.get("disproof") else "") for k, r in enumerate(reasons))
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%B %-d, %Y")
+    try:
+        j = _stock_ai(f"Today is {today}. An investor wrote down why she bought a stock. Compare EACH reason with the numbered, dated headlines. "
+                      "status: 'true' = the news supports it or nothing contradicts it and it is still plausible; 'weaker' = the news casts doubt on it; "
+                      "'broken' = the news clearly contradicts it; 'unknown' = no headline touches it at all. "
+                      "why: one plain sentence saying what the news shows (name the date/outlet); sources: the headline numbers you used. "
+                      "Use ONLY the headlines, never invent facts, never tell her to buy or sell. Return JSON "
+                      '{"results":[{"n":1,"status":"true|weaker|broken|unknown","why":"...","sources":[2,5]}],"note":"one sentence on the overall picture"}',
+                      f"Stock: {st['ticker']} ({st.get('company') or ''}); bought {st.get('bought_on')} at {st.get('price_then')}, now {q['price'] if q else '?'}\n"
+                      f"Her reasons:\n{rlist}\n\nHeadlines:\n{heads or '(no recent headlines found)'}", 3000)
+    except Exception:                                                       # noqa: BLE001
+        return None, "The AI helper isn't answering right now, so the reasons couldn't be checked. Try again in a minute."
+    by_n = {int(r.get("n")): r for r in (j.get("results") or []) if isinstance(r, dict) and str(r.get("n") or "").strip().isdigit()}
+    results = []
+    for k, r in enumerate(reasons):
+        a = by_n.get(k + 1) or {}
+        status = a.get("status") if a.get("status") in ("true", "weaker", "broken", "unknown") else "unknown"
+        nums = [int(x) for x in (a.get("sources") or [])[:3] if str(x).strip().isdigit()] if isinstance(a.get("sources"), list) else []
+        links = [{"title": news[n - 1]["title"], "link": news[n - 1]["link"], "source": news[n - 1].get("source", ""), "published": news[n - 1].get("published")} for n in nums if 1 <= n <= len(news)]
+        results.append({"reason": r["text"], "status": status, "why": str(a.get("why") or ("No news either way." if status == "unknown" else ""))[:300], "sources": links})
+    broken = sum(r["status"] == "broken" for r in results); weaker = sum(r["status"] == "weaker" for r in results)
+    verdict = "sell" if broken and (broken * 2 >= len(results) or results[0]["status"] == "broken") else ("review" if broken or weaker else "hold")
+    con = db()
+    prev = con.execute("SELECT verdict, results FROM stock_checks WHERE stock_id=? ORDER BY at DESC LIMIT 1", (sid,)).fetchone()
+    before = {r["reason"]: r["status"] for r in json.loads(prev["results"])} if prev else {}
+    changed = int(verdict != (prev["verdict"] if prev else "hold") or any(r["status"] in ("weaker", "broken") and before.get(r["reason"], "true") != r["status"] for r in results))
+    now = now_iso()
+    con.execute("INSERT INTO stock_checks(stock_id,at,verdict,note,results,price,auto,changed) VALUES(?,?,?,?,?,?,?,?)",
+                (sid, now, verdict, str(j.get("note") or "")[:400], json.dumps(results), q["price"] if q else st.get("price_now"), int(auto), changed))
+    con.execute("UPDATE stock_entries SET last_check_at=?, changed=CASE WHEN ?=1 THEN 1 ELSE changed END, price_now=COALESCE(?, price_now), price_at=COALESCE(?, price_at) WHERE id=?",
+                (now, changed, q["price"] if q else None, q["at"] if q else None, sid))
+    con.commit(); con.close()
+    return {"verdict": verdict, "changed": changed}, None
+@app.post("/api/stocks/<sid>/check")
+def stocks_check(sid):
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db(); st = _stock_row(con, u, sid); con.close()
+    if not st: return jsonify(error="That stock isn't in your list."), 404
+    res, err = stock_check(sid)
+    if err: return jsonify(error=err), (400 if "reasons first" in err else 502)
+    con = db(); out = _stock_out(con, _stock_row(con, u, sid)); con.close()
+    return jsonify(ok=True, stock=out, changed=res["changed"])
+@app.post("/api/stocks/<sid>/event")
+def stocks_event(sid):
+    """Record 'sold', 'bought more' or a note, with the price at that moment."""
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    x = request.get_json(silent=True) or {}
+    kind = str(x.get("kind") or "note")
+    if kind not in ("sold", "bought_more", "note"): return jsonify(error="Unknown kind."), 400
+    note = str(x.get("note") or "").strip()[:2000]
+    if kind == "note" and not note: return jsonify(error="Write the note first."), 400
+    con = db(); st = _stock_row(con, u, sid)
+    if not st: con.close(); return jsonify(error="That stock isn't in your list."), 404
+    q = _stock_quote(st["ticker"]); now = now_iso()
+    con.execute("INSERT INTO stock_events(stock_id,at,kind,note,price) VALUES(?,?,?,?,?)", (sid, now, kind, note, q["price"] if q else st.get("price_now")))
+    if kind == "sold": con.execute("UPDATE stock_entries SET status='sold', changed=0, updated_at=? WHERE id=?", (now, sid))
+    elif kind == "bought_more": con.execute("UPDATE stock_entries SET status='holding', updated_at=? WHERE id=?", (now, sid))
+    else: con.execute("UPDATE stock_entries SET updated_at=? WHERE id=?", (now, sid))
+    con.commit(); out = _stock_out(con, _stock_row(con, u, sid), q); con.close()
+    return jsonify(ok=True, stock=out)
+@app.post("/api/stocks/<sid>/ack")
+def stocks_ack(sid):
+    """She has looked at the changed reason: take the badge off."""
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db(); con.execute("UPDATE stock_entries SET changed=0 WHERE id=? AND user_key=?", (sid, u)); con.commit(); con.close()
+    return jsonify(ok=True)
+@app.post("/api/stocks/<sid>/delete")
+def stocks_delete(sid):
+    u = stock_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db(); st = _stock_row(con, u, sid)
+    if st:
+        con.execute("DELETE FROM stock_checks WHERE stock_id=?", (sid,)); con.execute("DELETE FROM stock_events WHERE stock_id=?", (sid,))
+        con.execute("DELETE FROM stock_entries WHERE id=?", (sid,)); con.commit()
+    con.close(); return jsonify(ok=True)
+def _stock_daily():
+    """Every hour: each stock still held, with reasons, is re-checked against the news at most once a day."""
+    time.sleep(120)
+    while True:
+        try:
+            with app.app_context():
+                since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)).isoformat()
+                con = db(); due = [r["id"] for r in con.execute("SELECT id FROM stock_entries WHERE status!='sold' AND reasons!='[]' AND (last_check_at IS NULL OR last_check_at < ?) ORDER BY last_check_at LIMIT 40", (since,))]; con.close()
+                n, fails = 0, 0
+                for sid in due:
+                    if fails >= 3: break                # the AI is down: try again next hour
+                    res, err = stock_check(sid, auto=True)
+                    if res: n += 1
+                    else: fails += 1; print("[stocks] daily check", sid, (err or "")[:80], flush=True)
+                if due: print(f"[stocks] daily check: {n}/{len(due)} re-checked", flush=True)
+        except Exception as e:                                              # noqa: BLE001
+            print("[stocks] daily:", e, flush=True)
+        time.sleep(3600)
+if os.environ.get("STOCK_DAILY", "1") != "0" and not os.environ.get("WERKZEUG_RUN_MAIN") == "false":
+    threading.Thread(target=_stock_daily, daemon=True, name="stock-daily").start()
+
 try:
     with open(ELEM_ROOMS_FILE) as _f:
         ELEM_ROOMS.update({str(k): v for k, v in json.load(_f).items() if isinstance(v, dict)})
