@@ -56,7 +56,7 @@ function AccountMenu({ me, site, signIn }) {
         <i>{ini}</i><span>{words[0]}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <div className={`menu${open ? " open" : ""}`} role="menu">
-        <div className="who"><b>{me.name}</b><span>{me.email}</span></div>
+        <div className="who"><b>{me.name}</b><span>{me.email}</span>{me.username && <span>Others see you as <b>{me.username}</b></span>}</div>
         <Link href="/orders">{I.orders}Your orders</Link>
         {me.family && <a href={site + "/apps"}>{I.apps}Apps</a>}
         {me.hardy && <><div className="grp">Hardy’s pages</div><a href={site + "/orders"}>{I.list}Orders</a><a href={site + "/activity"}>{I.eye}Who visited</a><a href={site + "/feedback"}>{I.chat}Feedback</a></>}

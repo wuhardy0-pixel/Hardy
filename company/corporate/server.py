@@ -982,8 +982,8 @@ def order_from_shop():
 @app.get("/costs")
 def cost_sheet():
     """Hardy's cost sheet: material, electricity, labour, design, postage and packaging per product, and the margin at the current price."""
-    if not is_hardy():
-        return redirect(APP_HOST + "/costs") if not on_real_site() else ("Only the creator can see costs.", 403)
+    if not hardy_only():
+        return redirect(APP_HOST + "/costs") if not on_real_site() else ("Only Hardy can see costs. Sign in as Hardy Wu.", 403)
     cat = json.loads((SHOP_DIR / "data" / "catalog.json").read_text())
     k = cat.get("costing") or {}
     rows = []
@@ -1033,8 +1033,9 @@ def _reviews_table(con):
 @app.get("/api/reviews/<slug>")
 def get_reviews(slug):
     con = db(); _reviews_table(con)
-    rows = [dict(r) for r in con.execute("SELECT id,product,name,stars,title,body,created_at FROM reviews WHERE product=? ORDER BY created_at DESC", (slug[:60],))]
+    rows = [dict(r) for r in con.execute("SELECT id,product,email,stars,title,body,created_at FROM reviews WHERE product=? ORDER BY created_at DESC", (slug[:60],))]
     con.close()
+    for r in rows: r["name"] = username_for(r.pop("email"))      # reviewers show as their username, never their real name
     avg = round(sum(r["stars"] for r in rows) / len(rows), 1) if rows else None
     return jsonify(reviews=rows, count=len(rows), average=avg)
 
@@ -1052,7 +1053,7 @@ def post_review(slug):
     title = str(x.get("title") or "").strip()[:80]
     con = db(); _reviews_table(con)
     con.execute("INSERT OR REPLACE INTO reviews(id,product,name,email,stars,title,body,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                ("R_" + uuid.uuid4().hex[:10], slug[:60], (session.get("v_name") or "")[:60], em, stars, title, body, now_iso()))
+                ("R_" + uuid.uuid4().hex[:10], slug[:60], public_name()[:60], em, stars, title, body, now_iso()))
     con.commit(); con.close()
     return jsonify(ok=True)
 
@@ -1499,7 +1500,7 @@ def account_info():
     if not visitor():
         return {}
     me = staff_member()                    # the person, not the machine: the store asks this from this Mac on every visitor's behalf
-    return dict(name=session.get("v_name") or "", email=visitor(), hardy=bool(me and me["role"] in ("owner", "manager")), staff=bool(me), family=is_family(),
+    return dict(name=session.get("v_name") or "", username=public_name(), email=visitor(), hardy=hardy_only(), staff=bool(me), family=is_family(),
                 shop=shop_origin(), **({"coins": coin_balance(visitor())} if COINS_ON else {}))
 
 @app.get("/api/me")
@@ -1522,7 +1523,11 @@ window.hwAccount=function(me){const box=document.getElementById("acct");if(!box)
  if(me.hardy)items+='<div class="grp">Hardy\u2019s pages</div><a href="/orders">'+I.list+'Orders</a><a href="/activity">'+I.eye+'Who visited</a><a href="/feedback">'+I.chat+'Feedback</a>';
  if(me.staff)items+='<a href="https://office.hardywu.com/">'+I.office+'Office</a>';
  box.innerHTML='<button class="avatar" aria-haspopup="menu" aria-expanded="false"><i>'+esc(ini)+'</i><span>'+esc(first)+'</span>'+I.chev+'</button>'+
-  '<div class="menu" role="menu"><div class="who"><b>'+esc(me.name)+'</b><span>'+esc(me.email)+'</span></div>'+items+'<a class="out" href="/signout">'+I.out+'Sign out</a></div>';
+  '<div class="menu" role="menu"><div class="who"><b>'+esc(me.name)+'</b><span>'+esc(me.email)+'</span>'+
+  (me.username?'<span>Others see you as <b>'+esc(me.username)+'</b> · <a href="#" class="un">change</a></span>':'')+'</div>'+items+'<a class="out" href="/signout">'+I.out+'Sign out</a></div>';
+ const un=box.querySelector(".un");if(un)un.onclick=async e=>{e.preventDefault();const v=prompt("Pick a username (3 to 16 letters or numbers). Other players and shoppers see this instead of your real name.",me.username);if(!v||v===me.username)return;
+  const h=location.hostname,api=(/(^|\.)hardywu\.com$/.test(h)&&h!=="play.hardywu.com"?"https://play.hardywu.com":"")+"/api/username";
+  try{const r=await fetch(api,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:v.trim()})});const j=await r.json();if(!r.ok){alert(j.error||"Couldn't change it.");return;}me.username=j.username;hwAccount(me);}catch(err){alert("Couldn't change it. Try again.");}};
  const b=box.querySelector(".avatar"),m=box.querySelector(".menu");const set=o=>{m.classList.toggle("open",o);b.setAttribute("aria-expanded",o);};
  b.onclick=e=>{e.stopPropagation();set(!m.classList.contains("open"));};document.addEventListener("click",e=>{if(!box.contains(e.target))set(false);});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")set(false);});};
@@ -1673,7 +1678,7 @@ def api_feedback_list():
 def feedback_page():
     if not is_portfolio_host() and not is_local_request():
         return redirect("/")
-    if not is_hardy():
+    if not hardy_only():
         return p_page("Feedback", """<header><h1>Just for Hardy</h1>
           <p class="tag">Sign in as Hardy Wu to read the feedback.</p></header>""",
           '<a href="/">← hardywu.com</a>'), 403
@@ -1924,8 +1929,69 @@ def staff_role():
     return row["role"] if row else None
 
 def is_hardy():
-    """Sees orders, the visitor report, feedback and costs (the name predates the staff list)."""
+    """Owner or manager (the name predates the staff list). Still used for the orders data BookKeep and the office read."""
     return staff_role() in ("owner", "manager")
+
+# ---- Usernames (2026-12-10, owner's request: "add usernames so people's real names don't get exposed").
+# Everyone signed in gets a made-up username (e.g. SunnyOtter27) the first time it's needed; anything other
+# people can see (reviews, game rooms, online worlds) shows that, never the real name. Changeable from the account menu.
+USERNAME_ADJ = ("Sunny Brave Lucky Swift Clever Happy Mighty Quiet Jolly Cosmic Bright Cozy Fuzzy Golden Silver Rapid "
+                "Witty Bouncy Calm Daring Gentle Merry Nimble Plucky Snappy Zippy Breezy Starry Mossy Frosty").split()
+USERNAME_NOUN = ("Otter Fox Panda Falcon Turtle Koala Tiger Badger Dolphin Owl Rabbit Penguin Lynx Moose Robin Gecko "
+                 "Comet Maple Pebble Rocket Meteor Cactus Acorn Walrus Puffin Beaver Heron Bison Lemur Squid").split()
+USERNAME_BAD = ("fuck", "shit", "bitch", "cunt", "nigg", "fag", "rape", "nazi", "dick", "pussy", "slut", "whore", "porn", "sex")
+def _usernames_table(con):
+    con.execute("CREATE TABLE IF NOT EXISTS usernames(email TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at TEXT NOT NULL)")
+def username_for(email):
+    """The public name for one account, made up and saved the first time."""
+    email = (email or "").strip().lower()
+    if not email: return ""
+    con = db(); _usernames_table(con)
+    row = con.execute("SELECT username FROM usernames WHERE email=?", (email,)).fetchone()
+    if not row:
+        for _ in range(60):
+            u = _secrets.choice(USERNAME_ADJ) + _secrets.choice(USERNAME_NOUN) + str(_secrets.randbelow(90) + 10)
+            try:
+                con.execute("INSERT INTO usernames VALUES(?,?,?)", (email, u, now_iso())); con.commit(); break
+            except sqlite3.IntegrityError:
+                if con.execute("SELECT 1 FROM usernames WHERE email=?", (email,)).fetchone(): break
+        row = con.execute("SELECT username FROM usernames WHERE email=?", (email,)).fetchone()
+    con.close()
+    return row[0] if row else "Player"
+def public_name(fallback=""):
+    """What other people see for whoever is signed in: their username (never the real name)."""
+    em = visitor()
+    if not em: return fallback
+    if session.get("v_user_for") != em or not session.get("v_user"):      # remembered in the session: game ticks ask often
+        session["v_user"], session["v_user_for"] = username_for(em), em
+    return session["v_user"]
+@app.post("/api/username")
+def set_username():
+    em = visitor()
+    if not em: return jsonify(error="Please sign in first."), 401
+    u = str((request.get_json(silent=True) or {}).get("username") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", u):
+        return jsonify(error="Use 3 to 16 letters, numbers or _ (no spaces)."), 400
+    if any(b in u.lower() for b in USERNAME_BAD):
+        return jsonify(error="Please pick a different username."), 400
+    real = re.sub(r"[^a-z]", "", (session.get("v_name") or "").lower())
+    if real and len(real) >= 3 and (real in u.lower() or any(len(w) >= 3 and w in u.lower() for w in (session.get("v_name") or "").lower().split())):
+        return jsonify(error="Pick a username that isn't your real name, so it stays private."), 400
+    username_for(em)
+    con = db(); _usernames_table(con)
+    try:
+        con.execute("UPDATE usernames SET username=? WHERE email=?", (u, em.strip().lower())); con.commit()
+    except sqlite3.IntegrityError:
+        con.close(); return jsonify(error="Someone already has that username. Try another."), 409
+    con.close()
+    session["v_user"], session["v_user_for"] = u, em
+    return jsonify(ok=True, username=u)
+
+def hardy_only():
+    """Hardy's pages (orders, who visited, feedback, costs): only Hardy himself, since 2026-12-10 on the owner's request.
+    Signed in with HARDY_EMAIL (proved by its emailed code) AND the name Hardy Wu; nobody else, not even other owners."""
+    name = re.sub(r"\s+", " ", (session.get("v_name") or "")).strip().lower()
+    return (visitor() or "") == HARDY_EMAIL and name == "hardy wu"
 
 def can_print():
     return staff_role() in ("owner", "manager", "printer")
@@ -1958,7 +2024,7 @@ def orders_page():
     """Every order, for Hardy only — the same idea as the visitor report."""
     if not is_portfolio_host() and not is_local_request():
         return redirect("/")
-    if not is_hardy():
+    if not hardy_only():
         return p_page("Orders", """<header><h1>Just for Hardy</h1>
           <p class="tag">Sign in as Hardy Wu to see the orders.</p></header>""",
           '<a href="/">← hardywu.com</a>'), 403
@@ -2013,7 +2079,7 @@ def orders_page():
 def activity_page():
     if not is_portfolio_host() and not is_local_request():
         return redirect("/")
-    if not is_hardy():
+    if not hardy_only():
         return p_page("Activity", """<header><h1>Just for Hardy</h1>
           <p class="tag">Sign in as Hardy Wu to see who has visited.</p></header>""",
           '<a href="/">← hardywu.com</a>'), 403
@@ -2506,7 +2572,7 @@ def require_passcode():
         if www and request.method == "GET" and (p == "/" or any(p == f"/{sec}" or p.startswith(f"/{sec}/") for sec in PORTFOLIO)):
             return redirect(SITE_ORIGIN + p, code=301)   # the site lives on hardywu.com; www forwards to it
         open_paths = (p in ("/logo.png", "/favicon.png", "/track.js", "/api/visitor", "/api/verify", "/api/verify/resend",
-                            "/api/track", "/api/feedback", "/api/me", "/signout", "/api/order",
+                            "/api/track", "/api/feedback", "/api/me", "/api/username", "/signout", "/api/order",
                             "/api/products", "/api/agent/order", "/openapi.json", "/llms.txt", "/robots.txt",
                             "/.well-known/ucp", "/terms")
                       or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
@@ -3198,7 +3264,7 @@ def _zsy_auth(code):
 @app.post("/api/zsy/rooms")
 def zsy_create():
     x = request.get_json(silent=True) or {}
-    name = (str(x.get("name") or "").strip() or session.get("v_name") or "Host")[:14]
+    name = (str(x.get("name") or "").strip() or public_name("Host"))[:14]
     try: seats = max(2, min(5, int(x.get("seats") or 4)))
     except (TypeError, ValueError): seats = 4
     with _zsy_lock:
@@ -3212,7 +3278,7 @@ def zsy_create():
 @app.post("/api/zsy/rooms/<code>/join")
 def zsy_join(code):
     x = request.get_json(silent=True) or {}
-    name = (str(x.get("name") or "").strip() or session.get("v_name") or "Player")[:14]
+    name = (str(x.get("name") or "").strip() or public_name("Player"))[:14]
     with _zsy_lock:
         r = _zsy_room(code)
         if not r: return jsonify(error="No room with that code. Check the letters."), 404
@@ -3304,7 +3370,7 @@ def _sr_look(x):
     return car, int(_sr_num(x.get("cz"), 0xffffff)), int(_sr_num(x.get("sp"), 0xffffff))
 def _sr_name(x, fallback):
     n = re.sub(r"[<>&\"'\x00-\x1f]", "", str(x.get("name") or "")).strip()
-    return (n or session.get("v_name") or fallback)[:14]
+    return (n or public_name(fallback))[:14]
 def _sr_new_player(r, name, look, pick="any", bot=False):
     pid = r["next_id"]; r["next_id"] += 1
     p = {"id": pid, "name": name, "car": look[0], "cz": look[1], "sp": look[2], "pick": pick, "team": None, "bot": bot,
@@ -3659,7 +3725,7 @@ def _bw_code():
         if c not in BW_ROOMS: return c
 def _bw_name(x):
     n = re.sub(r"[<>&\"'\x00-\x1f]", "", str(x.get("name") or "")).strip()
-    return (n or "Player")[:14]
+    return (n or public_name("Player"))[:14]
 def _bw_event(r, k, **kw):
     r["ev_n"] += 1; r["events"].append(dict(n=r["ev_n"], k=k, **kw)); del r["events"][:-300]
 def _bw_live(r, now=None):
@@ -4763,7 +4829,7 @@ def elementum_state():
             return max(lo, min(hi, float(j.get(k) or 0)))
         except (TypeError, ValueError):
             return 0.0
-    name = (session.get("v_name") or "").strip().split(" ")[0][:16] or "Player"
+    name = public_name("Player")[:16]
     room = re.sub(r"[^A-Z0-9]", "", str(j.get("room") or "").upper())[:6] or "PUBLIC"   # you only see players in the same room (PUBLIC, or a private room's code)
     now = time.time()
     me = dict(id=pid, name=name, x=round(num("x", -200, 200), 2), y=round(num("y", -5, 60), 2), z=round(num("z", -200, 200), 2),
@@ -5430,7 +5496,7 @@ def elementum_invent():
 def elementum_new_room():
     """Make a private room: a name the player chose, and a fresh 6-digit code nobody is using."""
     j = request.get_json(silent=True) or {}
-    first = (session.get("v_name") or "").strip().split(" ")[0][:16] or "Player"
+    first = public_name("Player")[:16]
     name = _room_name(j.get("name")) or f"{first}'s room"
     now = time.time()
     with _elem_lock:
