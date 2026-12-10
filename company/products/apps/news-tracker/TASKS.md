@@ -20,6 +20,12 @@
 
 - Barbara: 'it should already be pre-read so readers don't have to wait'. Details are now made ahead of time: a read-ahead pass runs at server start and every hour (`news_precompute_details`, front pages first then followed topics, newest first, up to 300/150 per pass), so the arrow opens instantly; only a brand-new story still shows 'Reading the story…'. Summaries that were headline-only were cleared and redone with the article's first paragraph.
 
+- 2026-12-10, Barbara: 'when I switch from front page to finance I should start at the top' → every chip and every front-page category/publisher filter now jumps to the very top (`toTop()`, scroll restoration off).
+- 2026-12-10, Barbara: 'add complaints from Reddit on news' → 💬 *What Reddit says* under each story (on tap only): top threads + comments, AI 'upset about / like', cached 45 min, graceful 'Reddit is busy' on 403/429. Reddit refused this Mac's requests (403) on the day it was built, so for now it mostly shows 'busy' + an Open-on-Reddit link; a free Reddit API key (`REDDIT_CLIENT_ID/SECRET` in .env) would fix that.
+- 2026-12-10, Barbara: 'push a button to document the reasons I bought a stock, and if a reason changes, sell or buy more' → new 📈 *My stocks* chip: Why I bought it, ✨ Explain my research, 🔍 Check my reasons (+ daily automatic check), history, sold / bought more / notes, changed-reason badge. Note: the OpenAI key in corporate/.env was being rejected (401) that day, so Ask, briefings, In detail, Explain and Check can't use the AI until the key is replaced; Explain falls back to listing her own notes.
+
 ## Next
 - Push a morning digest by email once the mail sender is configured.
 - Let a topic be pinned to a category.
+- Replace the OpenAI key in corporate/.env (rejected with 401 on 2026-12-10).
+- Optional: a Reddit API app so 'What Reddit says' isn't refused.
