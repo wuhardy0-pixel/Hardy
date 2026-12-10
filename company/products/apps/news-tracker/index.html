@@ -53,7 +53,7 @@ article .detail .src{display:block;font-size:11px;color:var(--muted);margin-top:
 article .snip .aiTag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px;white-space:nowrap}
 article .also{grid-column:1;font-size:13px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
 article .also a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
-article .star{grid-column:2;grid-row:1/8;align-self:start;font-size:22px;background:none;border:0;cursor:pointer;color:var(--muted);padding:4px}
+article .star{grid-column:2;grid-row:1/6;align-self:start;font-size:22px;background:none;border:0;cursor:pointer;color:var(--muted);padding:4px}
 article .star.on{color:var(--accent)}
 .empty{color:var(--muted);text-align:center;padding:40px 0}
 .manage{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
@@ -78,43 +78,6 @@ article .star.on{color:var(--accent)}
 .why{grid-column:1;font-size:12px;color:var(--muted);margin-top:2px}
 .older{display:block;margin:14px 0 4px;text-align:center;font-size:14px;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:10px;cursor:pointer;border:0;width:100%;font-family:inherit}
 .loadmore{display:block;margin:16px auto;font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-/* 💬 What Reddit says */
-article .rd{grid-column:1;margin-top:2px}
-article .rd>button{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:0;padding:2px 0;cursor:pointer}
-article .rdBox{display:none;font-size:14px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-left:4px solid #ff4500;border-radius:10px;padding:10px 12px;margin-top:6px}
-article .rd.open .rdBox{display:block}
-.rdBox h4{font-size:13px;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
-.rdBox ul{margin:2px 0 4px;padding-left:18px}.rdBox li{margin:2px 0}
-.rdBox .mood{font-weight:600}.rdBox .cm{border-left:2px solid var(--line);padding-left:8px;margin:6px 0;color:var(--ink)}
-.rdBox .cm small,.rdBox .fine{color:var(--muted);font-size:12px}
-.rdBox a{color:var(--accent)}.rdBox button{font:inherit;font-size:13px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-/* 📈 My stock reasons */
-.bigBtn{display:block;width:100%;font:inherit;font-size:18px;font-weight:700;padding:16px;border-radius:14px;border:0;background:var(--accent);color:#fff;cursor:pointer;margin:0 0 12px}
-.nfa{font-size:12px;color:var(--muted);margin:4px 0}
-.stkForm{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;display:grid;gap:10px}
-.stkForm label{font-size:13px;color:var(--muted);display:grid;gap:4px}
-.stkForm input,.stkForm textarea,.stk textarea,.stk input{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
-.stkForm textarea{min-height:110px}.stkForm .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
-.stk.chg{border:2px solid #c8102e}.stk.sold{opacity:.7}
-.stk .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.stk .hd b{font-family:Newsreader,Georgia,serif;font-size:24px}
-.stk .hd span.co{color:var(--muted);font-size:14px}
-.badge{background:#c8102e;color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.badge.gray{background:var(--muted)}
-.stk .px{font-size:15px;margin:4px 0}.up{color:var(--new);font-weight:700}.down{color:#c8102e;font-weight:700}
-.verdict{border-radius:10px;padding:8px 12px;margin:8px 0 2px;font-weight:700}.verdict small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
-.v-hold{background:var(--new-soft)}.v-review{background:#fff1c9;color:#5a4300}.v-sell{background:#fbdada;color:#7a0f1d}
-@media (prefers-color-scheme:dark){.v-review{background:#3a3110;color:#f4dc8a}.v-sell{background:#3d1519;color:#f6b3bb}}
-.stk ol{padding-left:0;list-style:none;margin:8px 0}.stk ol li{padding:7px 0;border-top:1px solid var(--line)}
-.stk ol li .why{font-size:13.5px;color:var(--muted);margin-top:2px}.stk ol li .why a{color:var(--accent)}
-.stk ol li .wrong{font-size:12px;color:var(--muted);font-style:italic}
-.stk .words{font-size:14px;color:var(--muted);background:var(--bg);border-radius:10px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}
-.stk .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.stk .acts button,.stk .pane button{font:inherit;font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.stk .acts button.primary,.stk .pane button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-.stk .pane{background:var(--bg);border-radius:10px;padding:10px;margin-top:8px;display:grid;gap:8px;font-size:14px}
-.stk .pane .rrow{display:grid;grid-template-columns:1fr auto;gap:4px 6px;border-bottom:1px dashed var(--line);padding-bottom:8px}
-.stk .pane .rrow textarea{min-height:44px;font-size:15px}.stk .pane .rrow input{font-size:13px;grid-column:1}
-.stk .hist div{padding:6px 0;border-top:1px solid var(--line)}.stk .msg{font-size:13.5px;color:var(--accent)}
 .foot{text-align:center;font-size:12px;color:var(--muted);margin-top:24px}
 .foot a{color:var(--muted)}
 </style></head><body>
@@ -136,11 +99,7 @@ article .rd.open .rdBox{display:block}
   <div class="foot">Headlines come from Google News. Tap a headline to read it on the publisher's site. · <a href="/games">← hardywu.com</a></div>
 </main>
 <script>
-const $=s=>document.querySelector(s);let popular={days:3,items:null},data=null,cur="__front",busy=false,pubFilter="All",catFilter="All",search=null,answer=null,past={topic:null,items:[],total:0,offset:0},stocks={list:null,form:false,draft:{},pane:{},hist:{},msg:{}};
-try{history.scrollRestoration="manual";}catch(e){}
-// Switching to another topic or category always starts at the very top (Barbara, 2026-12-10).
-function toTop(){const f=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;document.querySelectorAll("main,#list,.answer,.rdBox").forEach(e=>{e.scrollTop=0;});};f();requestAnimationFrame(f);setTimeout(f,80);}
-function go(view){cur=view;$("#brief").classList.remove("on");render();toTop();}
+const $=s=>document.querySelector(s);let popular={days:3,items:null},data=null,cur="__front",busy=false,pubFilter="All",catFilter="All",search=null,answer=null,past={topic:null,items:[],total:0,offset:0};
 async function api(path,body){const r=await fetch("/api/news"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,keepalive:path==="/seen"});const j=await r.json().catch(()=>({error:"Lost the connection."}));if(!r.ok)throw new Error(j.error||"Something went wrong.");return j;}
 const fullDate=d=>d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
 const dayKey=iso=>{if(!iso)return"Undated";const d=new Date(iso),t=new Date();const s=x=>x.toDateString();const y=new Date(t);y.setDate(t.getDate()-1);
@@ -153,15 +112,13 @@ async function load(){$("#status").textContent="Loading…";try{data=await api("
 function render(){_render();fillSummaries();}
 function _render(){
   const chips=$("#chips");chips.innerHTML="";
-  const fp=document.createElement("button");fp.className="chip"+(cur==="__front"?" on":"");const fnew=data.front.categories.reduce((a,c)=>a+c.new,0);fp.innerHTML="🗞 Front pages"+(fnew?`<span class="n">${fnew}</span>`:"");fp.onclick=()=>go("__front");chips.appendChild(fp);
-  data.topics.forEach(t=>{const b=document.createElement("button");b.className="chip"+(t.topic===cur?" on":"");b.textContent=t.topic;if(t.new)b.innerHTML+=`<span class="n">${t.new}</span>`;b.onclick=()=>go(t.topic);chips.appendChild(b);});
+  const fp=document.createElement("button");fp.className="chip"+(cur==="__front"?" on":"");const fnew=data.front.categories.reduce((a,c)=>a+c.new,0);fp.innerHTML="🗞 Front pages"+(fnew?`<span class="n">${fnew}</span>`:"");fp.onclick=()=>{cur="__front";$("#brief").classList.remove("on");render();};chips.appendChild(fp);
+  data.topics.forEach(t=>{const b=document.createElement("button");b.className="chip"+(t.topic===cur?" on":"");b.textContent=t.topic;if(t.new)b.innerHTML+=`<span class="n">${t.new}</span>`;b.onclick=()=>{cur=t.topic;$("#brief").classList.remove("on");render();};chips.appendChild(b);});
   const lb=document.createElement("button");lb.className="chip"+(cur==="__popular"?" on":"");lb.textContent="🏆 Popular";lb.onclick=()=>openPopular(popular.days);chips.appendChild(lb);
   const ps=document.createElement("button");ps.className="chip"+(cur==="__past"?" on":"");ps.textContent="📜 Past";ps.onclick=()=>openPast(past.topic||data.topics[0]?.topic||"Top stories");chips.appendChild(ps);
-  const sv=document.createElement("button");sv.className="chip"+(cur==="__saved"?" on":"");sv.textContent="★ Saved"+(data.saved.length?` (${data.saved.length})`:"");sv.onclick=()=>go("__saved");chips.appendChild(sv);
-  const sk=document.createElement("button");sk.id="skChip";sk.className="chip"+(cur==="__stocks"?" on":"");const nchg=(stocks.list||[]).filter(s=>s.changed).length;sk.innerHTML="📈 My stocks"+(nchg?`<span class="n" style="background:#c8102e">${nchg}</span>`:"");sk.onclick=()=>{go("__stocks");loadStocks();};chips.appendChild(sk);
+  const sv=document.createElement("button");sv.className="chip"+(cur==="__saved"?" on":"");sv.textContent="★ Saved"+(data.saved.length?` (${data.saved.length})`:"");sv.onclick=()=>{cur="__saved";render();};chips.appendChild(sv);
   const add=document.createElement("button");add.className="chip add";add.textContent="＋ topics";add.onclick=()=>{$("#manage").classList.toggle("on");renderManage();};chips.appendChild(add);
   const list=$("#list");list.innerHTML="";
-  if(cur==="__stocks"){renderStocks(list);return;}
   if(cur==="__popular"){$("#briefBtn").style.display="none";
     const sel=document.createElement("div");sel.className="pubs";[[1,"Today"],[3,"Last 3 days"],[7,"This week"],[30,"This month"]].forEach(([d,l])=>{const b=document.createElement("button");b.textContent=l;b.className=d===popular.days?"on":"";b.onclick=()=>openPopular(d);sel.appendChild(b);});list.appendChild(sel);
     if(!popular.items){$("#status").textContent="Ranking…";return;}
@@ -170,7 +127,7 @@ function _render(){
       const row=document.createElement("div");row.className="pubs";popular.hot.forEach(x=>{const b=document.createElement("button");b.textContent=`${x.subject} · ${x.stories}`;b.onclick=()=>{$("#q").value=x.subject;$("#searchForm").requestSubmit();};row.appendChild(b);});list.appendChild(row);}
     if(popular.topics?.length){const h=document.createElement("div");h.className="cat";h.innerHTML=`Topics<small>followed here · stories in this period</small>`;list.appendChild(h);
       popular.topics.forEach((t,k)=>{const row=document.createElement("div");row.className="rankrow";row.innerHTML=`<div class="rank${k<3?" top":""}">${k+1}</div><div><button class="chip" style="margin-top:10px">${esc(t.topic)}</button><div class="why">${t.stories} stor${t.stories===1?"y":"ies"}${t.clicks?` · ${t.clicks} open${t.clicks===1?"":"s"}`:""}${t.followers>1?` · ${t.followers} followers`:""}</div></div>`;
-        row.querySelector("button").onclick=()=>{if(data.topics.some(x=>x.topic.toLowerCase()===t.topic.toLowerCase())){go(data.topics.find(x=>x.topic.toLowerCase()===t.topic.toLowerCase()).topic);}else{$("#q").value=t.topic;$("#searchForm").requestSubmit();}};list.appendChild(row);});}
+        row.querySelector("button").onclick=()=>{if(data.topics.some(x=>x.topic.toLowerCase()===t.topic.toLowerCase())){cur=data.topics.find(x=>x.topic.toLowerCase()===t.topic.toLowerCase()).topic;render();}else{$("#q").value=t.topic;$("#searchForm").requestSubmit();}};list.appendChild(row);});}
     const h2=document.createElement("div");h2.className="cat";h2.innerHTML=`Headlines<small>most covered and most opened</small>`;list.appendChild(h2);
     popular.items.forEach((it,k)=>{const row=document.createElement("div");row.className="rankrow";const r=document.createElement("div");r.className="rank"+(k<3?" top":"");r.textContent=k+1;row.appendChild(r);
       const c=card(it,"front:"+(it.category||""));const why=document.createElement("div");why.className="why";why.textContent=[`${it.outlets} outlet${it.outlets===1?"":"s"}`,it.clicks?`${it.clicks} open${it.clicks===1?"":"s"}`:"",it.saves?`${it.saves} save${it.saves===1?"":"s"}`:""].filter(Boolean).join(" · ");c.appendChild(why);row.appendChild(c);list.appendChild(row);});
@@ -193,8 +150,8 @@ function _render(){
     data.saved.forEach(it=>list.appendChild(card({...it,saved:true,seen:true},it.topic)));return;}
   $("#briefBtn").style.display="";
   if(cur==="__front"){const f=data.front;$("#status").textContent=`${f.publishers.length} newspapers and channels · updated ${ago(f.fetched_at)||"just now"}`;
-    const pubs=document.createElement("div");pubs.className="pubs";["All",...f.publishers].forEach(p=>{const b=document.createElement("button");b.textContent=p;b.className=p===pubFilter?"on":"";b.onclick=()=>{pubFilter=p;render();toTop();};pubs.appendChild(b);});list.appendChild(pubs);
-    const cats=document.createElement("div");cats.className="pubs";["All",...f.categories.map(c=>c.name)].forEach(c=>{const b=document.createElement("button");b.textContent=c;b.className=c===catFilter?"on":"";b.onclick=()=>{catFilter=c;render();toTop();};cats.appendChild(b);});list.appendChild(cats);
+    const pubs=document.createElement("div");pubs.className="pubs";["All",...f.publishers].forEach(p=>{const b=document.createElement("button");b.textContent=p;b.className=p===pubFilter?"on":"";b.onclick=()=>{pubFilter=p;render();};pubs.appendChild(b);});list.appendChild(pubs);
+    const cats=document.createElement("div");cats.className="pubs";["All",...f.categories.map(c=>c.name)].forEach(c=>{const b=document.createElement("button");b.textContent=c;b.className=c===catFilter?"on":"";b.onclick=()=>{catFilter=c;render();};cats.appendChild(b);});list.appendChild(cats);
     let fresh=[];
     f.categories.forEach(c=>{if(catFilter!=="All"&&catFilter!==c.name)return;const items=c.items.filter(i=>pubFilter==="All"||i.source===pubFilter);if(!items.length&&!c.older)return;
       const h=document.createElement("div");h.className="cat";h.innerHTML=`${esc(c.name)}<small>${items.length} stories${c.new?" · "+c.new+" new":""}</small>`;list.appendChild(h);
@@ -215,15 +172,13 @@ function card(it,topic){const a=document.createElement("article");if(it.seen)a.c
   a.innerHTML=`<h3><a href="${it.link}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
    <div class="meta">${it.seen?"":'<span class="dot"></span>'}<span>${esc(it.source||"")}</span><span>·</span><span>${when(it.published)}</span><span class="agot">(${ago(it.published)})</span></div>
    <div class="snip" data-link="${esc(it.link)}">${it.snippet?esc(it.snippet):'<span class="pending">Fetching the summary…</span>'}</div>
-   <div class="more"><button type="button"><span class="arr">▶</span>In detail</button><div class="detail"></div></div><div class="rd"><button type="button">💬 What Reddit says</button><div class="rdBox"></div></div>${it.also&&it.also.length?`<div class="also"><span>Also reported by</span>${it.also.map(a=>`<a href="${a.link}" target="_blank" rel="noopener" title="${esc(a.title)}">${esc(a.source)}</a>`).join("")}</div>`:""}<button class="star ${it.saved?"on":""}" title="Save">${it.saved?"★":"☆"}</button>`;
+   <div class="more"><button type="button"><span class="arr">▶</span>In detail</button><div class="detail"></div></div>${it.also&&it.also.length?`<div class="also"><span>Also reported by</span>${it.also.map(a=>`<a href="${a.link}" target="_blank" rel="noopener" title="${esc(a.title)}">${esc(a.source)}</a>`).join("")}</div>`:""}<button class="star ${it.saved?"on":""}" title="Save">${it.saved?"★":"☆"}</button>`;
   a.querySelector("h3 a").addEventListener("click",()=>{fetch("/api/news/click",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({link:it.link}),keepalive:true}).catch(()=>{});});
   const more=a.querySelector(".more"),det=more.querySelector(".detail");
   more.querySelector("button").onclick=async()=>{more.classList.toggle("open");if(!more.classList.contains("open")||det.dataset.done)return;det.textContent="Reading the story…";
     try{const r=await fetch("/api/news/detail",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({link:it.link,also:(it.also||[]).map(a=>a.link)})});const j=await r.json();if(!r.ok)throw new Error(j.error||"No detail.");
       const from=String(j.src||"");det.innerHTML=esc(j.text)+`<span class="src">${from.startsWith("article")?"From the article"+(from.split(":")[1]?" at "+esc(from.split(":")[1]):""):"From the headline only — the article could not be read"}</span>`;det.dataset.done="1";}
     catch(e){det.textContent=e.message;}};
-  const rd=a.querySelector(".rd"),rdBox=rd.querySelector(".rdBox");
-  rd.querySelector("button").onclick=()=>{rd.classList.toggle("open");if(rd.classList.contains("open")&&!rdBox.dataset.done)redditFor(it,rdBox);};
   a.querySelector(".star").onclick=async e=>{const b=e.currentTarget;try{if(it.saved){await api("/save",{remove:it.link});it.saved=false;data.saved=data.saved.filter(s=>s.link!==it.link);}else{await api("/save",{item:it,topic});it.saved=true;data.saved.unshift({...it,topic,saved_at:new Date().toISOString()});}b.textContent=it.saved?"★":"☆";b.classList.toggle("on",it.saved);if(cur==="__saved")render();else render();}catch(err){$("#status").textContent=err.message;}};
   return a;}
 const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>l.startsWith("- ")?"<p>• "+l.slice(2)+"</p>":"<p>"+l+"</p>").join("");
@@ -242,132 +197,25 @@ function renderManage(){const ul=$("#topicList");ul.innerHTML="";data.topics.for
   const sb=$("#sectionBtns");sb.innerHTML="";data.sections.forEach(s=>{if(data.topics.some(t=>t.topic.toLowerCase()===s))return;const b=document.createElement("button");b.textContent=s;b.onclick=()=>addTopic(s);sb.appendChild(b);});}
 async function addTopic(t){t=(t||$("#newTopic").value).trim();if(!t)return;try{await api("/topics",{add:t});$("#newTopic").value="";cur=t;await load();renderManage();}catch(e){$("#status").textContent=e.message;}}
 $("#addBtn").onclick=()=>addTopic();$("#newTopic").addEventListener("keydown",e=>{if(e.key==="Enter")addTopic();});
-$("#refreshBtn").onclick=()=>cur==="__stocks"?loadStocks():load();
-async function ask(){const q=$("#q").value.trim();if(q.length<2||busy)return;busy=true;answer={question:q,answer:"Thinking — reading today's stories and everything remembered…",sources:[]};cur="__ask";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();toTop();
+$("#refreshBtn").onclick=load;
+async function ask(){const q=$("#q").value.trim();if(q.length<2||busy)return;busy=true;answer={question:q,answer:"Thinking — reading today's stories and everything remembered…",sources:[]};cur="__ask";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();window.scrollTo(0,0);
   try{const r=await fetch("/api/news/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});const j=await r.json();if(!r.ok)throw new Error(j.error||"No answer.");answer=j;}catch(e){answer={question:q,answer:e.message,sources:[]};}
   busy=false;render();}
 async function loadPast(topic,offset){try{const r=await fetch("/api/news/past?topic="+encodeURIComponent(topic)+"&offset="+offset);const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load the past.");
     past={topic,total:j.total,offset,items:offset?past.items.concat(j.items):j.items};render();}catch(e){$("#status").textContent=e.message;}}
-async function openPopular(days){cur="__popular";popular={days,items:null};[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();toTop();
+async function openPopular(days){cur="__popular";popular={days,items:null};[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();window.scrollTo(0,0);
   try{const r=await fetch("/api/news/popular?days="+days);const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not rank.");popular={days,items:j.items,topics:j.topics,hot:j.hot};}catch(e){popular={days,items:[]};$("#status").textContent=e.message;}render();}
-function openPast(topic){cur="__past";past={topic,items:[],total:0,offset:0};render();toTop();loadPast(topic,0);}
+function openPast(topic){cur="__past";past={topic,items:[],total:0,offset:0};render();window.scrollTo(0,0);loadPast(topic,0);}
 $("#askBtn").onclick=ask;
 $("#searchForm").addEventListener("submit",async e=>{e.preventDefault();const q=$("#q").value.trim();if(q.length<2)return;
   if(/\?$/.test(q)||/^(what|what's|whats|why|how|when|who|is|are|did|does|has|have)\b/i.test(q)){ask();return;}   // a question goes to Ask
   $("#status").textContent="Searching…";
-  try{const r=await fetch("/api/news/search?q="+encodeURIComponent(q));const j=await r.json();if(!r.ok)throw new Error(j.error||"Search failed.");search=j;cur="__search";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();toTop();}catch(err){$("#status").textContent=err.message;}});
+  try{const r=await fetch("/api/news/search?q="+encodeURIComponent(q));const j=await r.json();if(!r.ok)throw new Error(j.error||"Search failed.");search=j;cur="__search";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();window.scrollTo(0,0);}catch(err){$("#status").textContent=err.message;}});
 $("#briefBtn").onclick=async()=>{if(busy||!cur||cur==="__saved")return;busy=true;const box=$("#brief");box.classList.add("on");
   const topic=cur==="__front"?"front:"+(catFilter==="All"?"World":catFilter):cur,label=cur==="__front"?(catFilter==="All"?"World":catFilter)+" front pages":cur;
   box.innerHTML="<b>"+esc(label)+" — today in one minute</b>Thinking…";
   try{const j=await api("/summary",{topic});box.innerHTML="<b>"+esc(label)+" — today in one minute</b>"+esc(j.summary);}catch(e){box.innerHTML="<b>"+esc(label)+"</b>"+esc(e.message);}busy=false;};
-
-// ---------- 💬 What Reddit says (only fetched when tapped) ----------
-const safeUrl=u=>/^https:\/\//.test(String(u||""))?esc(u):"#";
-function pickThreads(listing){return((listing&&listing.data&&listing.data.children)||[]).map(c=>c.data||{}).filter(d=>!d.over_18&&d.permalink&&(d.num_comments||0)>=2)
-  .map(d=>({title:String(d.title||"").slice(0,300),subreddit:d.subreddit||"",url:"https://www.reddit.com"+d.permalink,permalink:d.permalink,score:d.score||0,comments:d.num_comments||0}))
-  .sort((a,b)=>(b.comments+b.score/10)-(a.comments+a.score/10)).slice(0,5);}
-async function redditFromBrowser(j){   // Reddit refused the server: try once from this browser (no cookies sent)
-  const r=await fetch("https://www.reddit.com/search.json?"+new URLSearchParams({q:j.query,sort:"relevance",t:j.span||"week",limit:"10",raw_json:"1"}),{credentials:"omit"});if(!r.ok)throw new Error("busy");
-  const threads=pickThreads(await r.json());const comments=[];
-  for(const t of threads.slice(0,2)){try{const c=await fetch("https://www.reddit.com"+t.permalink.replace(/\/$/,"")+".json?limit=20&sort=top&depth=1&raw_json=1",{credentials:"omit"});if(!c.ok)continue;const cj=await c.json();
-    ((cj[1]&&cj[1].data&&cj[1].data.children)||[]).forEach(k=>{const d=k.data||{};if(k.kind==="t1"&&d.body&&!["[deleted]","[removed]"].includes(d.body)&&d.author!=="AutoModerator"&&!d.stickied)comments.push({body:String(d.body).slice(0,500),score:d.score||0,thread:t.title.slice(0,120)});});}catch(e){}}
-  threads.forEach(t=>delete t.permalink);return{threads,comments};}
-async function redditFor(it,box){box.innerHTML='<span class="fine">Looking on Reddit…</span>';
-  let j;try{j=await api("/reddit",{title:it.title,published:it.published});
-    if(!j.ok){const f=await redditFromBrowser(j).catch(()=>null);if(f&&f.threads.length)j=await api("/reddit",{title:it.title,published:it.published,found:f});else if(f)j={...j,ok:true,threads:[],comments:[]};}}
-  catch(e){box.innerHTML=`<span class="fine">${esc(e.message)}</span>`;return;}
-  const link=j.search_url?` · <a href="${safeUrl(j.search_url)}" target="_blank" rel="noopener">Open on Reddit ↗</a>`:"";
-  if(!j.ok){box.innerHTML=`<p>Reddit is busy, try again in a few minutes.</p><button type="button">Try again</button><span class="fine">${link}</span>`;box.querySelector("button").onclick=()=>redditFor(it,box);return;}
-  if(!j.threads.length){box.innerHTML=`<p>No Reddit discussion of this story yet.</p><span class="fine">Searched for “${esc(j.query)}”${link}</span>`;box.dataset.done="1";return;}
-  const d=j.digest||{};let h="";
-  if(d.mood)h+=`<div class="mood">${esc(d.mood)}</div>`;
-  if(d.upset&&d.upset.length)h+=`<h4>😠 What people are upset about</h4><ul>${d.upset.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`;
-  if(d.like&&d.like.length)h+=`<h4>👍 What people like</h4><ul>${d.like.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`;
-  if(j.comments.length)h+=`<h4>Top comments</h4>`+j.comments.slice(0,d.mood?3:6).map(c=>`<div class="cm">${esc(c.body.length>280?c.body.slice(0,280)+"…":c.body)} <small>▲ ${c.score}</small></div>`).join("");
-  h+=`<h4>Threads</h4><ul>${j.threads.map(t=>`<li><a href="${safeUrl(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a> <span class="fine">r/${esc(t.subreddit)} · ${t.comments} comments</span></li>`).join("")}</ul>`;
-  h+=`<div class="fine">From Reddit — what readers say, not checked facts${d.mood?" · summary by AI":""}${link}</div>`;
-  box.innerHTML=h;box.dataset.done="1";}
-
-// ---------- 📈 My stock reasons ----------
-const ICON={true:"✅ Still true",weaker:"⚠️ Weaker",broken:"❌ Broken",unknown:"❔ No news yet"};
-const VCLASS={hold:"v-hold",review:"v-review",sell:"v-sell"};
-const money=(v,c)=>v==null?"?":(c&&c!=="USD"?v.toLocaleString(undefined,{maximumFractionDigits:2})+" "+c:"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
-const day=iso=>iso?new Date(iso.length===10?iso+"T12:00:00":iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
-async function loadStocks(quiet){try{const j=await api("/stocks");stocks.list=j.stocks;}catch(e){if(!quiet)$("#status").textContent=e.message;stocks.list=stocks.list||[];}if(cur==="__stocks")render();else{const n=(stocks.list||[]).filter(s=>s.changed).length,c=document.getElementById("skChip");if(c)c.innerHTML="📈 My stocks"+(n?`<span class="n" style="background:#c8102e">${n}</span>`:"");}}
-function putStock(s){const i=stocks.list.findIndex(x=>x.id===s.id);if(i>=0)stocks.list[i]=s;else stocks.list.unshift(s);}
-function renderStocks(list){$("#briefBtn").style.display="none";
-  $("#status").textContent=stocks.list?(stocks.list.length?`${stocks.list.length} stock${stocks.list.length===1?"":"s"} · reasons re-checked against the news once a day`:"Write down why you bought a stock — I'll keep checking the news against your reasons."):"Loading your stocks…";
-  const big=document.createElement("button");big.className="bigBtn";big.textContent=stocks.form?"✕ Close":"📝 Why I bought it";big.onclick=()=>{stocks.form=!stocks.form;render();};list.appendChild(big);
-  if(stocks.form){const f=document.createElement("div");f.className="stkForm";
-    f.innerHTML=`<label>Ticker (the stock's short name, e.g. AAPL for Apple, TSLA for Tesla)<input id="skT" maxlength="12" autocapitalize="characters" placeholder="AAPL"></label>
-      <label>Why are you buying it? Write it in your own words.<textarea id="skN" maxlength="4000" placeholder="e.g. Their sales keep growing fast, the new boss is fixing things, they just won a big government contract…"></textarea></label>
-      <div class="two"><label>When did you buy? (empty = today)<input id="skD" type="date"></label><label>Price you paid (optional)<input id="skP" type="number" step="any" min="0" inputmode="decimal" placeholder="today's price"></label></div>
-      <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="skExplain" style="font:inherit;font-weight:700;padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer">✨ Save &amp; explain my research</button><button id="skSave" style="font:inherit;font-weight:600;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer">Just save my notes</button></div>
-      <div class="nfa">The date and price are recorded automatically. Not financial advice — your decision.</div><div class="msg" id="skMsg"></div>`;
-    list.appendChild(f);
-    const submit=async explain=>{const body={ticker:$("#skT").value,notes:$("#skN").value,bought_on:$("#skD").value,price_paid:$("#skP").value};$("#skMsg").textContent="Saving…";
-      try{const j=await api("/stocks",body);putStock(j.stock);stocks.form=false;render();toTop();if(explain)explainStock(j.stock.id);}catch(e){$("#skMsg").textContent=e.message;}};
-    f.querySelector("#skExplain").onclick=()=>submit(true);f.querySelector("#skSave").onclick=()=>submit(false);}
-  if(!stocks.list)return;
-  const nfa=document.createElement("div");nfa.className="nfa";nfa.textContent="Not financial advice — your decision.";if(stocks.list.length)list.appendChild(nfa);
-  const sorted=[...stocks.list].sort((a,b)=>(b.changed-a.changed)||((a.status==="sold")-(b.status==="sold"))||String(b.updated_at).localeCompare(String(a.updated_at)));
-  sorted.forEach(s=>list.appendChild(stockCard(s)));}
-function stockCard(s){const el=document.createElement("div");el.className="stk"+(s.changed?" chg":"")+(s.status==="sold"?" sold":"");
-  const last=s.checks&&s.checks[0],res={};(last?last.results:[]).forEach(r=>res[r.reason]=r);
-  const ch=s.change_pct;const chTxt=ch==null?"":` · <span class="${ch>=0?"up":"down"}">${ch>=0?"+":""}${ch.toFixed(1)}%</span>`;
-  let h=`<div class="hd"><b>${esc(s.ticker)}</b><span class="co">${esc(s.company||"")}</span>${s.changed?`<span class="badge">A reason changed</span> <button class="ack" style="font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:1px 8px;cursor:pointer">✓ Got it</button>`:""}${s.status==="sold"?'<span class="badge gray">Sold</span>':""}</div>
-    <div class="px">Then ${money(s.price_then,s.currency)} <span class="fine" style="color:var(--muted);font-size:13px">(${day(s.bought_on)})</span> → Now ${money(s.price_now,s.currency)}${chTxt}</div>`;
-  if(last)h+=`<div class="verdict ${VCLASS[last.verdict]||""}">${esc(s.verdict_text||"")}<small>${last.auto?"Daily check":"Checked"} ${when(last.at)}${last.note?" — "+esc(last.note):""}</small></div>`;
-  h+=`<div class="nfa">Not financial advice — your decision.</div>`;
-  if(s.summary)h+=`<div style="font-size:14.5px;margin:6px 0">${esc(s.summary)}</div>`;
-  if(s.reasons.length){h+=`<ol>`+s.reasons.map((r,k)=>{const x=res[r.text];return`<li><div><b>${k+1}.</b> ${esc(r.text)} ${x?`<span style="white-space:nowrap;font-size:13px">${ICON[x.status]||""}</span>`:""}</div>
-      ${x&&x.why?`<div class="why">${esc(x.why)}${(x.sources||[]).map(l=>` <a href="${safeUrl(l.link)}" target="_blank" rel="noopener" title="${esc(l.title)}">[${esc(l.source||"source")}]</a>`).join("")}</div>`:""}
-      ${r.disproof?`<div class="wrong">Would be wrong if: ${esc(r.disproof)}</div>`:""}</li>`;}).join("")+`</ol>`;}
-  else h+=`<p style="font-size:14px">No checkable reasons yet — tap <b>✨ Explain my research</b> to turn your notes into a list.</p>`;
-  if(s.notes)h+=`<div class="words">In your words, ${day(s.created_at)}: ${esc(s.notes)}</div>`;
-  h+=`<div class="msg">${esc(stocks.msg[s.id]||"")}</div><div class="pane-slot"></div>
-    <div class="acts"><button class="primary" data-a="check">🔍 Check my reasons</button><button data-a="explain">✨ Explain my research</button><button data-a="edit">✏️ Edit / add reasons</button>
-    <button data-a="note">📝 Add a note</button><button data-a="more">➕ Bought more</button>${s.status==="sold"?"":'<button data-a="sold">💰 Sold</button>'}<button data-a="hist">🕘 History</button><button data-a="del">🗑</button></div><div class="hist-slot"></div>`;
-  el.innerHTML=h;
-  el.querySelector(".ack")?.addEventListener("click",async()=>{await api(`/stocks/${s.id}/ack`,{}).catch(()=>{});s.changed=0;render();});
-  el.querySelectorAll(".acts button").forEach(b=>b.onclick=()=>stockAction(s,b.dataset.a));
-  const slot=el.querySelector(".pane-slot");
-  if(stocks.draft[s.id])slot.appendChild(reasonEditor(s));
-  else if(stocks.pane[s.id])slot.appendChild(eventPane(s,stocks.pane[s.id]));
-  if(stocks.hist[s.id])el.querySelector(".hist-slot").appendChild(historyPane(s));
-  return el;}
-async function stockAction(s,a){
-  if(a==="check"){stocks.msg[s.id]="Checking each reason against the latest news… (about 20 seconds)";render();
-    try{const j=await api(`/stocks/${s.id}/check`,{});putStock(j.stock);stocks.msg[s.id]=j.changed?"Something changed — see the marks below.":"Checked just now.";}catch(e){stocks.msg[s.id]=e.message;}render();return;}
-  if(a==="explain")return explainStock(s.id);
-  if(a==="edit"){stocks.draft[s.id]={summary:s.summary||"",reasons:s.reasons.length?s.reasons.map(r=>({...r})):[{text:"",disproof:""}]};delete stocks.pane[s.id];render();return;}
-  if(a==="note"||a==="more"||a==="sold"){stocks.pane[s.id]=a;delete stocks.draft[s.id];render();return;}
-  if(a==="hist"){stocks.hist[s.id]=!stocks.hist[s.id];render();return;}
-  if(a==="del"){if(!confirm(`Remove ${s.ticker} and all its notes and checks?`))return;await api(`/stocks/${s.id}/delete`,{}).catch(()=>{});stocks.list=stocks.list.filter(x=>x.id!==s.id);render();}}
-async function explainStock(id){const s=stocks.list.find(x=>x.id===id);if(!s)return;stocks.msg[id]="Reading your notes and the latest news about "+s.ticker+"…";render();
-  try{const j=await api(`/stocks/${id}/explain`,{});stocks.draft[id]={summary:j.summary||s.summary||"",reasons:j.reasons};delete stocks.pane[id];
-    stocks.msg[id]=j.message||"Here is your research as a clear list. Change anything, then tap Save this list.";}catch(e){stocks.msg[id]=e.message;}render();}
-function reasonEditor(s){const d=stocks.draft[s.id];const p=document.createElement("div");p.className="pane";
-  p.innerHTML=`<b>Your reasons — edit, add or remove, then save</b><label style="font-size:13px;color:var(--muted)">About the company<textarea class="sum" maxlength="800">${esc(d.summary)}</textarea></label>`+
-    d.reasons.map((r,k)=>`<div class="rrow"><textarea data-k="${k}" class="rt" maxlength="200" placeholder="A reason, e.g. Sales growing more than 20% a year">${esc(r.text)}</textarea><button data-k="${k}" class="rx" title="Remove">✕</button><input data-k="${k}" class="rw" maxlength="200" placeholder="It would be wrong if… (optional)" value="${esc(r.disproof||"")}"></div>`).join("")+
-    `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="add">＋ Add a reason</button><button class="primary save">Save this list</button><button class="cancel">Cancel</button></div>`;
-  const sync=()=>{d.summary=p.querySelector(".sum").value;p.querySelectorAll(".rt").forEach(t=>d.reasons[t.dataset.k].text=t.value);p.querySelectorAll(".rw").forEach(t=>d.reasons[t.dataset.k].disproof=t.value);};
-  p.querySelectorAll(".rx").forEach(b=>b.onclick=()=>{sync();d.reasons.splice(+b.dataset.k,1);render();});
-  p.querySelector(".add").onclick=()=>{sync();d.reasons.push({text:"",disproof:""});render();};
-  p.querySelector(".cancel").onclick=()=>{delete stocks.draft[s.id];stocks.msg[s.id]="";render();};
-  p.querySelector(".save").onclick=async()=>{sync();try{const j=await api(`/stocks/${s.id}/save`,{summary:d.summary,reasons:d.reasons.filter(r=>r.text.trim())});putStock(j.stock);delete stocks.draft[s.id];stocks.msg[s.id]="Saved. Tap 🔍 Check my reasons any time — I also check once a day.";}catch(e){stocks.msg[s.id]=e.message;}render();};
-  return p;}
-function eventPane(s,kind){const p=document.createElement("div");p.className="pane";const label={note:"Add a note",more:"I bought more",sold:"I sold it"}[kind];
-  p.innerHTML=`<b>${label}</b><textarea maxlength="2000" placeholder="${kind==="note"?"What's on your mind about this stock?":"Why? (optional, but future-you will thank you)"}"></textarea><div class="nfa">Today's price is recorded with it.</div><div style="display:flex;gap:6px"><button class="primary">Save</button><button class="cancel">Cancel</button></div>`;
-  p.querySelector(".cancel").onclick=()=>{delete stocks.pane[s.id];render();};
-  p.querySelector(".primary").onclick=async()=>{try{const j=await api(`/stocks/${s.id}/event`,{kind:kind==="more"?"bought_more":kind,note:p.querySelector("textarea").value});putStock(j.stock);delete stocks.pane[s.id];stocks.msg[s.id]="Recorded.";}catch(e){stocks.msg[s.id]=e.message;}render();};
-  return p;}
-function historyPane(s){const p=document.createElement("div");p.className="pane hist";
-  const rows=[...(s.checks||[]).map(c=>({at:c.at,html:`<b>${c.auto?"Daily check":"Check"} · ${esc({hold:"Reasons hold",review:"Some reasons changed",sell:"Main reasons broken"}[c.verdict]||c.verdict)}</b>${c.changed?' <span class="badge">changed</span>':""}${c.price!=null?` · price ${money(c.price,s.currency)}`:""}<br>`+c.results.map(r=>`${(ICON[r.status]||"").split(" ")[0]} ${esc(r.reason)}${r.status!=="true"&&r.why?` — <span style="color:var(--muted)">${esc(r.why)}</span>`:""}`).join("<br>")})),
-    ...(s.events||[]).map(e=>({at:e.at,html:`<b>${{bought:"📝 Bought",bought_more:"➕ Bought more",sold:"💰 Sold",note:"📝 Note",reasons:"✏️ Reasons changed"}[e.kind]||e.kind}</b>${e.price!=null?` at ${money(e.price,s.currency)}`:""}${e.note?`: ${esc(e.note)}`:""}`}))]
-    .sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  p.innerHTML=`<b>History</b>`+(rows.length?rows.map(r=>`<div><span style="color:var(--muted);font-size:12px">${when(r.at)}</span><br>${r.html}</div>`).join(""):"<div>Nothing yet.</div>");return p;}
-load().then(()=>loadStocks(true));
+load();
 </script>
 <script>window.FEEDBACK_GAME="News Tracker";window.FEEDBACK_POS={right:"14px",bottom:"16px"};</script>
 <script src="/track.js" defer></script>
