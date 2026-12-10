@@ -3998,7 +3998,7 @@ addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("mousemove",e=>{if(!locked)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-e.movementY*.0024));});
 addEventListener("wheel",e=>{if(!locked)return;SEL=(SEL+(e.deltaY>0?1:8))%9;hud();});
 addEventListener("keydown",e=>{if(e.target&&e.target.id==="signTxt"){if((e.code==="Enter"&&!e.shiftKey)||e.code==="Escape"){e.preventDefault();signDone();}return;}if(e.target&&e.target.id==="crSearch"&&e.code!=="Escape")return;if(e.target&&/^(chatIn|fName|fCode)$/.test(e.target.id)){if(e.target.id==="chatIn"){if(e.code==="Enter"){e.preventDefault();chatSend();}else if(e.code==="Escape"){e.preventDefault();chatClose();}}else if(e.target.id==="fCode"&&e.code==="Enter")netJoin(e.target.value);return;}keys[e.code]=true;if(!playing)return;
-  if(NET.on&&!WIN&&!chatOn&&!ME.dead&&!e.repeat&&(e.code==="KeyT"||e.code==="Enter"||e.code==="Slash")){e.preventDefault();keys[e.code]=false;chatOpen(e.code==="Slash"?"/":"");return;}
+  if(!WIN&&!chatOn&&!ME.dead&&!e.repeat&&(e.code==="KeyT"||e.code==="Enter"||e.code==="Slash")){e.preventDefault();keys[e.code]=false;chatOpen(e.code==="Slash"?"/":"");return;}
   if(/^Digit[1-9]$/.test(e.code)){SEL=+e.code.slice(5)-1;hud();}
   if(e.code==="KeyE"&&!ME.dead){if(WIN){if(document.activeElement&&document.activeElement.id==="crSearch")return;closeWin();}else openWin(MODE==="creative"?"creative":"inv");}
   if(e.code==="Escape"&&WIN)closeWin();
@@ -4048,7 +4048,7 @@ function start(saved,mode){clearWorld();KEEP=null;CKEEP=new Set();DIM=0;for(cons
     if(Array.isArray(saved.horses))saved.horses.forEach(w=>{if(!Number.isFinite(w.x))return;const m=addMob("horse",w.x,w.y+.05,w.z);m.tamed=true;m.saddled=!!w.saddled;m.g.userData.saddle.visible=m.saddled;m.hp=Math.max(1,+w.hp||20);});
     if(Array.isArray(saved.wolves))saved.wolves.forEach(w=>{if(!Number.isFinite(w.x))return;const m=addMob("wolf",w.x,w.y+.05,w.z);m.tamed=true;m.sit=!!w.sit;m.hp=Math.max(1,+w.hp||16);m.g.userData.collar.visible=true;});}
   else{SEED=1+Math.floor(Math.random()*1e9);MODE=mode;clock=.3;P.fly=false;if(mode==="creative")[ID.GRASS,ID.STONEBRICKS,ID.PLANKS,ID.LOG,ID.GLASS,ID.BRICK,ID.CRAFTINGTABLE,ID.TORCH,ID.DIAMONDSWORD].forEach((id,i)=>SL[i]={id,n:1});P.pitch=0;spawn();START={x:Math.floor(P.x),z:Math.floor(P.z)};}
-  xpBar();fxHud();playing=true;$("#menu").classList.add("hidden");WIN=null;$("#bag").classList.add("hidden");$("#pause").classList.add("hidden");$("#mode").textContent=MODE==="creative"?"Creative — double-tap Space to fly":"Survival";hud();save();lock();}
+  xpBar();fxHud();playing=true;$("#menu").classList.add("hidden");WIN=null;$("#bag").classList.add("hidden");$("#pause").classList.add("hidden");$("#mode").textContent=MODE==="creative"?"Creative — double-tap Space to fly":"Survival";hud();save();lock();if(TOUCH)$("#chatB").classList.remove("hidden");if(!NET.guest)setTimeout(()=>chatLine(`💬 Press <b>${TOUCH?"💬":"T"}</b> and type <b>/help</b> for commands like <b>/fly</b>, <b>/time day</b> or <b>/give me diamond 5</b>.`,"sys"),1500);}
 function menu(){const s=loadSaved();$("#cont").classList.toggle("hidden",!s);if(s)$("#cont").textContent=`▶ Keep playing (${s.mode==="creative"?"Creative":"Survival"} world)`;}
 $("#cont").onclick=()=>start(loadSaved());
 $("#newS").onclick=()=>{if(loadSaved()&&!confirm("Start a new world? Your old world will be gone."))return;start(null,"survival");};
@@ -4306,17 +4306,17 @@ function netDraw(dt){const L=DIM?(DIM===2?.9:.8):.1+.9*dayLight()**2;
     U.mats.forEach(m=>m.color.copy(m.userData.c).multiplyScalar(L));}}
 // chat (T or Enter) — the host's chat can also hold commands that start with "/"
 function chatLine(html,cls){const box=$("#chatLog");if(!box)return;const d=document.createElement("div");d.className="cl"+(cls?" "+cls:"");d.innerHTML=html;box.appendChild(d);while(box.children.length>8)box.firstChild.remove();setTimeout(()=>d.classList.add("old"),12000);}
-function chatOpen(pre){if(!NET.on||!playing||WIN||ME.dead)return;chatOn=true;const i=$("#chatIn");i.classList.remove("hidden");i.value=pre||"";$("#chatLog").classList.add("open");if(document.exitPointerLock)document.exitPointerLock();setTimeout(()=>i.focus(),0);}
+function chatOpen(pre){if(!playing||WIN||ME.dead)return;chatOn=true;const i=$("#chatIn");i.classList.remove("hidden");i.value=pre||"";$("#chatLog").classList.add("open");if(document.exitPointerLock)document.exitPointerLock();setTimeout(()=>i.focus(),0);}
 function chatClose(){chatOn=false;const i=$("#chatIn");i.blur();i.classList.add("hidden");$("#chatLog").classList.remove("open");if(!TOUCH)lock();}
-function chatSend(){const t=$("#chatIn").value.trim().slice(0,140);chatClose();if(!t)return;if(t[0]==="/"){netCommand(t);return;}NET.chat.push(t);chatLine(`<b>${esc(netName())}</b>: ${esc(t)}`,"me");}
+function chatSend(){const t=$("#chatIn").value.trim().slice(0,140);chatClose();if(!t)return;if(t[0]==="/"){netCommand(t);return;}if(NET.on)NET.chat.push(t);chatLine(`<b>${esc(netName())}</b>: ${esc(t)}`,"me");}
 // ---- the host's commands ----
 const CMDHELP=[["/time day · noon · sunset · night · midnight","change the time"],["/weather clear · rain · storm","change the weather"],["/gamemode creative · survival [name|all]","switch how someone plays"],
   ["/give <name|me|all> <item> [how many]","give things (e.g. /give Sam diamond 5)"],["/tp <name>","go to a player"],["/tp <name> here","bring a player to you"],["/tp <x> <y> <z>","jump to a place"],
   ["/fly [name|me|all] [on|off]","let someone fly, even in survival (double-tap Space)"],["/heal [name|all]","fill hearts and hunger"],["/say <words>","a big message for everyone"],["/kick <name>","send a player home"],["/players","who's here"]];
 function netWho(n){n=String(n||"").toLowerCase();if(!n)return null;if(n==="me")return {id:NET.me,name:netName(),me:true};const L=NET.view.filter(p=>p.id!==NET.me);return L.find(p=>p.name.toLowerCase()===n)||L.find(p=>p.name.toLowerCase().startsWith(n))||null;}
 function itemByName(s){s=String(s||"").toLowerCase().replace(/[_\-]+/g," ").trim();if(!s)return 0;let i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase()===s);if(i<1)i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase()===s.replace(/s$/,""));if(i<1)i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase().startsWith(s));if(i<1)i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase().includes(s));return i>0?i:0;}
-function netCommand(t){chatLine(`<i>${esc(t)}</i>`,"me");if(!NET.host){chatLine("Only the host (the person whose world this is) can use commands.","err");return;}
-  const a=t.slice(1).split(/\s+/),c=(a.shift()||"").toLowerCase(),say=(m,k)=>chatLine(m,k||"sys"),send=(to,cc)=>NET.cmds.push({to,c:cc}),each=(who,f)=>{if(who==="all"){f({id:NET.me,me:true,name:netName()});send(0,null);return true;}const p=netWho(who||"me");if(!p){say(`No player called "${esc(who)}". Type /players to see who's here.`,"err");return false;}f(p);return true;};
+function netCommand(t){chatLine(`<i>${esc(t)}</i>`,"me");if(NET.on&&!NET.host){chatLine("Only the host (the person whose world this is) can use commands.","err");return;}   // in your own world you are always the host
+  const a=t.slice(1).split(/\s+/),c=(a.shift()||"").toLowerCase(),say=(m,k)=>chatLine(m,k||"sys"),send=(to,cc)=>{if(NET.on)NET.cmds.push({to,c:cc});},each=(who,f)=>{if(who==="all"){f({id:NET.me,me:true,name:netName()});send(0,null);return true;}const p=netWho(who||"me");if(!p){say(`No player called "${esc(who)}". Type /players to see who's here.`,"err");return false;}f(p);return true;};
   if(c==="help"||c==="?"){say("<b>Host commands</b><br>"+CMDHELP.map(([a,b])=>`<code>${esc(a)}</code> — ${b}`).join("<br>"));return;}
   if(c==="players"||c==="list"){say("👥 "+[`${esc(netName())} (host)`,...NET.view.filter(p=>p.id!==NET.me).map(p=>esc(p.name))].join(", "));return;}
   if(c==="time"){const T={day:.05,morning:.05,noon:.25,sunset:.47,evening:.47,night:.6,midnight:.75},w=(a[0]||"").toLowerCase(),v=T[w]!==undefined?T[w]:parseFloat(w);if(!(v>=0&&v<=1)){say("Try /time day, noon, sunset, night or midnight.","err");return;}clock=v;NET.t=0;say(`🕒 Time set to ${esc(w)} for everyone.`);return;}
@@ -4349,7 +4349,7 @@ function netRunCmd(c,from){if(c.k==="mode"&&(c.m==="creative"||c.m==="survival")
 // the friends panel (from the pause menu or the main menu)
 function netUI(){const p=$("#friends");if(!p)return;const st=$("#fState"),hostB=$("#fHost"),joinRow=$("#fJoinRow"),leaveB=$("#fLeave");
   hostB.classList.toggle("hidden",NET.on||!playing||NET.guest);joinRow.classList.toggle("hidden",NET.on);leaveB.classList.toggle("hidden",!NET.on);
-  $("#chatB").classList.toggle("hidden",!(NET.on&&TOUCH));leaveB.textContent=NET.guest?"🏠 Leave and go back to my world":"🔒 Close my world to friends";
+  $("#chatB").classList.toggle("hidden",!(playing&&TOUCH));leaveB.textContent=NET.guest?"🏠 Leave and go back to my world":"🔒 Close my world to friends";
   st.innerHTML=NET.on?`<div class="code">${NET.code}</div><p class="tip">${NET.host?"Your friends open Blockwild, pick <b>👫 Join a friend's world</b> and type this code. You're the host: press <b>T</b> and type <b>/help</b> for commands.":"You're visiting. Things you build stay in your friend's world. Press <b>T</b> to chat."}</p><p class="tip">👥 ${[...NET.view].map(q=>esc(q.name)+(q.host?" ⭐":"")).join(", ")||esc(netName())}</p>`:
     `<p class="tip">Play together online. One person opens their world (they're the host, with commands); a friend joins with the room code.</p>`;}
 function friendsOpen(){const n=$("#fName");n.value=netName()==="Player"?"":netName();$("#friends").classList.remove("hidden");netUI();}
