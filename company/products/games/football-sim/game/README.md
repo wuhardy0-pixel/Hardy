@@ -1,5 +1,11 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.35
+- Spidercam (like the flying cable camera on TV): a camera rig hangs over the pitch on four cables and follows the play. Press V until it says SPIDERCAM to watch from it.
+- Drinks breaks (like real tournaments in the heat): on a heatwave day (🥵 at kick-off, about one dry day in five) the referee stops play once each half. Everyone drinks from a water bottle and gets their legs back. Try it with ?hot.
+- Season awards: at the end of each season your squad's Player of the Season (best average match rating, at least 3 games) gets +1 to every rating. The Golden Boot goes to your top scorer. Both appear in the season summary.
+- Rainbow (own idea): on a rainy day the rain sometimes stops in the second half, the sun comes out and a rainbow appears over the stadium. Try it with ?rainbow.
+
 ### Added in v2.34
 - Match objectives (like FIFA's Ultimate Team objectives): every match gives you 3 random goals, such as score a header, score from outside the box, keep a clean sheet, do 3 skill moves, score in the first 15 minutes, score 2+, win, or get 5 shots on target. Each one pays prize money (£0.4M–£0.8M) the moment you complete it. The list sits bottom-left; tap it to fold it away.
 - Goal milestones (like career mode): every goal a player scores for your club is counted. A youngster's first goal and the 10th, 25th, 50th, 100th... are celebrated on screen and by the commentator.

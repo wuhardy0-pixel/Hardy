@@ -150,6 +150,9 @@ function rollWeather() {
   if (/[?&]dusk/.test(location.search)) { weather.rain = weather.snow = weather.night = weather.storm = false; }
   weather.dusk = !weather.rain && !weather.snow && !weather.night && (Math.random() < 0.18 || /[?&]dusk/.test(location.search));   // v2.30 golden hour
   weather.fog = !weather.dusk && !weather.snow && !weather.storm && (Math.random() < 0.12 || /[?&]fog/.test(location.search));   // v2.27 fog rolls in
+  if (/[?&]hot/.test(location.search)) { weather.rain = weather.snow = weather.night = weather.storm = weather.fog = weather.dusk = false; }
+  weather.hot = !weather.rain && !weather.snow && !weather.night && !weather.fog && (Math.random() < 0.2 || /[?&]hot/.test(location.search));   // v2.35 heatwave: drinks breaks
+  if (/[?&]rainbow/.test(location.search)) { weather.rain = true; weather.storm = weather.night = weather.fog = weather.snow = weather.dusk = weather.hot = false; }
   // v2.19 wind: about one match in three is windy; it pushes balls in the air
   var wa = Math.random() * Math.PI * 2, ws = Math.random() < 0.35 ? 2.5 + Math.random() * 4.5 : 0;
   weather.wind = { x: Math.cos(wa) * ws, z: Math.sin(wa) * ws, s: ws };
@@ -209,6 +212,7 @@ function weatherLabel() {
   else if (weather.rain) bits.push('🌧 Rain');
   if (weather.snow) bits.push('❄ Snow — orange ball, heavy pitch');
   if (weather.dusk) bits.push('🌅 Golden hour — the sun is going down');
+  if (weather.hot) bits.push('🥵 Heatwave — drinks breaks');
   if (weather.fog) bits.push('🌫 Fog — you cannot see the far end; use the radar');
   if (weather.wind && weather.wind.s > 0) bits.push('💨 Windy — ' + Math.round(weather.wind.s * 3.6) + ' km/h');
   if (weather.grass === 'short') bits.push('🌱 fresh short cut — quick surface');
@@ -8308,7 +8312,7 @@ function flashPowerLabel(text, color) {
 }
 
 // ---------- Camera ----------
-var CAMERA_NAMES = ['Broadcast', 'Tele High', 'Pitchside', 'End-to-End', 'Pro (behind your player)'];
+var CAMERA_NAMES = ['Broadcast', 'Tele High', 'Pitchside', 'End-to-End', 'Pro (behind your player)', 'Spidercam'];
 // v2.30 PRO CAMERA: low behind your player looking up the pitch — controls turn with it (up = attack)
 function proCamOn() { return (save && save.camera === 4) && teams.length && !match.pk && !match.walkout && !match.replay && match.state === 'play' && controlledPlayer; }
 var camTarget = new THREE.Vector3();
@@ -8412,6 +8416,12 @@ function updateCamera(dt) {
     look = new THREE.Vector3(cpP.pos.x + adP * 9, 0.6, cpP.pos.z + (ball.pos.z - cpP.pos.z) * 0.3);
     camera.position.lerp(desired, clamp(3.2 * dt, 0, 1));
     camTarget.lerp(look, clamp(3.5 * dt, 0, 1));
+    camera.lookAt(camTarget);
+    return;
+  }
+  if (mode === 5 && spider) {   // v2.35 Spidercam: ride the cable camera
+    camera.position.lerp(new THREE.Vector3(spider.pos.x, spider.pos.y - 0.5, spider.pos.z), clamp(4 * dt, 0, 1));
+    camTarget.lerp(new THREE.Vector3(ball.pos.x, 0.3, ball.pos.z), clamp(3 * dt, 0, 1));
     camera.lookAt(camTarget);
     return;
   }
@@ -8781,6 +8791,7 @@ function finishMatch() {
     ['fulltime', home.score > away.score ? 'ftwin' : home.score < away.score ? 'ftlose' : 'ftdraw'].concat(anaTok('fulltime')));
   if (match.recorded) return;
   match.recorded = true;
+  seasonStatsAfterMatch();   // v2.35
 
   var isCup = match.fixture && match.fixture.type === 'cup';
   var extra = '';
@@ -9023,6 +9034,7 @@ function endSeason() {
   if (save.cwc && save.cwc.winner) cupMsg += '  Club World Cup: ' + save.cwc.winner + '.';
   if (save.wc && save.wc.winner) cupMsg += '  World Cup: ' + save.wc.winner + '.';
 
+  var awardsMsg = seasonAwards();   // v2.35 before anyone leaves
   // player development, aging, contracts, youth academy
   var growth = applyGrowth();
   var leavers = [];
@@ -9037,7 +9049,7 @@ function endSeason() {
   while (save.squad.length < 13) { var y = genPlayer(pick(['DF', 'MF', 'FW']), 62, usedY); y.contract = 3; save.squad.push(y); }
   assignNumbers(save.squad);
 
-  var summary = 'Finished ' + (posIdx + 1) + ordinal(posIdx + 1) + ' — prize ' + fmtM(prize) + '.' + champMsg + moveMsg + cupMsg +
+  var summary = 'Finished ' + (posIdx + 1) + ordinal(posIdx + 1) + ' — prize ' + fmtM(prize) + '.' + champMsg + moveMsg + cupMsg + awardsMsg +
     (growth.grew.length ? '  📈 Improved: ' + growth.grew.slice(0, 4).join(', ') + '.' : '') +
     (growth.declined.length ? '  📉 Declined: ' + growth.declined.slice(0, 3).join(', ') + '.' : '') +
     (grads.length ? '  🎓 Academy graduates: ' + grads.join('; ') + '.' : '') +
@@ -9051,6 +9063,7 @@ function ordinal(n) { return n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 
 
 function startNextMatch() {
   clearHats(); match.recordedObj = false;
+  match.drinksDone = {}; match.drinks = null; match.rainStopped = false; match.rainbowRoll = undefined;
   toggleLeaguePanel(false);
   pendingRestart = null;
   pendingSendOff = null;
@@ -9583,7 +9596,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.toggleFun = toggleFun; setTimeout(drawFunButtons, 0); window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, setupObjectives: setupObjectives, objDone: objDone, throwHats: throwHats, getHats: function () { return hats; }, getBlimp: function () { return blimp; }, milestoneGoal: milestoneGoal, trainXP: trainXP, getTxp: function () { return txp; }, trainWeek: trainWeek, trainNeed: trainNeed, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, getSpider: function () { return spider; }, startDrinks: startDrinks, getBottles: function () { return bottles; }, getRainbow: function () { return rainbow; }, seasonAwards: seasonAwards, seasonStatsAfterMatch: seasonStatsAfterMatch, setupObjectives: setupObjectives, objDone: objDone, throwHats: throwHats, getHats: function () { return hats; }, getBlimp: function () { return blimp; }, milestoneGoal: milestoneGoal, trainXP: trainXP, getTxp: function () { return txp; }, trainWeek: trainWeek, trainNeed: trainNeed, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -10017,7 +10030,7 @@ var MILESTONES = [1, 10, 25, 50, 75, 100, 150, 200, 250, 300];
 function milestoneGoal(scoringTeam, scorer) {
   if (!objOn() || scoringTeam !== home || !scorer || scorer.team !== home || !scorer.data) return;
   var d = scorer.data;
-  d.goals = (d.goals || 0) + 1;
+  d.goals = (d.goals || 0) + 1; d.sGoals = (d.sGoals || 0) + 1;
   persist();
   if (MILESTONES.indexOf(d.goals) < 0 || d.goals === 1 && (d.age || 30) > 21) return;
   var txt = d.goals === 1 ? 'his first goal for the club!' : 'his ' + d.goals + 'th goal for ' + home.short + '!';
@@ -10097,6 +10110,125 @@ function updateBlimp(dt) {
   blimp.light.visible = Math.sin(perf * 4) > 0.3;
 }
 
+
+// ---------- v2.35 SPIDERCAM (like the flying cable camera on TV): a rig on 4 cables follows play; V → SPIDERCAM rides it ----------
+var spider = null;
+function buildSpider() {
+  var g = new THREE.Group();
+  var body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 1.1), new THREE.MeshLambertMaterial({ color: 0x263238 }));
+  g.add(body);
+  var lens = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshLambertMaterial({ color: 0x111111 })); lens.position.y = -0.4; g.add(lens);
+  var tally = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff1744 })); tally.position.set(0.4, 0.1, 0.56); g.add(tally);
+  scene.add(g);
+  var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3));
+  var lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.55 }));
+  lines.frustumCulled = false;
+  scene.add(lines);
+  spider = { g: g, lines: lines, tally: tally, pos: new THREE.Vector3(0, 16, 0) };
+}
+var SPIDER_ANCHORS = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(function (c) { return new THREE.Vector3(c[0] * (HALF_L + 9), 31, c[1] * (HALF_W + 13)); });
+function spiderCamOn() { return save && save.camera === 5; }
+function updateSpider(dt) {
+  var on = teams.length && !match.walkout;
+  if (!spider) { if (!on) return; buildSpider(); }
+  spider.g.visible = spider.lines.visible = on;
+  if (!on) return;
+  var ad = home ? home.attackDir : 1, ballSide = ball.carrier ? ball.carrier.team.attackDir : ad;
+  var tgt = new THREE.Vector3(clamp(ball.pos.x - ballSide * 11, -HALF_L - 4, HALF_L + 4), 14, clamp(ball.pos.z * 0.85 + 5, -HALF_W, HALF_W));
+  spider.pos.lerp(tgt, clamp(1.4 * dt, 0, 1));
+  spider.g.position.copy(spider.pos);
+  spider.g.visible = !spiderCamOn();      // you are inside it
+  spider.tally.visible = Math.sin(perf * 5) > 0;
+  var a = spider.lines.geometry.attributes.position.array;
+  SPIDER_ANCHORS.forEach(function (an, i) {
+    a[i * 6] = an.x; a[i * 6 + 1] = an.y; a[i * 6 + 2] = an.z;
+    a[i * 6 + 3] = spider.pos.x; a[i * 6 + 4] = spider.pos.y + 0.2; a[i * 6 + 5] = spider.pos.z;
+  });
+  spider.lines.geometry.attributes.position.needsUpdate = true;
+}
+
+// ---------- v2.35 DRINKS BREAK (like real tournaments in the heat): on a heatwave day play stops once each half for water ----------
+var bottles = [];
+function startDrinks() {
+  match.drinks = { t: 0 };
+  (match.drinksDone = match.drinksDone || {})[match.half] = true;
+  whistle(2);
+  beginFreeze(9, 'play', '🥤 DRINKS BREAK', 'It is scorching today — the referee lets everyone take on water. Your players get their legs back.');
+  say(pickT(['The referee calls a drinks break — it is boiling out there.', 'Drinks break! The players are grateful for that in this heat.']), 2, 'calm');
+  var mat = new THREE.MeshLambertMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.85 });
+  allPlayers().forEach(function (p, i) {
+    if (p.sentOff) return;
+    var b = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 8), mat);
+    scene.add(b); bottles.push({ m: b, p: p, ph: rand(0, 6) });
+    p.stamina = Math.min(100, p.stamina + 30);
+  });
+}
+function updateDrinks(dt) {
+  if (weather.hot && match.state === 'play' && (match.half === 1 || match.half === 2) && !trainingMode && !penaltyMode && !match.shootout && !match.pk &&
+      !(match.drinksDone && match.drinksDone[match.half]) && match.clock > halfLen() * 0.62 && Math.abs(ball.pos.x) < HALF_L - 25) startDrinks();
+  if (!bottles.length) return;
+  if (match.state !== 'freeze' || !match.drinks) { bottles.forEach(function (b) { scene.remove(b.m); }); bottles = []; match.drinks = null; return; }
+  match.drinks.t += dt;
+  bottles.forEach(function (b) {
+    var p = b.p, f = p.facing || 0, sip = Math.max(0, Math.sin(perf * 1.4 + b.ph));
+    var fx = Math.sin(p.mesh.rotation.y), fz = Math.cos(p.mesh.rotation.y);
+    b.m.position.set(p.pos.x + fx * 0.18 + fz * 0.12, 1.25 + sip * 0.38, p.pos.z + fz * 0.18 - fx * 0.12);
+    b.m.rotation.set(sip * 1.9 * fz, 0, -sip * 1.9 * fx);
+  });
+}
+
+// ---------- v2.35 RAINBOW (own idea): on a rainy day the rain can stop in the second half — the sun comes out and a rainbow appears ----------
+var rainbow = null;
+function buildRainbow() {
+  var g = new THREE.Group(), cols = [0xff0000, 0xff8800, 0xffee00, 0x33cc33, 0x2299ff, 0x4b0082, 0x9400d3];
+  cols.forEach(function (c, i) {
+    var m = new THREE.Mesh(new THREE.TorusGeometry(150 - i * 4, 2.2, 6, 80, Math.PI),
+      new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.32, fog: false, depthWrite: false }));
+    g.add(m);
+  });
+  g.position.set(-30, -25, -300); g.rotation.y = 0.25;
+  scene.add(g);
+  rainbow = g;
+}
+function updateRainbow() {
+  if (weather.rain && !weather.storm && !weather.night && !weather.fog && match.half === 2 && match.state === 'play' && !match.rainStopped &&
+      match.clock > halfLen() * (/[?&]rainbow/.test(location.search) ? 0.01 : 0.3) && !trainingMode && (match.rainbowRoll === undefined ? (match.rainbowRoll = Math.random() < 0.5 || /[?&]rainbow/.test(location.search)) : match.rainbowRoll)) {
+    match.rainStopped = true;
+    weather.rain = false; applyWeather();
+    if (!rainbow) buildRainbow();
+    say(pickT(['The rain has stopped — and would you look at that! A rainbow over the stadium!', 'The sun breaks through, and there is a beautiful rainbow over the ground!']), 2, 'excited');
+    exciteCrowd(0.4);
+  }
+  if (rainbow) rainbow.visible = !!match.rainStopped && !weather.night;
+}
+
+// ---------- v2.35 SEASON AWARDS (like the end-of-season awards): Player of the Season and the Golden Boot in your squad ----------
+function seasonStatsAfterMatch() {
+  if (!home || !home.isUser) return;
+  home.players.forEach(function (p) {
+    if (!p.data || p.subOnly) return;
+    var d = p.data; d.sApps = (d.sApps || 0) + 1; d.sRat = (d.sRat || 0) + finalRating(p);
+  });
+  persist();
+}
+function seasonAwards() {
+  var sq = save.squad, potsBest = null, boot = null;
+  sq.forEach(function (d) {
+    if ((d.sApps || 0) >= 3 && (!potsBest || d.sRat / d.sApps > potsBest.sRat / potsBest.sApps)) potsBest = d;
+    if ((d.sGoals || 0) > 0 && (!boot || d.sGoals > boot.sGoals)) boot = d;
+  });
+  var txt = '';
+  if (potsBest) {
+    ['pace', 'shoot', 'pass', 'def', 'phys'].forEach(function (a) { potsBest[a] = Math.min(97, potsBest[a] + 1); });
+    potsBest.ovr = calcOvr(potsBest); potsBest.value = playerValue(potsBest.ovr);
+    txt += '  🏆 Player of the Season: ' + potsBest.name + ' (average rating ' + (potsBest.sRat / potsBest.sApps).toFixed(1) + ', +1 to every rating).';
+  }
+  if (boot) txt += '  👟 Golden Boot: ' + boot.name + ' (' + boot.sGoals + ' goal' + (boot.sGoals === 1 ? '' : 's') + ').';
+  (save.awards = save.awards || []).push({ season: save.season, pots: potsBest && potsBest.name, boot: boot && boot.name, goals: boot && boot.sGoals });
+  sq.forEach(function (d) { d.sApps = 0; d.sRat = 0; d.sGoals = 0; });
+  return txt;
+}
+
 // ---------- Main loop ----------
 var last = performance.now();
 var perf = 0;
@@ -10134,6 +10266,9 @@ function frame(now) {
   updateTrainXP(dt);
   updateHats(dt);
   updateBlimp(dt);
+  updateSpider(dt);
+  updateDrinks(dt);
+  updateRainbow();
   objTick();
   aiSubs();
 
