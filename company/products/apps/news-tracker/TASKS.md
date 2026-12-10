@@ -24,10 +24,8 @@
 - 2026-12-10, Barbara: 'add complaints from Reddit on news' → 💬 *What Reddit says* under each story (on tap only): top threads + comments, AI 'upset about / like', cached 45 min, graceful 'Reddit is busy' on 403/429. Reddit refused this Mac's requests (403) on the day it was built, so for now it mostly shows 'busy' + an Open-on-Reddit link; a free Reddit API key (`REDDIT_CLIENT_ID/SECRET` in .env) would fix that.
 - 2026-12-10, Barbara: 'push a button to document the reasons I bought a stock, and if a reason changes, sell or buy more' → new 📈 *My stocks* chip: Why I bought it, ✨ Explain my research, 🔍 Check my reasons (+ daily automatic check), history, sold / bought more / notes, changed-reason badge. Note: the OpenAI key in corporate/.env was being rejected (401) that day, so Ask, briefings, In detail, Explain and Check can't use the AI until the key is replaced; Explain falls back to listing her own notes.
 
-- 2026-12-10, same day: AI now works without a new OpenAI key — Gemini (Vertex AI, gemini-3-flash-preview → gemini-3.1-flash-lite) answers whenever OpenAI errors, for every News Tracker AI call. Tested end-to-end: briefing, Ask, In detail, Explain my research and Check my reasons (temporary NVDA entry, deleted), and the Reddit digest on sample comments (Reddit itself still refuses with 403).
-
 ## Next
 - Push a morning digest by email once the mail sender is configured.
 - Let a topic be pinned to a category.
-- Replace the OpenAI key in corporate/.env (rejected with 401 on 2026-12-10; Gemini covers for it meanwhile).
+- Replace the OpenAI key in corporate/.env (rejected with 401 on 2026-12-10).
 - Optional: a Reddit API app so 'What Reddit says' isn't refused.

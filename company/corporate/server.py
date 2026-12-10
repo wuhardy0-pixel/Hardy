@@ -3683,42 +3683,6 @@ NEWS_SECTIONS = {"top": "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
                  "science": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en",
                  "sports": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-US&gl=US&ceid=US:en",
                  "world": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"}
-# Every News Tracker AI call goes through _news_ai: OpenAI first; if it errors (or there is no key) Gemini on Vertex AI
-# (project hardywu-site-758a, the same gcloud login and token cache as Elementum's _gcloud_token). A rejected OpenAI key
-# is remembered for 10 minutes so each call doesn't wait on it first. (2026-12-10: the OpenAI key was being refused.)
-NEWS_GEMINI_MODELS = ("gemini-3-flash-preview", "gemini-3.1-flash-lite")
-_news_ai_state = {"openai_down_until": 0.0}
-def _news_ai(system, user, max_tokens=600, json_mode=False):
-    """Text from the AI (or a JSON string when json_mode). Raises RuntimeError if neither OpenAI nor Gemini answers."""
-    errs = []
-    if os.environ.get("OPENAI_API_KEY") and time.time() > _news_ai_state["openai_down_until"]:
-        try:
-            from openai import OpenAI
-            kw = {"response_format": {"type": "json_object"}} if json_mode else {}
-            r = OpenAI().chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=max_tokens,
-                                                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}], **kw)
-            txt = (r.choices[0].message.content or "").strip()
-            if txt: return txt
-            errs.append("openai: empty")
-        except Exception as e:                                              # noqa: BLE001
-            errs.append("openai: " + type(e).__name__)
-            if type(e).__name__ in ("AuthenticationError", "PermissionDeniedError", "RateLimitError"): _news_ai_state["openai_down_until"] = time.time() + 600
-    gen = {"temperature": 0.3, "maxOutputTokens": max(2048, max_tokens * 4)}
-    if json_mode: gen["responseMimeType"] = "application/json"
-    body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}], "generationConfig": gen}
-    for model in NEWS_GEMINI_MODELS:
-        try:
-            url = f"https://aiplatform.googleapis.com/v1/projects/hardywu-site-758a/locations/global/publishers/google/models/{model}:generateContent"
-            req = _ur.Request(url, json.dumps(body).encode(), {"Authorization": "Bearer " + _gcloud_token(), "Content-Type": "application/json"})
-            d = json.loads(_ur.urlopen(req, timeout=90).read())
-            c = (d.get("candidates") or [{}])[0]
-            txt = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []) if not p.get("thought")).strip()
-            if txt: return txt
-            errs.append(f"{model}: empty ({c.get('finishReason')})")
-        except Exception as e:                                              # noqa: BLE001
-            errs.append(f"{model}: {getattr(e, 'code', '') or type(e).__name__}")
-    print("[news] ai failed:", "; ".join(errs), flush=True)
-    raise RuntimeError("AI unavailable")
 def _news_collector():
     """Every hour: refresh the front pages and every topic anyone follows, so the three-year memory keeps filling."""
     import time as _t
@@ -3877,13 +3841,15 @@ def _page_summary(url):
     return None
 def _ai_summaries(items):
     """One sentence each, from the headline and the other outlets' headlines on the same event. Batched."""
-    if not items: return {}
+    if not os.environ.get("OPENAI_API_KEY") or not items: return {}
     lines = "\n".join(f"{i+1}. {it['title']} ({it.get('source','')})" + (" | also: " + "; ".join(a['title'] for a in it.get('also', [])[:3]) if it.get('also') else "") for i, it in enumerate(items))
     try:
-        txt = _news_ai("For each numbered headline write ONE plain sentence (max 28 words) saying what the story is about, using only what the headline(s) say — never add facts. Output exactly one line per item as 'N. sentence'.",
-                       lines, 60 * len(items) + 50)
+        from openai import OpenAI
+        r = OpenAI().chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=60 * len(items) + 50,
+            messages=[{"role": "system", "content": "For each numbered headline write ONE plain sentence (max 28 words) saying what the story is about, using only what the headline(s) say — never add facts. Output exactly one line per item as 'N. sentence'."},
+                      {"role": "user", "content": lines}])
         out = {}
-        for ln in txt.splitlines():
+        for ln in r.choices[0].message.content.splitlines():
             m = re.match(r"\s*(\d+)[.)]\s*(.+)", ln)
             if m and 1 <= int(m.group(1)) <= len(items): out[items[int(m.group(1)) - 1]["link"]] = m.group(2).strip()[:300]
         return out
@@ -4043,12 +4009,14 @@ def make_detail(link, alts=()):
             if len(t) > 400:
                 body = t; srcrow = con.execute("SELECT source FROM news_items WHERE link=?", (a,)).fetchone(); read_from = (srcrow["source"] if srcrow else "") or _up.urlparse(u).hostname; break
         con.close()
+    if not os.environ.get("OPENAI_API_KEY"): raise RuntimeError("The detail needs the AI key on the server.")
     src = "article" if len(body) > 400 else "headline"
     context = (f"Article text:\n{body}" if src == "article" else f"Only the headline and summary are available (the article could not be read):\nHeadline: {it['title']}\nSummary: {it.get('snippet') or (lk and lk['summary']) or ''}")
-    try:
-        text = _news_ai("Explain what happened in exactly five plain sentences for a busy parent: who, what, where, when, why it matters. Use only the material given; never invent names, numbers or quotes. If only a headline is available, say what is known and that details are thin. No bullet points, no headings.",
-                        f"Headline: {it['title']} ({it.get('source','')}, {str(it.get('published') or '')[:10]})\n{context}", 320)
-    except RuntimeError: raise RuntimeError("The AI helper isn't answering right now — try again in a minute.")
+    from openai import OpenAI
+    r = OpenAI().chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=320,
+        messages=[{"role": "system", "content": "Explain what happened in exactly five plain sentences for a busy parent: who, what, where, when, why it matters. Use only the material given; never invent names, numbers or quotes. If only a headline is available, say what is known and that details are thin. No bullet points, no headings."},
+                  {"role": "user", "content": f"Headline: {it['title']} ({it.get('source','')}, {str(it.get('published') or '')[:10]})\n{context}"}])
+    text = r.choices[0].message.content.strip()
     src_label = f"article:{read_from}" if src == "article" else "headline"
     con = db(); con.execute("INSERT OR REPLACE INTO news_details(link,text,src,made_at) VALUES(?,?,?,?)", (link, text, src_label, now_iso())); con.commit(); con.close()
     return text, src_label, False
@@ -4066,7 +4034,7 @@ def news_detail():
 _detail_lock = threading.Lock()
 def news_precompute_details(limit=150):
     """Read ahead: make the five-sentence detail for the stories readers will see next (front pages first, then topics), newest first."""
-    if not _detail_lock.acquire(blocking=False): return 0
+    if not os.environ.get("OPENAI_API_KEY") or not _detail_lock.acquire(blocking=False): return 0
     made = 0
     try:
         front, _ = news_frontpages()
@@ -4075,13 +4043,13 @@ def news_precompute_details(limit=150):
         have = {r["link"] for r in con.execute("SELECT link FROM news_details")}; con.close()
         for t in topics:
             items, _ = news_items(t); con = db(); items = _merge(items, _news_history(con, t.strip().lower(), NEWS_RECENT_DAYS, 200), 40); con.close(); queue += items
-        seen, fails = set(), 0
+        seen = set()
         for it in queue:
-            if made >= limit or fails >= 5: break          # the AI is down: stop for this pass instead of trying every story
+            if made >= limit: break
             if it["link"] in have or it["link"] in seen: continue
             seen.add(it["link"])
-            try: make_detail(it["link"], [a["link"] for a in it.get("also", [])]); made += 1; fails = 0
-            except Exception as e: fails += 1; print("[news] detail:", type(e).__name__, flush=True)   # noqa: BLE001
+            try: make_detail(it["link"], [a["link"] for a in it.get("also", [])]); made += 1
+            except Exception as e: print("[news] detail:", type(e).__name__, flush=True)   # noqa: BLE001
     finally: _detail_lock.release()
     return made
 def _news_details_once():
@@ -4170,13 +4138,17 @@ def news_ask():
     items = _merge(fresh[:40], hist, 60)
     if not items: return jsonify(ok=True, question=q, answer=f"I have nothing on “{query}” yet — not in today's news and nothing remembered. Try other words, or follow it as a topic and I'll start keeping track.", sources=[], fetched_at=at)
     first = min(i.get("published") or "9999" for i in items)[:10]
+    if not os.environ.get("OPENAI_API_KEY"): return jsonify(error="Answering needs the AI key on the server."), 503
     lines = "\n".join(f"- [{(i.get('published') or '')[:16].replace('T',' ')}] {i['title']} ({i.get('source','')})" + (f" — {i['snippet'][:140]}" if i.get("snippet") else "") for i in sorted(items, key=lambda i: i.get("published") or "", reverse=True))
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%A, %B %-d, %Y")
     try:
-        answer = _news_ai(f"Today is {today}. You answer a parent's question about the news using ONLY the dated headlines provided (timestamps are UTC). "
-                          "Structure: 1) 'Right now:' two or three sentences on the latest state, naming dates. 2) 'How it got here:' a short dated timeline, oldest first, only if there is history older than today. "
-                          "3) 'Watch for:' one line. Plain English, no hype, mention outlets in brackets, never invent facts not in the headlines; if the headlines are thin, say so.",
-                          f"Question: {q}\nStories remembered since {first} and today's:\n{lines}", 600)
+        from openai import OpenAI
+        r = OpenAI().chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=600,
+            messages=[{"role": "system", "content": f"Today is {today}. You answer a parent's question about the news using ONLY the dated headlines provided (timestamps are UTC). "
+                       "Structure: 1) 'Right now:' two or three sentences on the latest state, naming dates. 2) 'How it got here:' a short dated timeline, oldest first, only if there is history older than today. "
+                       "3) 'Watch for:' one line. Plain English, no hype, mention outlets in brackets, never invent facts not in the headlines; if the headlines are thin, say so."},
+                      {"role": "user", "content": f"Question: {q}\nStories remembered since {first} and today's:\n{lines}"}])
+        answer = r.choices[0].message.content.strip()
     except Exception as e:                                                 # noqa: BLE001
         return jsonify(error=f"The answer didn't come through ({type(e).__name__})."), 502
     return jsonify(ok=True, question=q, query=query, answer=answer, remembered_since=first, sources=items[:25], fetched_at=at)
@@ -4255,21 +4227,27 @@ def news_summary():
     if not items: return jsonify(error="Nothing to summarize yet."), 404
     con = db(); row = con.execute("SELECT text, made_at FROM news_summaries WHERE topic=? AND fetched_at=?", (topic.lower(), at)).fetchone(); con.close()
     if row: return jsonify(ok=True, summary=row["text"], made_at=row["made_at"], cached=True)
+    if not os.environ.get("OPENAI_API_KEY"): return jsonify(error="The summary needs the AI key on the server."), 503
     heads = "\n".join(f"- {it['title']} ({it['source']})" for it in items[:25])
     try:
-        text = _news_ai("You write a calm, plain-English briefing for a busy parent. 4 short bullet points max, each one sentence, no hype, no links. Group related headlines. End with one line: what to watch next.",
-                        f"Topic: {topic}\nToday's headlines:\n{heads}", 350)
+        from openai import OpenAI
+        client = OpenAI()
+        r = client.chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=350,
+            messages=[{"role": "system", "content": "You write a calm, plain-English briefing for a busy parent. 4 short bullet points max, each one sentence, no hype, no links. Group related headlines. End with one line: what to watch next."},
+                      {"role": "user", "content": f"Topic: {topic}\nToday's headlines:\n{heads}"}])
+        text = r.choices[0].message.content.strip()
     except Exception as e:                                             # noqa: BLE001
-        return jsonify(error="The AI helper isn't answering right now — try again in a minute."), 502
+        return jsonify(error=f"The summary didn't come through ({type(e).__name__})."), 502
     con = db(); con.execute("INSERT OR REPLACE INTO news_summaries(topic,fetched_at,text,made_at) VALUES(?,?,?,?)", (topic.lower(), at, text, now_iso())); con.commit(); con.close()
     return jsonify(ok=True, summary=text, made_at=now_iso(), cached=False)
 
 def _news_ai_json(system, user, max_tokens=1500):
-    """One AI call (OpenAI, else Gemini) that must answer in JSON; returns the dict (raises on failure)."""
-    txt = _news_ai(system, user, max_tokens, json_mode=True)
-    txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt.strip())
-    j = json.loads(txt)
-    return j if isinstance(j, dict) else {"results": j} if isinstance(j, list) else {}
+    """One OpenAI call that must answer in JSON; returns the dict (raises on failure)."""
+    from openai import OpenAI
+    r = OpenAI().chat.completions.create(model=os.environ.get("OPENAI_MODEL", "gpt-5.1"), max_completion_tokens=max_tokens,
+                                         response_format={"type": "json_object"},
+                                         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
+    return json.loads(r.choices[0].message.content or "{}")
 
 # ---- 💬 What Reddit says (Barbara, 2026-12-10): top discussion and complaints about one story, loaded only on a click.
 # Reddit's public .json pages with a generic User-Agent (never anyone's name); the official API is used instead when
@@ -4329,7 +4307,7 @@ def _reddit_comments(listing_pair, thread_title):
     return out
 def _reddit_digest(title, threads, comments):
     """'What people are upset about / What people like' from the comments (needs the AI key; otherwise just the comments)."""
-    if not comments: return {}
+    if not comments or not os.environ.get("OPENAI_API_KEY"): return {}
     lines = "\n".join(f"- ({c['score']} points) {c['body'][:400]}" for c in sorted(comments, key=lambda c: -c["score"])[:40])
     try:
         j = _news_ai_json("You read Reddit comments about one news story and report what ordinary readers think. Return JSON "
@@ -4480,6 +4458,7 @@ def news_stocks_explain(sid):
     if not u: return jsonify(error="Please sign in."), 401
     con = db(); st = _stock_row(con, u, sid); con.close()
     if not st: return jsonify(error="That stock isn't in your list."), 404
+    if not os.environ.get("OPENAI_API_KEY"): return jsonify(error="This needs the AI key on the server."), 503
     x = request.get_json(silent=True) or {}
     notes = str(x.get("notes") or st.get("notes") or "").strip()[:4000]
     extra = "\n".join(f"- {r.get('text')}" for r in json.loads(st.get("reasons") or "[]"))
@@ -4531,6 +4510,7 @@ def news_stock_check(sid, auto=False):
     if not st: return None, "That stock isn't in your list."
     st = dict(st); reasons = json.loads(st.get("reasons") or "[]")
     if not reasons: return None, "Save some reasons first — tap ✨ Explain my research or ✏️ Edit reasons."
+    if not os.environ.get("OPENAI_API_KEY"): return None, "This needs the AI key on the server."
     news = _stock_news(st, 25)
     q = _stock_quote(st["ticker"])
     heads = "\n".join(f"{k+1}. [{(i.get('published') or '')[:10]}] {i['title']} ({i.get('source','')})" + (f" — {i['snippet'][:160]}" if i.get("snippet") else "") for k, i in enumerate(news))
