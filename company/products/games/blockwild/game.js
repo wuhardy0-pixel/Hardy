@@ -4005,7 +4005,7 @@ addEventListener("keydown",e=>{if(e.target&&e.target.id==="signTxt"){if((e.code=
   if(e.code==="KeyF")useHeld();
   if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&P.ride&&!e.repeat)dismount();
   if(e.code==="Space"&&!e.repeat&&!P.ground&&!P.fly&&!P.inWater&&!P.ride&&ARM[1]&&ARM[1].id===ID.GLIDER&&P.vy<1){P.glide=!P.glide;P.gs=Math.max(8,Math.hypot(P.vx,P.vz));if(P.glide)pop(800,.3,.15);}
-  if(e.code==="Space"&&MODE==="creative"&&!e.repeat){const t=performance.now();if(t-lastSpace<300){P.fly=!P.fly;P.vy=0;}lastSpace=t;}
+  if(e.code==="Space"&&(MODE==="creative"||ME.canFly)&&!e.repeat&&!P.ride){const t=performance.now();if(t-lastSpace<300){P.fly=!P.fly;P.vy=0;ME.peak=null;}lastSpace=t;}
   if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();});
 addEventListener("keyup",e=>{keys[e.code]=false;});
 $("#resume").onclick=()=>lock();
@@ -4262,7 +4262,7 @@ async function netJoin(code){code=String(code||"").trim().toUpperCase();if(!/^[A
     $("#friends").classList.add("hidden");$("#menu").classList.add("hidden");msg.textContent="";chatLine(`👋 You joined ${h?h.name:"your friend"}'s world (room ${r.code}). Press T to chat. Your own world is safe at home.`,"sys");lock();}
   catch(e){NET.guest=false;msg.textContent=e.message;}}
 function netLeave(why){if(!NET.on)return;const wasGuest=NET.guest;try{navigator.sendBeacon("/api/blocks/"+NET.code+"/leave",new Blob([JSON.stringify({player:NET.me,token:NET.token})],{type:"application/json"}));}catch(e){}
-  NET.on=false;NETOUT=null;for(const id in NET.P)netDrop(id);if(wasGuest){playing=false;toast(why||"Going home…",2500);setTimeout(()=>location.reload(),why?2400:300);}else{chatLine("🔒 Your world is closed to friends now.","sys");NET.host=false;netUI();}}
+  NET.on=false;NETOUT=null;for(const id in NET.P)netDrop(id);if(wasGuest){playing=false;toast(why||"Going home…",2500);setTimeout(()=>location.reload(),why?2400:300);}else{netFly(false);chatLine("🔒 Your world is closed to friends now.","sys");NET.host=false;netUI();}}
 function netGone(why){if(!NET.on)return;netLeave(why);}
 let netLast=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.25,(n-netLast)/1000);netLast=n;if(playing)netTick(dt);},50);   // its own timer: keeps going while a chest or the bag is open
 addEventListener("pagehide",()=>{if(NET.on){try{navigator.sendBeacon("/api/blocks/"+NET.code+"/leave",new Blob([JSON.stringify({player:NET.me,token:NET.token})],{type:"application/json"}));}catch(e){}}});
@@ -4312,7 +4312,7 @@ function chatSend(){const t=$("#chatIn").value.trim().slice(0,140);chatClose();i
 // ---- the host's commands ----
 const CMDHELP=[["/time day · noon · sunset · night · midnight","change the time"],["/weather clear · rain · storm","change the weather"],["/gamemode creative · survival [name|all]","switch how someone plays"],
   ["/give <name|me|all> <item> [how many]","give things (e.g. /give Sam diamond 5)"],["/tp <name>","go to a player"],["/tp <name> here","bring a player to you"],["/tp <x> <y> <z>","jump to a place"],
-  ["/heal [name|all]","fill hearts and hunger"],["/say <words>","a big message for everyone"],["/kick <name>","send a player home"],["/players","who's here"]];
+  ["/fly [name|me|all] [on|off]","let someone fly, even in survival (double-tap Space)"],["/heal [name|all]","fill hearts and hunger"],["/say <words>","a big message for everyone"],["/kick <name>","send a player home"],["/players","who's here"]];
 function netWho(n){n=String(n||"").toLowerCase();if(!n)return null;if(n==="me")return {id:NET.me,name:netName(),me:true};const L=NET.view.filter(p=>p.id!==NET.me);return L.find(p=>p.name.toLowerCase()===n)||L.find(p=>p.name.toLowerCase().startsWith(n))||null;}
 function itemByName(s){s=String(s||"").toLowerCase().replace(/[_\-]+/g," ").trim();if(!s)return 0;let i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase()===s);if(i<1)i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase()===s.replace(/s$/,""));if(i<1)i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase().startsWith(s));if(i<1)i=BL.findIndex((b,j)=>j&&!b.hide&&b.n.toLowerCase().includes(s));return i>0?i:0;}
 function netCommand(t){chatLine(`<i>${esc(t)}</i>`,"me");if(!NET.host){chatLine("Only the host (the person whose world this is) can use commands.","err");return;}
@@ -4329,15 +4329,20 @@ function netCommand(t){chatLine(`<i>${esc(t)}</i>`,"me");if(!NET.host){chatLine(
     const p=netWho(a[0]);if(!p||p.me){say("Who? Try /tp Sam, /tp Sam here, or /tp 100 40 -20.","err");return;}
     if((a[1]||"").toLowerCase()==="here"){if(DIM){say("Go back to the overworld first.","err");return;}send(p.id,{k:"tp",x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2)});say(`🌀 Bringing ${esc(p.name)} to you.`);return;}
     if(!p.s||p.s[7]!==DIM){say(`${esc(p.name)} isn't in this world right now.`,"err");return;}P.x=p.s[0]+.8;P.y=p.s[1]+.2;P.z=p.s[2];P.vx=P.vy=P.vz=0;ME.peak=null;say(`🌀 You went to ${esc(p.name)}.`);return;}
+  if(c==="fly"){let who=a[0]||"me",o=(a[1]||"").toLowerCase();if(/^(on|off)$/.test(who.toLowerCase())){o=who.toLowerCase();who="me";}
+    if(who==="all"){const on=o!=="off";netFly(on);send(0,{k:"fly",on});say(on?"🕊️ Everyone can fly now — double-tap Space.":"🕊️ Flying is off for everyone.");return;}
+    const p=netWho(who);if(!p){say(`No player called "${esc(who)}".`,"err");return;}const on=o?o==="on":(p.me?!ME.canFly:true);if(p.me)netFly(on);else send(p.id,{k:"fly",on});say(on?`🕊️ ${esc(p.name)} can fly now.`:`🕊️ ${esc(p.name)} can't fly any more.`);return;}
   if(c==="heal"){const who=a[0]||"me";if(who==="all"){netHeal();send(0,{k:"heal"});say("❤️ Everyone is healed.");return;}const p=netWho(who);if(!p){say(`No player called "${esc(who)}".`,"err");return;}if(p.me)netHeal();else send(p.id,{k:"heal"});say(`❤️ ${esc(p.name)} is healed.`);return;}
   if(c==="say"){const m=a.join(" ").slice(0,120);if(!m){say("Try /say Welcome to my world!","err");return;}send(0,{k:"say",text:m});return;}
   if(c==="kick"){const p=netWho(a[0]);if(!p||p.me){say("Who? Try /kick Sam.","err");return;}send(p.id,{k:"kick"});say(`👢 ${esc(p.name)} was sent home.`);return;}
   say(`I don't know "/${esc(c)}". Type /help to see the commands.`,"err");}
-function netSetMode(m){MODE=m;if(m!=="creative"){P.fly=false;}$("#mode").textContent=MODE==="creative"?(TOUCH?"Creative — tap ⬆ twice to fly":"Creative — double-tap Space to fly"):"Survival";if(WIN)closeWin();hud();bars();}
+function netSetMode(m){MODE=m;if(m!=="creative"&&!ME.canFly){P.fly=false;}$("#mode").textContent=MODE==="creative"?(TOUCH?"Creative — tap ⬆ twice to fly":"Creative — double-tap Space to fly"):"Survival";if(WIN)closeWin();hud();bars();}
+function netFly(on){ME.canFly=!!on;if(!on&&MODE!=="creative"&&P.fly){P.fly=false;ME.peak=null;ME.fx=ME.fx||{};ME.fx.slowfall=Math.max(ME.fx.slowfall||0,8);fxHud();}if(MODE!=="creative")$("#mode").textContent=on?(TOUCH?"Survival — tap ⬆ twice to fly":"Survival — double-tap Space to fly"):"Survival";}
 function netHeal(){ME.hp=20;ME.food=20;ME.air=10;bars();burstColor(P.x,P.y+1.2,P.z,0xff6080,12);}
 function netRunCmd(c,from){if(c.k==="mode"&&(c.m==="creative"||c.m==="survival")){netSetMode(c.m);toast(`🎮 ${from||"The host"} switched you to ${c.m}.`,2200);}
   else if(c.k==="give"&&BL[c.id]&&c.n>0){give(c.id,Math.min(640,c.n));hud();toast(`🎁 ${from||"The host"} gave you ${c.n} ${BL[c.id].n}.`,2200);}
   else if(c.k==="tp"&&Number.isFinite(c.x)){if(DIM){toast("The host wants you — go back to the overworld.",2000);return;}P.x=c.x+.8;P.y=c.y+.2;P.z=c.z;P.vx=P.vy=P.vz=0;ME.peak=null;toast(`🌀 ${from||"The host"} brought you over.`,1800);}
+  else if(c.k==="fly"){netFly(c.on);toast(c.on?`🕊️ ${from||"The host"} let you fly! ${TOUCH?"Tap ⬆ twice":"Double-tap Space"} to take off.`:`🕊️ ${from||"The host"} turned your flying off.`,2600);}
   else if(c.k==="heal"){netHeal();toast(`❤️ ${from||"The host"} healed you.`,1600);}
   else if(c.k==="say"&&c.text){toast(`📣 ${from}: ${String(c.text).slice(0,120)}`,4000);}
   else if(c.k==="kick"){netGone(`👢 ${from||"The host"} sent you home.`);}}
