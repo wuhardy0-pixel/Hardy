@@ -2509,7 +2509,7 @@ def require_passcode():
                             "/api/track", "/api/feedback", "/api/me", "/signout", "/api/order",
                             "/api/products", "/api/agent/order", "/openapi.json", "/llms.txt", "/robots.txt",
                             "/.well-known/ucp", "/terms")
-                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
+                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
                       or p.startswith("/item/"))
         ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p == "/market" or p.startswith("/api/market/") or p.startswith("/go/")
@@ -3645,6 +3645,146 @@ def sr_leave(code):
         if r["status"] == "play" and me["team"] == "robber" and not me["busted"]: _sr_step(r, _time.time())
         _sr_fix_host(r)
         if not _sr_humans(r): SR_ROOMS.pop(r["code"], None)
+        return jsonify(ok=True)
+
+# ============================ Blockwild: play with friends ====================
+# 2026-12-10 Barbara: "2 players and the person who created a game which is a server has commands".
+# The host's browser owns the world. A room here keeps a copy of it (seed + changes, sent by the host), then
+# passes along block changes, where everyone is, chat, chest contents and the host's commands. Memory only.
+BW_ROOMS, _bw_lock = {}, threading.Lock()
+BW_MAX, BW_LOG_MAX, BW_SNAP_MAX = 6, 60000, 6_000_000
+def _bw_code():
+    while True:
+        c = "".join(_secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(4))
+        if c not in BW_ROOMS: return c
+def _bw_name(x):
+    n = re.sub(r"[<>&\"'\x00-\x1f]", "", str(x.get("name") or "")).strip()
+    return (n or "Player")[:14]
+def _bw_event(r, k, **kw):
+    r["ev_n"] += 1; r["events"].append(dict(n=r["ev_n"], k=k, **kw)); del r["events"][:-300]
+def _bw_live(r, now=None):
+    now = now or _time.time()
+    return [p for p in r["players"] if not p["left"] and now - p["seen"] < 25]
+def _bw_player(r, x, host=False):
+    pid = r["next_id"]; r["next_id"] += 1
+    names = {p["name"].lower() for p in _bw_live(r)}; name = _bw_name(x); base = name
+    for i in range(2, 20):
+        if name.lower() not in names: break
+        name = f"{base[:11]}{i}"
+    p = {"id": pid, "name": name, "token": _secrets.token_urlsafe(12), "seen": _time.time(), "s": None, "left": False, "host": host}
+    r["players"].append(p); return p
+def _bw_players(r):
+    return [{"id": p["id"], "name": p["name"], "host": p["host"], "s": p["s"]} for p in _bw_live(r)]
+def _bw_auth(code, x):
+    r = BW_ROOMS.get((code or "").upper()[:6])
+    if not r or r.get("closed"): return None, None, (jsonify(error="That world isn't open any more."), 410)
+    try: pid = int(x.get("player"))
+    except (TypeError, ValueError): return r, None, (jsonify(error="Join the world first."), 401)
+    me = next((p for p in r["players"] if p["id"] == pid), None)
+    if not me or me["token"] != x.get("token"): return r, None, (jsonify(error="That seat isn't yours."), 403)
+    if me["left"]: return r, None, (jsonify(error=me.get("why") or "You left this world."), 403)
+    me["seen"] = r["touched"] = _time.time(); return r, me, None
+def _bw_edits(lst, by):
+    out = []
+    for e in (lst if isinstance(lst, list) else [])[:800]:
+        if not isinstance(e, list) or len(e) < 5: continue
+        try: x, y, z, b, d = (int(v) for v in e[:5])
+        except (TypeError, ValueError): continue
+        if abs(x) < 10_000_000 and abs(z) < 10_000_000 and 0 < y < 96 and 0 <= b < 4096 and 0 <= d <= 2: out.append([x, y, z, b, d, by])
+    return out
+def _bw_since(r, since, cap=6000):
+    log = r["log"]; first = r["seq"] - len(log)          # log[i] has seq first+i+1
+    i = max(0, int(since) - first) if isinstance(since, (int, float)) else 0
+    return [[first + j + 1] + log[j] for j in range(i, min(len(log), i + cap))]
+@app.post("/api/blocks/create")
+def bw_create():
+    if (request.content_length or 0) > BW_SNAP_MAX: return jsonify(error="This world is too big to share right now."), 413
+    x = request.get_json(silent=True) or {}
+    snap = x.get("snap")
+    if not isinstance(snap, dict) or "seed" not in snap: return jsonify(error="The world didn't come through — try again."), 400
+    with _bw_lock:
+        for c in [c for c, q in BW_ROOMS.items() if _time.time() - q["touched"] > 3 * 3600 or q.get("closed")]: BW_ROOMS.pop(c, None)
+        if len(BW_ROOMS) > 100: return jsonify(error="Too many worlds open right now — try again soon."), 429
+        code = _bw_code()
+        r = BW_ROOMS[code] = {"code": code, "players": [], "next_id": 1, "touched": _time.time(), "events": [], "ev_n": 0,
+                              "snap": snap, "snap_seq": 0, "log": [], "seq": 0, "clock": snap.get("clock"), "clock_t": _time.time(), "rain": 0}
+        me = _bw_player(r, x, host=True)
+        _bw_event(r, "info", text=f"🌍 {me['name']} opened their world.")
+        return jsonify(ok=True, code=code, player=me["id"], token=me["token"], seq=0, ev=r["ev_n"], players=_bw_players(r))
+@app.post("/api/blocks/join/<code>")
+def bw_join(code):
+    x = request.get_json(silent=True) or {}
+    with _bw_lock:
+        r = BW_ROOMS.get((code or "").upper()[:6])
+        if not r or r.get("closed"): return jsonify(error="No open world with that code. Check the letters with your friend."), 404
+        if len(_bw_live(r)) >= BW_MAX: return jsonify(error=f"That world is full ({BW_MAX} players)."), 409
+        me = _bw_player(r, x)
+        _bw_event(r, "info", text=f"👋 {me['name']} joined the world.")
+        return jsonify(ok=True, code=r["code"], player=me["id"], token=me["token"], snap=r["snap"],
+                       edits=_bw_since(r, r["snap_seq"], cap=BW_LOG_MAX), seq=r["seq"], ev=r["ev_n"], players=_bw_players(r))
+@app.post("/api/blocks/<code>/snap")
+def bw_snap(code):
+    if (request.content_length or 0) > BW_SNAP_MAX: return jsonify(error="Too big."), 413
+    x = request.get_json(silent=True) or {}
+    with _bw_lock:
+        r, me, err = _bw_auth(code, x)
+        if err: return err
+        if not me["host"]: return jsonify(error="Only the host can do that."), 403
+        if isinstance(x.get("snap"), dict) and "seed" in x["snap"]:
+            first = r["seq"] - len(r["log"]); r["snap"], r["snap_seq"] = x["snap"], r["seq"]
+            del r["log"][:r["seq"] - first]; r["need_snap"] = False
+        return jsonify(ok=True)
+@app.post("/api/blocks/<code>/tick")
+def bw_tick(code):
+    x = request.get_json(silent=True) or {}
+    with _bw_lock:
+        r, me, err = _bw_auth(code, x)
+        if err: return err
+        now = _time.time()
+        s = x.get("s")
+        if isinstance(s, list) and len(s) >= 8: me["s"] = [round(_sr_num(v, 1e7), 2) for v in s[:9]]
+        new = _bw_edits(x.get("edits"), me["id"])
+        if new:
+            r["log"].extend(new); r["seq"] += len(new)
+            if len(r["log"]) > BW_LOG_MAX:
+                cut = len(r["log"]) - BW_LOG_MAX; del r["log"][:cut]; r["need_snap"] = True
+        if me["host"]:
+            if x.get("clock") is not None: r["clock"], r["clock_t"] = _sr_num(x.get("clock"), 1), now
+            if x.get("rain") in (0, 1, 2): r["rain"] = x["rain"]
+        t = re.sub(r"[\x00-\x1f]", "", str(x.get("chat") or "")).strip()[:140]
+        if t: _bw_event(r, "chat", by=me["id"], **{"from": me["name"], "text": t})
+        ch = x.get("chest")
+        if isinstance(ch, list) and len(ch) == 2 and isinstance(ch[1], list) and len(str(ch[1])) < 12000:
+            _bw_event(r, "chest", by=me["id"], key=str(ch[0])[:40], a=ch[1][:27])
+        cmd = x.get("cmd")
+        if isinstance(cmd, dict) and me["host"] and isinstance(cmd.get("c"), dict) and len(str(cmd["c"])) < 600:
+            to = cmd.get("to") if isinstance(cmd.get("to"), int) else 0
+            c = cmd["c"]
+            if c.get("k") == "kick":
+                tgt = next((p for p in r["players"] if p["id"] == to and not p["host"] and not p["left"]), None)
+                if tgt:
+                    tgt["left"], tgt["why"] = True, f"👢 {me['name']} sent you home."
+                    _bw_event(r, "info", text=f"👢 {tgt['name']} was sent home by the host.")
+            elif c.get("k") == "say":
+                _bw_event(r, "say", by=me["id"], **{"from": me["name"], "text": re.sub(r"[\x00-\x1f]", "", str(c.get("text") or ""))[:120]})
+            else:
+                _bw_event(r, "cmd", by=me["id"], to=to, c=c, **{"from": me["name"]})
+        host = next((p for p in r["players"] if p["host"]), None)
+        if not me["host"] and (not host or host["left"] or now - host["seen"] > 60):
+            r["closed"] = True; return jsonify(error="🏠 The host closed their world, so you went home."), 410
+        ev = x.get("ev") if isinstance(x.get("ev"), int) else 0
+        return jsonify(ok=True, edits=_bw_since(r, x.get("since", 0)), seq=r["seq"], events=[e for e in r["events"] if e["n"] > ev],
+                       players=_bw_players(r), clock=r["clock"], age=round(now - r["clock_t"], 2), rain=r["rain"],
+                       need_snap=bool(me["host"] and r.get("need_snap")))
+@app.post("/api/blocks/<code>/leave")
+def bw_leave(code):
+    x = request.get_json(silent=True, force=True) or {}
+    with _bw_lock:
+        r, me, err = _bw_auth(code, x)
+        if err: return jsonify(ok=True)
+        me["left"] = True
+        if me["host"]: r["closed"] = True
+        else: _bw_event(r, "info", text=f"🚪 {me['name']} went home.")
         return jsonify(ok=True)
 
 # ============================ News Tracker ====================================
