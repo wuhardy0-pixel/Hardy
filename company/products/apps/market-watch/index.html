@@ -1,0 +1,184 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Market Watch — Hardy Wu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6f3ec;--panel:#fffdf8;--ink:#1c1a16;--muted:#6a645a;--line:#e3ddd0;--accent:#b3401a;--accent-soft:#f8e4d8;--good:#1d6f42;--chip:#efe9dd;--star:#c98a00}
+@media (prefers-color-scheme:dark){:root{--bg:#14120f;--panel:#1d1a16;--ink:#f1ece3;--muted:#a59e92;--line:#332e27;--accent:#f08a5d;--accent-soft:#3a231a;--good:#7bd3a0;--chip:#2a251f;--star:#f0c040}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:16px;line-height:1.45;padding-top:env(safe-area-inset-top)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hwrap{max-width:760px;margin:0 auto;padding:12px 16px 0}
+h1{font-family:Newsreader,Georgia,serif;font-size:26px;margin:0;font-weight:700;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1 small{font-family:"Source Sans 3",sans-serif;font-size:13px;color:var(--muted);font-weight:400}
+.tabs{display:flex;gap:6px;margin:10px 0 8px}
+.tab{flex:1;font:inherit;font-weight:700;font-size:15px;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:13.5px;padding:5px 12px 5px 6px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;max-width:230px}
+.chip span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip img{width:24px;height:24px;border-radius:6px}
+.chip .n{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.on .n{color:var(--bg);opacity:.75}
+.chip.all{padding-left:12px}
+main{max-width:760px;margin:0 auto;padding:10px 16px 90px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.tools input{flex:1 1 200px;font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:0}
+.tools select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:0 0 10px;flex-wrap:wrap}
+.status button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.placeinfo{display:none;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.placeinfo.on{display:flex}
+.placeinfo img{width:52px;height:52px;border-radius:12px}
+.placeinfo b{font-size:17px;display:block}
+.placeinfo small{color:var(--muted);font-size:13px}
+.placeinfo a{color:var(--accent);font-size:13px;font-weight:600}
+.post{display:grid;grid-template-columns:52px 1fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden}
+.vote{background:var(--chip);display:flex;flex-direction:column;align-items:center;padding:12px 4px;gap:2px;font-size:13px;color:var(--muted);text-align:center}
+.vote .up{font-size:18px;line-height:1;color:var(--accent)}
+.vote b{font-size:15px;color:var(--ink)}
+.vote small{font-size:10.5px;line-height:1.1}
+.body{padding:10px 14px 10px 12px;min-width:0}
+.meta{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.meta img{width:20px;height:20px;border-radius:5px}
+.meta .pl{font-weight:700;color:var(--ink);cursor:pointer}
+.meta .kind{background:var(--chip);border-radius:999px;padding:0 7px}
+.stars{color:var(--star);letter-spacing:1px}
+.post h3{font-family:Newsreader,Georgia,serif;font-size:18.5px;line-height:1.25;margin:6px 0 4px;font-weight:700;overflow-wrap:anywhere}
+.post .txt{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.post.open .txt{display:block}
+.foot{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted);align-items:center}
+.foot button{font:inherit;font-size:13px;font-weight:600;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
+.foot a{color:var(--muted);font-weight:600}
+mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px;font-size:15px}
+.more{display:block;margin:14px auto;font:inherit;font-weight:700;font-size:14px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+details.src{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px}
+details.src summary{cursor:pointer;font-weight:700}
+details.src ul{margin:8px 0 2px;padding-left:18px}
+details.src li{margin:3px 0}
+.ok{color:var(--good);font-weight:700}.wait{color:var(--accent);font-weight:700}
+</style></head><body>
+<header><div class="hwrap">
+  <h1>📣 Market Watch <small>What people complain about, word for word</small></h1>
+  <div class="tabs">
+    <button class="tab" data-board="games">🎮 Gamers</button>
+    <button class="tab" data-board="providers">🧠 Mental-health providers</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</div></header>
+<main>
+  <details class="src" id="src">
+    <summary>Where these complaints come from</summary>
+    <ul>
+      <li><span class="ok">On:</span> <b>App Store reviews</b>: every 1- and 2-star review. Gamers: today's top 50 iPhone games. Providers: the apps therapists use to run their practice. Checked every 6 hours and kept for good.</li>
+      <li><span class="wait">Waiting:</span> <b>Reddit</b>: needs Reddit's approval (data access request).</li>
+      <li><span class="wait">Not yet:</span> <b>Steam</b> (PC games) is not letting us read reviews right now; <b>Bluesky</b> needs a free sign-in.</li>
+      <li>App Store reviews don't have public replies, so there are no reply threads yet. Reddit and Bluesky would bring those.</li>
+    </ul>
+  </details>
+  <div class="placeinfo" id="placeinfo"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search complaints, e.g. price, crash, insurance, ads">
+    <select id="sort"><option value="new">Newest first</option><option value="agreed">Most agreed</option></select>
+    <select id="days"><option value="0">All time</option><option value="1">Last day</option><option value="7">Last week</option><option value="30">Last month</option></select>
+    <select id="stars"><option value="">1 and 2 stars</option><option value="1">1 star only</option><option value="2">2 stars only</option></select>
+  </div>
+  <div class="status"><span id="count">Loading…</span><button id="refresh">Check for new ones</button></div>
+  <div id="list"></div>
+  <button class="more" id="more" hidden>Show more</button>
+</main>
+<script>
+const S = {board: "games", place: "", offset: 0, items: [], total: 0, places: []};
+try { const b = localStorage.getItem("mw_board"); if (b === "providers" || b === "games") S.board = b; } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hi(s) {                         // highlight the searched words
+  const q = $("q").value.trim(); let h = esc(s);
+  if (!q) return h;
+  const re = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split(/\s+/).filter(Boolean).join("|") + ")", "gi");
+  return h.replace(re, "<mark>$1</mark>");
+}
+function ago(iso) {
+  if (!iso) return "";
+  const d = new Date(iso), m = (Date.now() - d) / 60000;
+  if (m < 60) return Math.max(1, Math.round(m)) + " min ago";
+  if (m < 1440) return Math.round(m / 60) + " h ago";
+  if (m < 1440 * 7) return Math.round(m / 1440) + " d ago";
+  return d.toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
+}
+const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+async function load(append) {
+  if (!append) { S.offset = 0; S.items = []; }
+  const p = new URLSearchParams({board: S.board, place: S.place, q: $("q").value.trim(), sort: $("sort").value, days: $("days").value, stars: $("stars").value, offset: S.offset});
+  let j;
+  try { const r = await fetch("/api/market/feed?" + p); j = await r.json(); }
+  catch (e) { $("count").textContent = "Couldn't load. Check your connection and try again."; return; }
+  if (!j.ok) { $("count").textContent = j.error || "Couldn't load."; return; }
+  S.total = j.total; S.places = j.places; S.items = S.items.concat(j.items); S.offset = S.items.length;
+  drawChips(); drawPlace(); drawList();
+  $("count").textContent = S.total.toLocaleString() + (S.total === 1 ? " complaint" : " complaints") + (j.last_checked ? " · last checked " + ago(j.last_checked) : "") + (j.busy ? " · checking now…" : "");
+  if (j.busy) setTimeout(() => { if (!S.items.length || S.offset <= 30) load(false); }, 15000);
+}
+function drawTabs() { document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.board === S.board)); }
+function drawChips() {
+  const all = S.places.reduce((a, p) => a + p.total, 0);
+  let h = `<button class="chip all${S.place ? "" : " on"}" data-place="">All apps <span class="n">${all.toLocaleString()}</span></button>`;
+  for (const p of S.places) {
+    if (!p.total && !p.active) continue;
+    h += `<button class="chip${S.place === p.id ? " on" : ""}" data-place="${esc(p.id)}" title="${esc(p.name)}">${p.icon ? `<img src="${esc(p.icon)}" alt="" loading="lazy">` : ""}<span class="nm">${esc(p.name)}</span><span class="n">${p.week ? p.week + " this week" : p.total}</span></button>`;
+  }
+  $("chips").innerHTML = h;
+}
+function drawPlace() {
+  const p = S.places.find(x => x.id === S.place), el = $("placeinfo");
+  if (!p) { el.classList.remove("on"); return; }
+  const where = S.board === "games" ? (p.active && p.rank ? `#${p.rank} in today's top iPhone games` : "No longer in the top games; older complaints kept") : "Used by mental-health providers";
+  el.innerHTML = `${p.icon ? `<img src="${esc(p.icon)}" alt="">` : ""}<div><b>${esc(p.name)}</b><small>${esc(p.kind || "")} · ${where} · ${p.total.toLocaleString()} complaints, ${p.week} this week</small></div>`;
+  el.classList.add("on");
+}
+function drawList() {
+  if (!S.items.length) {
+    const filtering = $("q").value.trim() || S.place || $("days").value !== "0" || $("stars").value;
+    $("list").innerHTML = `<div class="empty">${filtering ? "No complaints match. Try a different word or a longer time." : "No complaints collected yet. The first check takes about 15 minutes; tap <b>Check for new ones</b> if it hasn't started."}</div>`;
+    $("more").hidden = true; return;
+  }
+  $("list").innerHTML = S.items.map((it, i) => `
+  <article class="post" data-i="${i}">
+    <div class="vote"><span class="up">▲</span><b>${it.helpful}</b><small>found<br>helpful</small></div>
+    <div class="body">
+      <div class="meta">${it.place_icon ? `<img src="${esc(it.place_icon)}" alt="">` : ""}<span class="pl" data-place="${esc(it.place_id)}">${esc(it.place_name || "")}</span>${it.place_kind ? `<span class="kind">${esc(it.place_kind)}</span>` : ""}<span class="stars" title="${it.rating} out of 5 stars">${stars(it.rating)}</span><span>${ago(it.posted)}</span></div>
+      <h3>${hi(it.title)}</h3>
+      <div class="txt">${hi(it.body)}</div>
+      <div class="foot">${it.body.length > 280 ? `<button class="rm">Read more</button>` : ""}<span>${it.source}${it.version ? " · version " + esc(it.version) : ""}</span>${it.place_url ? `<a href="${esc(it.place_url)}" target="_blank" rel="noopener">See the app ↗</a>` : ""}</div>
+    </div>
+  </article>`).join("");
+  $("more").hidden = S.items.length >= S.total;
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  S.board = t.dataset.board; S.place = "";
+  try { localStorage.setItem("mw_board", S.board); } catch (e) {}
+  drawTabs(); window.scrollTo(0, 0); load(false);
+});
+$("chips").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; S.place = c.dataset.place; window.scrollTo(0, 0); load(false); };
+$("list").onclick = e => {
+  const pl = e.target.closest(".pl"); if (pl) { S.place = pl.dataset.place; window.scrollTo(0, 0); load(false); return; }
+  const rm = e.target.closest(".rm"); if (rm) { const post = rm.closest(".post"); post.classList.toggle("open"); rm.textContent = post.classList.contains("open") ? "Show less" : "Read more"; }
+};
+let qt; $("q").oninput = () => { clearTimeout(qt); qt = setTimeout(() => load(false), 350); };
+["sort", "days", "stars"].forEach(id => $(id).onchange = () => load(false));
+$("more").onclick = () => load(true);
+$("refresh").onclick = async () => {
+  $("refresh").disabled = true; $("count").textContent = "Checking the App Store… new complaints appear over the next few minutes.";
+  try { await fetch("/api/market/refresh", {method: "POST"}); } catch (e) {}
+  setTimeout(() => { $("refresh").disabled = false; load(false); }, 20000);
+};
+window.__mw = {state: () => S, load};
+drawTabs(); load(false);
+</script>
+<script>window.FEEDBACK_GAME="Market Watch";window.FEEDBACK_POS={right:"14px",bottom:"16px"};</script>
+<script src="/track.js" defer></script>
+</body></html>

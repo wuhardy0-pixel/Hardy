@@ -98,6 +98,9 @@ PORTFOLIO = {
             "news-tracker": {"name": "AI News Tracker", "emoji": "📰",
                 "desc": "Follow the topics you care about. Fresh headlines for each, what's new since you last looked, saved stories, and a one-minute AI briefing.",
                 "link": "/news", "link_label": "Open"},
+            "market-watch": {"name": "Market Watch", "emoji": "📣",
+                "desc": "What people complain about, word for word: gamers on the top games, and mental-health providers on the tools they use.",
+                "link": "/market", "link_label": "Open"},
         }},
     "games": {"title": "Video Games", "emoji": "🎮", "blurb": "Games built by Hardy Wu — play them free.",
         "items": {
@@ -2111,12 +2114,12 @@ def dest(tgt):
     to = tgt["to"]
     if to.startswith("http"): return to
     if not on_real_site(): return to
-    served_here = to.startswith("/play/") or to in PLAY_KEYS or to == "/news"   # pages the server serves, not the static site
+    served_here = to.startswith("/play/") or to in PLAY_KEYS or to in ("/news", "/market")   # pages the server serves, not the static site
     return (PLAY_ORIGIN if served_here else SITE_ORIGIN) + to
 
 # short login addresses: logbook.hardywu.com, lognovab.hardywu.com, …
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
-               "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
+               "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "marketwatch": "logmarket", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
                "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim","3d": "log3d", "": "log"}
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
 
@@ -2136,7 +2139,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash","/news": "newstracker"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash","/news": "newstracker", "/market": "marketwatch"}
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2503,7 +2506,7 @@ def require_passcode():
                       or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
                       or p.startswith("/item/"))
-        ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p.startswith("/go/")
+        ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p == "/market" or p.startswith("/api/market/") or p.startswith("/go/")
               or open_paths
               or any(p == f"/{sec}" or p.startswith(f"/{sec}/") for sec in PORTFOLIO))
         if not ok:
@@ -2511,7 +2514,7 @@ def require_passcode():
         if open_paths:
             return None
         # browsing is open to everyone; playing a game (or Hardy's report) asks who you are
-        needs_login = p.startswith("/play/") or p in ("/activity", "/orders", "/feedback", "/news", "/costs") or p.startswith("/api/news/") or p.startswith("/api/elementum/")   # /approve/ checks its own code first
+        needs_login = p.startswith("/play/") or p in ("/activity", "/orders", "/feedback", "/news", "/market", "/costs") or p.startswith("/api/news/") or p.startswith("/api/market/") or p.startswith("/api/elementum/")   # /approve/ checks its own code first
         if needs_login and not visitor() and p.startswith("/api/elementum/"):
             return jsonify(error="Please sign in."), 401   # Elementum multiplayer: a game call, not a page
         if needs_login and not visitor():
@@ -5839,3 +5842,156 @@ if __name__=="__main__":
                                             debug=False, use_reloader=False),
                      daemon=True).start()
     app.run(host="127.0.0.1",port=5000,debug=False)
+# ============================ Market Watch ====================================
+# 2026-12-10 (from a user's feedback): "Indie games" news means nothing without knowing the games;
+# show what people actually COMPLAIN about instead. Two boards: gamers and mental-health providers.
+# No AI grouping (owner: "don't group the complaints"): every complaint is listed on its own.
+# Source today: Apple App Store reviews (public RSS, allowed, no sign-up); a complaint = a 1- or 2-star review.
+# Reddit refuses this server (403) until Reddit approves a Data Access Request: never work around that.
+# Steam's review reader redirects us away (2026-12-10) and Bluesky search needs a sign-in: later sources.
+MARKET_DIR = APP_DIR.parent / "market-watch"
+MARKET_EVERY = 6 * 3600                 # collector pause between rounds
+MARKET_PROVIDER_APPS = {                # apps therapists use to run their practice (App Store ids)
+    738207604: "Practice software", 6749870103: "Practice software", 6757866746: "Practice software",
+    1548358283: "Therapy network", 6783091001: "Therapy network", 6758007855: "Therapy network",
+    1580778155: "Directory listing", 1080857171: "Patient messaging", 393642611: "Clinician network",
+    1512795774: "ABA practice software", 1628316557: "ABA practice software"}
+MARKET_GAME_CHARTS = ["topgrossingapplications", "topfreeapplications"]   # genre 6014 = Games, US store, 25 each
+MARKET_UA = "market-watch-reader/1.0"
+_market_lock = threading.Lock()
+def _market_init():
+    con = db(); con.executescript("""
+    CREATE TABLE IF NOT EXISTS market_places(id TEXT PRIMARY KEY, board TEXT NOT NULL, name TEXT, kind TEXT, icon TEXT, url TEXT,
+      rank INTEGER, active INTEGER NOT NULL DEFAULT 1, last_checked TEXT);
+    CREATE TABLE IF NOT EXISTS market_items(id TEXT PRIMARY KEY, board TEXT NOT NULL, source TEXT NOT NULL, place_id TEXT NOT NULL,
+      rating INTEGER, title TEXT, body TEXT, helpful INTEGER DEFAULT 0, votes INTEGER DEFAULT 0, version TEXT, posted TEXT, first_seen TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS market_items_board ON market_items(board, posted);
+    CREATE INDEX IF NOT EXISTS market_items_place ON market_items(place_id, posted);
+    CREATE TABLE IF NOT EXISTS market_seen(id TEXT PRIMARY KEY, place_id TEXT NOT NULL);   -- every review read (any stars), so re-reads stop early
+    CREATE INDEX IF NOT EXISTS market_seen_place ON market_seen(place_id);
+    """); con.commit(); con.close()
+_market_init()
+def _market_get(url):
+    req = _ur.Request(url, headers={"User-Agent": MARKET_UA, "Accept": "application/json"})
+    return json.loads(_ur.urlopen(req, timeout=20).read().decode("utf-8", "replace"))
+def _market_lookup(ids):
+    """App Store details (name, icon, kind, page) for up to 100 app ids at once."""
+    out = {}
+    for i in range(0, len(ids), 100):
+        j = _market_get("https://itunes.apple.com/lookup?country=us&id=" + ",".join(str(x) for x in ids[i:i + 100]))
+        for r in j.get("results", []):
+            g = [x for x in (r.get("genres") or []) if x not in ("Games", "Entertainment")]
+            out[int(r["trackId"])] = {"name": r.get("trackName"), "icon": r.get("artworkUrl100"), "url": r.get("trackViewUrl"),
+                                      "kind": (g[0] + " game") if r.get("primaryGenreName") == "Games" and g else None}
+    return out
+def market_refresh_places():
+    """Gamers board = today's top 25 grossing + top 25 free games; providers board = the fixed list above."""
+    games = []
+    for chart in MARKET_GAME_CHARTS:
+        try:
+            for e in _market_get(f"https://itunes.apple.com/us/rss/{chart}/limit=25/genre=6014/json")["feed"]["entry"]:
+                gid = int(e["id"]["attributes"]["im:id"])
+                if gid not in games: games.append(gid)
+        except Exception as e:                                             # noqa: BLE001
+            print("[market] chart", chart, type(e).__name__, flush=True)
+    info = _market_lookup(games + list(MARKET_PROVIDER_APPS))
+    con = db()
+    if games: con.execute("UPDATE market_places SET active=0, rank=NULL WHERE board='games'")   # fallen off the charts: old complaints stay
+    for rank, gid in enumerate(games, 1):
+        d = info.get(gid, {})
+        con.execute("""INSERT INTO market_places(id,board,name,kind,icon,url,rank,active) VALUES(?,?,?,?,?,?,?,1)
+                       ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=COALESCE(excluded.kind,kind), icon=excluded.icon, url=excluded.url, rank=excluded.rank, active=1""",
+                    (f"as:{gid}", "games", d.get("name") or str(gid), d.get("kind") or "Game", d.get("icon"), d.get("url"), rank))
+    for rank, (aid, kind) in enumerate(MARKET_PROVIDER_APPS.items(), 1):
+        d = info.get(aid, {})
+        con.execute("""INSERT INTO market_places(id,board,name,kind,icon,url,rank,active) VALUES(?,?,?,?,?,?,?,1)
+                       ON CONFLICT(id) DO UPDATE SET name=COALESCE(excluded.name,name), kind=excluded.kind, icon=COALESCE(excluded.icon,icon), url=COALESCE(excluded.url,url), rank=excluded.rank, active=1""",
+                    (f"as:{aid}", "providers", d.get("name") or str(aid), kind, d.get("icon"), d.get("url"), rank))
+    con.commit(); con.close()
+def _market_utc(s):
+    try: return datetime.datetime.fromisoformat(s).astimezone(datetime.timezone.utc).isoformat()
+    except ValueError: return now_iso()
+def market_collect_place(pid, board):
+    """Read up to 10 pages (500 newest reviews) of one app; keep every 1- and 2-star review; stop at a page with nothing new."""
+    aid = pid.split(":", 1)[1]; added = 0
+    con = db(); seen = {r[0] for r in con.execute("SELECT id FROM market_seen WHERE place_id=?", (pid,))}; con.close()
+    for page in range(1, 11):
+        try:
+            entries = _market_get(f"https://itunes.apple.com/us/rss/customerreviews/page={page}/id={aid}/sortby=mostrecent/json")["feed"].get("entry") or []
+        except Exception as e:                                             # noqa: BLE001
+            print("[market] reviews", aid, page, type(e).__name__, flush=True); break
+        if isinstance(entries, dict): entries = [entries]
+        entries = [e for e in entries if "im:rating" in e]
+        if not entries: break
+        con = db(); fresh = 0
+        for e in entries:
+            rid = "as:" + str(e["id"]["label"])
+            if rid in seen: continue
+            fresh += 1; seen.add(rid)
+            con.execute("INSERT OR IGNORE INTO market_seen VALUES(?,?)", (rid, pid))
+            if int(e["im:rating"]["label"]) > 2: continue
+            lab = lambda k: str((e.get(k) or {}).get("label") or "")
+            con.execute("INSERT OR IGNORE INTO market_items VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (rid, board, "App Store", pid, int(lab("im:rating")), lab("title")[:300], lab("content")[:6000],
+                         int(lab("im:voteSum") or 0), int(lab("im:voteCount") or 0), lab("im:version")[:30], _market_utc(lab("updated")), now_iso()))
+            added += 1
+        con.execute("UPDATE market_places SET last_checked=? WHERE id=?", (now_iso(), pid)); con.commit(); con.close()
+        if not fresh: break                 # everything older is already stored
+        time.sleep(1.2)
+    return added
+def market_collect_all():
+    if not _market_lock.acquire(blocking=False): return
+    try:
+        market_refresh_places()
+        con = db(); places = [(r["id"], r["board"]) for r in con.execute("SELECT id,board FROM market_places WHERE active=1 ORDER BY board DESC, rank")]; con.close()
+        total = sum(market_collect_place(pid, b) for pid, b in places)
+        print(f"[market] collected {total} new complaints from {len(places)} apps", flush=True)
+    finally:
+        _market_lock.release()
+def _market_collector():
+    time.sleep(90)
+    while True:
+        try:
+            with app.app_context(): market_collect_all()
+        except Exception as e:                                             # noqa: BLE001
+            print("[market] collector:", e, flush=True)
+        time.sleep(MARKET_EVERY)
+if os.environ.get("MARKET_COLLECTOR", "1") != "0" and not os.environ.get("WERKZEUG_RUN_MAIN") == "false":
+    threading.Thread(target=_market_collector, daemon=True, name="market-collector").start()
+@app.get("/market")
+def market_page():
+    return _nocache(send_from_directory(MARKET_DIR, "index.html", max_age=0))
+def _market_int(name, cap):
+    v = str(request.args.get(name) or "0")
+    return min(int(v), cap) if v.isdigit() else 0
+@app.get("/api/market/feed")
+def market_feed():
+    board = "providers" if request.args.get("board") == "providers" else "games"
+    place, q = request.args.get("place", ""), (request.args.get("q") or "").strip()[:80]
+    stars, sort = request.args.get("stars", ""), request.args.get("sort", "new")
+    days, offset = _market_int("days", 3650), _market_int("offset", 100000)
+    where, args = ["i.board=?"], [board]
+    if place: where.append("i.place_id=?"); args.append(place)
+    if stars in ("1", "2"): where.append("i.rating=?"); args.append(int(stars))
+    if q: where.append("(i.title LIKE ? OR i.body LIKE ?)"); args += [f"%{q}%", f"%{q}%"]
+    if days: where.append("i.posted >= ?"); args.append((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)).isoformat())
+    w = " AND ".join(where)
+    order = "i.helpful DESC, i.posted DESC" if sort == "agreed" else "i.posted DESC"
+    con = db()
+    total = con.execute(f"SELECT COUNT(*) FROM market_items i WHERE {w}", args).fetchone()[0]
+    rows = [dict(r) for r in con.execute(f"""SELECT i.id,i.source,i.place_id,i.rating,i.title,i.body,i.helpful,i.votes,i.version,i.posted,
+               p.name place_name,p.kind place_kind,p.icon place_icon,p.url place_url FROM market_items i LEFT JOIN market_places p ON p.id=i.place_id
+               WHERE {w} ORDER BY {order} LIMIT 30 OFFSET ?""", args + [offset])]
+    week = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=7)).isoformat()
+    places = [dict(r) for r in con.execute("""SELECT p.id,p.name,p.kind,p.icon,p.active,p.rank,
+               (SELECT COUNT(*) FROM market_items i WHERE i.place_id=p.id) total,
+               (SELECT COUNT(*) FROM market_items i WHERE i.place_id=p.id AND i.posted>=?) week
+               FROM market_places p WHERE p.board=? ORDER BY p.active DESC, week DESC, total DESC""", (week, board))]
+    last = con.execute("SELECT MAX(last_checked) FROM market_places WHERE board=?", (board,)).fetchone()[0]
+    con.close()
+    return jsonify(ok=True, board=board, total=total, items=rows, places=places, last_checked=last, busy=_market_lock.locked())
+@app.post("/api/market/refresh")
+def market_refresh_now():
+    if not _market_lock.locked(): threading.Thread(target=market_collect_all, daemon=True).start()
+    return jsonify(ok=True, busy=True)
+
