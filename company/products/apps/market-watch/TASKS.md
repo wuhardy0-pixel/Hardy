@@ -8,3 +8,6 @@
 - Reddit, once approved: add as a source (needs REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET in corporate/.env), with reply threads.
 - Bluesky (needs a free account) for providers' posts with replies.
 - Steam reviews if its review reader opens again.
+
+## 2026-12-10 (later)
+- "More helpful, add other big topics like sports": nine more boards that follow App Store category charts (Sports, Shopping, Food & delivery, Money & banking, TV & streaming, Social media, Health & fitness, Travel & rides, Education). Each app shows its one-line description, overall rating and complaints this week vs the week before (▲/▼). New "People keep saying" row: the words used in the most complaints lately, tap to search (a shortcut only; complaints are still not grouped).

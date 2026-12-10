@@ -12,9 +12,22 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .hwrap{max-width:760px;margin:0 auto;padding:12px 16px 0}
 h1{font-family:Newsreader,Georgia,serif;font-size:26px;margin:0;font-weight:700;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 h1 small{font-family:"Source Sans 3",sans-serif;font-size:13px;color:var(--muted);font-weight:400}
-.tabs{display:flex;gap:6px;margin:10px 0 8px}
-.tab{flex:1;font:inherit;font-weight:700;font-size:15px;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.boards{display:flex;gap:6px;overflow-x:auto;margin:10px 0 2px;padding-bottom:4px;scrollbar-width:none}
+.boards::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;font:inherit;font-weight:700;font-size:14.5px;padding:8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:left;line-height:1.2}
+.tab small{display:block;font-weight:600;font-size:11px;color:var(--muted)}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab.on small{color:var(--bg);opacity:.7}
+.what{font-size:12.5px;color:var(--muted);margin:4px 0 2px}
+.up2{color:var(--accent);font-weight:700}.down2{color:var(--good);font-weight:700}
+.words{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.words h2{font-size:14px;margin:0 0 6px;font-weight:700}
+.words h2 small{font-weight:400;color:var(--muted)}
+.words .w{display:inline-block;font:inherit;font-size:13.5px;font-weight:600;margin:0 6px 6px 0;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.words .w span{color:var(--muted);font-weight:400;margin-left:3px}
+.words .w.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.words .w.on span{color:#fff}
+.placeinfo .about{display:block;font-size:13.5px;color:var(--ink);margin-top:3px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:13.5px;padding:5px 12px 5px 6px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;max-width:230px}
@@ -64,23 +77,23 @@ details.src li{margin:3px 0}
 </style></head><body>
 <header><div class="hwrap">
   <h1>📣 Market Watch <small>What people complain about, word for word</small></h1>
-  <div class="tabs">
-    <button class="tab" data-board="games">🎮 Gamers</button>
-    <button class="tab" data-board="providers">🧠 Mental-health providers</button>
-  </div>
+  <div class="boards" id="boards"></div>
+  <div class="what" id="what"></div>
   <div class="chips" id="chips"></div>
 </div></header>
 <main>
   <details class="src" id="src">
     <summary>Where these complaints come from</summary>
     <ul>
-      <li><span class="ok">On:</span> <b>App Store reviews</b>: every 1- and 2-star review. Gamers: today's top 50 iPhone games. Providers: the apps therapists use to run their practice. Checked every 6 hours and kept for good.</li>
+      <li><span class="ok">On:</span> <b>App Store reviews</b>: every 1- and 2-star review. Each topic follows today's top apps in its App Store category (Gamers: top 50 games; Mental-health providers: the apps therapists use to run their practice). Checked every 6 hours and kept for good.</li>
+      <li><b>People keep saying</b> counts how many complaints use each word. It's a shortcut to search; the complaints themselves are never grouped or rewritten.</li>
       <li><span class="wait">Waiting:</span> <b>Reddit</b>: needs Reddit's approval (data access request).</li>
       <li><span class="wait">Not yet:</span> <b>Steam</b> (PC games) is not letting us read reviews right now; <b>Bluesky</b> needs a free sign-in.</li>
       <li>App Store reviews don't have public replies, so there are no reply threads yet. Reddit and Bluesky would bring those.</li>
     </ul>
   </details>
   <div class="placeinfo" id="placeinfo"></div>
+  <div class="words" id="words" hidden></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Search complaints, e.g. price, crash, insurance, ads">
     <select id="sort"><option value="new">Newest first</option><option value="agreed">Most agreed</option></select>
@@ -93,7 +106,8 @@ details.src li{margin:3px 0}
 </main>
 <script>
 const S = {board: "games", place: "", offset: 0, items: [], total: 0, places: []};
-try { const b = localStorage.getItem("mw_board"); if (b === "providers" || b === "games") S.board = b; } catch (e) {}
+try { const b = localStorage.getItem("mw_board"); if (b && /^[a-z]+$/.test(b)) S.board = b; } catch (e) {}
+S.boards = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hi(s) {                         // highlight the searched words
@@ -119,25 +133,48 @@ async function load(append) {
   catch (e) { $("count").textContent = "Couldn't load. Check your connection and try again."; return; }
   if (!j.ok) { $("count").textContent = j.error || "Couldn't load."; return; }
   S.total = j.total; S.places = j.places; S.items = S.items.concat(j.items); S.offset = S.items.length;
-  drawChips(); drawPlace(); drawList();
+  S.board = j.board; S.boards = j.boards || S.boards;
+  if (!append) { S.words = j.words || []; S.span = j.words_span; }
+  drawTabs(); drawChips(); drawPlace(); drawWords(); drawList();
   $("count").textContent = S.total.toLocaleString() + (S.total === 1 ? " complaint" : " complaints") + (j.last_checked ? " · last checked " + ago(j.last_checked) : "") + (j.busy ? " · checking now…" : "");
   if (j.busy) setTimeout(() => { if (!S.items.length || S.offset <= 30) load(false); }, 15000);
 }
-function drawTabs() { document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.board === S.board)); }
+function trend(week, prev) {               // complaints this week vs the week before
+  if (!week && !prev) return "";
+  if (week > prev) return `<span class="up2" title="${prev} the week before">▲${week - prev}</span>`;
+  if (week < prev) return `<span class="down2" title="${prev} the week before">▼${prev - week}</span>`;
+  return "";
+}
+function drawTabs() {
+  if (!S.boards.length) return;
+  $("boards").innerHTML = S.boards.map(b => `<button class="tab${b.key === S.board ? " on" : ""}" data-board="${b.key}">${b.emoji} ${esc(b.label)}<small>${b.week ? b.week.toLocaleString() + " this week" : b.total.toLocaleString() + " total"}</small></button>`).join("");
+  const cur = S.boards.find(b => b.key === S.board);
+  $("what").textContent = cur ? "Complaints about " + cur.what + "." : "";
+  const on = $("boards").querySelector(".on"); if (on && !S.scrolledTab) { on.scrollIntoView({inline: "center", block: "nearest"}); S.scrolledTab = true; }
+}
+function drawWords() {
+  const el = $("words"), q = $("q").value.trim().toLowerCase();
+  if (!S.words || !S.words.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<h2>People keep saying <small>· how many complaints ${S.span} use each word${S.place ? " (this app)" : ""}; tap to read them</small></h2>` +
+    S.words.map(w => `<button class="w${q === w.word ? " on" : ""}" data-w="${esc(w.word)}">${esc(w.word)}<span>${w.n}</span></button>`).join("");
+}
 function drawChips() {
   const all = S.places.reduce((a, p) => a + p.total, 0);
   let h = `<button class="chip all${S.place ? "" : " on"}" data-place="">All apps <span class="n">${all.toLocaleString()}</span></button>`;
   for (const p of S.places) {
     if (!p.total && !p.active) continue;
-    h += `<button class="chip${S.place === p.id ? " on" : ""}" data-place="${esc(p.id)}" title="${esc(p.name)}">${p.icon ? `<img src="${esc(p.icon)}" alt="" loading="lazy">` : ""}<span class="nm">${esc(p.name)}</span><span class="n">${p.week ? p.week + " this week" : p.total}</span></button>`;
+    h += `<button class="chip${S.place === p.id ? " on" : ""}" data-place="${esc(p.id)}" title="${esc(p.name)}">${p.icon ? `<img src="${esc(p.icon)}" alt="" loading="lazy">` : ""}<span class="nm">${esc(p.name)}</span><span class="n">${p.week ? p.week + " this week" : p.total} ${trend(p.week, p.prev)}</span></button>`;
   }
   $("chips").innerHTML = h;
 }
 function drawPlace() {
   const p = S.places.find(x => x.id === S.place), el = $("placeinfo");
   if (!p) { el.classList.remove("on"); return; }
-  const where = S.board === "games" ? (p.active && p.rank ? `#${p.rank} in today's top iPhone games` : "No longer in the top games; older complaints kept") : "Used by mental-health providers";
-  el.innerHTML = `${p.icon ? `<img src="${esc(p.icon)}" alt="">` : ""}<div><b>${esc(p.name)}</b><small>${esc(p.kind || "")} · ${where} · ${p.total.toLocaleString()} complaints, ${p.week} this week</small></div>`;
+  const where = S.board === "providers" ? "Used by mental-health providers" : (p.active && p.rank ? `On today's top chart` : "No longer on the top chart; older complaints kept");
+  const rate = p.rating ? `${p.rating.toFixed(1)}★ overall from ${Number(p.rating_count || 0).toLocaleString()} ratings` : "";
+  const t = trend(p.week, p.prev);
+  el.innerHTML = `${p.icon ? `<img src="${esc(p.icon)}" alt="">` : ""}<div><b>${esc(p.name)}</b>${p.about ? `<span class="about">${esc(p.about)}</span>` : ""}<small>${[p.kind ? esc(p.kind) : "", where, rate].filter(Boolean).join(" · ")}<br>${p.total.toLocaleString()} complaints · ${p.week} this week ${t ? t + " vs the week before" : ""}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">App Store ↗</a>` : ""}</small></div>`;
   el.classList.add("on");
 }
 function drawList() {
@@ -158,11 +195,17 @@ function drawList() {
   </article>`).join("");
   $("more").hidden = S.items.length >= S.total;
 }
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
-  S.board = t.dataset.board; S.place = "";
-  try { localStorage.setItem("mw_board", S.board); } catch (e) {}
+$("boards").onclick = e => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  S.board = t.dataset.board; S.place = ""; $("q").value = "";
+  try { localStorage.setItem("mw_board", S.board); } catch (err) {}
   drawTabs(); window.scrollTo(0, 0); load(false);
-});
+};
+$("words").onclick = e => {
+  const w = e.target.closest(".w"); if (!w) return;
+  $("q").value = $("q").value.trim().toLowerCase() === w.dataset.w ? "" : w.dataset.w;
+  load(false);
+};
 $("chips").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; S.place = c.dataset.place; window.scrollTo(0, 0); load(false); };
 $("list").onclick = e => {
   const pl = e.target.closest(".pl"); if (pl) { S.place = pl.dataset.place; window.scrollTo(0, 0); load(false); return; }

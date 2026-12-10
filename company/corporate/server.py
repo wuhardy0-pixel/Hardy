@@ -4383,146 +4383,6 @@ def news_summary():
     con = db(); con.execute("INSERT OR REPLACE INTO news_summaries(topic,fetched_at,text,made_at) VALUES(?,?,?,?)", (topic.lower(), at, text, now_iso())); con.commit(); con.close()
     return jsonify(ok=True, summary=text, made_at=now_iso(), cached=False)
 
-
-@app.get("/play/latin")
-def play_latin():
-    return _nocache(send_from_directory(GAMES_DIR / "elemental-latin", "index.html", max_age=0))
-
-@app.get("/play/elementum")
-def play_elementum():
-    return _nocache(send_from_directory(GAMES_DIR / "elementum", "index.html", max_age=0))
-
-# Elementum multiplayer: everyone in the world sends where they are ~7 times a second and gets everyone else back.
-# Kept in memory only (nothing is written to disk); a player who goes quiet for 10 s disappears. Names come from the sign-in.
-ELEM_PLAYERS, _elem_lock = {}, threading.Lock()
-ELEM_HOUSES = {}   # room -> {slot: {id, name, locked}}: one house per player in a room, freed when they leave
-ELEM_HOUSE_SLOTS = 6
-# the shared world of each room (2026-11-18): what one player does, everyone in the room sees — the training center built, cottages fixed,
-# trees felled, rocks mined, wall holes, scorch marks, people knocked out, things dropped on the ground, and hits between players.
-# "keys" is what a newcomer needs (built things, items lying around); "events" is the recent stream (numbered, so each client asks for what's new).
-ELEM_WORLD = {}   # room -> {"seq": int, "events": [(seq, sender_id, ev)], "keys": {key: value}}
-# "mobs" (2026-11-21): the player who looks after a monster pack sends where its monsters are, so everyone sees them in the same place;
-# "mdmg": someone else hit one of those monsters
-ELEM_EV_KINDS = {"hit", "key", "tree", "node", "wall", "scorch", "ko", "dummy", "take", "mobs", "mdmg", "horn",   # "horn": someone blew a horn — soldiers come
-                 "npc", "say", "flee", "shot", "cast", "inv"}   # townspeople (one player's game walks them for everyone), what others shoot and cast, inventions at work
-
-@app.post("/api/elementum/state")
-def elementum_state():
-    j = request.get_json(silent=True) or {}
-    pid = str(j.get("id", ""))
-    if not re.fullmatch(r"[A-Za-z0-9]{6,24}", pid):
-        return jsonify(error="bad id"), 400
-    def num(k, lo, hi):
-        try:
-            return max(lo, min(hi, float(j.get(k) or 0)))
-        except (TypeError, ValueError):
-            return 0.0
-    name = (session.get("v_name") or "").strip().split(" ")[0][:16] or "Player"
-    room = re.sub(r"[^A-Z0-9]", "", str(j.get("room") or "").upper())[:6] or "PUBLIC"   # you only see players in the same room (PUBLIC, or a private room's code)
-    now = time.time()
-    me = dict(id=pid, name=name, x=round(num("x", -200, 200), 2), y=round(num("y", -5, 60), 2), z=round(num("z", -200, 200), 2),
-              yaw=round(num("yaw", -10, 10), 3), sp=round(num("sp", 0, 30), 2), air=bool(j.get("air")), hp=int(num("hp", 0, 100)),
-              held=str(j.get("held") or "")[:4], fx=str(j.get("fx") or "")[:24], bf=str(j.get("bf") or "")[:4], room=room, t=now,
-              car=int(num("car", 0, 16777215)),   # the color of the car they're driving (0 = on foot), so the others see the car
-              po=re.sub(r"[^a-z]", "", str(j.get("po") or ""))[:8], bo=bool(j.get("bo")),   # what they're doing (sitting, climbing, sleeping) and whether they're in a boat
-              hi=re.sub(r"[^A-Za-z0-9:_-]", "", str(j.get("hi") or ""))[:32], hc=int(num("hc", 0, 16777215)))   # what's in their hand, and their hair color
-    evs = j.get("ev") if isinstance(j.get("ev"), list) else []
-    try:
-        since = int(j.get("since") or 0)
-    except (TypeError, ValueError):
-        since = 0
-    with _elem_lock:
-        ELEM_PLAYERS[pid] = me
-        for k in [k for k, v in ELEM_PLAYERS.items() if now - v["t"] > 10]:
-            gone = ELEM_PLAYERS.pop(k)
-            for old in ("hold:", "law:"):   # what only mattered while they were here
-                ELEM_WORLD.get(gone["room"], {}).get("keys", {}).pop(old + k, None)
-        others =[{k: v for k, v in p.items() if k != "t"} for k, p in ELEM_PLAYERS.items() if k != pid and p["room"] == room]
-        # houses: free the ones whose owner left (or moved rooms), give this player one, and let the owner lock or unlock it
-        for r, hs in ELEM_HOUSES.items():
-            for slot in [sl for sl, h in hs.items() if h["id"] not in ELEM_PLAYERS or ELEM_PLAYERS[h["id"]]["room"] != r]:
-                del hs[slot]
-        hs = ELEM_HOUSES.setdefault(room, {})
-        mine = next((sl for sl, h in hs.items() if h["id"] == pid), None)
-        # Barbara, 2026-11-26: "the house shouldn't move places when I reload". A reload is a new player id while the old one is still
-        # listed for a few seconds, so: take back the house that has your name on it, else the one you had last time (the game remembers it), else any free one.
-        if mine is None and name:
-            mine = next((sl for sl, h in hs.items() if h["name"] == name and h["id"] != pid), None)
-            if mine is not None:
-                hs[mine]["id"] = pid
-        if mine is None:
-            want = j.get("slot")
-            if isinstance(want, int) and 0 <= want < ELEM_HOUSE_SLOTS and want not in hs:
-                mine = want
-            else:
-                mine = next((sl for sl in range(ELEM_HOUSE_SLOTS) if sl not in hs), None)
-            if mine is not None:
-                hs[mine] = dict(id=pid, name=name, locked=False)
-        if mine is not None:
-            hs[mine]["name"] = name
-            if isinstance(j.get("lock"), bool):
-                hs[mine]["locked"] = j["lock"]
-        houses = [dict(slot=sl, name=h["name"], locked=h["locked"], mine=(sl == mine)) for sl, h in hs.items()]
-        # the shared world: rooms nobody is in any more are forgotten
-        live = {p["room"] for p in ELEM_PLAYERS.values()}
-        for r in [r for r in ELEM_WORLD if r not in live]:
-            del ELEM_WORLD[r]
-        # "id" tells the players when this world is a fresh one (after a restart), so they give back what the room had
-        w = ELEM_WORLD.setdefault(room, {"seq": 0, "events": [], "keys": {}, "id": secrets.token_hex(4)})
-        won, lost = [], []
-        taken = w.setdefault("taken", {})   # drops picked up in the last 10 minutes: someone else already has these
-        for k in [k for k, t in taken.items() if now - t > 600]:
-            del taken[k]
-        for ev in evs[:40]:
-            # things people build carry their whole design (so everyone sees them exactly as built): keys may be bigger
-            big = isinstance(ev, dict) and ev.get("k") == "key"
-            if not isinstance(ev, dict) or ev.get("k") not in ELEM_EV_KINDS or len(json.dumps(ev)) > (16000 if big else 600):
-                continue
-            ev = dict(ev, by=name)
-            if ev["k"] == "take":   # picking up something from the ground: the first one to ask gets it
-                key = "drop:" + str(ev.get("id", ""))[:24]
-                if key not in w["keys"]:
-                    # never heard of it (it ran out, or a restart forgot it): the player keeps what they picked up.
-                    # (Barbara, 2026-11-22: "when I pick up stuff they disappear.") If someone else just took it, it's really gone.
-                    if key not in taken:
-                        lost.append(key[5:])
-                    continue
-                won.append(w["keys"].pop(key))
-                taken[key] = now
-                ev = {"k": "key", "key": key, "val": None, "by": name}
-            elif ev["k"] == "key":
-                key = str(ev.get("key", ""))[:40]
-                if not re.fullmatch(r"[a-z]+:[A-Za-z0-9_:-]{1,32}|train", key):
-                    continue
-                if ev.get("val") is None:
-                    w["keys"].pop(key, None)
-                elif key in w["keys"] or len(w["keys"]) < 4000:   # 2026-11-26: no limit on things you set down, so rooms may hold many more
-                    w["keys"][key] = ev.get("val")
-            w["seq"] += 1
-            w["events"].append((w["seq"], pid, ev))
-        del w["events"][:-600]
-        oldest = w["events"][0][0] if w["events"] else w["seq"] + 1
-        if room != "PUBLIC":
-            rr = ELEM_ROOMS.setdefault(room, {"name": "Room " + room, "t": now, "born": now})
-            if now - rr["t"] > 3600:
-                rr["t"] = now
-                _rooms_save()
-            rr["t"] = now
-            rr.setdefault("born", now)
-        out = dict(players=others, you=name, room=room, roomName=ELEM_ROOMS[room]["name"] if room != "PUBLIC" else "", houses=houses, seq=w["seq"], won=won, lost=lost, wid=w["id"], born=_room_born(room),
-                   events=[e for s, by, e in w["events"] if s > since and by != pid])
-        if since <= 0 or since < oldest - 1 or since > w["seq"] or (j.get("wid") and j.get("wid") != w["id"]):
-            out["keys"], out["events"] = w["keys"], []   # first call, or too far behind: the whole picture (old one-off events are skipped)
-    return jsonify(out)
-
-# private rooms work like Kahoot (Barbara, 2026-11-20): you name your room, the game hands you a 6-digit code, friends join with the code
-# and see the name. Kept in memory; a room nobody has played in for a day is forgotten.
-ELEM_ROOMS = {}   # code -> {"name": str, "t": last used, "born": when it was made}
-# the town grows from the day a room is made (Barbara, 2026-11-22: "the villagers should start on day 1 when the room is created"), so rooms
-# and their birthdays are kept in a small file and survive restarts; a room nobody has played in for 30 days is forgotten.
-# The public world was born when the growing town started.
-ELEM_PUBLIC_BORN = 1795372800.0   # 2026-11-22 18:40 UTC, when the growing town went live
-ELEM_ROOMS_FILE = str(DATA_DIR / "elementum_rooms.json")
 # ============================ Stock Tracker ===================================
 # Its own app (Barbara, 2026-12-10): "push a button to document the reasons I bought a stock, and if any of those
 # reasons change, I can either sell or buy more". Served at /stocks on play.hardywu.com (sign-in: logstocks.hardywu.com).
@@ -4869,6 +4729,146 @@ def _stock_daily():
 if os.environ.get("STOCK_DAILY", "1") != "0" and not os.environ.get("WERKZEUG_RUN_MAIN") == "false":
     threading.Thread(target=_stock_daily, daemon=True, name="stock-daily").start()
 
+
+@app.get("/play/latin")
+def play_latin():
+    return _nocache(send_from_directory(GAMES_DIR / "elemental-latin", "index.html", max_age=0))
+
+@app.get("/play/elementum")
+def play_elementum():
+    return _nocache(send_from_directory(GAMES_DIR / "elementum", "index.html", max_age=0))
+
+# Elementum multiplayer: everyone in the world sends where they are ~7 times a second and gets everyone else back.
+# Kept in memory only (nothing is written to disk); a player who goes quiet for 10 s disappears. Names come from the sign-in.
+ELEM_PLAYERS, _elem_lock = {}, threading.Lock()
+ELEM_HOUSES = {}   # room -> {slot: {id, name, locked}}: one house per player in a room, freed when they leave
+ELEM_HOUSE_SLOTS = 6
+# the shared world of each room (2026-11-18): what one player does, everyone in the room sees — the training center built, cottages fixed,
+# trees felled, rocks mined, wall holes, scorch marks, people knocked out, things dropped on the ground, and hits between players.
+# "keys" is what a newcomer needs (built things, items lying around); "events" is the recent stream (numbered, so each client asks for what's new).
+ELEM_WORLD = {}   # room -> {"seq": int, "events": [(seq, sender_id, ev)], "keys": {key: value}}
+# "mobs" (2026-11-21): the player who looks after a monster pack sends where its monsters are, so everyone sees them in the same place;
+# "mdmg": someone else hit one of those monsters
+ELEM_EV_KINDS = {"hit", "key", "tree", "node", "wall", "scorch", "ko", "dummy", "take", "mobs", "mdmg", "horn",   # "horn": someone blew a horn — soldiers come
+                 "npc", "say", "flee", "shot", "cast", "inv"}   # townspeople (one player's game walks them for everyone), what others shoot and cast, inventions at work
+
+@app.post("/api/elementum/state")
+def elementum_state():
+    j = request.get_json(silent=True) or {}
+    pid = str(j.get("id", ""))
+    if not re.fullmatch(r"[A-Za-z0-9]{6,24}", pid):
+        return jsonify(error="bad id"), 400
+    def num(k, lo, hi):
+        try:
+            return max(lo, min(hi, float(j.get(k) or 0)))
+        except (TypeError, ValueError):
+            return 0.0
+    name = (session.get("v_name") or "").strip().split(" ")[0][:16] or "Player"
+    room = re.sub(r"[^A-Z0-9]", "", str(j.get("room") or "").upper())[:6] or "PUBLIC"   # you only see players in the same room (PUBLIC, or a private room's code)
+    now = time.time()
+    me = dict(id=pid, name=name, x=round(num("x", -200, 200), 2), y=round(num("y", -5, 60), 2), z=round(num("z", -200, 200), 2),
+              yaw=round(num("yaw", -10, 10), 3), sp=round(num("sp", 0, 30), 2), air=bool(j.get("air")), hp=int(num("hp", 0, 100)),
+              held=str(j.get("held") or "")[:4], fx=str(j.get("fx") or "")[:24], bf=str(j.get("bf") or "")[:4], room=room, t=now,
+              car=int(num("car", 0, 16777215)),   # the color of the car they're driving (0 = on foot), so the others see the car
+              po=re.sub(r"[^a-z]", "", str(j.get("po") or ""))[:8], bo=bool(j.get("bo")),   # what they're doing (sitting, climbing, sleeping) and whether they're in a boat
+              hi=re.sub(r"[^A-Za-z0-9:_-]", "", str(j.get("hi") or ""))[:32], hc=int(num("hc", 0, 16777215)))   # what's in their hand, and their hair color
+    evs = j.get("ev") if isinstance(j.get("ev"), list) else []
+    try:
+        since = int(j.get("since") or 0)
+    except (TypeError, ValueError):
+        since = 0
+    with _elem_lock:
+        ELEM_PLAYERS[pid] = me
+        for k in [k for k, v in ELEM_PLAYERS.items() if now - v["t"] > 10]:
+            gone = ELEM_PLAYERS.pop(k)
+            for old in ("hold:", "law:"):   # what only mattered while they were here
+                ELEM_WORLD.get(gone["room"], {}).get("keys", {}).pop(old + k, None)
+        others =[{k: v for k, v in p.items() if k != "t"} for k, p in ELEM_PLAYERS.items() if k != pid and p["room"] == room]
+        # houses: free the ones whose owner left (or moved rooms), give this player one, and let the owner lock or unlock it
+        for r, hs in ELEM_HOUSES.items():
+            for slot in [sl for sl, h in hs.items() if h["id"] not in ELEM_PLAYERS or ELEM_PLAYERS[h["id"]]["room"] != r]:
+                del hs[slot]
+        hs = ELEM_HOUSES.setdefault(room, {})
+        mine = next((sl for sl, h in hs.items() if h["id"] == pid), None)
+        # Barbara, 2026-11-26: "the house shouldn't move places when I reload". A reload is a new player id while the old one is still
+        # listed for a few seconds, so: take back the house that has your name on it, else the one you had last time (the game remembers it), else any free one.
+        if mine is None and name:
+            mine = next((sl for sl, h in hs.items() if h["name"] == name and h["id"] != pid), None)
+            if mine is not None:
+                hs[mine]["id"] = pid
+        if mine is None:
+            want = j.get("slot")
+            if isinstance(want, int) and 0 <= want < ELEM_HOUSE_SLOTS and want not in hs:
+                mine = want
+            else:
+                mine = next((sl for sl in range(ELEM_HOUSE_SLOTS) if sl not in hs), None)
+            if mine is not None:
+                hs[mine] = dict(id=pid, name=name, locked=False)
+        if mine is not None:
+            hs[mine]["name"] = name
+            if isinstance(j.get("lock"), bool):
+                hs[mine]["locked"] = j["lock"]
+        houses = [dict(slot=sl, name=h["name"], locked=h["locked"], mine=(sl == mine)) for sl, h in hs.items()]
+        # the shared world: rooms nobody is in any more are forgotten
+        live = {p["room"] for p in ELEM_PLAYERS.values()}
+        for r in [r for r in ELEM_WORLD if r not in live]:
+            del ELEM_WORLD[r]
+        # "id" tells the players when this world is a fresh one (after a restart), so they give back what the room had
+        w = ELEM_WORLD.setdefault(room, {"seq": 0, "events": [], "keys": {}, "id": secrets.token_hex(4)})
+        won, lost = [], []
+        taken = w.setdefault("taken", {})   # drops picked up in the last 10 minutes: someone else already has these
+        for k in [k for k, t in taken.items() if now - t > 600]:
+            del taken[k]
+        for ev in evs[:40]:
+            # things people build carry their whole design (so everyone sees them exactly as built): keys may be bigger
+            big = isinstance(ev, dict) and ev.get("k") == "key"
+            if not isinstance(ev, dict) or ev.get("k") not in ELEM_EV_KINDS or len(json.dumps(ev)) > (16000 if big else 600):
+                continue
+            ev = dict(ev, by=name)
+            if ev["k"] == "take":   # picking up something from the ground: the first one to ask gets it
+                key = "drop:" + str(ev.get("id", ""))[:24]
+                if key not in w["keys"]:
+                    # never heard of it (it ran out, or a restart forgot it): the player keeps what they picked up.
+                    # (Barbara, 2026-11-22: "when I pick up stuff they disappear.") If someone else just took it, it's really gone.
+                    if key not in taken:
+                        lost.append(key[5:])
+                    continue
+                won.append(w["keys"].pop(key))
+                taken[key] = now
+                ev = {"k": "key", "key": key, "val": None, "by": name}
+            elif ev["k"] == "key":
+                key = str(ev.get("key", ""))[:40]
+                if not re.fullmatch(r"[a-z]+:[A-Za-z0-9_:-]{1,32}|train", key):
+                    continue
+                if ev.get("val") is None:
+                    w["keys"].pop(key, None)
+                elif key in w["keys"] or len(w["keys"]) < 4000:   # 2026-11-26: no limit on things you set down, so rooms may hold many more
+                    w["keys"][key] = ev.get("val")
+            w["seq"] += 1
+            w["events"].append((w["seq"], pid, ev))
+        del w["events"][:-600]
+        oldest = w["events"][0][0] if w["events"] else w["seq"] + 1
+        if room != "PUBLIC":
+            rr = ELEM_ROOMS.setdefault(room, {"name": "Room " + room, "t": now, "born": now})
+            if now - rr["t"] > 3600:
+                rr["t"] = now
+                _rooms_save()
+            rr["t"] = now
+            rr.setdefault("born", now)
+        out = dict(players=others, you=name, room=room, roomName=ELEM_ROOMS[room]["name"] if room != "PUBLIC" else "", houses=houses, seq=w["seq"], won=won, lost=lost, wid=w["id"], born=_room_born(room),
+                   events=[e for s, by, e in w["events"] if s > since and by != pid])
+        if since <= 0 or since < oldest - 1 or since > w["seq"] or (j.get("wid") and j.get("wid") != w["id"]):
+            out["keys"], out["events"] = w["keys"], []   # first call, or too far behind: the whole picture (old one-off events are skipped)
+    return jsonify(out)
+
+# private rooms work like Kahoot (Barbara, 2026-11-20): you name your room, the game hands you a 6-digit code, friends join with the code
+# and see the name. Kept in memory; a room nobody has played in for a day is forgotten.
+ELEM_ROOMS = {}   # code -> {"name": str, "t": last used, "born": when it was made}
+# the town grows from the day a room is made (Barbara, 2026-11-22: "the villagers should start on day 1 when the room is created"), so rooms
+# and their birthdays are kept in a small file and survive restarts; a room nobody has played in for 30 days is forgotten.
+# The public world was born when the growing town started.
+ELEM_PUBLIC_BORN = 1795372800.0   # 2026-11-22 18:40 UTC, when the growing town went live
+ELEM_ROOMS_FILE = str(DATA_DIR / "elementum_rooms.json")
 try:
     with open(ELEM_ROOMS_FILE) as _f:
         ELEM_ROOMS.update({str(k): v for k, v in json.load(_f).items() if isinstance(v, dict)})
@@ -6326,19 +6326,6 @@ def play_helper_use():
     con.commit(); left = _play_left(con, em); con.close()
     return jsonify(ok=True, left=left, free=PLAY_FREE_CHANGES, resets=_play_resets())
 
-init_db()                      # also under gunicorn, where __main__ never runs
-
-if __name__=="__main__":
-    # second listener so the website itself can be opened on this Mac:
-    #   http://127.0.0.1:5000  → BookKeep app      (books.hardywu.com)
-    #   http://127.0.0.1:5001  → the website       (hardywu.com)
-    # 0.0.0.0 so phones and tablets on the same Wi-Fi can open the site directly,
-    # bypassing the home filter that blocks the hardywu.com name.
-    # (BookKeep on 5000 stays private to this Mac.)
-    threading.Thread(target=lambda: app.run(host="0.0.0.0", port=SITE_PORT,
-                                            debug=False, use_reloader=False),
-                     daemon=True).start()
-    app.run(host="127.0.0.1",port=5000,debug=False)
 # ============================ Market Watch ====================================
 # 2026-12-10 (from a user's feedback): "Indie games" news means nothing without knowing the games;
 # show what people actually COMPLAIN about instead. Two boards: gamers and mental-health providers.
@@ -6353,7 +6340,32 @@ MARKET_PROVIDER_APPS = {                # apps therapists use to run their pract
     1548358283: "Therapy network", 6783091001: "Therapy network", 6758007855: "Therapy network",
     1580778155: "Directory listing", 1080857171: "Patient messaging", 393642611: "Clinician network",
     1512795774: "ABA practice software", 1628316557: "ABA practice software"}
-MARKET_GAME_CHARTS = ["topgrossingapplications", "topfreeapplications"]   # genre 6014 = Games, US store, 25 each
+MARKET_GAME_CHARTS = ["topgrossingapplications", "topfreeapplications"]   # each chart board = top earning + top free (US store)
+# Boards, in tab order. "genre" = App Store category followed through its charts (n from each chart); "apps" = a fixed list.
+# 2026-12-10: sports and the other big everyday topics added on request ("add other big topics like sports complaints").
+MARKET_BOARDS = {
+    "games":     {"label": "Gamers", "emoji": "🎮", "genre": 6014, "n": 25, "what": "today's top iPhone games"},
+    "providers": {"label": "Mental-health providers", "emoji": "🧠", "apps": MARKET_PROVIDER_APPS, "what": "the apps therapists use to run their practice"},
+    "sports":    {"label": "Sports", "emoji": "🏈", "genre": 6004, "n": 15, "what": "today's top sports apps: watching, betting, fantasy, fan shops"},
+    "shopping":  {"label": "Shopping", "emoji": "🛍️", "genre": 6024, "n": 15, "what": "today's top shopping apps"},
+    "food":      {"label": "Food & delivery", "emoji": "🍔", "genre": 6023, "n": 15, "what": "today's top food, restaurant and delivery apps"},
+    "money":     {"label": "Money & banking", "emoji": "💵", "genre": 6015, "n": 15, "what": "today's top banking, payment and investing apps"},
+    "streaming": {"label": "TV & streaming", "emoji": "📺", "genre": 6016, "n": 15, "what": "today's top TV, video and streaming apps"},
+    "social":    {"label": "Social media", "emoji": "💬", "genre": 6005, "n": 15, "what": "today's top social and messaging apps"},
+    "health":    {"label": "Health & fitness", "emoji": "💪", "genre": 6013, "n": 15, "what": "today's top health and fitness apps"},
+    "travel":    {"label": "Travel & rides", "emoji": "✈️", "genre": 6003, "n": 15, "what": "today's top travel, airline and ride apps"},
+    "education": {"label": "Education", "emoji": "📚", "genre": 6017, "n": 15, "what": "today's top learning apps"},
+}
+MARKET_STOP = set("""a about above after again against all almost also always am an and any app apps are aren't as at back be because been before being
+below between both but by can can't cannot could couldn't did didn't do does doesn't doing don't down during each even ever every few for from further get gets
+getting go going got had hadn't has hasn't have haven't having he her here hers him his how i i'd i'll i'm i've if in into is isn't it it's its itself just
+keep know like make makes many me more most much must my never new no nor not now of off on once one only or other our out over own please really same she
+should shouldn't since so some still such than that that's the their them then there there's these they they're thing things think this those through
+time times to too try trying under until up us use used using very want was wasn't way we well were weren't what when where which while who why will with
+won't would wouldn't yet you you're your game games play playing played star stars review update ever even let lot lots im dont cant doesnt didnt ive
+thats isnt wont youre theyre since say said see seems seem make made give given take another anything something nothing everything able actually
+literally first last also back days day ago bad worst terrible horrible awful good great love loved hate hated better best fun nice
+annoying stupid ridiculous people someone anyone everyone guys thank thanks hope without away though instead""".split())
 MARKET_UA = "market-watch-reader/1.0"
 _market_lock = threading.Lock()
 def _market_init():
@@ -6366,7 +6378,11 @@ def _market_init():
     CREATE INDEX IF NOT EXISTS market_items_place ON market_items(place_id, posted);
     CREATE TABLE IF NOT EXISTS market_seen(id TEXT PRIMARY KEY, place_id TEXT NOT NULL);   -- every review read (any stars), so re-reads stop early
     CREATE INDEX IF NOT EXISTS market_seen_place ON market_seen(place_id);
-    """); con.commit(); con.close()
+    """)
+    have = {r[1] for r in con.execute("PRAGMA table_info(market_places)")}
+    for col, typ in (("rating", "REAL"), ("rating_count", "INTEGER"), ("about", "TEXT")):
+        if col not in have: con.execute(f"ALTER TABLE market_places ADD COLUMN {col} {typ}")
+    con.commit(); con.close()
 _market_init()
 def _market_get(url):
     req = _ur.Request(url, headers={"User-Agent": MARKET_UA, "Accept": "application/json"})
@@ -6378,32 +6394,42 @@ def _market_lookup(ids):
         j = _market_get("https://itunes.apple.com/lookup?country=us&id=" + ",".join(str(x) for x in ids[i:i + 100]))
         for r in j.get("results", []):
             g = [x for x in (r.get("genres") or []) if x not in ("Games", "Entertainment")]
+            desc = re.sub(r"\s+", " ", str(r.get("description") or "")).strip()
+            first = re.split(r"(?<=[.!?])\s", desc, 1)[0][:180] if desc else ""
             out[int(r["trackId"])] = {"name": r.get("trackName"), "icon": r.get("artworkUrl100"), "url": r.get("trackViewUrl"),
-                                      "kind": (g[0] + " game") if r.get("primaryGenreName") == "Games" and g else None}
+                                      "kind": (g[0] + " game") if r.get("primaryGenreName") == "Games" and g else None,
+                                      "rating": r.get("averageUserRating"), "rating_count": r.get("userRatingCount"), "about": first}
     return out
 def market_refresh_places():
-    """Gamers board = today's top 25 grossing + top 25 free games; providers board = the fixed list above."""
-    games = []
-    for chart in MARKET_GAME_CHARTS:
-        try:
-            for e in _market_get(f"https://itunes.apple.com/us/rss/{chart}/limit=25/genre=6014/json")["feed"]["entry"]:
-                gid = int(e["id"]["attributes"]["im:id"])
-                if gid not in games: games.append(gid)
-        except Exception as e:                                             # noqa: BLE001
-            print("[market] chart", chart, type(e).__name__, flush=True)
-    info = _market_lookup(games + list(MARKET_PROVIDER_APPS))
+    """Chart boards follow today's top earning + top free apps of their category; fixed boards keep their list.
+    An app on two charts stays on the board that found it first; apps that fall off a chart stop being read, old complaints stay."""
+    picks = {}
+    for key, b in MARKET_BOARDS.items():
+        if "apps" in b: picks[key] = list(b["apps"]); continue
+        ids = []
+        for chart in MARKET_GAME_CHARTS:
+            try:
+                for e in _market_get(f"https://itunes.apple.com/us/rss/{chart}/limit={b['n']}/genre={b['genre']}/json")["feed"]["entry"]:
+                    aid = int(e["id"]["attributes"]["im:id"])
+                    if aid not in ids: ids.append(aid)
+            except Exception as e:                                         # noqa: BLE001
+                print("[market] chart", key, chart, type(e).__name__, flush=True)
+        picks[key] = ids
+    info = _market_lookup(sorted({a for ids in picks.values() for a in ids}))
     con = db()
-    if games: con.execute("UPDATE market_places SET active=0, rank=NULL WHERE board='games'")   # fallen off the charts: old complaints stay
-    for rank, gid in enumerate(games, 1):
-        d = info.get(gid, {})
-        con.execute("""INSERT INTO market_places(id,board,name,kind,icon,url,rank,active) VALUES(?,?,?,?,?,?,?,1)
-                       ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=COALESCE(excluded.kind,kind), icon=excluded.icon, url=excluded.url, rank=excluded.rank, active=1""",
-                    (f"as:{gid}", "games", d.get("name") or str(gid), d.get("kind") or "Game", d.get("icon"), d.get("url"), rank))
-    for rank, (aid, kind) in enumerate(MARKET_PROVIDER_APPS.items(), 1):
-        d = info.get(aid, {})
-        con.execute("""INSERT INTO market_places(id,board,name,kind,icon,url,rank,active) VALUES(?,?,?,?,?,?,?,1)
-                       ON CONFLICT(id) DO UPDATE SET name=COALESCE(excluded.name,name), kind=excluded.kind, icon=COALESCE(excluded.icon,icon), url=COALESCE(excluded.url,url), rank=excluded.rank, active=1""",
-                    (f"as:{aid}", "providers", d.get("name") or str(aid), kind, d.get("icon"), d.get("url"), rank))
+    for key, ids in picks.items():
+        if not ids: continue                                               # chart unreachable: keep yesterday's list
+        con.execute("UPDATE market_places SET active=0, rank=NULL WHERE board=?", (key,))
+        fixed = MARKET_BOARDS[key].get("apps") or {}
+        for rank, aid in enumerate(ids, 1):
+            d = info.get(aid, {})
+            kind = fixed.get(aid) or d.get("kind") or ("Game" if key == "games" else None)
+            con.execute("""INSERT INTO market_places(id,board,name,kind,icon,url,rank,active,rating,rating_count,about) VALUES(?,?,?,?,?,?,?,1,?,?,?)
+                           ON CONFLICT(id) DO UPDATE SET name=COALESCE(excluded.name,name), kind=COALESCE(excluded.kind,kind), icon=COALESCE(excluded.icon,icon),
+                             url=COALESCE(excluded.url,url), rank=excluded.rank, active=1, rating=COALESCE(excluded.rating,rating),
+                             rating_count=COALESCE(excluded.rating_count,rating_count), about=COALESCE(excluded.about,about)
+                           WHERE market_places.board=excluded.board""",
+                        (f"as:{aid}", key, d.get("name") or str(aid), kind, d.get("icon"), d.get("url"), rank, d.get("rating"), d.get("rating_count"), d.get("about") or None))
     con.commit(); con.close()
 def _market_utc(s):
     try: return datetime.datetime.fromisoformat(s).astimezone(datetime.timezone.utc).isoformat()
@@ -6440,7 +6466,10 @@ def market_collect_all():
     if not _market_lock.acquire(blocking=False): return
     try:
         market_refresh_places()
-        con = db(); places = [(r["id"], r["board"]) for r in con.execute("SELECT id,board FROM market_places WHERE active=1 ORDER BY board DESC, rank")]; con.close()
+        order = {k: i for i, k in enumerate(MARKET_BOARDS)}                 # boards in tab order, each app by rank
+        con = db(); rows = [dict(r) for r in con.execute("SELECT id,board,rank FROM market_places WHERE active=1")]; con.close()
+        rows.sort(key=lambda r: (order.get(r["board"], 99), r["rank"] or 999))
+        places = [(r["id"], r["board"]) for r in rows]
         total = sum(market_collect_place(pid, b) for pid, b in places)
         print(f"[market] collected {total} new complaints from {len(places)} apps", flush=True)
     finally:
@@ -6463,7 +6492,7 @@ def _market_int(name, cap):
     return min(int(v), cap) if v.isdigit() else 0
 @app.get("/api/market/feed")
 def market_feed():
-    board = "providers" if request.args.get("board") == "providers" else "games"
+    board = request.args.get("board") if request.args.get("board") in MARKET_BOARDS else "games"
     place, q = request.args.get("place", ""), (request.args.get("q") or "").strip()[:80]
     stars, sort = request.args.get("stars", ""), request.args.get("sort", "new")
     days, offset = _market_int("days", 3650), _market_int("offset", 100000)
@@ -6479,16 +6508,57 @@ def market_feed():
     rows = [dict(r) for r in con.execute(f"""SELECT i.id,i.source,i.place_id,i.rating,i.title,i.body,i.helpful,i.votes,i.version,i.posted,
                p.name place_name,p.kind place_kind,p.icon place_icon,p.url place_url FROM market_items i LEFT JOIN market_places p ON p.id=i.place_id
                WHERE {w} ORDER BY {order} LIMIT 30 OFFSET ?""", args + [offset])]
-    week = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=7)).isoformat()
-    places = [dict(r) for r in con.execute("""SELECT p.id,p.name,p.kind,p.icon,p.active,p.rank,
+    now = datetime.datetime.now(datetime.timezone.utc)
+    week, week2 = (now - datetime.timedelta(days=7)).isoformat(), (now - datetime.timedelta(days=14)).isoformat()
+    places = [dict(r) for r in con.execute("""SELECT p.id,p.name,p.kind,p.icon,p.url,p.active,p.rank,p.rating,p.rating_count,p.about,
                (SELECT COUNT(*) FROM market_items i WHERE i.place_id=p.id) total,
-               (SELECT COUNT(*) FROM market_items i WHERE i.place_id=p.id AND i.posted>=?) week
-               FROM market_places p WHERE p.board=? ORDER BY p.active DESC, week DESC, total DESC""", (week, board))]
+               (SELECT COUNT(*) FROM market_items i WHERE i.place_id=p.id AND i.posted>=?) week,
+               (SELECT COUNT(*) FROM market_items i WHERE i.place_id=p.id AND i.posted>=? AND i.posted<?) prev
+               FROM market_places p WHERE p.board=? ORDER BY p.active DESC, week DESC, total DESC""", (week, week2, week, board))]
     last = con.execute("SELECT MAX(last_checked) FROM market_places WHERE board=?", (board,)).fetchone()[0]
+    counts = {r["board"]: (r["total"], r["week"]) for r in con.execute(
+        "SELECT board, COUNT(*) total, SUM(posted>=?) week FROM market_items GROUP BY board", (week,))}
+    boards = [{"key": k, "label": b["label"], "emoji": b["emoji"], "what": b["what"],
+               "total": counts.get(k, (0, 0))[0], "week": counts.get(k, (0, 0))[1] or 0} for k, b in MARKET_BOARDS.items()]
+    words, span = _market_words(con, board, place, now)
     con.close()
-    return jsonify(ok=True, board=board, total=total, items=rows, places=places, last_checked=last, busy=_market_lock.locked())
+    return jsonify(ok=True, board=board, total=total, items=rows, places=places, last_checked=last, busy=_market_lock.locked(),
+                   boards=boards, words=words, words_span=span)
+def _market_words(con, board, place, now):
+    """'People keep saying': the words found in the most complaints lately (this week, or this month when the week is thin).
+    Only a search shortcut: complaints themselves are never grouped."""
+    for span, days in (("this week", 7), ("this month", 30), ("all time", 36500)):
+        args = [board, (now - datetime.timedelta(days=days)).isoformat()]
+        sql = "SELECT title, body FROM market_items WHERE board=? AND posted>=?"
+        if place: sql += " AND place_id=?"; args.append(place)
+        rows = con.execute(sql + " ORDER BY posted DESC LIMIT 3000", args).fetchall()
+        if len(rows) >= 25 or days == 36500: break
+    names = set()
+    for r in con.execute("SELECT name FROM market_places WHERE board=?", (board,)):
+        names |= set(re.findall(r"[a-z]+", str(r[0] or "").lower()))
+    seen = {}
+    for r in rows:
+        for w in set(re.findall(r"[a-z][a-z']{2,}", (str(r[0]) + " " + str(r[1])).lower().replace("’", "'"))):
+            w = w.strip("'")
+            if len(w) < 3 or w in MARKET_STOP or w in names: continue
+            seen[w] = seen.get(w, 0) + 1
+    if len(rows) < 5: return [], span
+    return [{"word": w, "n": n} for w, n in sorted(seen.items(), key=lambda x: -x[1])[:16] if n >= 2], span
 @app.post("/api/market/refresh")
 def market_refresh_now():
     if not _market_lock.locked(): threading.Thread(target=market_collect_all, daemon=True).start()
     return jsonify(ok=True, busy=True)
 
+init_db()                      # also under gunicorn, where __main__ never runs
+
+if __name__=="__main__":
+    # second listener so the website itself can be opened on this Mac:
+    #   http://127.0.0.1:5000  → BookKeep app      (books.hardywu.com)
+    #   http://127.0.0.1:5001  → the website       (hardywu.com)
+    # 0.0.0.0 so phones and tablets on the same Wi-Fi can open the site directly,
+    # bypassing the home filter that blocks the hardywu.com name.
+    # (BookKeep on 5000 stays private to this Mac.)
+    threading.Thread(target=lambda: app.run(host="0.0.0.0", port=SITE_PORT,
+                                            debug=False, use_reloader=False),
+                     daemon=True).start()
+    app.run(host="127.0.0.1",port=5000,debug=False)
