@@ -6575,6 +6575,8 @@ def market_feed():
     rows = [dict(r) for r in con.execute(f"""SELECT i.id,i.source,i.place_id,i.rating,i.title,i.body,i.helpful,i.votes,i.version,i.posted,
                p.name place_name,p.kind place_kind,p.icon place_icon,p.url place_url FROM market_items i LEFT JOIN market_places p ON p.id=i.place_id
                WHERE {w} ORDER BY {order} LIMIT 30 OFFSET ?""", args + [offset])]
+    if request.args.get("lite"):                                           # "Show more": just the next 30, nothing else to recount
+        con.close(); return jsonify(ok=True, board=board, total=total, items=rows, busy=_market_lock.locked())
     now = datetime.datetime.now(datetime.timezone.utc)
     week, week2 = (now - datetime.timedelta(days=7)).isoformat(), (now - datetime.timedelta(days=14)).isoformat()
     places = [dict(r) for r in con.execute("""SELECT p.id,p.name,p.kind,p.icon,p.url,p.active,p.rank,p.rating,p.rating_count,p.about,

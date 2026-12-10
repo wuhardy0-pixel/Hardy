@@ -125,19 +125,37 @@ function ago(iso) {
   return d.toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
 }
 const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+const CACHE = new Map();                  // what each view looked like last time: switching back is instant
+let REQ = 0;                              // only the newest request may draw (fast typing / tapping)
+function show(j, append) {
+  if (append) { S.items = S.items.concat(j.items); }
+  else {
+    S.items = j.items.slice(); S.places = j.places; S.boards = j.boards || S.boards;
+    S.words = j.words || []; S.span = j.words_span; S.last = j.last_checked;
+  }
+  S.total = j.total; S.offset = S.items.length; S.board = j.board;
+  if (!append) { drawTabs(); drawChips(); drawPlace(); drawWords(); }
+  drawList();
+  $("count").textContent = S.total.toLocaleString() + (S.total === 1 ? " complaint" : " complaints") + (S.last ? " · last checked " + ago(S.last) : "") + (j.busy ? " · more arriving, tap Check for new ones to see them" : "");
+}
 async function load(append) {
-  if (!append) { S.offset = 0; S.items = []; }
-  const p = new URLSearchParams({board: S.board, place: S.place, q: $("q").value.trim(), sort: $("sort").value, days: $("days").value, stars: $("stars").value, offset: S.offset});
+  const key = [S.board, S.place, $("q").value.trim(), $("sort").value, $("days").value, $("stars").value].join("|");
+  const me = ++REQ;
+  if (!append) {
+    const hit = CACHE.get(key);
+    if (hit) show(hit, false);            // draw right away from memory, then quietly bring it up to date
+    else { $("list").innerHTML = '<div class="empty">Loading…</div>'; $("more").hidden = true; }
+  } else { $("more").disabled = true; $("more").textContent = "Loading…"; }
+  const p = new URLSearchParams({board: S.board, place: S.place, q: $("q").value.trim(), sort: $("sort").value, days: $("days").value, stars: $("stars").value, offset: append ? S.offset : 0});
+  if (append) p.set("lite", "1");
   let j;
   try { const r = await fetch("/api/market/feed?" + p); j = await r.json(); }
-  catch (e) { $("count").textContent = "Couldn't load. Check your connection and try again."; return; }
+  catch (e) { if (me === REQ) $("count").textContent = "Couldn't load. Check your connection and try again."; return; }
+  finally { $("more").disabled = false; $("more").textContent = "Show more"; }
+  if (me !== REQ) return;                 // a newer tap or search already took over
   if (!j.ok) { $("count").textContent = j.error || "Couldn't load."; return; }
-  S.total = j.total; S.places = j.places; S.items = S.items.concat(j.items); S.offset = S.items.length;
-  S.board = j.board; S.boards = j.boards || S.boards;
-  if (!append) { S.words = j.words || []; S.span = j.words_span; }
-  drawTabs(); drawChips(); drawPlace(); drawWords(); drawList();
-  $("count").textContent = S.total.toLocaleString() + (S.total === 1 ? " complaint" : " complaints") + (j.last_checked ? " · last checked " + ago(j.last_checked) : "") + (j.busy ? " · checking now…" : "");
-  if (j.busy) setTimeout(() => { if (!S.items.length || S.offset <= 30) load(false); }, 15000);
+  if (!append) CACHE.set(key, j);
+  show(j, append);
 }
 function trend(week, prev) {               // complaints this week vs the week before
   if (!week && !prev) return "";
@@ -217,7 +235,7 @@ $("more").onclick = () => load(true);
 $("refresh").onclick = async () => {
   $("refresh").disabled = true; $("count").textContent = "Checking the App Store… new complaints appear over the next few minutes.";
   try { await fetch("/api/market/refresh", {method: "POST"}); } catch (e) {}
-  setTimeout(() => { $("refresh").disabled = false; load(false); }, 20000);
+  setTimeout(() => { $("refresh").disabled = false; CACHE.clear(); load(false); }, 20000);
 };
 window.__mw = {state: () => S, load};
 drawTabs(); load(false);

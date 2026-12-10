@@ -11,3 +11,4 @@
 
 ## 2026-12-10 (later)
 - "More helpful, add other big topics like sports": nine more boards that follow App Store category charts (Sports, Shopping, Food & delivery, Money & banking, TV & streaming, Social media, Health & fitness, Travel & rides, Education). Each app shows its one-line description, overall rating and complaints this week vs the week before (▲/▼). New "People keep saying" row: the words used in the most complaints lately, tap to search (a shortcut only; complaints are still not grouped).
+- 2026-12-10: Lag fix. The page no longer reloads itself every 15 s while collecting (that threw readers back to the top); topics switch instantly from memory then update; Show more asks only for the next 30 (lite=1); stale answers from fast typing are ignored.
