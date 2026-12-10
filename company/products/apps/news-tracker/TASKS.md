@@ -23,3 +23,4 @@
 ## Next
 - Push a morning digest by email once the mail sender is configured.
 - Let a topic be pinned to a category.
+- 2026-12-10: switching subject (Front pages, a topic, Saved, Past, Popular, search, publisher/category filters) starts at the top of the news. The Reddit, My stocks and Gemini-fallback additions were undone at Barbara's request.

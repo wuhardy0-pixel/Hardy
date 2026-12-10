@@ -110,13 +110,15 @@ const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6
 async function load(){$("#status").textContent="Loading…";try{data=await api("/home");}catch(e){$("#status").textContent=e.message;return;}
   if(cur!=="__front"&&cur!=="__saved"&&!data.topics.some(t=>t.topic===cur))cur="__front";$("#who").textContent=data.name?"for "+data.name:"";render();}
 function render(){_render();fillSummaries();}
+// 2026-12-10 (Barbara): switching subject starts at the beginning of the news
+function toTop(){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const l=document.getElementById("list");if(l)l.scrollTop=0;}
 function _render(){
   const chips=$("#chips");chips.innerHTML="";
-  const fp=document.createElement("button");fp.className="chip"+(cur==="__front"?" on":"");const fnew=data.front.categories.reduce((a,c)=>a+c.new,0);fp.innerHTML="🗞 Front pages"+(fnew?`<span class="n">${fnew}</span>`:"");fp.onclick=()=>{cur="__front";$("#brief").classList.remove("on");render();};chips.appendChild(fp);
-  data.topics.forEach(t=>{const b=document.createElement("button");b.className="chip"+(t.topic===cur?" on":"");b.textContent=t.topic;if(t.new)b.innerHTML+=`<span class="n">${t.new}</span>`;b.onclick=()=>{cur=t.topic;$("#brief").classList.remove("on");render();};chips.appendChild(b);});
+  const fp=document.createElement("button");fp.className="chip"+(cur==="__front"?" on":"");const fnew=data.front.categories.reduce((a,c)=>a+c.new,0);fp.innerHTML="🗞 Front pages"+(fnew?`<span class="n">${fnew}</span>`:"");fp.onclick=()=>{cur="__front";$("#brief").classList.remove("on");render();toTop();};chips.appendChild(fp);
+  data.topics.forEach(t=>{const b=document.createElement("button");b.className="chip"+(t.topic===cur?" on":"");b.textContent=t.topic;if(t.new)b.innerHTML+=`<span class="n">${t.new}</span>`;b.onclick=()=>{cur=t.topic;$("#brief").classList.remove("on");render();toTop();};chips.appendChild(b);});
   const lb=document.createElement("button");lb.className="chip"+(cur==="__popular"?" on":"");lb.textContent="🏆 Popular";lb.onclick=()=>openPopular(popular.days);chips.appendChild(lb);
   const ps=document.createElement("button");ps.className="chip"+(cur==="__past"?" on":"");ps.textContent="📜 Past";ps.onclick=()=>openPast(past.topic||data.topics[0]?.topic||"Top stories");chips.appendChild(ps);
-  const sv=document.createElement("button");sv.className="chip"+(cur==="__saved"?" on":"");sv.textContent="★ Saved"+(data.saved.length?` (${data.saved.length})`:"");sv.onclick=()=>{cur="__saved";render();};chips.appendChild(sv);
+  const sv=document.createElement("button");sv.className="chip"+(cur==="__saved"?" on":"");sv.textContent="★ Saved"+(data.saved.length?` (${data.saved.length})`:"");sv.onclick=()=>{cur="__saved";render();toTop();};chips.appendChild(sv);
   const add=document.createElement("button");add.className="chip add";add.textContent="＋ topics";add.onclick=()=>{$("#manage").classList.toggle("on");renderManage();};chips.appendChild(add);
   const list=$("#list");list.innerHTML="";
   if(cur==="__popular"){$("#briefBtn").style.display="none";
@@ -127,7 +129,7 @@ function _render(){
       const row=document.createElement("div");row.className="pubs";popular.hot.forEach(x=>{const b=document.createElement("button");b.textContent=`${x.subject} · ${x.stories}`;b.onclick=()=>{$("#q").value=x.subject;$("#searchForm").requestSubmit();};row.appendChild(b);});list.appendChild(row);}
     if(popular.topics?.length){const h=document.createElement("div");h.className="cat";h.innerHTML=`Topics<small>followed here · stories in this period</small>`;list.appendChild(h);
       popular.topics.forEach((t,k)=>{const row=document.createElement("div");row.className="rankrow";row.innerHTML=`<div class="rank${k<3?" top":""}">${k+1}</div><div><button class="chip" style="margin-top:10px">${esc(t.topic)}</button><div class="why">${t.stories} stor${t.stories===1?"y":"ies"}${t.clicks?` · ${t.clicks} open${t.clicks===1?"":"s"}`:""}${t.followers>1?` · ${t.followers} followers`:""}</div></div>`;
-        row.querySelector("button").onclick=()=>{if(data.topics.some(x=>x.topic.toLowerCase()===t.topic.toLowerCase())){cur=data.topics.find(x=>x.topic.toLowerCase()===t.topic.toLowerCase()).topic;render();}else{$("#q").value=t.topic;$("#searchForm").requestSubmit();}};list.appendChild(row);});}
+        row.querySelector("button").onclick=()=>{if(data.topics.some(x=>x.topic.toLowerCase()===t.topic.toLowerCase())){cur=data.topics.find(x=>x.topic.toLowerCase()===t.topic.toLowerCase()).topic;render();toTop();}else{$("#q").value=t.topic;$("#searchForm").requestSubmit();}};list.appendChild(row);});}
     const h2=document.createElement("div");h2.className="cat";h2.innerHTML=`Headlines<small>most covered and most opened</small>`;list.appendChild(h2);
     popular.items.forEach((it,k)=>{const row=document.createElement("div");row.className="rankrow";const r=document.createElement("div");r.className="rank"+(k<3?" top":"");r.textContent=k+1;row.appendChild(r);
       const c=card(it,"front:"+(it.category||""));const why=document.createElement("div");why.className="why";why.textContent=[`${it.outlets} outlet${it.outlets===1?"":"s"}`,it.clicks?`${it.clicks} open${it.clicks===1?"":"s"}`:"",it.saves?`${it.saves} save${it.saves===1?"":"s"}`:""].filter(Boolean).join(" · ");c.appendChild(why);row.appendChild(c);list.appendChild(row);});
@@ -150,8 +152,8 @@ function _render(){
     data.saved.forEach(it=>list.appendChild(card({...it,saved:true,seen:true},it.topic)));return;}
   $("#briefBtn").style.display="";
   if(cur==="__front"){const f=data.front;$("#status").textContent=`${f.publishers.length} newspapers and channels · updated ${ago(f.fetched_at)||"just now"}`;
-    const pubs=document.createElement("div");pubs.className="pubs";["All",...f.publishers].forEach(p=>{const b=document.createElement("button");b.textContent=p;b.className=p===pubFilter?"on":"";b.onclick=()=>{pubFilter=p;render();};pubs.appendChild(b);});list.appendChild(pubs);
-    const cats=document.createElement("div");cats.className="pubs";["All",...f.categories.map(c=>c.name)].forEach(c=>{const b=document.createElement("button");b.textContent=c;b.className=c===catFilter?"on":"";b.onclick=()=>{catFilter=c;render();};cats.appendChild(b);});list.appendChild(cats);
+    const pubs=document.createElement("div");pubs.className="pubs";["All",...f.publishers].forEach(p=>{const b=document.createElement("button");b.textContent=p;b.className=p===pubFilter?"on":"";b.onclick=()=>{pubFilter=p;render();toTop();};pubs.appendChild(b);});list.appendChild(pubs);
+    const cats=document.createElement("div");cats.className="pubs";["All",...f.categories.map(c=>c.name)].forEach(c=>{const b=document.createElement("button");b.textContent=c;b.className=c===catFilter?"on":"";b.onclick=()=>{catFilter=c;render();toTop();};cats.appendChild(b);});list.appendChild(cats);
     let fresh=[];
     f.categories.forEach(c=>{if(catFilter!=="All"&&catFilter!==c.name)return;const items=c.items.filter(i=>pubFilter==="All"||i.source===pubFilter);if(!items.length&&!c.older)return;
       const h=document.createElement("div");h.className="cat";h.innerHTML=`${esc(c.name)}<small>${items.length} stories${c.new?" · "+c.new+" new":""}</small>`;list.appendChild(h);
@@ -198,19 +200,19 @@ function renderManage(){const ul=$("#topicList");ul.innerHTML="";data.topics.for
 async function addTopic(t){t=(t||$("#newTopic").value).trim();if(!t)return;try{await api("/topics",{add:t});$("#newTopic").value="";cur=t;await load();renderManage();}catch(e){$("#status").textContent=e.message;}}
 $("#addBtn").onclick=()=>addTopic();$("#newTopic").addEventListener("keydown",e=>{if(e.key==="Enter")addTopic();});
 $("#refreshBtn").onclick=load;
-async function ask(){const q=$("#q").value.trim();if(q.length<2||busy)return;busy=true;answer={question:q,answer:"Thinking — reading today's stories and everything remembered…",sources:[]};cur="__ask";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();window.scrollTo(0,0);
+async function ask(){const q=$("#q").value.trim();if(q.length<2||busy)return;busy=true;answer={question:q,answer:"Thinking — reading today's stories and everything remembered…",sources:[]};cur="__ask";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();toTop();
   try{const r=await fetch("/api/news/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});const j=await r.json();if(!r.ok)throw new Error(j.error||"No answer.");answer=j;}catch(e){answer={question:q,answer:e.message,sources:[]};}
   busy=false;render();}
 async function loadPast(topic,offset){try{const r=await fetch("/api/news/past?topic="+encodeURIComponent(topic)+"&offset="+offset);const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load the past.");
     past={topic,total:j.total,offset,items:offset?past.items.concat(j.items):j.items};render();}catch(e){$("#status").textContent=e.message;}}
-async function openPopular(days){cur="__popular";popular={days,items:null};[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();window.scrollTo(0,0);
+async function openPopular(days){cur="__popular";popular={days,items:null};[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();toTop();
   try{const r=await fetch("/api/news/popular?days="+days);const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not rank.");popular={days,items:j.items,topics:j.topics,hot:j.hot};}catch(e){popular={days,items:[]};$("#status").textContent=e.message;}render();}
-function openPast(topic){cur="__past";past={topic,items:[],total:0,offset:0};render();window.scrollTo(0,0);loadPast(topic,0);}
+function openPast(topic){cur="__past";past={topic,items:[],total:0,offset:0};render();toTop();loadPast(topic,0);}
 $("#askBtn").onclick=ask;
 $("#searchForm").addEventListener("submit",async e=>{e.preventDefault();const q=$("#q").value.trim();if(q.length<2)return;
   if(/\?$/.test(q)||/^(what|what's|whats|why|how|when|who|is|are|did|does|has|have)\b/i.test(q)){ask();return;}   // a question goes to Ask
   $("#status").textContent="Searching…";
-  try{const r=await fetch("/api/news/search?q="+encodeURIComponent(q));const j=await r.json();if(!r.ok)throw new Error(j.error||"Search failed.");search=j;cur="__search";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();window.scrollTo(0,0);}catch(err){$("#status").textContent=err.message;}});
+  try{const r=await fetch("/api/news/search?q="+encodeURIComponent(q));const j=await r.json();if(!r.ok)throw new Error(j.error||"Search failed.");search=j;cur="__search";[...$("#chips").children].forEach(c=>c.classList.remove("on"));render();toTop();}catch(err){$("#status").textContent=err.message;}});
 $("#briefBtn").onclick=async()=>{if(busy||!cur||cur==="__saved")return;busy=true;const box=$("#brief");box.classList.add("on");
   const topic=cur==="__front"?"front:"+(catFilter==="All"?"World":catFilter):cur,label=cur==="__front"?(catFilter==="All"?"World":catFilter)+" front pages":cur;
   box.innerHTML="<b>"+esc(label)+" — today in one minute</b>Thinking…";
