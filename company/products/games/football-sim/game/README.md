@@ -1,9 +1,18 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.36 — Awards Night, for every club
+- Every club now has 8 named star players who stay the same all season. In your matches they wear the opposition's shirts; in matches elsewhere they score goals and get ratings from the simulated results. Your players are counted from your real matches, on exactly the same scale, so nobody is favoured.
+- Awards for every competition you took part in (your league, Champions Cup, Club World Cup, World Cup): 👟 Golden Boot (most goals) and ⭐ MVP (best average rating).
+- 🏆 Ballon d'Or: the best player in the world, from goals, ratings and trophies won across the whole season.
+- ⚽ Puskás Award: the best goal of the season by anyone. In your matches the goal is judged by distance and type (bicycle kick, rabona, trivela, knuckleball, chip, curler...). Elsewhere wonder goals happen now and then.
+- The ceremony: at the end of the season AWARDS NIGHT opens. For each award the three nominees are shown in random order, then a drumroll, the winner reveal, confetti and a cheer. Your own players are marked YOUR CLUB. Enter/Space = next, Esc = skip.
+- Winners of the MVP and the Ballon d'Or get +1 to their ratings, whichever club they play for.
+- The sim button now gives its goals real scorers, so simmed matches count too.
+
 ### Added in v2.35
 - Spidercam (like the flying cable camera on TV): a camera rig hangs over the pitch on four cables and follows the play. Press V until it says SPIDERCAM to watch from it.
 - Drinks breaks (like real tournaments in the heat): on a heatwave day (🥵 at kick-off, about one dry day in five) the referee stops play once each half. Everyone drinks from a water bottle and gets their legs back. Try it with ?hot.
-- Season awards: at the end of each season your squad's Player of the Season (best average match rating, at least 3 games) gets +1 to every rating. The Golden Boot goes to your top scorer. Both appear in the season summary.
+- Season awards (replaced in v2.36 by Awards Night for every club).
 - Rainbow (own idea): on a rainy day the rain sometimes stops in the second half, the sun comes out and a rainbow appears over the stadium. Try it with ?rainbow.
 
 ### Added in v2.34

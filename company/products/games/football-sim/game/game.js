@@ -2655,6 +2655,7 @@ function setupMatch() {
   setTimeout(updateTacticChip, 0);
   away.tactic = clubTactic(oppDef.name);
   var oppSquad = genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
+  awApplyStars(oppSquad, fx.opp);   // v2.36 the same named stars every time
   assignNumbers(oppSquad);
   away.build(oppSquad, oppDef.formation);
   away.squadData = oppSquad;
@@ -3605,6 +3606,7 @@ function pts(row) { return row.W * 3 + row.D; }
 function recordResultIn(table, a, b, ga, gb) {
   var A = table[a], B = table[b];
   if (!A || !B) return;
+  awSimFromTable(table, a, b, ga, gb);   // v2.36
   A.P++; B.P++; A.GF += ga; A.GA += gb; B.GF += gb; B.GA += ga;
   if (ga > gb) { A.W++; B.L++; A.form.push('W'); B.form.push('L'); }
   else if (gb > ga) { B.W++; A.L++; B.form.push('W'); A.form.push('L'); }
@@ -4374,8 +4376,9 @@ function simulateRestOfMatch() {
       var played = (match.half - 1) * 45 + clamp(match.clock / HALF_REAL_SECONDS, 0, 1) * 45;
       var remainFrac = clamp((90 - played) / 90, 0, 1);
       var h = avgOvr(home), a = avgOvr(away);
-      home.score += simGoalsFor(h, a, remainFrac) + (remainFrac > 0.2 ? 0 : 0);
-      away.score += simGoalsFor(a, h, remainFrac);
+      var sgH = simGoalsFor(h, a, remainFrac), sgA = simGoalsFor(a, h, remainFrac);
+      home.score += sgH; away.score += sgA;
+      simGoalScorers(home, sgH); simGoalScorers(away, sgA);   // v2.36 scorers for the awards
       el.scoreHome.textContent = home.score;
       el.scoreAway.textContent = away.score;
       simRunning = false;
@@ -5096,7 +5099,7 @@ function scoreGoal(scoringTeam, scorer) {
     return;
   }
   scoringTeam.score++;
-  objGoal(scoringTeam, scorer); milestoneGoal(scoringTeam, scorer);
+  objGoal(scoringTeam, scorer); milestoneGoal(scoringTeam, scorer); puskasRealGoal(scoringTeam, scorer);
   // v2.28 keep this goal for the full-time highlights
   if (replayBuf.length >= 8) (match.highlights = match.highlights || []).push({ frames: replayBuf.slice(-120), who: scorer ? scorer.name : 'Own goal', min: minuteLabel(), team: scoringTeam.short, score: (scoringTeam === home ? scoringTeam.score + '–' + away.score : home.score + '–' + scoringTeam.score) });
   (match.goalLog = match.goalLog || []).push({ team: scoringTeam, name: scorer ? scorer.name : null, og: !!(scorer && scorer.team !== scoringTeam), min: minuteLabel() });
@@ -6227,7 +6230,7 @@ function kickBall(player, dir, power, lift, errSkill, isPass) {
   player.inHands = false;
   ball.carrier = null;
   ball.saveTried = false; ball.shotPerfect = false; ball.isCross = false; ball.powerShot = false; ball.panenka = false; ball.chip = false; ball.diveTry = false; ball.knuckleT = 0; ball.kickN = (ball.kickN || 0) + 1;
-  ball.headed = false; ball.kickFromX = player.pos.x; ball.kickFromZ = player.pos.z;   // v2.34 objectives
+  ball.headed = false; ball.kickFromX = player.pos.x; ball.kickFromZ = player.pos.z; ball.shotType = '';   // v2.34 objectives, v2.36 Puskás
   ball.curveT = 0; ball.curveZ = 0;
   ball.prevKicker = ball.lastKicker;      // for assist credit
   ball.lastKicker = player;
@@ -8448,9 +8451,10 @@ camera.position.set(0, 19, 33);
 camera.lookAt(0, 0, 0);
 
 // ---------- Season / match flow ----------
-function cupSimWinner(a, b) {
+function cupSimWinner(a, b, comp) {
   var ga = simGoalsBetween(strengthOf(a), strengthOf(b));
   var gb = simGoalsBetween(strengthOf(b), strengthOf(a));
+  if (comp) awSimMatch(comp, a, b, ga, gb);   // v2.36
   if (ga === gb) return Math.random() < strengthOf(a) / (strengthOf(a) + strengthOf(b)) ? a : b;
   return ga > gb ? a : b;
 }
@@ -8531,7 +8535,7 @@ function simulateCupToEnd() {
   while (c.alive.length > 1) {
     var winners = [];
     var pool = shuffled(c.alive);
-    for (var k = 0; k + 1 < pool.length; k += 2) winners.push(cupSimWinner(pool[k], pool[k + 1]));
+    for (var k = 0; k + 1 < pool.length; k += 2) winners.push(cupSimWinner(pool[k], pool[k + 1], 'cup'));
     c.alive = winners;
     c.round++;
   }
@@ -8551,7 +8555,7 @@ function buildCWC() {
     var c = save.cwc;
     while (c.alive.length > 1) {
       var w = [];
-      for (var k = 0; k + 1 < c.alive.length; k += 2) w.push(cupSimWinner(c.alive[k], c.alive[k + 1]));
+      for (var k = 0; k + 1 < c.alive.length; k += 2) w.push(cupSimWinner(c.alive[k], c.alive[k + 1], 'cwc'));
       c.alive = w; c.round++;
     }
     c.done = true; c.winner = c.alive[0];
@@ -8583,7 +8587,7 @@ function simWCToEnd() {
   while (c.alive.length > 1) {
     var w = [];
     var pool = shuffled(c.alive);
-    for (var k = 0; k + 1 < pool.length; k += 2) w.push(cupSimWinner(pool[k], pool[k + 1]));
+    for (var k = 0; k + 1 < pool.length; k += 2) w.push(cupSimWinner(pool[k], pool[k + 1], 'wc'));
     c.alive = w; c.round++;
   }
   c.done = true; c.winner = c.alive[0];
@@ -8791,7 +8795,7 @@ function finishMatch() {
     ['fulltime', home.score > away.score ? 'ftwin' : home.score < away.score ? 'ftlose' : 'ftdraw'].concat(anaTok('fulltime')));
   if (match.recorded) return;
   match.recorded = true;
-  seasonStatsAfterMatch();   // v2.35
+  awRealMatch();   // v2.36 every player on both teams
 
   var isCup = match.fixture && match.fixture.type === 'cup';
   var extra = '';
@@ -8843,7 +8847,7 @@ function finishMatch() {
         shootout = (hWin ? '  — won ' : '  — lost ') + penText();
       }
       var winners = [];
-      (pend.pairs || []).forEach(function (pr) { winners.push(cupSimWinner(pr[0], pr[1])); });
+      (pend.pairs || []).forEach(function (pr) { winners.push(cupSimWinner(pr[0], pr[1], 'cup')); });
       winners.push(hWin ? HARDY_DEF.name : away.name);
       if (!hWin) c.hardyIn = false;
       c.alive = winners;
@@ -8877,7 +8881,7 @@ function finishMatch() {
     }
     save.cwcPending = null;
     if (cwPend.round === 0) {
-      var otherWinner = cupSimWinner(cwPend.others[0], cwPend.others[1]);
+      var otherWinner = cupSimWinner(cwPend.others[0], cwPend.others[1], 'cwc');
       if (cwWin) {
         cw.alive = [HARDY_DEF.name, otherWinner];
         cw.round = 1;
@@ -8886,7 +8890,7 @@ function finishMatch() {
         extra = 'Prize ' + fmtM(3) + '.  CLUB WORLD CUP FINAL vs ' + save.cwcPending.opp + ' next!';
       } else {
         cw.done = true;
-        cw.winner = cupSimWinner(away.name, otherWinner);
+        cw.winner = cupSimWinner(away.name, otherWinner, 'cwc');
         cw.hardyIn = false;
         extra = 'Out of the Club World Cup — won by ' + cw.winner + '.  Press 6 to continue';
       }
@@ -8914,7 +8918,7 @@ function finishMatch() {
     }
     var wcNames = ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'];
     var wcWinners = [];
-    (wcPend.pairs || []).forEach(function (pr) { wcWinners.push(cupSimWinner(pr[0], pr[1])); });
+    (wcPend.pairs || []).forEach(function (pr) { wcWinners.push(cupSimWinner(pr[0], pr[1], 'wc')); });
     wcWinners.push(wcWin ? MERIDIA_DEF.name : away.name);
     wc.alive = wcWinners;
     wc.round = wcPend.round + 1;
@@ -9034,7 +9038,7 @@ function endSeason() {
   if (save.cwc && save.cwc.winner) cupMsg += '  Club World Cup: ' + save.cwc.winner + '.';
   if (save.wc && save.wc.winner) cupMsg += '  World Cup: ' + save.wc.winner + '.';
 
-  var awardsMsg = seasonAwards();   // v2.35 before anyone leaves
+  var awardsRes = computeAwards(), awardsMsg = awardsRes.msg;   // v2.36 before anyone leaves
   // player development, aging, contracts, youth academy
   var growth = applyGrowth();
   var leavers = [];
@@ -9058,6 +9062,7 @@ function endSeason() {
   startSeasonState(save);
   persist();
   showMessage('SEASON ' + (save.season - 1) + ' COMPLETE', summary + '   (press 6 to start season ' + save.season + ')', 9999);
+  setTimeout(function () { startAwardsNight(awardsRes); }, 1500);
 }
 function ordinal(n) { return n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'; }
 
@@ -9596,7 +9601,7 @@ document.addEventListener('visibilitychange', function () {
 // the page's buttons live outside this closure
 window.togglePause = togglePause; window.toggleFun = toggleFun; setTimeout(drawFunButtons, 0); window.cycleTactic = cycleTactic; window.HW = HW; window.__match = match;
 window.__fsDebug = window.__fsDebug || { crowd: [] };
-window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, getSpider: function () { return spider; }, startDrinks: startDrinks, getBottles: function () { return bottles; }, getRainbow: function () { return rainbow; }, seasonAwards: seasonAwards, seasonStatsAfterMatch: seasonStatsAfterMatch, setupObjectives: setupObjectives, objDone: objDone, throwHats: throwHats, getHats: function () { return hats; }, getBlimp: function () { return blimp; }, milestoneGoal: milestoneGoal, trainXP: trainXP, getTxp: function () { return txp; }, trainWeek: trainWeek, trainNeed: trainNeed, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
+window.__fsDebug.api = { addPose: function (n, v) { POSE[n] = v; }, POSE: POSE, poseKF: poseKF, holdPose: holdPose, playClip: playClip, animateHuman: animateHuman, setAnim: setAnim, VOICE: VOICE, voiceLine: voiceLine, scoreGoal: scoreGoal, CROWD: CROWD, exciteCrowd: exciteCrowd, crowdUniforms: crowdUniforms, flashBoards: flashBoards, crowdReact: crowdReact, queueRestart: queueRestart, doShot: doShot, doPass: doPass, setCP: function (q) { controlledPlayer = q; }, callFoul: callFoul, attemptTackle: attemptTackle, buildWall: buildWall, executeRestart: executeRestart, startShootout: startShootout, fakeShot: fakeShot, acroShot: acroShot, startWave: startWave, powerShot: powerShot, startPowerShot: startPowerShot, doPanenka: doPanenka, startDog: startDog, showLedBoard: showLedBoard, applyTeamTalk: applyTeamTalk, getMomentum: function () { return momentum; }, cycleTactic: cycleTactic, startFireworks: startFireworks, aiManager: aiManager, rainbowFlick: rainbowFlick, applyWeather: applyWeather, weather: weather, startVarCheck: startVarCheck, lightningStrike: lightningStrike, getSpider: function () { return spider; }, startDrinks: startDrinks, getBottles: function () { return bottles; }, getRainbow: function () { return rainbow; }, computeAwards: computeAwards, startAwardsNight: startAwardsNight, awSimMatch: awSimMatch, awState: awState, getStars: getStars, awRealMatch: awRealMatch, setupObjectives: setupObjectives, objDone: objDone, throwHats: throwHats, getHats: function () { return hats; }, getBlimp: function () { return blimp; }, milestoneGoal: milestoneGoal, trainXP: trainXP, getTxp: function () { return txp; }, trainWeek: trainWeek, trainNeed: trainNeed, applyBigHeads: applyBigHeads, startSlowmo: startSlowmo, getSlowmo: function () { return slowmo; }, crossbarHit: crossbarHit, getBeach: function () { return beach; }, funOpts: funOpts, toggleFun: toggleFun, isDogso: isDogso, longThrow: longThrow, startBlackout: startBlackout, getEscorts: function () { return escorts; }, openPress: openPress, answerPress: answerPress, startCoinToss: startCoinToss, proCamOn: proCamOn, rabona: rabona, aiSubs: aiSubs, showSubBoard: showSubBoard, getGulls: function () { return gulls; }, kitClashCheck: kitClashCheck, startHighlights: startHighlights, sprayLines: sprayLines, getSpray: function () { return spray; }, getTrain: function () { return train; }, trainingTargetHit: trainingTargetHit, showTifo: showTifo, getTifo: function () { return tifo; }, knuckleShot: knuckleShot, startWalkout: startWalkout, drawMatchMaps: drawMatchMaps, renderStatsPanel: renderStatsPanel, startPkRunup: startPkRunup, getPk: function () { return match.pk; }, enterPenalties: enterPenalties, trivelaShot: trivelaShot, mascotParty: mascotParty, getMascot: function () { return mascot; }, startExtraTime: startExtraTime, chipShot: chipShot, photogBurst: photogBurst, photogs: photogs, updateScorers: updateScorers, finalRating: finalRating, nutmegVictim: nutmegVictim, doTrick: doTrick, varTouch: varTouch, injurySub: injurySub, getMatch: function () { return match; }, getSave: function () { return save; } };
 window.__fsDebug.passLog = { ok: 0, lost: 0 };
 window.__fsDebug.trickLog = { home: 0, away: 0 };
 window.__fsDebug.get = function () { return { ball: ball, cp: controlledPlayer, home: home, away: away, match: match, camera: camera, referee: referee, FOOT: FOOT, n: MODEL_HUMANS.length }; };
@@ -10202,32 +10207,271 @@ function updateRainbow() {
   if (rainbow) rainbow.visible = !!match.rainStopped && !weather.night;
 }
 
-// ---------- v2.35 SEASON AWARDS (like the end-of-season awards): Player of the Season and the Golden Boot in your squad ----------
-function seasonStatsAfterMatch() {
-  if (!home || !home.isUser) return;
-  home.players.forEach(function (p) {
-    if (!p.data || p.subOnly) return;
-    var d = p.data; d.sApps = (d.sApps || 0) + 1; d.sRat = (d.sRat || 0) + finalRating(p);
+// ---------- v2.36 AWARDS FOR EVERYONE: every club's star players are tracked in every competition ----------
+// Real matches count every player on the pitch (both teams). Simulated matches elsewhere give goals and ratings to
+// each club's named stars. At the end of the season an AWARDS NIGHT ceremony hands out, for every competition,
+// the Golden Boot and the MVP, then the Ballon d'Or (best player in the world) and the Puskás (best goal by anyone).
+var AW_ROLE_W = { FW: 3, MF: 1.2, DF: 0.35, GK: 0 };
+function awState() {
+  if (!save.aw || save.aw.season !== save.season) save.aw = { season: save.season, comps: {}, puskas: [], leagueName: ownDivisionName(), leagueKey: ownDivisionKey() };
+  return save.aw;
+}
+function isUserClub(n) { return n === HARDY_DEF.name || (save.wc && save.wc.squad && home && home.isUser && n === home.name && match.fixture && match.fixture.type === 'wc'); }
+function clubStrength(club) { return (NAT_DEFS[club] && NAT_DEFS[club].strength) || strengthOf(club); }
+function getStars(club) {
+  save.stars = save.stars || {};
+  if (!save.stars[club]) {
+    var used = {}; save.squad.forEach(function (p) { used[p.name] = 1; });
+    var base = clubStrength(club) + 4;
+    save.stars[club] = ['FW', 'FW', 'FW', 'MF', 'MF', 'MF', 'DF', 'DF'].map(function (r) {
+      var g = genPlayer(r, base, used);
+      return { name: g.name, role: r, shoot: g.shoot, ovr: g.ovr, age: g.age };
+    });
+  }
+  return save.stars[club];
+}
+// in your real matches the opposition's stars wear the shirts, so their goals and ratings count for them
+function awApplyStars(squad, club) {
+  var taken = {};
+  getStars(club).forEach(function (st) {
+    var slot = squad.filter(function (p) { return p.role === st.role && !taken[p.id]; })[0];
+    if (slot) { taken[slot.id] = 1; slot.name = st.name; }
+  });
+}
+function awAdd(comp, club, name, role, g, r) {
+  var A = awState(), C = A.comps[comp] = A.comps[comp] || {};
+  var k = club + '|' + name, o = C[k] || (C[k] = { n: name, c: club, r: role, g: 0, a: 0, s: 0 });
+  o.g += g; o.a++; o.s += r;
+}
+function pickScorer(list, wf) {
+  var tot = 0; list.forEach(function (x) { tot += wf(x); });
+  var r = Math.random() * tot;
+  for (var i = 0; i < list.length; i++) { r -= wf(list[i]); if (r <= 0) return list[i]; }
+  return list[0];
+}
+var WONDER = [['a 35-yard screamer', 70], ['an overhead bicycle kick', 85], ['a solo run past five defenders', 80], ['a free kick into the top corner', 62],
+  ['a scorpion kick', 92], ['a volley from the edge of the box', 66], ['a chip from the halfway line', 88], ['an outrageous rabona', 78], ['a curler into the far top corner', 60]];
+function puskasAdd(q, name, club, desc, comp, vs) {
+  var A = awState();
+  A.puskas.push({ q: Math.round(q), n: name, c: club, d: desc, comp: comp, vs: vs });
+  A.puskas.sort(function (x, y) { return y.q - x.q; });
+  if (A.puskas.length > 8) A.puskas.length = 8;
+}
+function awSimMatch(comp, a, b, ga, gb) {
+  if (!comp || isUserClub(a) || isUserClub(b)) return;
+  [[a, ga, gb, b], [b, gb, ga, a]].forEach(function (side) {
+    var club = side[0], gf = side[1], gaa = side[2], stars = getStars(club);
+    var goals = {};
+    for (var i = 0; i < gf; i++) {
+      if (Math.random() < 0.2) continue;   // scored by someone outside the star list
+      var sc = pickScorer(stars, function (x) { return AW_ROLE_W[x.role] * Math.pow((x.shoot || 60) / 70, 2); });
+      goals[sc.name] = (goals[sc.name] || 0) + 1;
+      if (Math.random() < 0.035) { var w = pick(WONDER); puskasAdd(w[1] + rand(-8, 10), sc.name, club, w[0], comp, side[3]); }
+    }
+    var res = gf > gaa ? 0.45 : gf === gaa ? 0.1 : -0.3;
+    stars.forEach(function (st) {
+      var g = goals[st.name] || 0;
+      var r = clamp(6.3 + res + g * 0.85 + ((st.ovr || 70) - 75) / 25 + (st.role === 'DF' && gaa === 0 ? 0.4 : 0) + rand(-0.45, 0.45), 4, 10);
+      awAdd(comp, club, st.name, st.role, g, r);
+    });
+  });
+}
+function awSimFromTable(table, a, b, ga, gb) {
+  if (!save.tables) return;
+  var comp = table === save.tables[ownDivisionKey()] ? 'league' : (save.cup && save.cup.groupTables && save.cup.groupTables.indexOf(table) >= 0) ? 'cup' : null;
+  if (comp) awSimMatch(comp, a, b, ga, gb);
+}
+// your real match: everyone who played, on both teams
+function awRealMatch() {
+  var comp = match.fixture && match.fixture.type;
+  if (['league', 'cup', 'cwc', 'wc'].indexOf(comp) < 0 || !teams.length) return;
+  var gl = {};
+  (match.goalLog || []).forEach(function (g) { if (g.name && !g.og) gl[g.team.name + '|' + g.name] = (gl[g.team.name + '|' + g.name] || 0) + 1; });
+  allPlayers().forEach(function (p) {
+    if (!p.data) return;
+    awAdd(comp, p.team.name, p.name, p.role, gl[p.team.name + '|' + p.name] || 0, finalRating(p));
   });
   persist();
 }
-function seasonAwards() {
-  var sq = save.squad, potsBest = null, boot = null;
-  sq.forEach(function (d) {
-    if ((d.sApps || 0) >= 3 && (!potsBest || d.sRat / d.sApps > potsBest.sRat / potsBest.sApps)) potsBest = d;
-    if ((d.sGoals || 0) > 0 && (!boot || d.sGoals > boot.sGoals)) boot = d;
-  });
-  var txt = '';
-  if (potsBest) {
-    ['pace', 'shoot', 'pass', 'def', 'phys'].forEach(function (a) { potsBest[a] = Math.min(97, potsBest[a] + 1); });
-    potsBest.ovr = calcOvr(potsBest); potsBest.value = playerValue(potsBest.ovr);
-    txt += '  🏆 Player of the Season: ' + potsBest.name + ' (average rating ' + (potsBest.sRat / potsBest.sApps).toFixed(1) + ', +1 to every rating).';
+// the sim button: the extra goals get real scorers too
+function simGoalScorers(team, n) {
+  for (var i = 0; i < n; i++) {
+    var c = team.players.filter(function (p) { return !p.sentOff && p.role !== 'GK'; });
+    if (!c.length) return;
+    var sc = pickScorer(c, function (p) { return AW_ROLE_W[p.role] * Math.pow((p.data && p.data.shoot || 60) / 70, 2); });
+    (match.goalLog = match.goalLog || []).push({ team: team, name: sc.name, og: false, min: 'sim' });
+    sc.matchRating = clamp((sc.matchRating || 6) + 0.9, 4, 10);
   }
-  if (boot) txt += '  👟 Golden Boot: ' + boot.name + ' (' + boot.sGoals + ' goal' + (boot.sGoals === 1 ? '' : 's') + ').';
-  (save.awards = save.awards || []).push({ season: save.season, pots: potsBest && potsBest.name, boot: boot && boot.name, goals: boot && boot.sGoals });
-  sq.forEach(function (d) { d.sApps = 0; d.sRat = 0; d.sGoals = 0; });
-  return txt;
 }
+// a real goal: how good was it? (for the Puskás)
+var SHOT_TYPE_NAMES = { bike: 'bicycle kick', volley: 'volley', rabona: 'rabona', trivela: 'trivela', knuckle: 'knuckleball', chip: 'chip', finesse: 'curler', panenka: 'Panenka', power: 'rocket', header: 'header' };
+var SHOT_TYPE_Q = { bike: 40, volley: 22, rabona: 30, trivela: 20, knuckle: 16, chip: 14, finesse: 8, panenka: 12, power: 8, header: 4 };
+function puskasRealGoal(scoringTeam, scorer) {
+  if (!scorer || scorer.team !== scoringTeam || !teams.length || trainingMode || penaltyMode || match.shootout) return;
+  var comp = match.fixture && match.fixture.type;
+  if (['league', 'cup', 'cwc', 'wc'].indexOf(comp) < 0) return;
+  var type = ball.panenka ? 'panenka' : ball.powerShot ? 'power' : ball.headed ? 'header' : (ball.shotType || '');
+  var gx = scoringTeam.attackDir * HALF_L;
+  var d = ball.kickFromX !== undefined ? dist2d(ball.kickFromX, ball.kickFromZ, gx, 0) : 10;
+  var q = d * 1.6 + (SHOT_TYPE_Q[type] || 0) + rand(0, 10);
+  var desc = (d >= 18 ? 'a ' + Math.round(d) + '-metre ' : 'a ') + (SHOT_TYPE_NAMES[type] || 'finish');
+  puskasAdd(q, scorer.name, scoringTeam.name, desc, comp, otherTeam(scoringTeam).name);
+}
+var COMP_TITLES = { cup: 'Champions Cup', cwc: 'Club World Cup', wc: 'World Cup' };
+function tableChampion(key) {
+  var t = save.tables && save.tables[key]; if (!t) return null;
+  return Object.keys(t).sort(function (x, y) { var X = t[x], Y = t[y]; return (pts(Y) - pts(X)) || ((Y.GF - Y.GA) - (X.GF - X.GA)) || (Y.GF - X.GF); })[0];
+}
+function awBoost(club, name) {
+  if (club === HARDY_DEF.name) {
+    var d = save.squad.filter(function (p) { return p.name === name; })[0];
+    if (d) { ['pace', 'shoot', 'pass', 'def', 'phys'].forEach(function (a) { d[a] = Math.min(97, d[a] + 1); }); d.ovr = calcOvr(d); d.value = playerValue(d.ovr); }
+  } else if (save.stars && save.stars[club]) {
+    var st = save.stars[club].filter(function (p) { return p.name === name; })[0];
+    if (st) { st.ovr = Math.min(97, st.ovr + 1); st.shoot = Math.min(97, st.shoot + 1); }
+  }
+}
+function computeAwards() {
+  var A = awState(), cards = [], msg = [];
+  var champs = { league: tableChampion(A.leagueKey), cup: save.cup && save.cup.winner, cwc: save.cwc && save.cwc.winner, wc: A.comps.wc && save.wc && save.wc.winner };
+  function nom(o, stat) { return { name: o.n, club: o.c, stat: stat, you: o.c === HARDY_DEF.name || isUserClub(o.c) }; }
+  ['league', 'cup', 'cwc', 'wc'].forEach(function (comp) {
+    var C = A.comps[comp]; if (!C) return;
+    var list = Object.keys(C).map(function (k) { return C[k]; });
+    var title = comp === 'league' ? A.leagueName : COMP_TITLES[comp];
+    var boot = list.filter(function (o) { return o.g > 0; }).sort(function (x, y) { return (y.g - x.g) || (x.a - y.a) || (y.s / y.a - x.s / x.a); }).slice(0, 3);
+    if (boot.length) {
+      cards.push({ title: '👟 GOLDEN BOOT', sub: title, noms: boot.map(function (o) { return nom(o, o.g + ' goal' + (o.g === 1 ? '' : 's') + ' in ' + o.a + ' game' + (o.a === 1 ? '' : 's')); }) });
+      msg.push('👟 ' + title + ': ' + boot[0].n);
+    }
+    var minA = comp === 'league' ? 5 : 2;
+    var pool = list.filter(function (o) { return o.a >= minA; }); if (!pool.length) pool = list;
+    var mvp = pool.sort(function (x, y) { return (y.s / y.a + y.g * 0.03) - (x.s / x.a + x.g * 0.03); }).slice(0, 3);
+    if (mvp.length) {
+      cards.push({ title: '⭐ MVP', sub: title, noms: mvp.map(function (o) { return nom(o, 'average rating ' + (o.s / o.a).toFixed(1) + ' · ' + o.g + ' goal' + (o.g === 1 ? '' : 's')); }) });
+      awBoost(mvp[0].c, mvp[0].n);
+      msg.push('⭐ ' + title + ' MVP: ' + mvp[0].n);
+    }
+  });
+  // Ballon d'Or: the whole season in every competition, plus trophies won
+  var all = {};
+  Object.keys(A.comps).forEach(function (comp) {
+    var C = A.comps[comp];
+    Object.keys(C).forEach(function (k) {
+      var o = C[k], t = all[k] || (all[k] = { n: o.n, c: o.c, g: 0, a: 0, s: 0, tr: [] });
+      t.g += o.g; t.a += o.a; t.s += o.s;
+      if (champs[comp] && champs[comp] === o.c && t.tr.indexOf(comp) < 0) t.tr.push(comp);
+    });
+  });
+  var TB = { league: 6, cup: 8, cwc: 6, wc: 10 };
+  var bl = Object.keys(all).map(function (k) { return all[k]; }).filter(function (o) { return o.a >= 5; });
+  bl.forEach(function (o) { o.score = o.g * 1.5 + (o.s / o.a - 6.2) * o.a * 1.1 + o.tr.reduce(function (s, c) { return s + TB[c]; }, 0); });
+  bl.sort(function (x, y) { return y.score - x.score; });
+  if (bl.length) {
+    cards.push({ title: "🏆 BALLON D'OR", sub: 'Best player in the world — season ' + A.season, noms: bl.slice(0, 3).map(function (o) {
+      return nom(o, o.g + ' goals · rating ' + (o.s / o.a).toFixed(1) + (o.tr.length ? ' · won ' + o.tr.map(function (c) { return c === 'league' ? A.leagueName : COMP_TITLES[c]; }).join(', ') : ''));
+    }) });
+    awBoost(bl[0].c, bl[0].n);
+    msg.push("🏆 Ballon d'Or: " + bl[0].n + ' (' + bl[0].c + ')');
+  }
+  if (A.puskas.length) {
+    cards.push({ title: '⚽ PUSKÁS AWARD', sub: 'Best goal of the season — any team, any competition', noms: A.puskas.slice(0, 3).map(function (p) {
+      return { name: p.n, club: p.c, stat: p.d + ' vs ' + p.vs + ' (' + (p.comp === 'league' ? A.leagueName : COMP_TITLES[p.comp]) + ')', you: p.c === HARDY_DEF.name };
+    }) });
+    msg.push('⚽ Puskás: ' + A.puskas[0].n);
+  }
+  save.awardsHist = save.awardsHist || [];
+  save.awardsHist.push({ season: A.season, list: cards.map(function (c) { return { t: c.title, s: c.sub, n: c.noms[0].name, c: c.noms[0].club }; }) });
+  if (save.awardsHist.length > 20) save.awardsHist.shift();
+  return { season: A.season, cards: cards, msg: msg.length ? '  ' + msg.join('.  ') + '.' : '' };
+}
+// ---- the ceremony ----
+var awNight = null;
+function startAwardsNight(res) {
+  if (!res || !res.cards.length) return;
+  var ov = document.createElement('div'); ov.id = 'awards-night';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,rgba(255,213,79,.3),rgba(8,10,22,0) 60%),#080a16;font-family:system-ui,sans-serif;color:#fff;overflow:hidden';
+  var st = document.createElement('style');
+  st.textContent = '#awards-night .an-card{width:min(560px,92vw);text-align:center}#awards-night h1{font:900 clamp(26px,6vw,44px) system-ui;margin:0;color:#ffd54f;letter-spacing:2px;text-shadow:0 0 24px rgba(255,213,79,.6)}' +
+    '#awards-night .an-sub{color:#b0bec5;font-weight:700;margin:4px 0 18px}#awards-night .an-nom{display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 14px;margin:8px 0;transition:all .5s;text-align:left}' +
+    '#awards-night .an-nom b{font-size:18px}#awards-night .an-nom small{color:#90a4ae;display:block}#awards-night .an-nom.win{background:linear-gradient(90deg,#ffd54f,#ffb300);color:#1a1300;transform:scale(1.06);box-shadow:0 0 30px rgba(255,213,79,.7)}#awards-night .an-nom.win small{color:#4e3b00}' +
+    '#awards-night .an-nom.lose{opacity:.35}#awards-night .an-you{background:#1e88e5;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:6px}#awards-night .an-btns{margin-top:18px;display:flex;gap:10px;justify-content:center}' +
+    '#awards-night button{font:800 15px system-ui;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;background:#ffd54f;color:#1a1300}#awards-night button.ghost{background:rgba(255,255,255,.12);color:#fff}' +
+    '#awards-night .an-drum{color:#ffd54f;font-weight:800;height:22px}#awards-night .an-conf{position:absolute;top:-30px;font-size:22px;animation:anfall linear forwards}@keyframes anfall{to{transform:translateY(110vh) rotate(540deg)}}';
+  ov.appendChild(st);
+  var card = document.createElement('div'); card.className = 'an-card'; ov.appendChild(card);
+  document.body.appendChild(ov);
+  awNight = { ov: ov, card: card, res: res, i: -1, revealed: false, timer: null };
+  card.innerHTML = '<h1>🏆 AWARDS NIGHT</h1><div class="an-sub">Season ' + res.season + ' — the best players from every club and every competition</div>' +
+    '<div class="an-btns"><button id="an-next">Start ▶</button><button class="ghost" id="an-skip">Skip</button></div>';
+  bindAwButtons();
+  crowdReact('applause', 0.8);
+}
+function bindAwButtons() {
+  var n = document.getElementById('an-next'), k = document.getElementById('an-skip');
+  if (n) n.onclick = awNext;
+  if (k) k.onclick = endAwardsNight;
+}
+function awNext() {
+  if (!awNight) return;
+  var A = awNight;
+  if (A.i >= 0 && !A.revealed) { awReveal(); return; }
+  A.i++;
+  if (A.i >= A.res.cards.length) { endAwardsNight(); return; }
+  var c = A.res.cards[A.i]; A.revealed = false;
+  var noms = c.noms.slice().sort(function () { return Math.random() - 0.5; });   // nominees in random order — no spoilers
+  A.order = noms;
+  A.card.innerHTML = '<h1>' + c.title + '</h1><div class="an-sub">' + c.sub + '</div>' +
+    noms.map(function (o, i) { return '<div class="an-nom" data-i="' + i + '"><div><b>' + o.name + '</b>' + (o.you ? '<span class="an-you">YOUR CLUB</span>' : '') + '<small>' + o.club + '</small></div><small style="text-align:right;max-width:55%">' + o.stat + '</small></div>'; }).join('') +
+    '<div class="an-drum">' + (noms.length > 1 ? 'The nominees are…' : '') + '</div>' +
+    '<div class="an-btns"><button id="an-next">Reveal the winner ▶</button><button class="ghost" id="an-skip">Skip ceremony</button></div>';
+  bindAwButtons();
+  clearTimeout(A.timer);
+  A.timer = setTimeout(function () { var d = A.card.querySelector('.an-drum'); if (d && !A.revealed) d.textContent = 'And the winner is…'; drumroll(); }, 1200);
+  A.timer2 = setTimeout(function () { if (awNight === A && !A.revealed) awReveal(); }, 3600);
+}
+function drumroll() {
+  if (!AC) return;
+  for (var i = 0; i < 16; i++) {
+    var t0 = AC.currentTime + i * 0.07, n = AC.createBufferSource(), buf = AC.createBuffer(1, 2200, AC.sampleRate), d = buf.getChannelData(0);
+    for (var j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.exp(-j / 400);
+    n.buffer = buf; var g = AC.createGain(); g.gain.value = 0.05 + i * 0.006; n.connect(g); g.connect(AC.destination); n.start(t0);
+  }
+}
+function awReveal() {
+  var A = awNight; if (!A || A.revealed) return;
+  A.revealed = true; clearTimeout(A.timer2);
+  var c = A.res.cards[A.i], win = c.noms[0];
+  A.card.querySelectorAll('.an-nom').forEach(function (el2, i) { el2.classList.add(A.order[i] === win ? 'win' : 'lose'); });
+  var d = A.card.querySelector('.an-drum'); if (d) d.textContent = '🎉 ' + win.name + ' (' + win.club + ')!' + (win.you ? ' — one of yours!' : '');
+  var b = document.getElementById('an-next'); if (b) b.textContent = A.i + 1 < A.res.cards.length ? 'Next award ▶' : 'Finish ▶';
+  crowdReact('cheer', 1); levelUpSound();
+  for (var i = 0; i < 40; i++) {
+    var f = document.createElement('div'); f.className = 'an-conf'; f.textContent = pick(['✨', '🎉', '⭐', '🟡', '🎊']);
+    f.style.left = rand(0, 100) + 'vw'; f.style.animationDuration = rand(2.2, 4.5) + 's'; f.style.animationDelay = rand(0, 0.8) + 's';
+    A.ov.appendChild(f); (function (ff) { setTimeout(function () { ff.remove(); }, 5600); })(f);
+  }
+}
+function endAwardsNight() {
+  if (!awNight) return;
+  clearTimeout(awNight.timer); clearTimeout(awNight.timer2);
+  awNight.ov.remove(); awNight = null;
+}
+window.addEventListener('keydown', function (e) {
+  if (!awNight) return;
+  if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowRight') awNext();
+  else if (e.code === 'Escape') endAwardsNight();
+  e.stopImmediatePropagation(); e.preventDefault();
+}, true);
+// shot types for the Puskás
+(function () {
+  var _acro = acroShot; acroShot = function (p, hz, kind) { var r = _acro.apply(null, arguments); ball.shotType = kind === 'bike' ? 'bike' : 'volley'; return r; };
+  var _kn = knuckleShot; knuckleShot = function () { var r = _kn.apply(null, arguments); ball.shotType = 'knuckle'; return r; };
+  var _tr = trivelaShot; trivelaShot = function () { var r = _tr.apply(null, arguments); ball.shotType = 'trivela'; return r; };
+  var _ra = rabona; rabona = function () { var r = _ra.apply(null, arguments); ball.shotType = 'rabona'; return r; };
+  var _ch = chipShot; chipShot = function () { var r = _ch.apply(null, arguments); ball.shotType = 'chip'; return r; };
+  var _fi = doFinesseShot; doFinesseShot = function () { var r = _fi.apply(null, arguments); if (!ball.shotType) ball.shotType = 'finesse'; return r; };
+})();
 
 // ---------- Main loop ----------
 var last = performance.now();
