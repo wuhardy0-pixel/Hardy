@@ -8,3 +8,4 @@
 ## Next
 - A morning email when a reason changes (once the mail sender is set up).
 - Share counts and cost basis, if Barbara wants them.
+- 2026-12-10: 'Not you? Sign out' link beside the name; stocks were already kept per signed-in email (Barbara: Hardy's stocks must not show for Jun).

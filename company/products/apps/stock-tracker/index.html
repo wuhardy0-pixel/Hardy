@@ -75,7 +75,7 @@ const VCLASS={hold:"v-hold",review:"v-review",sell:"v-sell"};
 const money=(v,c)=>v==null?"?":(c&&c!=="USD"?v.toLocaleString(undefined,{maximumFractionDigits:2})+" "+c:"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
 const day=iso=>iso?new Date(iso.length===10?iso+"T12:00:00":iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
 const when=iso=>{if(!iso)return"";const d=new Date(iso);return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+", "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});};
-async function load(){$("#status").textContent="Loading your stocks…";try{const j=await api("");S.list=j.stocks;$("#who").textContent=j.name?"for "+j.name:"";}catch(e){$("#status").textContent=e.message;S.list=S.list||[];}render();}
+async function load(){$("#status").textContent="Loading your stocks…";try{const j=await api("");S.list=j.stocks;$("#who").innerHTML=j.name?"for "+esc(j.name)+' · <a href="/signout" style="font-size:.8em">Not you? Sign out</a>':"";}catch(e){$("#status").textContent=e.message;S.list=S.list||[];}render();}
 function put(s){const i=S.list.findIndex(x=>x.id===s.id);if(i>=0)S.list[i]=s;else S.list.unshift(s);}
 function render(){const app=$("#app");app.innerHTML="";
   if(S.list)$("#status").textContent=S.list.length?`${S.list.length} stock${S.list.length===1?"":"s"} · reasons re-checked against the news once a day`:"";
