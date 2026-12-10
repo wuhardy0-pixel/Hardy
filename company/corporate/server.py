@@ -6532,9 +6532,10 @@ def market_collect_all():
     if not _market_lock.acquire(blocking=False): return
     try:
         market_refresh_places()
-        order = {k: i for i, k in enumerate(MARKET_BOARDS)}                 # boards in tab order, each app by rank
+        # take turns between topics: every topic's #1 app, then every #2, … so no topic sits at 0 for an hour
+        order = {k: i for i, k in enumerate(MARKET_BOARDS)}
         con = db(); rows = [dict(r) for r in con.execute("SELECT id,board,rank FROM market_places WHERE active=1")]; con.close()
-        rows.sort(key=lambda r: (order.get(r["board"], 99), r["rank"] or 999))
+        rows.sort(key=lambda r: (r["rank"] or 999, order.get(r["board"], 99)))
         places = [(r["id"], r["board"]) for r in rows]
         total = sum(market_collect_place(pid, b) for pid, b in places)
         print(f"[market] collected {total} new complaints from {len(places)} apps", flush=True)
