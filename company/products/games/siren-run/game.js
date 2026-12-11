@@ -2250,6 +2250,7 @@ function findInteract(){const P=player;
   for(const a of atms)if(a.t<=0&&Math.hypot(P.x-a.x,P.z-a.z)<2.8)return{k:'atm',o:a,t:'grab cash from the 🏧'};
   for(const h of hideSpots)if(Math.hypot(P.x-h.x,P.z-h.z)<2.8)return{k:'hide',o:h,t:'hide in '+h.label};
   if(footRide)return{k:'dismount',t:'get off the '+RIDES[footRide.kind].n};
+  if(!footRide){const rr=nearRental();if(rr)return{k:'rent',o:rr,t:'ride the rental '+RIDES[rr.kind].n+' (pay or not)'};}
   for(const d of docks)if(!footRide&&Math.hypot(P.x-d.x,P.z-d.z)<3.5&&d.slots.some(sl=>sl.t<=0))return{k:'rack',o:d,t:'get a bike or scooter (steal or buy)'};
   if(!footRide&&save.rides&&Object.keys(save.rides).length&&garages.some(g=>Math.hypot(P.x-g.x,P.z-g.z)<10))return{k:'mybike',t:'ride your own bike/scooter'};
   for(const r of rideSpots)if(r.t<=0&&Math.hypot(P.x-r.x,P.z-r.z)<2.6)return{k:'ride',o:r,t:'ride the '+RIDES[r.kind].n};
@@ -2273,6 +2274,7 @@ function doInteract(){const I=findInteract(),P=player;if(!I)return false;
   else if(I.k==='ride'){mountRide(I.o);}
   else if(I.k==='dismount'){dismountRide();}
   else if(I.k==='rack'){openBikeMenu(I.o);}
+  else if(I.k==='rent'){openRent(I.o);}
   else if(I.k==='mybike'){mountOwned();}
   else if(I.k==='mechanic'){const fee=Math.min(FIX_FEE,save.cash);save.cash-=fee;persist();endFoot('garage',fee<FIX_FEE?`🔧 The mechanic towed and fixed your car (you only had $${fee} — they\'ll let it slide)`:`🔧 Towed and fixed for $${fee} — back on the road!`);}
   else if(I.k==='shop')openShop();
@@ -2410,7 +2412,7 @@ function rideMesh(kind){const g=new THREE.Group(),M=(c)=>std({color:c});
  for(const c of carSpots.filter(c=>c.kind==='barn')){const g=rideMesh('horse');g.position.set(c.x+6,0,c.z);rideSpots.push({x:c.x+6,z:c.z,kind:'horse',g,t:0});}}
 function mountRide(r){const P=player;r.t=45;r.g.visible=false;footRide={kind:r.kind,t:RIDES[r.kind].t,g:rideMesh(r.kind),from:r};P.mesh.add(footRide.g);footRide.g.position.set(0,r.kind==='horse'?-.9:0,0);if(r.kind==='horse'){P.mesh.position.y+=1;}
   P.spec=FOOT_SPEC();msg(`${RIDES[r.kind].ic} You hop on the ${RIDES[r.kind].n}! ${r.kind==='pogo'?'Boing over the police!':'Zoom!'}`,2);bigWord(r.kind==='horse'?'YEEHAW!':'WHEE!',P.x,3,P.z,.8);tone(660,.12,'triangle',.06);}
-function dismountRide(){if(!footRide)return;const P=player;if(footRide.g){P.mesh.remove(footRide.g);}if(footRide.from)footRide.from.g.visible=true;
+function dismountRide(){if(!footRide)return;const P=player;if(footRide.g){P.mesh.remove(footRide.g);}if(footRide.from)footRide.from.g.visible=true;if(footRide.rental){const r=footRide.rental;r.x=P.x;r.z=P.z;r.g.position.set(P.x,0,P.z);r.g.rotation.y=P.h||0;r.g.visible=true;r.t=2;if(RIDES[footRide.kind].perm)msg(`${RIDES[footRide.kind].ic} You leave the rental ${RIDES[footRide.kind].n} here for the next rider`,1.6);footRide.slot=null;footRide.owned=false;}
   if(RIDES[footRide.kind].perm){if(footRide.owned)msg(`${RIDES[footRide.kind].ic} Your ${RIDES[footRide.kind].n} heads back to the 🔧 garage for you`,1.8);if(footRide.slot)footRide.slot.t=20;}footRide=null;P.spec=FOOT_SPEC();}
 // police gags on foot: puddles, donut carts, pigeons
 const gags=[];
@@ -2439,6 +2441,27 @@ const docks=[];let copRushT=0,bikeMenu=null;
    if(insideSolid(x,z)||docks.some(d=>Math.hypot(d.x-x,d.z-z)<90))continue;const g=new THREE.Group();const bar=new THREE.Mesh(boxG(4.6,.1,.1),chromeMat);bar.position.y=.8;g.add(bar);
    const sl=[];RIDE_ORDER.forEach((kind,i)=>{const m=rideMesh(kind);scene.remove(m);m.position.set(-1.7+i*1.15,0,0);m.rotation.y=Math.PI/2;g.add(m);sl.push({kind,m,t:0});});
    const lb=textSprite('🚲 BIKES & SCOOTERS',512,128,60);lb.scale.set(4.4,1.1,1);lb.position.y=2.2;g.add(lb);g.position.set(x,0,z);g.rotation.y=Math.atan2(q.side[0],q.side[1]);scene.add(g);docks.push({x,z,g,slots:sl});n++;}}
+// 2026-12-11 "leave vehicles lying around with an auto pay system": rental bikes & scooters parked loose on sidewalks.
+// E → 💳 auto-pay the small fee (clean ride) or 🚫 ride without paying (same as stealing: alarm, +1 star, police come faster).
+// Not yours to keep — hop off and it stays right where you left it for the next rider.
+const RENT_FEE={scooter:5,bike:8,escooter:15,ebike:20};const rentals=[];let rentMenu=null;
+{let n=0;for(let k=2;k<curbSpots.length&&rentals.length<40;k+=3){const q=curbSpots[k];const off=(n%2?-1:1)*(6+(k%5));const x=q.x+q.side[0]*1.5+q.side[1]*off,z=q.z+q.side[1]*1.5-q.side[0]*off;
+   if(insideSolid(x,z)||rentals.some(r=>Math.hypot(r.x-x,r.z-z)<45)||docks.some(d=>Math.hypot(d.x-x,d.z-z)<20))continue;const kind=RIDE_ORDER[n++%4],g=new THREE.Group(),m=rideMesh(kind);scene.remove(m);g.add(m);
+   const tag=textSprite('💳 RENT $'+RENT_FEE[kind],256,96,48);tag.scale.set(1.6,.6,1);tag.position.y=1.9;g.add(tag);g.position.set(x,0,z);g.rotation.y=(k*1.7)%6.28;scene.add(g);rentals.push({x,z,kind,g,tag,t:0});}}
+function nearRental(){const P=player;let best=null,bd=2.8;for(const r of rentals){if(r.t>0)continue;const d=Math.hypot(P.x-r.x,P.z-r.z);if(d<bd){bd=d;best=r;}}return best;}
+function openRent(r){rentMenu=r;const R=RIDES[r.kind],fee=RENT_FEE[r.kind],el=$('bikeMenu');
+  $('bmList').innerHTML=`<div class="bmRow"><b>${R.ic} Rental ${R.n}</b>${R.batt?' <small>battery</small>':''}<br><small>Scan the code and the app pays for you. You can just ride off… but the alarm will ring.</small><br>
+   <button data-r="pay" ${save.cash<fee?'disabled':''}>💳 Auto-pay $${fee}<small>${save.cash<fee?'not enough cash':'clean ride · 1'}</small></button><button data-r="free">🚫 Don't pay<small>alarm! police come faster · 2</small></button></div>`;
+  [...el.querySelectorAll('button[data-r]')].forEach(b=>b.onclick=()=>takeRental(b.dataset.r==='pay'));el.classList.add('on');}
+function closeRent(){rentMenu=null;$('bikeMenu').classList.remove('on');}
+function takeRental(pay){const r=rentMenu;closeRent();if(!r||r.t>0)return;if(!onFoot&&!(net&&net.foot>0))return;const R=RIDES[r.kind],fee=RENT_FEE[r.kind],P=player;
+  if(pay){if(save.cash<fee)return;save.cash-=fee;persist();msg(`💳 Beep! Auto-paid $${fee} — enjoy your ${R.n}. Hop off anywhere`,2.4);jingle([0,7,12],'triangle',.08);stat('rentedRides');}
+  else if(!net){heat=Math.min(5,Math.max(1,heat+1));angry=true;timeSinceSeen=0;lastSeen={x:P.x,z:P.z};evaded=false;copRushT=30;msg(`🚨 You rode off without paying! The ${R.n}'s alarm is ringing — the police are coming faster`,2.6);tone(1200,.3,'square',.06);tone(900,.3,'square',.06,.3);bigWord('🚨 ALARM!',r.x,3,r.z,.9);stat('stolenRides');}
+  else msg(`🚫 You rode off without paying!`,1.6);
+  r.t=1e9;r.g.visible=false;startRide(r.kind,false,null);footRide.rental=r;}
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.target&&/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))return;const k=normKey(e);
+  if(rentMenu){if(k==='1'||k==='2'){takeRental(k==='1');}else if(k==='escape')closeRent();else return;e.preventDefault();e.stopImmediatePropagation();return;}
+  if(k==='e'&&net&&net.live&&net.foot>0&&!footRide){const r=nearRental();if(r){openRent(r);e.preventDefault();e.stopImmediatePropagation();}}},true);
 function openBikeMenu(d){bikeMenu=d;const el=$('bikeMenu');save.rides=save.rides||{};
   $('bmList').innerHTML=d.slots.map((s,i)=>{const R=RIDES[s.kind],have=s.t<=0;return `<div class="bmRow"><b>${R.ic} ${R.n}</b>${R.batt?' <small>battery</small>':''}${have?`<button data-a="steal" data-i="${i}">🚨 Steal<small>free · alarm! · ${i+1}</small></button><button data-a="buy" data-i="${i}" ${save.cash<R.price?'disabled':''}>💵 Buy $${R.price}<small>yours to keep · ${i+5}</small></button>`:'<small>taken — back soon</small>'}</div>`;}).join('');
   [...el.querySelectorAll('button[data-a]')].forEach(b=>b.onclick=()=>takeRide(+b.dataset.i,b.dataset.a==='buy'));el.classList.add('on');}
@@ -2458,6 +2481,7 @@ function footHop(){const P=player;if(footRide&&footRide.kind==='escooter'&&footR
 function footFun(dt){const P=player;
   for(const c of parkedCars){if(c.t>0){c.t-=dt;if(c.t<=0){c.mesh.visible=true;}}c.lbl.visible=onFoot&&c.mesh.visible&&Math.hypot(c.x-P.x,c.z-P.z)<45;}
   for(const r of rideSpots)if(r.t>0){r.t-=dt;if(r.t<=0)r.g.visible=true;}
+  for(const r of rentals){if(r.t>0&&r.t<1e8)r.t-=dt;r.tag.visible=onFoot&&Math.hypot(r.x-P.x,r.z-P.z)<30;}
   for(const d of docks)for(const sl of d.slots)if(sl.t>0){sl.t-=dt;if(sl.t<=0)sl.m.visible=true;}
   if(copRushT>0){copRushT-=dt;spawnT-=dt;}rideTick(dt);
   if(diveCd>0)diveCd-=dt;
@@ -3032,7 +3056,7 @@ window.__sr={get adBoards(){return adN;},get state(){return state;},get player()
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},
   newJob(t){forceType=t||null;job=null;newJob(t);forceType=null;},spawnCop(type,d){return spawnCopNear(d||40,(d||40)+60,type);},placeRoadblock,placeSpikes,lightState,coverAt,
-  give(n){save.cash+=n;persist();},goOnFoot,endFoot,doorAction,callTow,garages,parkedCars,rideSpots,gags,docks,takeRide,openBikeMenu,startRide,get copRushT(){return copRushT;},get footRide(){return footRide;},get footGrace(){return footGrace;},get towT(){return towT;},get footBust(){return footBust;},set footBust(v){footBust=v;},doInteract,findInteract,useGear,gearNext,openShop,closeShop,get onFoot(){return onFoot;},get borrowed(){return borrowed;},get wreck(){return wreckCar;},get hidingIn(){return hidingIn;},hideSpots,atms,carSpots,get carHid(){return carHid;},get stall(){return stall;},footCops,get footWrenches(){return footWrenches;},set footWrenches(v){footWrenches=v;},GARAGE:()=>GARAGE,useAbility,abilityPress,abilityRelease,get abilHold(){return abilHold;},get decoy(){return decoy;},sauces,fires,words,scoopPick,get scoopOpen(){return scoopOpen;},get abilCd(){return abilCd;},set abilCd(v){abilCd=v;},get tickleT(){return tickleT;},walkers,floaters,ABIL,openPhoto,closePhoto,get photo(){return photo;},tip,get sessDone(){return sessDone;},set sessDone(v){sessDone=v;},boxes,gps,get guide(){return guide;},get chev(){return chev;},get beam(){return beam;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
+  give(n){save.cash+=n;persist();},goOnFoot,endFoot,doorAction,callTow,garages,parkedCars,rideSpots,gags,docks,takeRide,openBikeMenu,rentals,openRent,takeRental,get rentMenu(){return rentMenu;},startRide,get copRushT(){return copRushT;},get footRide(){return footRide;},get footGrace(){return footGrace;},get towT(){return towT;},get footBust(){return footBust;},set footBust(v){footBust=v;},doInteract,findInteract,useGear,gearNext,openShop,closeShop,get onFoot(){return onFoot;},get borrowed(){return borrowed;},get wreck(){return wreckCar;},get hidingIn(){return hidingIn;},hideSpots,atms,carSpots,get carHid(){return carHid;},get stall(){return stall;},footCops,get footWrenches(){return footWrenches;},set footWrenches(v){footWrenches=v;},GARAGE:()=>GARAGE,useAbility,abilityPress,abilityRelease,get abilHold(){return abilHold;},get decoy(){return decoy;},sauces,fires,words,scoopPick,get scoopOpen(){return scoopOpen;},get abilCd(){return abilCd;},set abilCd(v){abilCd=v;},get tickleT(){return tickleT;},walkers,floaters,ABIL,openPhoto,closePhoto,get photo(){return photo;},tip,get sessDone(){return sessDone;},set sessDone(v){sessDone=v;},boxes,gps,get guide(){return guide;},get chev(){return chev;},get beam(){return beam;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
   set topDown(v){topDown=v;},hideNow(){timeSinceSeen=99;for(const c of [...cops])removeCop(c);},openGarage,setTheme,busted,update,
   useGadget,gcd,giveGadgets(){for(const k of GKEYS)save.gad[k]=true;persist();renderGadgetBar();},get slicks(){return slicks;},get smokes(){return smokes;},get mySpikes(){return mySpikes;},
   setDay(t){dayT=t;applyDay();},get night(){return night;},setRain(v){rain=rainWant=v;rainT=999;applyDay();},get rain(){return rain;},
