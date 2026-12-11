@@ -1,5 +1,13 @@
 # fifa/game — playable prototype (v1.1)
 
+### Added in v2.37 — play online with a friend, voice chat, play as one player
+- Pause → 🌐 Play online. Start a room and tell a friend the 4-letter code (or send the link); they press 🌐 Play online on their computer or phone and type it in. Rooms are private: only someone with the code can join.
+- ⚔ Versus: your club against your friend's club (their own squad, name and colours). 🤝 Same team: you both play for your club, each controlling one chosen player the whole match (no switching); everyone else is played by the computer. Your player has the yellow ring, your friend's the blue ring.
+- The match runs on the computer that started the room. The friend sees it live (picture and sound) and their buttons control their player. Online matches are friendlies: they never count in either career, and R gives a rematch.
+- 🎤 Voice chat with the microphone (Mic on / Mic off) and a text chat box while connected. Headphones stop the game sound echoing back.
+- Play as one player on your own: in the same 🌐 panel, pick one footballer to control the whole match; your team-mates are played by the computer. When a team-mate has the ball, SPACE calls for it and he passes to you. Set pieces go to the computer unless the taker is you.
+- The two computers connect directly. Most home Wi-Fi works; some school or phone networks block direct games.
+
 ### Added in v2.36 — Awards Night, for every club
 - Every club now has 8 named star players who stay the same all season. In your matches they wear the opposition's shirts; in matches elsewhere they score goals and get ratings from the simulated results. Your players are counted from your real matches, on exactly the same scale, so nobody is favoured.
 - Awards for every competition you took part in (your league, Champions Cup, Club World Cup, World Cup): 👟 Golden Boot (most goals) and ⭐ MVP (best average rating).

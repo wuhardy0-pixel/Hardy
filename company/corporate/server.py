@@ -2575,7 +2575,7 @@ def require_passcode():
                             "/api/track", "/api/feedback", "/api/me", "/api/username", "/signout", "/api/order",
                             "/api/products", "/api/agent/order", "/openapi.json", "/llms.txt", "/robots.txt",
                             "/.well-known/ucp", "/terms")
-                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
+                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/fifa/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
                       or p.startswith("/item/"))
         ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p == "/market" or p.startswith("/api/market/") or p.startswith("/go/")
@@ -3851,6 +3851,80 @@ def bw_leave(code):
         me["left"] = True
         if me["host"]: r["closed"] = True
         else: _bw_event(r, "info", text=f"🚪 {me['name']} went home.")
+        return jsonify(ok=True)
+
+# ============================ Football Sim online (2026-12-11) =================
+# Two browsers find each other here (room code + the WebRTC offer/answer), then talk directly:
+# the host's game runs the match and streams it; the friend's buttons and both microphones go
+# over that direct link. This only passes a few small hello messages. Memory only.
+FS_ROOMS, _fs_lock = {}, threading.Lock()
+def _fs_room(code, x):
+    r = FS_ROOMS.get((code or "").upper()[:6])
+    if not r or r.get("closed"): return None, None, (jsonify(error="That room isn't open any more."), 410)
+    tok = str(x.get("token") or "")
+    side = "host" if tok and tok == r["host"]["token"] else "guest" if r.get("guest") and tok == r["guest"]["token"] else None
+    if not side: return r, None, (jsonify(error="That seat isn't yours."), 403)
+    r[side]["seen"] = r["touched"] = _time.time()
+    return r, side, None
+@app.post("/api/fifa/create")
+def fs_create():
+    x = request.get_json(silent=True) or {}
+    with _fs_lock:
+        now = _time.time()
+        for c in [c for c, q in FS_ROOMS.items() if now - q["touched"] > 3 * 3600 or q.get("closed")]: FS_ROOMS.pop(c, None)
+        if len(FS_ROOMS) > 100: return jsonify(error="Too many rooms open right now — try again soon."), 429
+        while True:
+            code = "".join(_secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(4))
+            if code not in FS_ROOMS: break
+        mode = x.get("mode") if x.get("mode") in ("vs", "coop") else "vs"
+        r = FS_ROOMS[code] = {"code": code, "mode": mode, "touched": now, "guest": None,
+                              "host": {"name": _bw_name(x), "token": _secrets.token_urlsafe(12), "seen": now, "box": []}}
+        return jsonify(ok=True, code=code, token=r["host"]["token"], name=r["host"]["name"], mode=mode)
+@app.post("/api/fifa/join/<code>")
+def fs_join(code):
+    x = request.get_json(silent=True) or {}
+    with _fs_lock:
+        r = FS_ROOMS.get((code or "").upper()[:6])
+        if not r or r.get("closed"): return jsonify(error="No open room with that code. Check the letters with your friend."), 404
+        g = r.get("guest")
+        if g and not g.get("left") and _time.time() - g["seen"] < 20: return jsonify(error="That room already has two players."), 409
+        name = _bw_name(x)
+        if name.lower() == r["host"]["name"].lower(): name = name[:12] + "2"
+        r["guest"] = {"name": name, "token": _secrets.token_urlsafe(12), "seen": _time.time(), "box": []}
+        r["host"]["box"].append({"k": "joined", "name": name})
+        return jsonify(ok=True, code=r["code"], token=r["guest"]["token"], name=name, host=r["host"]["name"], mode=r["mode"])
+@app.post("/api/fifa/<code>/send")
+def fs_send(code):
+    if (request.content_length or 0) > 200_000: return jsonify(error="Too big."), 413
+    x = request.get_json(silent=True) or {}
+    with _fs_lock:
+        r, side, err = _fs_room(code, x)
+        if err: return err
+        other = r["guest"] if side == "host" else r["host"]
+        m = x.get("msg")
+        if other and isinstance(m, dict) and m.get("k") in ("offer", "answer", "ice", "bye", "hello"):
+            other["box"].append(m); del other["box"][:-80]
+        return jsonify(ok=True)
+@app.post("/api/fifa/<code>/poll")
+def fs_poll(code):
+    x = request.get_json(silent=True) or {}
+    with _fs_lock:
+        r, side, err = _fs_room(code, x)
+        if err: return err
+        me, other = r[side], (r["guest"] if side == "host" else r["host"])
+        box, me["box"] = me["box"], []
+        here = bool(other and not other.get("left") and _time.time() - other["seen"] < 20)
+        if side == "guest" and not here: r["closed"] = True; return jsonify(error="The host closed the room."), 410
+        return jsonify(ok=True, msgs=box, other=(other or {}).get("name") if here else None, mode=r["mode"])
+@app.post("/api/fifa/<code>/leave")
+def fs_leave(code):
+    x = request.get_json(silent=True, force=True) or {}
+    with _fs_lock:
+        r, side, err = _fs_room(code, x)
+        if err: return jsonify(ok=True)
+        r[side]["left"] = True
+        if side == "host": r["closed"] = True
+        else: r["host"]["box"].append({"k": "bye"})
         return jsonify(ok=True)
 
 # ============================ News Tracker ====================================

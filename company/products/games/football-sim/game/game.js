@@ -2602,6 +2602,12 @@ function slotLabel(slot) {
 }
 
 var home = null, away = null, teams = [];
+// v2.37 online play state (the rest lives next to the main loop)
+var NET = { on: false, role: null, code: '', token: '', name: '', peer: '', mode: 'vs', pc: null, dc: null, pollT: null, live: false,
+  view: false, friendly: false, guestClub: null, hostPick: null, guestPick: null, hudSent: {}, hudT: 0, mmT: 0, mxN: 0, vp: '',
+  lastIn: '', inT: 0, mic: null, micOn: false, aOut: null, chat: [], tried: 0, connT: null, roster: null };
+var CTXT = null;           // the team of whoever updateUser is driving right now (null = the host)
+var GUEST = null;          // host side: the friend's controls and their own shot / pass charge
 function otherTeam(t) { return t === home ? away : home; }
 function allPlayers() { return home.players.concat(away.players); }
 
@@ -2616,6 +2622,7 @@ function currentFixture() {
   return { type: 'league', opp: oppName };
 }
 function fixtureTitle(fx) {
+  if (fx.type === 'friendly') return 'ONLINE FRIENDLY';
   if (fx.type === 'cup') {
     return fx.stage === 'group' ?
       CUP_NAME + ' — Group Stage · Match ' + (fx.round + 1) + ' of 3' :
@@ -2631,9 +2638,9 @@ function setupMatch() {
   assignNumbers(save.squad);
   if (home) home.destroy();
   if (away) away.destroy();
-  var fx = currentFixture();
+  var fx = NET.friendly ? netFixture() : currentFixture();
   match.fixture = fx;
-  var oppDef = clubDefByName(fx.opp);
+  var oppDef = fx.def || clubDefByName(fx.opp);
   rollWeather();
   if (fx.type === 'wc') {
     // World Cup: you take charge of the Meridia national team
@@ -2654,8 +2661,8 @@ function setupMatch() {
   resetMatchMaps();
   setTimeout(updateTacticChip, 0);
   away.tactic = clubTactic(oppDef.name);
-  var oppSquad = genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
-  awApplyStars(oppSquad, fx.opp);   // v2.36 the same named stars every time
+  var oppSquad = fx.squad || genClubSquad(oppStrength(oppDef), usedNamesFromSquad());
+  if (!fx.squad) awApplyStars(oppSquad, fx.opp);   // v2.36 the same named stars every time
   assignNumbers(oppSquad);
   away.build(oppSquad, oppDef.formation);
   away.squadData = oppSquad;
@@ -2670,6 +2677,7 @@ function setupMatch() {
   el.scoreAway.textContent = '0';
   controlledPlayer = null;
   pickControlledPlayer();
+  netGuestSetup();
   setTimeout(setupObjectives, 0);   // v2.34 (the list is defined further down the file)
 }
 
@@ -3003,6 +3011,7 @@ function startAudio() {
   if (AC) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
+    netWrapAC(AC);   // v2.37 so the sound can go to an online friend too
     var len = AC.sampleRate * 2;
     var buf = AC.createBuffer(1, len, AC.sampleRate);
     var d = buf.getChannelData(0);
@@ -5481,7 +5490,7 @@ function executeRestart(r) {
     taker.pos.set(r.spot.x, 0, Math.sign(r.spot.z) * (HALF_W + 0.9));
     taker.facing.set(0, 0, -Math.sign(r.spot.z));
     taker.throwIn = true;
-    taker.throwTimer = r.team.isUser ? 9999 : 1.2;
+    taker.throwTimer = humanTake(r.team, taker) ? 9999 : 1.2;
     ball.carrier = taker;
     pushOpponentsAway(r.team, taker.pos, 4.5);
   } else if (r.type === 'penalty') {
@@ -5503,7 +5512,7 @@ function executeRestart(r) {
     ball.carrier = taker;
     ball.pos.set(r.spot.x, BALL_R, r.spot.z);
     startPk(taker, r.team);
-    if (r.team.isUser) { setPieceAim = { taker: taker, spot: r.spot.clone() }; taker.setPieceLock = 'penalty'; }
+    if (humanTake(r.team, taker)) { setPieceAim = { taker: taker, spot: r.spot.clone() }; taker.setPieceLock = 'penalty'; }
     else taker.setPiece = { t: 1.4, type: 'penalty' };
   } else {
     taker = nearestPlayer(r.team, r.spot, true);
@@ -5524,7 +5533,7 @@ function executeRestart(r) {
         if (window.__fsDebug) window.__fsDebug.keeperUp = (window.__fsDebug.keeperUp || 0) + 1;
       }
     }
-    if (!r.team.isUser) taker.setPiece = { t: r.type === 'freekick' ? 1.6 : 1.1, type: r.type };
+    if (!humanTake(r.team, taker)) taker.setPiece = { t: r.type === 'freekick' ? 1.6 : 1.1, type: r.type };
     else {
       taker.setPieceLock = r.type;
       if (r.type === 'freekick') setPieceAim = { taker: taker, spot: r.spot.clone() };
@@ -5532,9 +5541,9 @@ function executeRestart(r) {
   }
   if (taker) ball.lastKicker = taker;
   allPlayers().forEach(function (pl) { if (pl !== taker) pl.setPieceLock = null; });
-  if (r.type === 'penalty' && !r.team.isUser) r.sub = (touchMode ? 'YOU are the keeper: as he shoots, hold the stick left / right to dive (up = high) — or leave it to stay' :
+  if (r.type === 'penalty' && !humanTake(r.team, taker) && otherTeam(r.team) === home && teamSwitching(home)) r.sub = (touchMode ? 'YOU are the keeper: as he shoots, hold the stick left / right to dive (up = high) — or leave it to stay' :
     'YOU are the keeper: as he shoots, hold A or D to dive that way (add W for high) — or nothing to stay in the middle');
-  beginFreeze(1.0, 'play', r.label, (r.team.isUser && (r.type === 'freekick' || r.type === 'penalty' || r.type === 'corner')) ?
+  beginFreeze(1.0, 'play', r.label, (humanTake(r.team, taker) && (r.type === 'freekick' || r.type === 'penalty' || r.type === 'corner')) ?
     (r.type === 'penalty' ? (touchMode ? 'Move the yellow target with the stick · hold SHOOT, let go in the green' : 'Move the yellow target with WASD · hold K, let go in the green · E = Panenka') : 'Pass (SPACE / L) or shoot (K / E) — no dribbling') : r.sub);
   whistle(1);
 }
@@ -5585,7 +5594,7 @@ function handleBallOut() {
     var throwTeam = otherTeam(ball.lastTouchTeam || home);
     queueRestart(throwTeam,
       new THREE.Vector3(clamp(bx, -HALF_L + 1, HALF_L - 1), 0, Math.sign(bz) * (HALF_W - 0.2)),
-      'THROW-IN', throwTeam.name + (throwTeam.isUser ? ' — press SPACE to throw' : ''), 'throwin');
+      'THROW-IN', throwTeam.name + (throwTeam.isUser && !hostLockP() ? ' — press SPACE to throw' : ''), 'throwin');
   }
 }
 
@@ -5598,6 +5607,7 @@ function sendOff(player) {
   if (idx >= 0) arr.splice(idx, 1);
   if (ball.carrier === player) ball.carrier = null;
   if (controlledPlayer === player) { controlledPlayer = null; pickControlledPlayer(); }
+  if (GUEST && GUEST.cp === player) GUEST.cp = null;
 }
 
 function isDogso(offender, victim, spot) {
@@ -6057,8 +6067,8 @@ function divingHeader() {
   // the ball must be coming across him, not running away from him
   var rx = p.pos.x - ball.pos.x, rz = p.pos.z - ball.pos.z;
   if (rx * ball.vel.x + rz * ball.vel.z <= 0) return false;
-  var userCtl = p === controlledPlayer && p.team.isUser;
-  if (userCtl && !(keys['KeyK'] || p.acroWant > 0)) return false;   // you choose: hold K as it comes
+  var userCtl = isHuman(p) && humanTeam(p.team);
+  if (userCtl && !(humanKeys(p)['KeyK'] || p.acroWant > 0)) return false;   // you choose: hold K as it comes
   ball.diveTry = true;
   if (!userCtl && Math.random() > 0.55) return false;
   varTouch(p);
@@ -6115,10 +6125,10 @@ function attackHeader() {
   var p = best;
   varTouch(p);
   var hzA = rand(-1, 1) * (GOAL_W / 2 - 0.5);
-  if (p === controlledPlayer && p.team.isUser && (keys['KeyK'] || p.acroWant > 0)) {
+  if (isHuman(p) && humanTeam(p.team) && (humanKeys(p)['KeyK'] || p.acroWant > 0)) {
     p.acroWant = 0; acroShot(p, hzA, ball.pos.y >= 1.45 ? 'bike' : 'volley'); return true;
   }
-  if (p !== controlledPlayer) {
+  if (!isHuman(p)) {
     var acroP = ball.pos.y < 1.35 ? 0.4 : (ball.pos.y > 1.6 ? 0.1 + (hasTrait(p, 'Acrobat') ? 0.2 : 0) : 0);
     if (Math.random() < acroP) { acroShot(p, hzA, ball.pos.y < 1.35 ? 'volley' : 'bike'); return true; }
   }
@@ -6304,6 +6314,8 @@ function doPass(player, desiredDir, through, charge) {
     dir.normalize();
   }
   var best = null, bestScore = -1e9;
+  if (player.passTo && player.passTo.team === player.team && !player.passTo.sentOff) { best = player.passTo; bestScore = 1e9; }   // v2.37 he called for it
+  player.passTo = null;
   var opps = otherTeam(player.team).players;
   var vision = player.style === 'Playmaker' ? 55 : 45;      // playmakers see farther
   // v2.5 your tapped pass goes to the NEAREST team-mate in the direction you point (any nearest one if nobody is that way)
@@ -6462,8 +6474,8 @@ function pkComposure(p) {
 function startPk(taker, team) {
   var gk = otherTeam(team).keeper();
   match.pk = { taker: taker, team: team, gk: gk, ad: team.attackDir, spot: ball.pos.clone(), aimZ: 0, aimY: 1.0, t: 0, phase: 'aim',
-    user: team.isUser, comp: pkComposure(taker), ft: 0, gkZ: 0 };
-  if (!team.isUser) setTimeout(function () { flashPowerLabel(touchMode ? '🧤 stick = move · CURL + stick = dive' : '🧤 ← → move · E + arrow = dive (↖ ↗ = high)', '#7ed957'); }, 60);
+    user: humanTake(team, taker), comp: pkComposure(taker), ft: 0, gkZ: 0 };
+  if (!humanTake(team, taker) && otherTeam(team) === home && teamSwitching(home)) setTimeout(function () { flashPowerLabel(touchMode ? '🧤 stick = move · CURL + stick = dive' : '🧤 ← → move · E + arrow = dive (↖ ↗ = high)', '#7ed957'); }, 60);
 }
 function pkDrift(pk) {
   var A = (1 - pk.comp) * 1.0;
@@ -7410,7 +7422,7 @@ function assignPressers() {
     if (dc && dc.team !== t && !dc.throwIn && !dc.inHands) {
       var ogx = -t.attackDir * HALF_L;
       sorted.forEach(function (m) {
-        if (m === controlledPlayer || m.pressJob) return;
+        if (isHuman(m) || m.pressJob) return;
         var dx = m.pos.x - dc.pos.x, dz = m.pos.z - dc.pos.z, dl = Math.sqrt(dx * dx + dz * dz);
         var gx = ogx - dc.pos.x, gz = -dc.pos.z, gl = Math.sqrt(gx * gx + gz * gz) || 1;
         var goalSide = (dx * gx + dz * gz) / ((dl || 1) * gl) > 0.2;
@@ -7629,7 +7641,7 @@ function aiMovement(p, dt) {
   if (wallHold(p, dt)) return;
   if (p.throwIn) {
     p.throwTimer -= dt;
-    if (p.throwTimer <= 0 && !p.team.isUser) {
+    if (p.throwTimer <= 0 && !humanTake(p.team, p)) {
       if (longThrowOK(p) && Math.random() < (p.data.phys > 70 ? 0.55 : 0.3)) longThrow(p);
       else doPass(p, new THREE.Vector3(p.team.attackDir * 0.7, 0, -Math.sign(p.pos.z)), false);
     }
@@ -7688,6 +7700,14 @@ function aiMovement(p, dt) {
   var desired = new THREE.Vector3();
   var sprinting = false;
 
+  if (ball.carrier === p && p.callFor) {      // v2.37 your locked player called for it: he gets it
+    var cf = p.callFor; p.callFor = null;
+    if (!cf.sentOff && cf.team === p.team && !p.setPiece) {
+      var tcf = new THREE.Vector3(cf.pos.x - p.pos.x, 0, cf.pos.z - p.pos.z);
+      if (tcf.lengthSq() > 0.01) { p.passTo = cf; doPass(p, tcf.normalize(), false); movePlayer(p, new THREE.Vector3(), false, dt); return; }
+    }
+  }
+  if (ball.carrier !== p) p.callFor = null;
   if (ball.carrier === p) {
     var goalX = p.team.attackDir * HALF_L;
     var dir = new THREE.Vector3(goalX - p.pos.x, 0, 0);
@@ -8107,16 +8127,16 @@ function aiKeeper(p, dt) {
 
 // ---------- User control ----------
 function pickControlledPlayer() {
-  if (!home) return;
-  if (ball.carrier && ball.carrier.team === home && ball.carrier.role !== 'GK') {
+  if (!UT()) return;
+  if (ball.carrier && ball.carrier.team === UT() && ball.carrier.role !== 'GK') {
     controlledPlayer = ball.carrier;
     return;
   }
-  if (!ball.carrier && ball.passTarget && ball.passTarget.team === home && ball.passTarget.role !== 'GK') {
+  if (!ball.carrier && ball.passTarget && ball.passTarget.team === UT() && ball.passTarget.role !== 'GK') {
     controlledPlayer = ball.passTarget;
     return;
   }
-  var candidate = nearestPlayer(home, ball.pos, true);
+  var candidate = nearestPlayer(UT(), ball.pos, true);
   if (!controlledPlayer || controlledPlayer.sentOff || controlledPlayer.role === 'GK') { controlledPlayer = candidate; return; }
   var curD = dist2d(controlledPlayer.pos.x, controlledPlayer.pos.z, ball.pos.x, ball.pos.z);
   var newD = candidate ? dist2d(candidate.pos.x, candidate.pos.z, ball.pos.x, ball.pos.z) : 1e9;
@@ -8124,20 +8144,27 @@ function pickControlledPlayer() {
 }
 
 function updateUser(dt) {
-  if (match.pk && !match.pk.user && pkUserKeeper(dt)) return;
-  if (justPressed['KeyC']) {
-    var sorted = home.players.filter(function (p) { return p.role !== 'GK' && p !== controlledPlayer; })
+  var lockMe = CTXT ? guestLockP() : hostLockP();
+  if (match.pk && !match.pk.user && !lockMe && match.pk.gk && match.pk.gk.team === UT() && pkUserKeeper(dt)) return;
+  if (lockMe) {
+    controlledPlayer = lockMe;          // v2.37 one player the whole match — no switching
+    var mateC = ball.carrier;
+    if (mateC && mateC.team === lockMe.team && mateC !== lockMe && !isHuman(mateC) && (justPressed['Space'] || justPressed['KeyL']) && !mateC.callFor) {
+      mateC.callFor = lockMe; flashPowerLabel('🙋 ' + lockMe.name + ' calls for it!', '#80d8ff');
+    }
+  } else if (justPressed['KeyC']) {
+    var sorted = UT().players.filter(function (p) { return p.role !== 'GK' && p !== controlledPlayer; })
       .sort(function (a, b) {
         return dist2d(a.pos.x, a.pos.z, ball.pos.x, ball.pos.z) - dist2d(b.pos.x, b.pos.z, ball.pos.x, ball.pos.z);
       });
     if (sorted[0]) controlledPlayer = sorted[0];
-  } else if (!ball.carrier || ball.carrier.team !== home) {
+  } else if (!ball.carrier || ball.carrier.team !== UT()) {
     pickControlledPlayer();
-  } else if (ball.carrier.team === home && ball.carrier.role !== 'GK') {
+  } else if (ball.carrier.team === UT() && ball.carrier.role !== 'GK') {
     controlledPlayer = ball.carrier;
   }
 
-  if (match.shootout && match.shootout.team === home && match.shootout.phase === 'wait') controlledPlayer = match.shootout.taker;
+  if (match.shootout && match.shootout.team === UT() && match.shootout.phase === 'wait') controlledPlayer = match.shootout.taker;
   var p = controlledPlayer;
   if (!p) return;
   if (p.soHold || p.acroT > 0) { movePlayer(p, new THREE.Vector3(), false, dt); return; }
@@ -8145,14 +8172,14 @@ function updateUser(dt) {
   var dir = inputDir();
   var sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
   // v2.0 JOCKEY (hold E without the ball): side-on, patient, stays goal-side of the dribbler
-  home.players.forEach(function (m) { m.jockey = false; });
-  var opCarrier = (ball.carrier && ball.carrier.team !== home && !ball.carrier.throwIn) ? ball.carrier : null;
+  UT().players.forEach(function (m) { m.jockey = false; });
+  var opCarrier = (ball.carrier && ball.carrier.team !== UT() && !ball.carrier.throwIn) ? ball.carrier : null;
   if (keys['KeyE'] && ball.carrier !== p && opCarrier &&
       dist2d(p.pos.x, p.pos.z, opCarrier.pos.x, opCarrier.pos.z) < 14) {
     p.jockey = true;
     sprinting = false;
     if (dir.lengthSq() === 0) {
-      var ownGoalX = -home.attackDir * HALF_L;
+      var ownGoalX = -UT().attackDir * HALF_L;
       var gv = new THREE.Vector3(ownGoalX - opCarrier.pos.x, 0, -opCarrier.pos.z);
       gv.normalize();
       var jt = new THREE.Vector3(opCarrier.pos.x + gv.x * 2.1, 0, opCarrier.pos.z + gv.z * 2.1);
@@ -8272,7 +8299,7 @@ function updateUser(dt) {
       return;
     }
     if ((justPressed['Space'] || justPressed['KeyK']) && ball.carrier &&
-        ball.carrier.team !== home && !ball.carrier.throwIn) {
+        ball.carrier.team !== UT() && !ball.carrier.throwIn) {
       if (dist2d(p.pos.x, p.pos.z, ball.carrier.pos.x, ball.carrier.pos.z) < 1.6) {
         attemptTackle(p, ball.carrier, dt, true);
       }
@@ -8285,7 +8312,7 @@ function updateUser(dt) {
       p.vel.addScaledVector(sdir, 7.5);
     }
     if (p.slideTimer > 0 && !p.slideHit) {
-      if (ball.carrier && ball.carrier.team !== home && !ball.carrier.throwIn &&
+      if (ball.carrier && ball.carrier.team !== UT() && !ball.carrier.throwIn &&
           dist2d(p.pos.x, p.pos.z, ball.carrier.pos.x, ball.carrier.pos.z) < 1.5) {
         p.slideHit = true;
         attemptTackle(p, ball.carrier, dt, true, true);
@@ -8295,7 +8322,7 @@ function updateUser(dt) {
         ball.vel.x += away3.x * 8;
         ball.vel.z += away3.z * 8;
         ball.lastKicker = p;
-        ball.lastTouchTeam = home;
+        ball.lastTouchTeam = UT();
         ball.kickCooldown = 0.4;
         kickSound(8);
       }
@@ -8308,6 +8335,7 @@ var PERFECT_LO = 0.58, PERFECT_HI = 0.76;
 function cancelCharge() { chargingP = null; shotCharge = 0; }
 var flashTimer = 0;
 function flashPowerLabel(text, color) {
+  if (CTXT && GUEST) { GUEST.flash = text; GUEST.flashCol = color; GUEST.flashT = 1.3; return; }
   var lbl = document.getElementById('power-label');
   if (!lbl) return;
   lbl.textContent = text; lbl.style.color = color;
@@ -8794,6 +8822,12 @@ function finishMatch() {
     home.score > away.score ? 'excited' : home.score < away.score ? 'sad' : 'build',
     ['fulltime', home.score > away.score ? 'ftwin' : home.score < away.score ? 'ftlose' : 'ftdraw'].concat(anaTok('fulltime')));
   if (match.recorded) return;
+  if (netFriendly()) {        // v2.37 online friendlies never touch the season
+    match.recorded = true; match.pressDone = true;
+    renderStatsPanel('FULL TIME');
+    showMessage('FULL TIME', home.name + ' ' + home.score + ' – ' + away.score + ' ' + away.name + '  ·  friendly (not counted)' + (NET.friendly ? '  ·  R = rematch' : ''), 9999);
+    return;
+  }
   match.recorded = true;
   awRealMatch();   // v2.36 every player on both teams
 
@@ -9096,7 +9130,7 @@ function startNextMatch() {
   sayParts([
     { t: 'Good ' + (weather.night ? 'evening' : 'afternoon') + ', and welcome to Meridian Park' +
          (weather.fog ? ', where a thick fog has rolled in — we can barely see the far goal' : weather.dusk ? ', bathed in golden evening sunshine' : weather.rain ? ', where the rain is sweeping across the pitch' : weather.snow ? ', in the snow — the orange ball is out today' : (weather.night ? ', under the floodlights' : '')) + '.', e: 'calm' },
-    { t: fixtureTitle(match.fixture) + '. ' + home.name + ' take on ' + away.name + '.', e: 'build' },
+    { t: NET.friendly ? 'An online friendly today — ' + (save.teamName || HARDY_DEF.name) + ' against ' + netFixture().opp + '.' : fixtureTitle(match.fixture) + '. ' + home.name + ' take on ' + away.name + '.', e: 'build' },
     { t: 'And we are underway!', e: 'excited' }
   ], 2, ['welcome', 'kickoff']);
   setupMatch();
@@ -9186,7 +9220,7 @@ function updateMatch(dt) {
     if ((justPressed['KeyR'] || justPressed['Digit6'] || justPressed['Numpad6'] || match.pressGo) && !menuOpen) {
       if (!match.pressGo && !match.pressDone && openPress()) return;
       match.pressGo = false;
-      if (save.md >= SEASON_MDS && !save.cupPending && !save.cwcPending && !save.wcPending && !match.seasonHandled) {
+      if (!NET.friendly && save.md >= SEASON_MDS && !save.cupPending && !save.cwcPending && !save.wcPending && !match.seasonHandled) {
         if (nextPostSeasonStep()) {
           startNextMatch();
         } else {
@@ -9552,7 +9586,7 @@ function updateHUD(dt) {
       (chargingP ? (shotKind === 'finesse' ? 'FINESSE — release in the green' : 'SHOT — release in the green') :
         (touchMode ? 'SHOOT · CURL · HOLD PASS = LONGER' : 'K SHOOT · E FINESSE · HOLD SPACE = PASS POWER'));
   }
-  el.simButton.style.display = (match.state === 'fulltime' || menuOpen) ? 'none' : 'block';
+  el.simButton.style.display = (match.state === 'fulltime' || menuOpen || netFriendly()) ? 'none' : 'block';
   el.tableButton.style.display = menuOpen ? 'none' : 'block';
   el.simButton.textContent = trainingMode ? '✕ EXIT TRAINING' : penaltyMode ? '✕ EXIT PENALTIES' : '⚡ SIM MATCH';
   if (msgTimer > 0) {
@@ -9965,7 +9999,7 @@ var OBJECTIVES = {
   two:      { t: 'Score 2 or more goals', r: 0.6 },
   ontarget: { t: 'Get 5 shots on target', r: 0.5 }
 };
-function objOn() { return teams.length && !trainingMode && !penaltyMode; }
+function objOn() { return teams.length && !trainingMode && !penaltyMode && !netFriendly(); }
 function setupObjectives() {
   var keys0 = Object.keys(OBJECTIVES).sort(function () { return Math.random() - 0.5; }).slice(0, 3);
   match.obj = keys0.map(function (k) { return { k: k, done: false }; });
@@ -10307,7 +10341,7 @@ function simGoalScorers(team, n) {
 var SHOT_TYPE_NAMES = { bike: 'bicycle kick', volley: 'volley', rabona: 'rabona', trivela: 'trivela', knuckle: 'knuckleball', chip: 'chip', finesse: 'curler', panenka: 'Panenka', power: 'rocket', header: 'header' };
 var SHOT_TYPE_Q = { bike: 40, volley: 22, rabona: 30, trivela: 20, knuckle: 16, chip: 14, finesse: 8, panenka: 12, power: 8, header: 4 };
 function puskasRealGoal(scoringTeam, scorer) {
-  if (!scorer || scorer.team !== scoringTeam || !teams.length || trainingMode || penaltyMode || match.shootout) return;
+  if (!scorer || scorer.team !== scoringTeam || !teams.length || trainingMode || penaltyMode || match.shootout || netFriendly()) return;
   var comp = match.fixture && match.fixture.type;
   if (['league', 'cup', 'cwc', 'wc'].indexOf(comp) < 0) return;
   var type = ball.panenka ? 'panenka' : ball.powerShot ? 'power' : ball.headed ? 'header' : (ball.shotType || '');
@@ -10473,6 +10507,590 @@ window.addEventListener('keydown', function (e) {
   var _fi = doFinesseShot; doFinesseShot = function () { var r = _fi.apply(null, arguments); if (!ball.shotType) ball.shotType = 'finesse'; return r; };
 })();
 
+// ---------- v2.37 ONLINE: play a friend — versus (your club v theirs) or on the same team (one player each) — with voice + text chat ----------
+// The host's game runs the match and streams the picture + sound straight to the friend (WebRTC); the friend's buttons come back
+// and drive "their" player through the same updateUser() as yours (withGuest swaps the input state). hardywu.com only passes the
+// room code and the hello messages (/api/fifa/...). Online matches are friendlies: nothing goes into either career.
+function UT() { return CTXT || home; }
+function netFriendly() { return !!(match.fixture && match.fixture.type === 'friendly'); }
+function pById(team, id) { if (!team || id == null) return null; for (var i = 0; i < team.players.length; i++) { var q = team.players[i]; if (q.data && q.data.id === id && !q.sentOff && q.role !== 'GK') return q; } return null; }
+function hostLockP() { if (!home || !save) return null; return pById(home, NET.on && NET.mode === 'coop' ? NET.hostPick : (NET.on ? null : save.lockId)); }
+function guestLockP() { return GUEST && NET.mode === 'coop' ? pById(home, NET.guestPick) : null; }
+function isHuman(p) { return !!p && (p === controlledPlayer || (GUEST && p === GUEST.cp)); }
+function humanKeys(p) { return (GUEST && p === GUEST.cp && p !== controlledPlayer) ? GUEST.keys : keys; }
+function humanTeam(t) { return !!t && (t === home || (GUEST && GUEST.team === t)); }
+function teamSwitching(t) { return (t === home && !hostLockP()) || (!!GUEST && GUEST.team === t && !guestLockP()); }
+function humanTake(t, p) { return humanTeam(t) && (teamSwitching(t) || p === hostLockP() || p === guestLockP()); }
+function newGuest() {
+  return { team: null, keys: {}, jp: {}, cp: null, chargingP: null, shotCharge: 0, shotKind: 'power', passCharging: null, passCharge: 0,
+    touchDir: new THREE.Vector3(), touchDirActive: false, flash: '', flashCol: '', flashT: 0 };
+}
+function withGuest(fn) {
+  var G = GUEST;
+  var s = [keys, justPressed, controlledPlayer, chargingP, shotCharge, shotKind, passCharging, passCharge, touchDir, touchDirActive];
+  keys = G.keys; justPressed = G.jp; controlledPlayer = G.cp; chargingP = G.chargingP; shotCharge = G.shotCharge; shotKind = G.shotKind;
+  passCharging = G.passCharging; passCharge = G.passCharge; touchDir = G.touchDir; touchDirActive = G.touchDirActive; CTXT = G.team;
+  try { fn(); } catch (e) { console.warn('[online] guest update', e); }
+  G.cp = controlledPlayer; G.chargingP = chargingP; G.shotCharge = shotCharge; G.shotKind = shotKind; G.passCharging = passCharging; G.passCharge = passCharge;
+  keys = s[0]; justPressed = s[1]; controlledPlayer = s[2]; chargingP = s[3]; shotCharge = s[4]; shotKind = s[5];
+  passCharging = s[6]; passCharge = s[7]; touchDir = s[8]; touchDirActive = s[9]; CTXT = null;
+}
+function netGuestSetup() {           // a new match: fresh player objects, so the friend's player is picked again
+  if (!GUEST) return;
+  GUEST.team = NET.mode === 'vs' ? away : home;
+  GUEST.cp = null; GUEST.chargingP = null; GUEST.passCharging = null; GUEST.shotCharge = 0; GUEST.passCharge = 0;
+}
+// the friend's player: a blue ring and arrow, and their own little power bar
+var ring2 = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 24),
+  new THREE.MeshBasicMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+ring2.rotation.x = -Math.PI / 2; ring2.visible = false; scene.add(ring2);
+var marker2 = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.34, 4), new THREE.MeshBasicMaterial({ color: 0x29b6f6 }));
+marker2.rotation.x = Math.PI; marker2.visible = false; scene.add(marker2);
+function netFrameHost(dt) {
+  var g = GUEST && GUEST.cp && GUEST.cp.mesh && GUEST.cp.mesh.parent && match.state !== 'fulltime' ? GUEST.cp : null;
+  ring2.visible = marker2.visible = !!g;
+  if (g) { ring2.position.set(g.pos.x, 0.035, g.pos.z); marker2.position.set(g.pos.x, 2.15 + Math.sin(perf * 4 + 1) * 0.06, g.pos.z); }
+  var bar = document.getElementById('p2bar');
+  if (GUEST && !bar) {
+    bar = document.createElement('div'); bar.id = 'p2bar';
+    bar.style.cssText = 'position:absolute;right:22px;bottom:50px;min-width:190px;padding:7px 12px;border-radius:8px;background:linear-gradient(135deg,rgba(10,14,24,.9),rgba(20,28,46,.9));border-left:4px solid #29b6f6;color:#fff;font:700 13px system-ui;pointer-events:none;z-index:20';
+    bar.innerHTML = '<div class="p2n"></div><div style="height:6px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:5px;overflow:hidden"><div class="p2p" style="height:100%;width:0;background:#ffd54f"></div></div><div class="p2f" style="font-size:11px;margin-top:3px;min-height:13px"></div>';
+    var hud0 = document.getElementById('hud'); if (hud0) hud0.appendChild(bar);
+  }
+  if (bar && !GUEST) { bar.remove(); return; }
+  if (!bar) return;
+  var nm = '🔵 ' + (NET.peer || 'Friend') + (g ? ' · ' + g.name : '');
+  var v = GUEST.chargingP ? GUEST.shotCharge : GUEST.passCharging ? GUEST.passCharge : 0;
+  if (GUEST.flashT > 0) GUEST.flashT -= dt;
+  var f = GUEST.flashT > 0 ? GUEST.flash : '';
+  var q1 = bar.querySelector('.p2n'), q2 = bar.querySelector('.p2p'), q3 = bar.querySelector('.p2f');
+  if (q1.textContent !== nm) q1.textContent = nm;
+  var w = Math.round(v * 100) + '%'; if (q2.style.width !== w) q2.style.width = w;
+  if (q3.textContent !== f) { q3.textContent = f; q3.style.color = GUEST.flashCol || '#fff'; }
+}
+
+// ---- game sound into the stream: everything the game plays goes through one master gain
+function netWrapAC(ctx) {
+  try {
+    var master = ctx.createGain(); master.connect(ctx.destination);
+    Object.defineProperty(ctx, 'destination', { value: master, configurable: true });
+    NET.master = master;
+  } catch (e) { console.warn('[online] sound tap', e); }
+}
+
+// ---- server calls (room code + hello messages only)
+function netApi(path, body) {
+  return fetch('/api/fifa/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body || {}) })
+    .then(function (r) { return r.json().catch(function () { return { error: 'The server did not answer properly.' }; }).then(function (j) { j.status = r.status; return j; }); });
+}
+function netSendSig(msg) { return netApi(NET.code + '/send', { token: NET.token, msg: msg }); }
+var ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
+function netWaitIce(pc) {
+  return new Promise(function (res) {
+    if (pc.iceGatheringState === 'complete') return res();
+    var t = setTimeout(res, 3500);
+    pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+  });
+}
+function netPollLoop() {
+  clearTimeout(NET.pollT);
+  if (!NET.on) return;
+  netApi(NET.code + '/poll', { token: NET.token }).then(function (j) {
+    if (!NET.on) return;
+    if (j.error) { if (j.status === 410 || j.status === 403) { netEnd(j.error); return; } }
+    (j.msgs || []).forEach(netSig);
+    if (NET.role === 'host' && !j.other && NET.peer && !NET.live) { NET.peer = ''; netUi(); }
+    NET.pollT = setTimeout(netPollLoop, NET.live ? 5000 : 1000);
+  }).catch(function () { NET.pollT = setTimeout(netPollLoop, 3000); });
+}
+function netSig(m) {
+  if (m.k === 'joined' && NET.role === 'host') { NET.peer = m.name; netStartHostPc(); netUi(); }
+  else if (m.k === 'offer' && NET.role === 'guest') netAnswer(m.sdp);
+  else if (m.k === 'answer' && NET.role === 'host' && NET.pc) NET.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).then(netFlushIce).catch(function (e) { console.warn(e); });
+  else if (m.k === 'ice' && NET.pc && m.c) { NET.iceQ.push(m.c); if (NET.pc.remoteDescription) netFlushIce(); }
+  else if (m.k === 'bye' && NET.role === 'host') { netChat('', '👋 ' + (NET.peer || 'Your friend') + ' left.'); netDropGuest(); }
+}
+function netFlushIce() {
+  var q = NET.iceQ || []; NET.iceQ = [];
+  q.forEach(function (c) { if (NET.pc) NET.pc.addIceCandidate(c).catch(function () {}); });
+}
+function netCreate(mode) {
+  startAudio();
+  NET.mode = mode;
+  netApi('create', { mode: mode }).then(function (j) {
+    if (j.error) { netUi(j.error); return; }
+    Object.assign(NET, { on: true, role: 'host', code: j.code, token: j.token, name: j.name, peer: '', live: false });
+    if (mode === 'coop' && !NET.hostPick) { var b = bestOf(home, ['FW', 'MF']); NET.hostPick = b && b.data.id; }
+    netUi(); netPollLoop();
+  }).catch(function () { netUi('Could not reach hardywu.com — check the internet.'); });
+}
+function bestOf(team, roles) {
+  var c = (team ? team.players : []).filter(function (p) { return roles.indexOf(p.role) >= 0 && !p.sentOff; });
+  c.sort(function (a, b) { return (b.data.ovr || 0) - (a.data.ovr || 0); });
+  return c[0] || null;
+}
+function netJoin(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (code.length < 4) { netUi('Type the 4-letter room code from your friend.'); return; }
+  startAudio();
+  netApi('join/' + code, {}).then(function (j) {
+    if (j.error) { netUi(j.error); return; }
+    Object.assign(NET, { on: true, role: 'guest', code: j.code, token: j.token, name: j.name, peer: j.host, mode: j.mode, live: false });
+    netUi(); netPollLoop();
+    NET.connT = setTimeout(function () { if (!NET.live && NET.on) netUi('Still connecting… If this takes more than a minute, your networks may block direct games (school Wi-Fi or phone data often do). Try both on home Wi-Fi.'); }, 20000);
+  }).catch(function () { netUi('Could not reach hardywu.com — check the internet.'); });
+}
+function netPcCommon(pc) {
+  NET.sentDesc = false; NET.iceQ = [];
+  pc.addEventListener('icecandidate', function (e) {     // late connection routes follow the offer / answer
+    if (!e.candidate || !NET.sentDesc || NET.pc !== pc) return;
+    netSendSig({ k: 'ice', c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
+  });
+  pc.addEventListener('connectionstatechange', function () {
+    var s = pc.connectionState;
+    if (s === 'connected') { NET.live = true; clearTimeout(NET.connT); netUi(); }
+    if ((s === 'failed' || s === 'closed') && NET.pc === pc) {
+      if (NET.role === 'guest') netEnd('The connection to ' + (NET.peer || 'the host') + ' dropped.');
+      else { netChat('', '⚠ Lost ' + (NET.peer || 'your friend') + '.'); netDropGuest(); }
+    }
+  });
+  pc.addEventListener('track', function (e) {
+    var tr = pc.getTransceivers(), i = tr.indexOf(e.transceiver);
+    if (i === 2 || (NET.role === 'host' && e.track.kind === 'audio')) {          // the friend's microphone
+      var a = document.getElementById('net-voice');
+      if (!a) { a = document.createElement('audio'); a.id = 'net-voice'; a.autoplay = true; document.body.appendChild(a); }
+      a.srcObject = new MediaStream([e.track]); a.play().catch(function (er) { if (er && er.name === 'NotAllowedError') netNeedTap(); });
+    } else if (NET.role === 'guest') {
+      NET.inStream = NET.inStream || new MediaStream();
+      NET.inStream.addTrack(e.track);
+      var v = netVideo(); if (v.srcObject !== NET.inStream) v.srcObject = NET.inStream;
+      v.play().then(function () { NET.played = true; }).catch(function (er) { if (er && er.name === 'NotAllowedError') netNeedTap(); });
+    }
+  });
+}
+function netNeedTap() {
+  var b = document.getElementById('net-tap'); if (b) return;
+  b = document.createElement('button'); b.id = 'net-tap'; b.textContent = '🔊 Tap to hear the game';
+  b.onclick = function () { b.remove(); var v = document.getElementById('net-video'); if (v) v.play().catch(function () {}); var a = document.getElementById('net-voice'); if (a) a.play().catch(function () {}); };
+  document.getElementById('net-ui').appendChild(b);
+}
+function netStartHostPc() {
+  if (NET.pc) { try { NET.pc.close(); } catch (e) {} }
+  var pc = NET.pc = new RTCPeerConnection({ iceServers: ICE });
+  netPcCommon(pc);
+  // 0 = the pitch (video), 1 = the game's sound, 2 = microphones both ways
+  var vs = renderer.domElement.captureStream(30);
+  var vt = vs.getVideoTracks()[0];
+  try { vt.contentHint = 'motion'; } catch (e) {}
+  var vtr = pc.addTransceiver(vt, { direction: 'sendonly', streams: [vs] });
+  startAudio();
+  if (AC && !NET.aOut) { NET.aOut = AC.createMediaStreamDestination(); if (NET.master) NET.master.connect(NET.aOut); }
+  var at = NET.aOut && NET.aOut.stream.getAudioTracks()[0];
+  if (at) pc.addTransceiver(at, { direction: 'sendonly' }); else pc.addTransceiver('audio', { direction: 'sendonly' });
+  var mtr = pc.addTransceiver('audio', { direction: 'sendrecv' });
+  if (NET.mic) mtr.sender.replaceTrack(NET.mic.getAudioTracks()[0]);
+  var dc = pc.createDataChannel('game', { ordered: true });
+  netDc(dc);
+  pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return netWaitIce(pc); }).then(function () {
+    netSendSig({ k: 'offer', sdp: pc.localDescription.sdp }); NET.sentDesc = true;
+    // keep the picture sharp but light: at most ~1280 wide, 3 Mbit/s
+    var p = vtr.sender.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    p.encodings[0].maxBitrate = 3000000; p.encodings[0].scaleResolutionDownBy = Math.max(1, renderer.domElement.width / 1280);
+    p.degradationPreference = 'maintain-framerate';
+    vtr.sender.setParameters(p).catch(function () {});
+  }).catch(function (e) { netUi('Could not start the room: ' + e.message); });
+}
+function netAnswer(sdp) {
+  if (NET.pc) { try { NET.pc.close(); } catch (e) {} }
+  var pc = NET.pc = new RTCPeerConnection({ iceServers: ICE });
+  netPcCommon(pc);
+  pc.addEventListener('datachannel', function (e) { netDc(e.channel); });
+  pc.setRemoteDescription({ type: 'offer', sdp: sdp }).then(function () {
+    netFlushIce();
+    var tr = pc.getTransceivers();
+    if (tr[2]) { tr[2].direction = 'sendrecv'; if (NET.mic) tr[2].sender.replaceTrack(NET.mic.getAudioTracks()[0]); }
+    return pc.createAnswer();
+  }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { return netWaitIce(pc); }).then(function () {
+    netSendSig({ k: 'answer', sdp: pc.localDescription.sdp }); NET.sentDesc = true;
+  }).catch(function (e) { netUi('Could not connect: ' + e.message); });
+}
+function netDc(dc) {
+  NET.dc = dc;
+  dc.onopen = function () {
+    NET.live = true; clearTimeout(NET.connT);
+    if (NET.role === 'guest') {
+      netSend({ t: 'hello', club: netMyClub() });
+      netStartView();
+    } else {
+      GUEST = newGuest(); NET.hudSent = {}; NET.vp = '';
+      netChat('', '🟢 ' + (NET.peer || 'Your friend') + ' is connected' + (NET.mode === 'coop' ? ' — you are on the same team.' : ' — press Kick off when you are ready.'));
+      netSendRoster();
+    }
+    netUi();
+  };
+  dc.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } netMsg(m); };
+  dc.onclose = function () { if (NET.dc === dc && NET.on) { if (NET.role === 'guest') netEnd('The game connection closed.'); else netDropGuest(); } };
+}
+function netSend(m) { if (NET.dc && NET.dc.readyState === 'open') { try { NET.dc.send(JSON.stringify(m)); } catch (e) {} } }
+function netMyClub() {
+  return { name: save.teamName || HARDY_DEF.name, short: save.teamShort || HARDY_DEF.short, color: save.kitColor || HARDY_DEF.color,
+    formation: save.formation || '4-3-3', squad: (save.squad || []).slice(0, 30) };
+}
+function netSendRoster() {
+  if (!home) return;
+  NET.roster = home.players.filter(function (p) { return p.role !== 'GK' && !p.sentOff; })
+    .map(function (p) { return { id: p.data.id, name: p.name, num: p.num, role: slotLabel(p.slot), ovr: p.data.ovr }; });
+  netSend({ t: 'roster', mode: NET.mode, list: NET.roster, host: NET.hostPick, guest: NET.guestPick });
+}
+function netMsg(m) {
+  if (m.t === 'chat') { netChat(NET.peer || 'Friend', String(m.text || '').slice(0, 140)); return; }
+  if (NET.role === 'host') {
+    if (m.t === 'in' && GUEST) {
+      var k = {}; (m.k ? String(m.k).split(',') : []).forEach(function (c) { if (c) k[c] = true; });
+      (m.j ? String(m.j).split(',') : []).forEach(function (c) { if (c) GUEST.jp[c] = true; });
+      GUEST.keys = k;
+      GUEST.touchDirActive = !!m.d;
+      if (m.d) GUEST.touchDir.set(+m.d[0] || 0, 0, +m.d[1] || 0);
+    } else if (m.t === 'hello') {
+      NET.guestClub = m.club && typeof m.club === 'object' ? m.club : null;
+      netUi();
+    } else if (m.t === 'pick' && NET.mode === 'coop') {
+      if (m.id !== NET.hostPick) NET.guestPick = m.id;
+      netSendRoster(); netUi();
+    }
+  } else {
+    if (m.t === 'hud') netApplyHud(m.u);
+    else if (m.t === 'mm') netApplyMinimap(m.u);
+    else if (m.t === 'vp') { NET.hostVp = [m.w, m.h]; netFitView(); }
+    else if (m.t === 'roster') { NET.roster = m.list; NET.mode = m.mode; NET.hostPick = m.host; NET.guestPick = m.guest; netUi(); }
+    else if (m.t === 'info') netUi(m.text);
+    else if (m.t === 'kick') { NET.msg = ''; toggleNetPanel(false); var tp = document.getElementById('net-tap'); if (tp && NET.played) tp.remove(); }
+  }
+}
+function netDropGuest() {
+  GUEST = null; NET.live = false; NET.peer = ''; NET.guestPick = null; NET.dc = null;
+  if (NET.pc) { try { NET.pc.close(); } catch (e) {} NET.pc = null; }
+  NET.friendly = false;
+  ring2.visible = marker2.visible = false;
+  netUi();
+}
+function netEnd(why) {
+  var wasGuest = NET.role === 'guest';
+  if (NET.on) { try { navigator.sendBeacon('/api/fifa/' + NET.code + '/leave', new Blob([JSON.stringify({ token: NET.token })], { type: 'application/json' })); } catch (e) {} }
+  clearTimeout(NET.pollT); clearTimeout(NET.connT);
+  if (NET.pc) { try { NET.pc.close(); } catch (e) {} }
+  if (NET.mic) NET.mic.getTracks().forEach(function (t) { t.stop(); });
+  Object.assign(NET, { on: false, role: null, code: '', token: '', peer: '', pc: null, dc: null, live: false, friendly: false, mic: null, micOn: false, guestPick: null });
+  GUEST = null; ring2.visible = marker2.visible = false;
+  if (wasGuest) {                     // your own game was paused underneath: start it fresh
+    try { sessionStorage.setItem('fsNetMsg', why || ''); } catch (e) {}
+    location.href = location.pathname + location.search.replace(/[?&]join=[^&]*/, '').replace(/^&/, '?');
+    return;
+  }
+  netUi(why || '');
+}
+addEventListener('pagehide', function () { if (NET.on) { try { navigator.sendBeacon('/api/fifa/' + NET.code + '/leave', new Blob([JSON.stringify({ token: NET.token })], { type: 'application/json' })); } catch (e) {} } });
+
+// ---- the host starts the online match (a friendly that nothing records)
+function netKickOff() {
+  if (NET.role !== 'host' || !GUEST) return;
+  if (NET.mode === 'vs' && !NET.guestClub) { netUi('Waiting for your friend\'s club to arrive…'); return; }
+  if (NET.mode === 'coop' && !NET.guestPick) { var b = home.players.filter(function (p) { return p.role !== 'GK' && p.data.id !== NET.hostPick; }); b.sort(function (a, c) { return c.data.ovr - a.data.ovr; }); NET.guestPick = b[0] && b[0].data.id; }
+  NET.friendly = true;
+  if (menuOpen) closeMenu();
+  if (match.paused) togglePause();
+  toggleNetPanel(false);
+  startNextMatch();
+  netGuestSetup();
+  netSend({ t: 'kick' });
+}
+function netFixture() {
+  if (NET.mode === 'vs' && NET.guestClub) {
+    var c = NET.guestClub, nm = String(c.name || 'Friend FC').slice(0, 24);
+    var renamed = home && nm.toLowerCase() === (save.teamName || HARDY_DEF.name).toLowerCase();
+    if (renamed) nm = (NET.peer || 'Friend') + ' FC';
+    var sh = String(c.short || '').toUpperCase().slice(0, 3);
+    if (renamed || !sh || sh === String(save.teamShort || HARDY_DEF.short).toUpperCase()) sh = nm.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'FRD';
+    var col = typeof c.color === 'number' ? c.color : HARDY_DEF.color;
+    var def = Object.assign({}, HARDY_DEF, { name: nm, short: sh, color: col, sock: col,
+      shorts: col === 0xffffff ? 0x212121 : 0xffffff, strength: 75, formation: FORMATIONS[c.formation] ? c.formation : '4-3-3' });
+    var sq = Array.isArray(c.squad) && c.squad.length >= 11 ? JSON.parse(JSON.stringify(c.squad)) : genClubSquad(75, usedNamesFromSquad());
+    sq.forEach(function (p) { p.injured = 0; p.inj = 0; });
+    return { type: 'friendly', opp: nm, def: def, squad: sq };
+  }
+  return { type: 'friendly', opp: currentFixture().opp };
+}
+
+// ---- host → friend: the screen's words and buttons (scoreboard, messages, menus) copied across
+function netHostTick(dt) {
+  if (NET.role !== 'host' || !GUEST || !NET.dc || NET.dc.readyState !== 'open') return;
+  NET.hudT -= dt; NET.mmT -= dt;
+  if (NET.hudT > 0) return;
+  NET.hudT = 0.1;
+  var vp = innerWidth + 'x' + innerHeight;
+  if (vp !== NET.vp) { NET.vp = vp; netSend({ t: 'vp', w: innerWidth, h: innerHeight }); }
+  var out = {}, n = 0, seen = {}, size = 0;
+  function scan(parent, where, onlyStyle) {
+    for (var i = 0; i < parent.children.length; i++) {
+      var e = parent.children[i], tg = e.tagName;
+      if (onlyStyle ? tg !== 'STYLE' : (tg === 'CANVAS' || tg === 'SCRIPT' || tg === 'VIDEO' || tg === 'AUDIO' || tg === 'STYLE' || tg === 'LINK')) continue;
+      if (!e.id) e.id = 'mx' + (++NET.mxN);
+      if (/^(touch-ui|start-overlay|hud|net-|hwMute)/.test(e.id)) continue;
+      seen[e.id] = 1;
+      var h = e.outerHTML;
+      if (h.length > 150000) continue;
+      if (NET.hudSent[e.id] !== h) { NET.hudSent[e.id] = h; out[e.id] = [where, h]; n++; size += h.length; if (size > 50000) { netSend({ t: 'hud', u: out }); out = {}; size = 0; n = 0; } }
+    }
+  }
+  var hud = document.getElementById('hud');
+  if (hud) scan(hud, 'h');
+  scan(document.body, 'b');
+  scan(document.head, 's', true);
+  for (var id in NET.hudSent) if (!seen[id]) { delete NET.hudSent[id]; out[id] = null; n++; }
+  if (n) netSend({ t: 'hud', u: out });
+  if (NET.mmT <= 0) {
+    NET.mmT = 0.35;
+    var mm = document.getElementById('minimap');
+    if (mm && mm.style.visibility !== 'hidden') { try { netSend({ t: 'mm', u: mm.toDataURL('image/webp', 0.6) }); } catch (e) {} }
+  }
+}
+
+// ---- the friend's screen: the host's picture, the copied words on top, and their own buttons sent back
+function netVideo() {
+  var v = document.getElementById('net-video');
+  if (!v) {
+    v = document.createElement('video'); v.id = 'net-video'; v.autoplay = true; v.playsInline = true;
+    v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1';
+    document.body.insertBefore(v, document.body.firstChild);
+  }
+  return v;
+}
+function netStartView() {
+  if (NET.view) return;
+  NET.view = true;
+  document.body.classList.add('netview');
+  renderer.domElement.style.display = 'none';
+  try { if (AC) AC.suspend(); } catch (e) {}
+  var so = document.getElementById('start-overlay'); if (so) so.style.display = 'none';
+  var tu = document.getElementById('touch-ui'); if (tu) document.body.appendChild(tu);     // your own buttons stay full size
+  netVideo();
+  addEventListener('resize', netFitView);
+}
+function netFitView() {
+  var hud = document.getElementById('hud'), vp = NET.hostVp;
+  if (!hud || !vp) return;
+  var s = Math.min(innerWidth / vp[0], innerHeight / vp[1]);
+  hud.style.cssText = 'position:fixed;inset:auto;left:' + Math.round((innerWidth - vp[0] * s) / 2) + 'px;top:' + Math.round((innerHeight - vp[1] * s) / 2) +
+    'px;width:' + vp[0] + 'px;height:' + vp[1] + 'px;transform:scale(' + s + ');transform-origin:0 0;z-index:2;pointer-events:none';
+}
+function netApplyHud(u) {
+  var hud = document.getElementById('hud');
+  for (var id in u) {
+    var cur = document.getElementById(id), it = u[id];
+    if (!it) { if (cur) cur.remove(); continue; }
+    if (cur) { if (cur.outerHTML !== it[1]) cur.outerHTML = it[1]; continue; }
+    var box = document.createElement(it[0] === 's' ? 'div' : 'div'); box.innerHTML = it[1];
+    var el2 = box.firstElementChild; if (!el2) continue;
+    (it[0] === 'h' ? hud : it[0] === 's' ? document.head : document.body).appendChild(el2);
+  }
+}
+function netApplyMinimap(url) {
+  var mm = document.getElementById('minimap'); if (!mm) return;
+  var im = new Image(); im.onload = function () { var c = mm.getContext('2d'); c.clearRect(0, 0, mm.width, mm.height); c.drawImage(im, 0, 0, mm.width, mm.height); }; im.src = url;
+}
+function netViewTick() {
+  pollGamepad();
+  var held = []; for (var k in keys) if (keys[k]) held.push(k);
+  var jp = Object.keys(justPressed).filter(function (c) { return c.charAt(0) !== '_'; });
+  var d = touchDirActive ? [+touchDir.x.toFixed(2), +touchDir.z.toFixed(2)] : 0;
+  var sig = held.join(',') + '|' + (d ? d.join(',') : '');
+  var now = performance.now();
+  if (jp.length || sig !== NET.lastIn || now - NET.inT > 250) {
+    NET.lastIn = sig; NET.inT = now;
+    netSend({ t: 'in', k: held.join(','), j: jp.join(','), d: d });
+  }
+}
+
+// ---- voice + text chat
+function netMicToggle() {
+  if (NET.micOn) {
+    NET.micOn = false;
+    if (NET.mic) NET.mic.getAudioTracks().forEach(function (t) { t.enabled = false; });
+    netUi(); return;
+  }
+  var go = function () {
+    NET.micOn = true;
+    NET.mic.getAudioTracks().forEach(function (t) { t.enabled = true; });
+    var tr = NET.pc && NET.pc.getTransceivers()[2];
+    if (tr) tr.sender.replaceTrack(NET.mic.getAudioTracks()[0]).catch(function () {});
+    netUi();
+  };
+  if (NET.mic) { go(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { netUi('This browser cannot use a microphone here.'); return; }
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    .then(function (s) { NET.mic = s; go(); })
+    .catch(function () { netUi('The microphone was blocked. Allow it in the browser (the 🔒 next to the address) and try again.'); });
+}
+function netChat(from, text) {
+  if (!text) return;
+  NET.chat.push({ from: from, text: text, t: performance.now() });
+  if (NET.chat.length > 6) NET.chat.shift();
+  netDrawChat();
+}
+function netDrawChat() {
+  var box = document.getElementById('net-chat'); if (!box) return;
+  box.innerHTML = '';
+  NET.chat.forEach(function (c) {
+    var d = document.createElement('div');
+    if (c.from) { var b = document.createElement('b'); b.textContent = c.from + ': '; d.appendChild(b); }
+    d.appendChild(document.createTextNode(c.text));
+    box.appendChild(d);
+  });
+}
+function netSay(text) {
+  text = String(text || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 140);
+  if (!text || !NET.live) return;
+  netSend({ t: 'chat', text: text });
+  netChat(NET.name || 'You', text);
+}
+
+// ---- the online panel (pause menu → 🌐 Play online) and the small dock while connected
+function netCss() {
+  if (document.getElementById('net-css')) return;
+  var st = document.createElement('style'); st.id = 'net-css';
+  st.textContent = '#net-ui{position:fixed;inset:0;z-index:96;pointer-events:none;font-family:system-ui,sans-serif}' +
+    '#net-panel{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(135deg,#0b1220,#16233c);color:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.7);display:none}' +
+    '#net-panel h2{margin:0 0 10px;font-size:22px}#net-panel h3{margin:14px 0 6px;font-size:15px;color:#ffd54f}#net-panel p{margin:6px 0;font-size:14px;line-height:1.4;color:#dfe6f3}' +
+    '#net-panel button,#net-dock button{font:700 14px system-ui;border:0;border-radius:10px;padding:9px 14px;margin:4px 6px 4px 0;cursor:pointer;background:#ffd54f;color:#1a1300}' +
+    '#net-panel button.ghost,#net-dock button.ghost{background:rgba(255,255,255,.12);color:#fff}#net-panel button.on{background:#66bb6a;color:#04140a}' +
+    '#net-panel input,#net-panel select,#net-dock input{font:700 15px system-ui;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;padding:8px 10px}' +
+    '#net-panel select option{color:#000}#net-panel .code{font:900 40px ui-monospace,monospace;letter-spacing:8px;color:#ffd54f;margin:6px 0}' +
+    '#net-panel .err{color:#ff8a65;font-weight:700}#net-panel .x{position:absolute;right:12px;top:10px;background:none;color:#fff;font-size:20px;padding:4px 8px}' +
+    '#net-panel .picks button{background:rgba(255,255,255,.1);color:#fff}#net-panel .picks button.me{background:#ffd54f;color:#1a1300}#net-panel .picks button.them{background:#29b6f6;color:#00131f}' +
+    '#net-dock{pointer-events:auto;position:absolute;right:22px;top:164px;width:min(260px,60vw);background:rgba(10,14,24,.85);color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;display:none;box-shadow:0 4px 16px rgba(0,0,0,.5)}' +
+    '#net-dock button{padding:6px 10px;font-size:13px;margin:4px 4px 0 0}#net-dock input{width:100%;box-sizing:border-box;margin-top:6px;font-size:13px;padding:6px 8px}' +
+    '#net-chat{margin-top:6px;max-height:120px;overflow:auto;font-size:13px;line-height:1.35}#net-chat b{color:#ffd54f}' +
+    '#net-tap{pointer-events:auto;position:absolute;left:50%;top:40%;transform:translateX(-50%);font:800 18px system-ui;border:0;border-radius:12px;padding:14px 22px;background:#ffd54f;cursor:pointer}' +
+    'body.netview #hud,body.netview #hud *{pointer-events:none!important}body.netview>[id^=mx],body.netview>[id^=mx] *,body.netview #awards-night,body.netview #awards-night *{pointer-events:none!important}' +
+    'body.netview #touch-ui{position:fixed;inset:0;z-index:50}body.netview #playerbar{display:none!important}body.netview #p2bar{min-width:260px!important;font-size:15px!important}';
+  document.head.appendChild(st);
+}
+function netUiRoot() {
+  netCss();
+  var r = document.getElementById('net-ui');
+  if (!r) {
+    r = document.createElement('div'); r.id = 'net-ui';
+    r.innerHTML = '<div id="net-panel"></div><div id="net-dock"></div>';
+    document.body.appendChild(r);
+  }
+  return r;
+}
+function toggleNetPanel(on) {
+  netUiRoot();
+  var p = document.getElementById('net-panel');
+  NET.panel = on === undefined ? p.style.display !== 'block' : !!on;
+  p.style.display = NET.panel ? 'block' : 'none';
+  netUi();
+}
+window.toggleNetPanel = toggleNetPanel;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function netUi(msg) {
+  netUiRoot();
+  if (msg !== undefined) NET.msg = msg;
+  var p = document.getElementById('net-panel'), d = document.getElementById('net-dock');
+  var h = '<button class="x" data-a="close">✕</button>';
+  var err = NET.msg ? '<p class="err">' + esc(NET.msg) + '</p>' : '';
+  if (!NET.on) {
+    var opts = home ? home.players.filter(function (q) { return q.role !== 'GK'; }).map(function (q) {
+      return '<option value="' + esc(q.data.id) + '"' + (save.lockId === q.data.id ? ' selected' : '') + '>' + esc(slotLabel(q.slot) + ' · ' + q.name + ' (' + q.data.ovr + ')') + '</option>'; }).join('') : '';
+    h += '<h2>🌐 Play online</h2>' + err +
+      '<h3>Start a room</h3><p>You get a 4-letter code. Your friend opens Football Sim, presses 🌐 Play online and types it in.</p>' +
+      '<button data-a="vs">⚔ Versus — your club v their club</button><button data-a="coop">🤝 Same team — you each play one player</button>' +
+      '<h3>Join a friend</h3><input id="net-code" maxlength="6" placeholder="CODE" style="width:110px;text-transform:uppercase" value="' + esc(NET.joinCode || '') + '"> <button data-a="join">Join</button>' +
+      '<h3>Play as one player (on your own)</h3><p>Control just one footballer the whole match — no switching. Your team-mates are played by the computer. Press SPACE to call for the ball.</p>' +
+      '<select id="net-lock"><option value="">Whole team (switch players as usual)</option>' + opts + '</select>' +
+      '<p style="font-size:12px;opacity:.75">Online matches are friendlies — they do not count in your season. Only play with people you know: share your code only with friends.</p>';
+  } else if (NET.role === 'host') {
+    h += '<h2>' + (NET.mode === 'vs' ? '⚔ Versus room' : '🤝 Same-team room') + '</h2>' + err;
+    if (!NET.peer) {
+      h += '<p>Tell your friend this code:</p><div class="code">' + esc(NET.code) + '</div>' +
+        '<p>Or send them this link: <input readonly style="width:100%;font-size:12px" value="' + esc(location.origin + location.pathname + '?join=' + NET.code) + '" onclick="this.select()"></p><p>Waiting for your friend…</p>';
+    } else if (!NET.live) h += '<p>🔄 Connecting to <b>' + esc(NET.peer) + '</b>…</p>';
+    else {
+      h += '<p>🟢 <b>' + esc(NET.peer) + '</b> is here.</p>';
+      if (NET.mode === 'vs') h += '<p>Your <b>' + esc(save.teamName || HARDY_DEF.name) + '</b> v their <b>' + esc(NET.guestClub ? NET.guestClub.name : '…') + '</b>. You attack first; your friend has the blue ring.</p>';
+      else h += netPicksHtml();
+      h += '<button data-a="kick">⚽ Kick off</button>';
+    }
+    h += '<button class="ghost" data-a="leave">Close room</button>';
+  } else {
+    h += '<h2>🌐 ' + esc(NET.peer || 'Friend') + '\'s room</h2>' + err;
+    if (!NET.live) h += '<p>🔄 Connecting…</p>';
+    else if (NET.mode === 'coop' && NET.roster) h += netPicksHtml() + '<p>Waiting for ' + esc(NET.peer) + ' to kick off. You have the blue ring.</p>';
+    else h += '<p>🟢 Connected! Waiting for ' + esc(NET.peer) + ' to kick off. You play the away team (blue ring).</p>';
+    h += '<button class="ghost" data-a="leave">Leave</button>';
+  }
+  p.innerHTML = h;
+  if (NET.on && NET.msg && !NET.panel && NET.live) netChat('', NET.msg);
+  // the dock: who you are with, mic, chat
+  d.style.display = NET.on ? 'block' : 'none';
+  if (NET.on) {
+    var keepTyping = document.activeElement && document.activeElement.id === 'net-say' ? document.activeElement.value : null;
+    d.innerHTML = '<div>' + (NET.live ? '🟢 ' + esc(NET.peer || 'Friend') : '🔄 ' + (NET.peer ? 'Connecting to ' + esc(NET.peer) : 'Room ' + esc(NET.code) + ' — waiting')) + '</div>' +
+      '<button data-a="mic" class="' + (NET.micOn ? '' : 'ghost') + '">' + (NET.micOn ? '🎤 Mic on' : '🔇 Mic off') + '</button>' +
+      '<button class="ghost" data-a="panel">🌐 Room</button>' +
+      '<div id="net-chat"></div><input id="net-say" maxlength="140" placeholder="Type to chat, Enter to send"' + (NET.live ? '' : ' disabled') + '>';
+    netDrawChat();
+    if (keepTyping !== null) { var si = document.getElementById('net-say'); si.value = keepTyping; si.focus(); }
+  }
+}
+function netPicksHtml() {
+  var list = NET.role === 'host' ? (home ? home.players.filter(function (q) { return q.role !== 'GK'; }).map(function (q) { return { id: q.data.id, name: q.name, role: slotLabel(q.slot), ovr: q.data.ovr }; }) : []) : (NET.roster || []);
+  var mine = NET.role === 'host' ? NET.hostPick : NET.guestPick, theirs = NET.role === 'host' ? NET.guestPick : NET.hostPick;
+  return '<p>Pick your player (yellow = you, blue = ' + esc(NET.peer || 'friend') + '):</p><div class="picks">' + list.map(function (q) {
+    var c = q.id === mine ? 'me' : q.id === theirs ? 'them' : '';
+    return '<button class="' + c + '" data-a="pick" data-id="' + esc(q.id) + '"' + (q.id === theirs ? ' disabled' : '') + '>' + esc(q.role + ' ' + q.name) + '</button>';
+  }).join('') + '</div>';
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#net-ui [data-a]'); if (!b) return;
+  var a = b.getAttribute('data-a');
+  NET.msg = '';
+  if (a === 'close' || a === 'panel') toggleNetPanel(a === 'panel' ? true : false);
+  else if (a === 'vs' || a === 'coop') netCreate(a);
+  else if (a === 'join') netJoin((document.getElementById('net-code') || {}).value);
+  else if (a === 'leave') netEnd(NET.role === 'host' ? 'Room closed.' : 'You left the room.');
+  else if (a === 'kick') netKickOff();
+  else if (a === 'mic') netMicToggle();
+  else if (a === 'pick') {
+    var id = b.getAttribute('data-id'), q = (home && home.players.filter(function (x) { return String(x.data.id) === id; })[0]);
+    var rid = q ? q.data.id : ((NET.roster || []).filter(function (x) { return String(x.id) === id; })[0] || {}).id;
+    if (NET.role === 'host') { if (rid !== NET.guestPick) NET.hostPick = rid; netSendRoster(); netUi(); }
+    else { NET.guestPick = rid; netSend({ t: 'pick', id: rid }); netUi(); }
+  }
+});
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'net-lock') {
+    var v = e.target.value, q = home && home.players.filter(function (x) { return String(x.data.id) === v; })[0];
+    save.lockId = q ? q.data.id : null; persist();
+    controlledPlayer = null; pickControlledPlayer();
+    flashPowerLabel(q ? '🎯 You are ' + q.name + ' — SPACE calls for the ball' : '🔁 Whole team again', '#80d8ff');
+  }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.target && e.target.id === 'net-say' && e.key === 'Enter') { netSay(e.target.value); e.target.value = ''; e.target.blur(); e.preventDefault(); }
+  if (e.target && e.target.id === 'net-code' && e.key === 'Enter') { netJoin(e.target.value); e.preventDefault(); }
+});
+(function netBoot() {
+  var m = location.search.match(/[?&]join=([A-Za-z0-9]{4,6})/);
+  var why = null; try { why = sessionStorage.getItem('fsNetMsg'); sessionStorage.removeItem('fsNetMsg'); } catch (e) {}
+  setTimeout(function () {
+    if (m) { NET.joinCode = m[1].toUpperCase(); toggleNetPanel(true); }
+    else if (why) { toggleNetPanel(true); netUi(why); }
+  }, 400);
+})();
+if (window.__fsDebug) window.__fsDebug.net = { fakeGuest: function (mode) { Object.assign(NET, { on: true, role: 'host', mode: mode, peer: 'Tester', live: true }); GUEST = newGuest(); netGuestSetup(); }, NET: NET, get GUEST() { return GUEST; }, withGuest: withGuest, netKickOff: netKickOff, netFixture: netFixture, hostLockP: hostLockP, guestLockP: guestLockP, humanTake: humanTake };
+
 // ---------- Main loop ----------
 var last = performance.now();
 var perf = 0;
@@ -10482,6 +11100,7 @@ function frame(now) {
   last = now;
   dt = slowmoStep(dt);   // v2.32 slow-mo finishes
   perf = now / 1000;
+  if (NET.view) { netViewTick(); justPressed = {}; return; }    // v2.37 watching (and playing) a friend's match
 
   pollGamepad();
   updateTouchContext();
@@ -10497,7 +11116,8 @@ function frame(now) {
   if (teams.length) updateDog(dt);
   updateStorm(dt);
   updatePhotographers(dt);
-  updatePk(dt);
+  if (GUEST && match.pk && match.pk.taker && match.pk.taker === GUEST.cp && match.pk.taker !== controlledPlayer) withGuest(function () { updatePk(dt); });
+  else updatePk(dt);
   updateMascot(dt);
   updateSpray(dt);
   updateTraining(dt);
@@ -10523,8 +11143,9 @@ function frame(now) {
       if (aiTick <= 0) { aiTick = 0.15; assignPressers(); }
       allPlayers().forEach(function (q) { if (q.nutT > 0) q.nutT -= dt; });
       updateUser(dt);
+      if (GUEST && GUEST.team) withGuest(function () { updateUser(dt); });   // v2.37 your online friend
       allPlayers().forEach(function (p) {
-        if (p !== controlledPlayer) aiMovement(p, dt);
+        if (p !== controlledPlayer && !(GUEST && p === GUEST.cp)) aiMovement(p, dt);
       });
       separatePlayers();
       updatePossession();
@@ -10570,6 +11191,8 @@ function frame(now) {
     marker.position.set(controlledPlayer.pos.x, 2.15 + Math.sin(perf * 4) * 0.06, controlledPlayer.pos.z);
   }
 
+  if (NET.on) { netFrameHost(dt); netHostTick(dt); }
+  if (GUEST) GUEST.jp = {};
   updateNameTag();
   finalizeModelHumans(dt);
   updateCamera(dt);
