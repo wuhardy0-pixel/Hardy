@@ -93,3 +93,4 @@
 - Embersteel extras (bw87 headless): block and both recipes exist; lava hurt 4 → 2 with 2 pieces → 1 with the full set; knockback speed 6.0 → 3.4 → 0.7. No errors.
 - Bigger fence (bw88 headless): 238 fence pieces round a 21 × 21 yard, 3 high, front fence 2 blocks ahead of the pointed spot; screenshot from above. No errors.
 - Ammo from the storage ring (bw89 headless): with arrows only in the ring the bow shoots (ring 5 → 4); the slingshot uses a ring pebble (3 → 2); with the ring not in the bag the bow says "You need arrows"; with arrows in both, the bag's are used first. No errors.
+- Electric fence hurts players (bw90 headless): standing against the fence in Survival 20 → 17 and pushed away ("The electric fence zapped you."); in Creative 20 stays 20. No errors.

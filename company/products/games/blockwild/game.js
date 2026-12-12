@@ -4868,9 +4868,12 @@ function buildBig(t,free){if(t.n[1]!==1){toast("Point at the top of the ground t
 // storage ring: right-click while holding it → your own 100-slot storage (in this world; a friend in your world gets their own)
 function ringOpen(){const k=NET.on&&NET.guest?"ring:"+netName():"ring";if(!Array.isArray(CHESTS[k]))CHESTS[k]=new Array(100).fill(null);while(CHESTS[k].length<100)CHESTS[k].push(null);
   openWin("chest",k);WIN.lbl="💍 Storage ring — 100 extra slots, wherever you are (scroll for more)";renderWin();pop(300,.4,.25);tone(500,1000,.3,"sine",.05);swing=1;return true;}
-// electric fence: a monster that touches it gets zapped and thrown back (players are safe)
+// electric fence: a monster or player that touches it gets zapped and thrown back
 let fenceT=0,zapSnd=0;
 function fenceTick(dt){fenceT-=dt;zapSnd-=dt;if(fenceT>0)return;fenceT=.25;
+  // 2026-12-12 (Barbara: "make the electric house hurt players too"): touching the fence zaps you as well (not in Creative or god mode)
+  if(!ME.dead&&!P.ride&&survival()){let hit=null;for(let dy=0;dy<2&&!hit;dy++)for(const [ox,oz] of [[.65,0],[-.65,0],[0,.65],[0,-.65],[0,0]]){const x=Math.floor(P.x+ox),y=Math.floor(P.y+.1+dy),z=Math.floor(P.z+oz);if(get(x,y,z)===ID.ELECTRICFENCE){hit=[x+.5,y,z+.5];break;}}
+    if(hit){const dx=P.x-hit[0],dz=P.z-hit[2];burstColor(P.x,P.y+1,P.z,0xfff060,10);hurtMe(3,dx||.01,dz,"The electric fence zapped you.");if(zapSnd<=0){zapSnd=.3;tone(1400,200,.2,"sawtooth",.06);}}}
   for(const m of MOBS){if(!isMonster(m))continue;const q=m.g.position;if(Math.abs(q.x-P.x)>80||Math.abs(q.z-P.z)>80)continue;const hw=(m.K.hw||.4)+.35;let hit=null;
     for(let dy=0;dy<2&&!hit;dy++)for(const [ox,oz] of [[hw,0],[-hw,0],[0,hw],[0,-hw],[0,0]]){const x=Math.floor(q.x+ox),y=Math.floor(q.y+dy),z=Math.floor(q.z+oz);if(get(x,y,z)===ID.ELECTRICFENCE){hit=[x+.5,y,z+.5];break;}}
     if(!hit)continue;const dx=q.x-hit[0],dz=q.z-hit[2],l=Math.hypot(dx,dz)||1;burstColor(q.x,q.y+m.K.h*.6,q.z,0xfff060,8);burstColor(hit[0],hit[1]+.5,hit[2],0x80d0ff,4);
