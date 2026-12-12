@@ -3771,8 +3771,21 @@ def bw_create():
     with _bw_lock:
         for c in [c for c, q in BW_ROOMS.items() if _time.time() - q["touched"] > 3 * 3600 or q.get("closed")]: BW_ROOMS.pop(c, None)
         if len(BW_ROOMS) > 100: return jsonify(error="Too many worlds open right now — try again soon."), 429
-        code = _bw_code()
-        r = BW_ROOMS[code] = {"code": code, "players": [], "next_id": 1, "touched": _time.time(), "events": [], "ev_n": 0,
+        # 2026-12-12 (Barbara: same code every time): the browser asks for its own code and proves it's the same host with a key
+        want, key = str(x.get("code") or "").upper()[:6], str(x.get("key") or "")[:64]
+        ok_code = bool(re.fullmatch(r"[A-Z0-9]{4,6}", want))
+        old = BW_ROOMS.get(want) if ok_code else None
+        if old and not old.get("closed") and len(key) >= 8 and old.get("key") == key:
+            # the same host came back (reloaded or reopened the game): keep the room and the friends in it
+            for p in old["players"]:
+                if p["host"]: p["host"], p["left"] = False, True
+            now = _time.time()
+            old.update(snap=snap, snap_seq=old["seq"], touched=now, clock=snap.get("clock"), clock_t=now, need_snap=False)
+            me = _bw_player(old, x, host=True)
+            _bw_event(old, "info", text=f"🌍 {me['name']} is back.")
+            return jsonify(ok=True, code=want, player=me["id"], token=me["token"], seq=old["seq"], ev=old["ev_n"], players=_bw_players(old), back=True)
+        code = want if ok_code and want not in BW_ROOMS else _bw_code()
+        r = BW_ROOMS[code] = {"code": code, "players": [], "next_id": 1, "touched": _time.time(), "events": [], "ev_n": 0, "key": key,
                               "snap": snap, "snap_seq": 0, "log": [], "seq": 0, "clock": snap.get("clock"), "clock_t": _time.time(), "rain": 0}
         me = _bw_player(r, x, host=True)
         _bw_event(r, "info", text=f"🌍 {me['name']} opened their world.")
