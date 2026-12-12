@@ -886,6 +886,7 @@ BL.push({n:"Lucky block",tex:"lucky_block",hard:.3,drop:null},{n:"Building wand"
 // 2026-12-12 v48: elemental blasters and cores, Rex tooth
 BL.push({n:"Fire blaster",tex:"fire_blaster",item:true,stack:1},{n:"Frost blaster",tex:"frost_blaster",item:true,stack:1},{n:"Storm blaster",tex:"storm_blaster",item:true,stack:1},{n:"Tide blaster",tex:"tide_blaster",item:true,stack:1},
  {n:"Fire core",tex:"fire_core",item:true},{n:"Frost core",tex:"frost_core",item:true},{n:"Storm core",tex:"storm_core",item:true},{n:"Tide core",tex:"tide_core",item:true},{n:"Rex tooth",tex:"rex_tooth",item:true});
+// ⚠️ block ids are saved by position: anything new goes in a BL.push at the very END of the list (2026-12-12 these were wrongly inserted mid-list; fixOldFences repairs the houses it hit)
 BL.push({n:"Embersteel block",tex:"ember_block",hard:9},{n:"Storage ring",tex:"storage_ring",item:true,stack:1},{n:"Building generator",tex:"build_gen",item:true,stack:16},{n:"Electric fence",tex:"elec_fence",hard:2,see:true,shape:"bars"},{n:"Phone",tex:"phone",item:true,stack:1},{n:"Car",tex:"car",item:true,stack:1},{n:"Elevator",tex:["elevator_top","elevator_side","elevator_top"],hard:2},{n:"TV",tex:["tv_top","tv_screen","tv_top"],hard:1,glow:true},{n:"LED light",tex:"led_light",hard:.4,glow:true,light:true});
 // 2026-12-12 v49: Demon Hunt gear
 BL.push({n:"Sunsteel blade",tex:"sunsteel_blade",item:true,stack:1},{n:"Demon horn",tex:"demon_horn",item:true},{n:"Hunters charm",tex:"hunters_charm",item:true,stack:1},{n:"Sun lantern",tex:"sun_lantern",item:true,stack:1});
@@ -4921,12 +4922,21 @@ function dropTick(dt){for(let i=GDROPS.length-1;i>=0;i--){const d=GDROPS[i],p=d.
       if(NET.on){d.pend=3;NET.pickOut=NET.pickOut||[];NET.pickOut.push(d.uid);}else{const left=addTo(SL,ALLI,Object.assign({},d.st));pop(1800,.06,.2);if(left)d.st.n=left;else dropRemove(d);hud();saveSoon();}}}}
 // 2026-12-12 (Barbara: "looks like the house I built isn't picking up the changes, please fix that"): houses built before the bigger fence had a
 // 15×15 ring, 2 high. When you're near one, it's swapped for the new 21×21 ring, 3 high, with the door moved out and a stone path to the house.
+// Also repairs houses built between 17:45 and 18:00 on 2026-12-12: adding the Embersteel block in the middle of the block list moved the ids by one,
+// so their fence was read as "Building generator" blocks and their ceiling LED lights as TVs. Those are turned back into fence and LED lights.
+// (Rule kept since: new blocks always go at the very END of the block list.)
+const isEF=b=>b===ID.ELECTRICFENCE||b===ID.BUILDINGGENERATOR;
 function fixOldFences(){if(DIM)return;const bx=Math.floor(P.x),by=Math.floor(P.y),bz=Math.floor(P.z);let st=null;
-  for(let r=0;r<=14&&!st;r++)for(let dx=-r;dx<=r&&!st;dx++)for(const dz of (Math.abs(dx)===r?[...Array(2*r+1).keys()].map(k=>k-r):[-r,r]))for(let dy=-3;dy<=3;dy++)if(get(bx+dx,by+dy,bz+dz)===ID.ELECTRICFENCE){st=[bx+dx,by+dy,bz+dz];break;}
-  if(!st)return;let [x0,y0,z0]=st;while(get(x0,y0-1,z0)===ID.ELECTRICFENCE)y0--;
+  for(let r=0;r<=14&&!st;r++)for(let dx=-r;dx<=r&&!st;dx++)for(const dz of (Math.abs(dx)===r?[...Array(2*r+1).keys()].map(k=>k-r):[-r,r]))for(let dy=-3;dy<=3;dy++)if(isEF(get(bx+dx,by+dy,bz+dz))){st=[bx+dx,by+dy,bz+dz];break;}
+  if(!st)return;let [x0,y0,z0]=st;while(isEF(get(x0,y0-1,z0)))y0--;
   const seen=new Set([x0+","+z0]),q=[[x0,z0]];let mnx=x0,mxx=x0,mnz=z0,mxz=z0;while(q.length&&seen.size<400){const [x,z]=q.pop();mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mnz=Math.min(mnz,z);mxz=Math.max(mxz,z);
-    for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+ax)+","+(z+az);if(!seen.has(k)&&get(x+ax,y0,z+az)===ID.ELECTRICFENCE){seen.add(k);q.push([x+ax,z+az]);}}}
-  if(mxx-mnx!==14||mxz-mnz!==14||seen.size<50||get(x0,y0+2,z0)===ID.ELECTRICFENCE)return;   // not an old house ring (or already the new one)
+    for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+ax)+","+(z+az);if(!seen.has(k)&&isEF(get(x+ax,y0,z+az))){seen.add(k);q.push([x+ax,z+az]);}}}
+  const big=mxx-mnx===20&&mxz-mnz===20,small=mxx-mnx===14&&mxz-mnz===14;if(!(big||small)||seen.size<50)return;
+  // repair a ring that was read as Building generator blocks, and its house's LED lights that were read as TVs
+  let fixed=0;for(const k of seen){const [x,z]=k.split(",").map(Number);for(let h=0;h<3;h++)if(get(x,y0+h,z)===ID.BUILDINGGENERATOR){set(x,y0+h,z,ID.ELECTRICFENCE);fixed++;}}
+  if(fixed){for(let x=mnx;x<=mxx;x++)for(let z=mnz;z<=mxz;z++)for(const yy of [y0+4,y0+9])if(get(x,yy,z)===ID.TV)set(x,yy,z,ID.LEDLIGHT);
+    for(let x=mnx;x<=mxx;x+=8)for(let z=mnz;z<=mxz;z+=8)dirtyB(x,z);dirtyB(mxx,mxz);dirtyB(mnx,mxz);dirtyB(mxx,mnz);saveSoon();if(big)toast("⚡ Your house's electric fence and lights were repaired.",3000);}
+  if(!small||get(x0,y0+2,z0)===ID.ELECTRICFENCE)return;   // already the new ring
   const cx=(mnx+mxx)/2,cz=(mnz+mxz)/2,isDoor=b=>b&&BL[b].shape==="door";let door=null;
   for(const [x,z] of [[cx,mnz],[cx,mxz],[mnx,cz],[mxx,cz]])if(isDoor(get(x,y0,z))){door=[x,z,get(x,y0,z),get(x,y0+1,z)];break;}if(!door)return;
   const precious=(x,y,z)=>{const b=get(x,y,z);return CHESTS[pk(x,y,z)]||b&&(BL[b].hard===Infinity||BL[b].portal);};
