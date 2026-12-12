@@ -56,3 +56,4 @@
   - **Dinosaurs** in jungles and savannas (dinoSpawn): trikes (they charge if you hit them), long-necked brontos, pteros circling overhead. At night raptor packs and a Rex come out (Rex drops Rex tooth).
   - **Six more mods** (15 in all): giant creatures (look ×2), boom arrows, never run out, no hunger, dinosaur world (dinosaurs in every land, up to 10), super blasters (non-stop, ×2 damage).
   - Code: hooks are v48Held off v47Held and v48Tick off v47Tick. The bolt list is EBOLTS (BOLTS was already taken). mobMove handles m.pushT/m.iceT. 660 ids.
+- 2026-12-12 Barbara: "elemtal stuff is elemntal mod". All the elemental things now sit behind one switch, the 🔥 Elemental mod (default off; 16 mods now). With it off, no elemental monsters come out, any that are around fade within 5 s, and blasters only show a toast pointing to Esc → Mods. Dinosaurs stay as they were.

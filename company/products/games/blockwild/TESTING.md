@@ -58,3 +58,4 @@
   - **Mods:** no hunger keeps food at 20. Never run out placed a block and kept all 3. A boom arrow broke 12 of 15 stone blocks and the pig. Super blasters wait 0.08 s. All 4 blaster recipes exist.
   - **Pictures:** screenshots of all 9 new creatures, giant mode, and the storm bolt with blasters in the hotbar.
   - No page errors.
+- v48b (bw71): with the Elemental mod off, a blaster fires nothing and shows the hint, and 200 night spawn tries make 0 elementals. With it on, there are 3 elementals and the blaster fires. Turned off again, they are all gone. The Mods panel shows 16 switches. No page errors.
