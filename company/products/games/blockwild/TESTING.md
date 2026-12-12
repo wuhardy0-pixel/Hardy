@@ -78,3 +78,4 @@
 - Pictures: Rex roar and charge, raptor pack, ptero, Nightmaws (front), Moonmaw with the red moon, all 4 Forms, party hats.
 - Only the usual headless messages (pointer lock, one 404), no game errors.
 - Ice boat (bw73, bw73b headless): 4 s holding W — grass 2.6 blocks (speed 1.2), ice 86 blocks (speed 31), ice + Space 101 blocks (speed 44); 1 s after letting go on ice still 27.5; boat on ice over water stays on top (y 31, not sinking); a normal boat on water still rows at 8 and floats; screenshot of the ice track. No errors.
+- Player hitting (bw74, two headless browsers through the real game server): host aims at the guest's figure; punch 20→19, diamond sword −8, a block of dirt −1, snowball −1, arrow −6, TNT explosion 2 blocks away −10, each with "⚔️ Hosty hit you with …"; the guest hits the host back with an iron sword (20→14); with 🕊️ Peaceful friends on the guest can't be aimed at or hurt; a guest switched to Creative can't be hurt (host is told). No errors.

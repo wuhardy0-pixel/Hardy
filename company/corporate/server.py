@@ -3822,6 +3822,15 @@ def bw_tick(code):
         ch = x.get("chest")
         if isinstance(ch, list) and len(ch) == 2 and isinstance(ch[1], list) and len(str(ch[1])) < 12000:
             _bw_event(r, "chest", by=me["id"], key=str(ch[0])[:40], a=ch[1][:27])
+        hits = x.get("hit")   # 2026-12-12: players hitting each other — passed on to the player who was hit
+        if isinstance(hits, list):
+            live = {p["id"] for p in r["players"] if not p["left"] and p["id"] != me["id"]}
+            for h in hits[:8]:
+                if not isinstance(h, dict) or h.get("to") not in live: continue
+                _bw_event(r, "hit", by=me["id"], to=h["to"], d=max(1, min(20, int(_sr_num(h.get("d"), 20) or 1))),
+                          w=re.sub(r"[\x00-\x1f<>]", "", str(h.get("w") or "something"))[:40],
+                          kx=round(_sr_num(h.get("kx"), 60), 2), kz=round(_sr_num(h.get("kz"), 60), 2), kb=max(1, min(3, _sr_num(h.get("kb"), 3) or 1)),
+                          **{"from": me["name"]})
         cmd = x.get("cmd")
         if isinstance(cmd, dict) and me["host"] and isinstance(cmd.get("c"), dict) and len(str(cmd["c"])) < 600:
             to = cmd.get("to") if isinstance(cmd.get("to"), int) else 0
