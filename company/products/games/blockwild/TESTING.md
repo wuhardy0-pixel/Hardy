@@ -59,3 +59,4 @@
   - **Pictures:** screenshots of all 9 new creatures, giant mode, and the storm bolt with blasters in the hotbar.
   - No page errors.
 - v48b (bw71): with the Elemental mod off, a blaster fires nothing and shows the hint, and 200 night spawn tries make 0 elementals. With it on, there are 3 elementals and the blaster fires. Turned off again, they are all gone. The Mods panel shows 16 switches. No page errors.
+- Sound switch (bw72): pressing M mutes (toast shown, pause button and round button both show 🔇). The pause-menu button turns it back on. Typing "m" in chat does not change it. No page errors.
