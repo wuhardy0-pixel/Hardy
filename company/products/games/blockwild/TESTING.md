@@ -91,3 +91,4 @@
 - Fizzler upgrades (bw85, bw85b headless): a normal Fizzler blew away 42 stone blocks, a charged one 223; lightning landing next to a Fizzler charges it (with a warning); with the Fizzler swarm mod night spawns run; screenshot of a normal and a charged (blue, sparking) Fizzler. No errors.
 - /xp (bw86 headless): /xp 30 → level 30 and the level number shows; /xp alone explains how to use it; /xp -5 me → level 25 ("You lost 5 levels"). No errors.
 - Embersteel extras (bw87 headless): block and both recipes exist; lava hurt 4 → 2 with 2 pieces → 1 with the full set; knockback speed 6.0 → 3.4 → 0.7. No errors.
+- Bigger fence (bw88 headless): 238 fence pieces round a 21 × 21 yard, 3 high, front fence 2 blocks ahead of the pointed spot; screenshot from above. No errors.

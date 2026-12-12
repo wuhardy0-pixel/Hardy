@@ -4834,13 +4834,14 @@ $("#phoneX").onclick=phoneClose;
 // (2 crafting tables, 3 furnaces, smoker, anvil, 4 chests — one full of supplies), stairs up to the bedroom (bed, 2 armour stands, enchanting
 // table + bookshelves, 2 chests), LED lights, windows, a flat roof, and a 2-high electric fence all round with a door. The fence zaps monsters.
 function buildBig(t,free){if(t.n[1]!==1){toast("Point at the top of the ground to build there.",1600);return;}if(DIM){toast("Buildings only go up in the overworld.",1500);return;}
-  const f=dirOfYaw(),[fx,fz]=FENCEDIR[f],[rx,rz]=FENCEDIR[(f+1)%4],y0=t.y+1,W=(u,w)=>[t.x+rx*u+fx*w,t.z+rz*u+fz*w];
+  const f=dirOfYaw(),[fx,fz]=FENCEDIR[f],[rx,rz]=FENCEDIR[(f+1)%4],y0=t.y+1,W=(u,w)=>[t.x+rx*u+fx*(w+3),t.z+rz*u+fz*(w+3)];   // +3: the bigger yard starts just in front of where you point
   if(y0+11>=CH-1||y0<3){toast("There's no room to build here.",1500);return;}
-  for(let u=-7;u<=7;u++)for(let w=1;w<=15;w++)for(let y=y0-1;y<=y0+10;y++){const [x,z]=W(u,w),k=pk(x,y,z),b=get(x,y,z);
+  const FR=10,F0=-2,F1=18,FH=3;   // 2026-12-12 (Barbara: "make the electric fence wider and bigger"): a 21×21 yard, fence 3 high
+  for(let u=-FR;u<=FR;u++)for(let w=F0;w<=F1;w++)for(let y=y0-1;y<=y0+10;y++){const [x,z]=W(u,w),k=pk(x,y,z),b=get(x,y,z);
     if(CHESTS[k]||(b&&(BL[b].hard===Infinity||BL[b].portal))||META[k]&&!META[k].rb){toast("Something precious is in the way — try a clearer spot.",1800);return;}}
   const S=(u,w,y,id)=>{const [x,z]=W(u,w);set(x,y,z,id);};
   // clear the land and lay a flat stone yard
-  for(let u=-7;u<=7;u++)for(let w=1;w<=15;w++){const [x,z]=W(u,w);for(let y=y0-2;y>y0-8&&y>0;y--){const b=get(x,y,z);if(b&&!BL[b].water&&!BL[b].plant&&!BL[b].leaf)break;set(x,y,z,ID.COBBLESTONE);}
+  for(let u=-FR;u<=FR;u++)for(let w=F0;w<=F1;w++){const [x,z]=W(u,w);for(let y=y0-2;y>y0-8&&y>0;y--){const b=get(x,y,z);if(b&&!BL[b].water&&!BL[b].plant&&!BL[b].leaf)break;set(x,y,z,ID.COBBLESTONE);}
     for(let y=y0;y<=y0+10;y++)S(u,w,y,0);S(u,w,y0-1,(Math.abs(u)<=5&&w>=3&&w<=13)?ID.STONEBRICKS:ID.GRASS);}
   // walls: stone bricks downstairs, planks upstairs, logs in the corners, a floor between and a flat roof
   for(let u=-5;u<=5;u++)for(let w=3;w<=13;w++){const edge=Math.abs(u)===5||w===3||w===13,corner=Math.abs(u)===5&&(w===3||w===13);
@@ -4859,9 +4860,9 @@ function buildBig(t,free){if(t.n[1]!==1){toast("Point at the top of the ground t
   const y1=y0+5;for(const [u,w,id] of [[-3,12,ID.BED],[-4,4,ID.ARMOURSTAND],[-2,4,ID.ARMOURSTAND],[-4,8,ID.ENCHANTINGTABLE],[-4,6,ID.BOOKSHELF],[-4,7,ID.BOOKSHELF],[-4,9,ID.BOOKSHELF],[-4,10,ID.BOOKSHELF],[1,12,ID.CHEST],[2,12,ID.CHEST],[0,4,ID.CRAFTINGTABLE]])S(u,w,y1,id);
   for(const [u,w] of [[-4,4],[-2,4]]){const [x,z]=W(u,w);META[pk(x,y1,z)]={arm:[null,null,null,null]};}
   // the electric fence, two high, with a door at the front
-  for(let u=-7;u<=7;u++)for(let w=1;w<=15;w++){if(!(Math.abs(u)===7||w===1||w===15))continue;if(u===0&&w===1)continue;S(u,w,y0,ID.ELECTRICFENCE);S(u,w,y0+1,ID.ELECTRICFENCE);}
-  S(0,1,y0,DOORV[0][e][0]);S(0,1,y0+1,DOORV[1][e][0]);S(0,2,y0-1,ID.STONEBRICKS);for(let w=2;w<3;w++)S(0,w,y0-1,ID.STONEBRICKS);
-  for(let u=-7;u<=7;u++)for(let w=1;w<=15;w++){const [x,z]=W(u,w);dirtyB(x,z);}
+  for(let u=-FR;u<=FR;u++)for(let w=F0;w<=F1;w++){if(!(Math.abs(u)===FR||w===F0||w===F1))continue;for(let h=0;h<FH;h++)if(!(u===0&&w===F0&&h<2))S(u,w,y0+h,ID.ELECTRICFENCE);}
+  S(0,F0,y0,DOORV[0][e][0]);S(0,F0,y0+1,DOORV[1][e][0]);for(let w=F0+1;w<3;w++)S(0,w,y0-1,ID.STONEBRICKS);
+  for(let u=-FR;u<=FR;u++)for(let w=F0;w<=F1;w++){const [x,z]=W(u,w);dirtyB(x,z);}
   if(!free)takeHeld(1);swing=1;const [cx,cz]=W(0,8);burstColor(cx+.5,y0+5,cz+.5,0xffe0a0,40);pop(400,.6,.35);tone(400,1000,.4,"triangle",.06);
   toast("🏢 Your building is ready! Workshop downstairs (crafting tables, furnaces, chests — one full of supplies), bedroom and armour stands upstairs, and an electric fence that zaps monsters.",4200);saveSoon();}
 // storage ring: right-click while holding it → your own 100-slot storage (in this world; a friend in your world gets their own)
