@@ -77,3 +77,4 @@
 - Seven more mods (23 in all): 🐔 Chicken rain, 🧊 Slippery world, 🥳 Party hats, 🎈 Floaty creatures, 🎉 Confetti hits, 🐾 Zoomies, plus 👹 Demon Hunt.
 - The controls guide lists R.
 - Creatures are still not shared online. Mods are.
+- 2026-12-12 Barbara: "make able to drive an boat on ice super fast". A boat on ice now slides: hold W to build up to about 32 blocks a second (a boat on grass crawls at 1.2, on water 8), hold Space for turbo (about 46), it coasts a long way when you let go, turns a little wider at speed, sprays ice sparkles and hisses; hitting a wall fast goes "bonk" and stops you. Frozen lakes in snowy lands work too (the boat no longer sinks into ice that has water under it). With the 🧊 Slippery world mod on, boats zoom on any ground.

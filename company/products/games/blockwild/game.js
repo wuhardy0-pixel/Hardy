@@ -2290,14 +2290,20 @@ function hitBoat(b){b.hp--;burstColor(b.g.position.x,b.g.position.y+.3,b.g.posit
 function waterTop(x,y,z){for(let k=Math.floor(y)+1;k>=Math.floor(y)-2;k--)if(get(Math.floor(x),k,Math.floor(z))===ID.WATER&&get(Math.floor(x),k+1,Math.floor(z))!==ID.WATER)return k+.82;return null;}
 function placeBoat(){const f=aim(true);if(!f)return;let x=f.x+.5,z=f.z+.5,y;if(BL[f.b].water)y=f.y+.82;else{x+=f.n[0];z+=f.n[2];y=f.y+f.n[1];}
   if(aabbHit(x-.45,y+.3,z-.45,x+.45,y+.8,z+.45))return;addBoat(x,y,z,P.yaw);takeHeld(1);pop(500,.15,.3);swing=1;saveSoon();}
-function stepBoats(dt){for(const b of BOATS){if(b.balloon){balloonStep(b,dt);continue;}const p=b.g.position,ridden=P.ride&&P.ride.b===b,top=waterTop(p.x,p.y,p.z),afloat=top!==null&&Math.abs(top-p.y)<1.2;
+function stepBoats(dt){for(const b of BOATS){if(b.balloon){balloonStep(b,dt);continue;}const p=b.g.position,ridden=P.ride&&P.ride.b===b,top=waterTop(p.x,p.y,p.z),onIce=boatOnIce(p),afloat=!onIce&&top!==null&&Math.abs(top-p.y)<1.1;
     let want=0;if(ridden){const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(fw||st){const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);const mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;
-        let ty=Math.atan2(-mx,-mz),dd=ty-b.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));b.yaw+=dd*Math.min(1,dt*3);want=(afloat?8:1.2)*Math.max(.3,Math.cos(dd));}}
-    b.v+=(want-b.v)*Math.min(1,dt*(want?1.6:afloat?.7:4));
+        let ty=Math.atan2(-mx,-mz),dd=ty-b.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));b.yaw+=dd*Math.min(1,dt*(onIce?2.2:3));want=(onIce?(keys.Space?ICEBOAT.turbo:ICEBOAT.top):afloat?8:1.2)*Math.max(.3,Math.cos(dd));}}
+    if(onIce){iceBoatFx(b,p,ridden,dt);b.v+=(want-b.v)*Math.min(1,dt*(want>b.v?.9:want?1.2:.12));}else b.v+=(want-b.v)*Math.min(1,dt*(want?1.6:afloat?.7:4));
     if(afloat){p.y+=(top-p.y)*Math.min(1,dt*5)+Math.sin(performance.now()/600+p.x)*.002;b.vy=0;}else{b.vy-=20*dt;let ny=p.y+b.vy*dt;if(aabbHit(p.x-.55,ny,p.z-.55,p.x+.55,ny+.3,p.z+.55)){b.vy=0;ny=Math.floor(ny)+1;if(ny>p.y)ny=p.y;}p.y=ny;}
-    const nx=p.x-Math.sin(b.yaw)*b.v*dt,nz=p.z-Math.cos(b.yaw)*b.v*dt;if(!aabbHit(nx-.6,p.y+.25,nz-.6,nx+.6,p.y+.8,nz+.6)){p.x=nx;p.z=nz;}else b.v=0;
+    {const n=Math.max(1,Math.ceil(Math.abs(b.v*dt)/.3)),sdt=dt/n;for(let i=0;i<n;i++){const nx=p.x-Math.sin(b.yaw)*b.v*sdt,nz=p.z-Math.cos(b.yaw)*b.v*sdt;if(!aabbHit(nx-.6,p.y+.25,nz-.6,nx+.6,p.y+.8,nz+.6)){p.x=nx;p.z=nz;}else{if(b.v>14){pop(160,.25,.5);burstColor(p.x,p.y+.4,p.z,0xb08850,8);if(ridden)toast("💥 Bonk! Slow down before walls",1400);}b.v=0;break;}}}
     b.g.rotation.y=b.yaw;b.row+=dt*Math.abs(b.v)*1.6;b.g.userData.oars.forEach((o,i)=>{o.rotation.x=.3+Math.sin(b.row+(i?0:Math.PI))*.5*(ridden&&Math.abs(b.v)>.3?1:0);});
     if(p.y<-10)removeBoat(b);}}
+// 2026-12-12 (Barbara: "make able to drive an boat on ice super fast"): a boat slides on ice — hold W to build up to ~32 blocks a second, hold Space for turbo; it coasts a long way when you let go
+const ICEBOAT={top:32,turbo:46};
+function boatOnIce(p){const x=Math.floor(p.x),z=Math.floor(p.z),y=Math.floor(p.y-.05);for(const [dx,dz] of [[0,0],[.5,.5],[-.5,-.5],[.5,-.5],[-.5,.5]])if(get(Math.floor(p.x+dx),y,Math.floor(p.z+dz))===ID.ICE)return true;return MOD("slippery")&&get(x,y,z)>0&&!BL[get(x,y,z)].water;}
+function iceBoatFx(b,p,ridden,dt){if(ridden&&!b.iceMsg){b.iceMsg=1;toast("❄️ Ice! Hold W to go super fast · hold Space for turbo",2600);}
+  if(Math.abs(b.v)>10&&Math.random()<dt*(b.v>36?30:14))burstColor(p.x+Math.sin(b.yaw)*.9,p.y+.1,p.z+Math.cos(b.yaw)*.9,b.v>36?0x9fe8ff:0xeef8ff,2);
+  b.hiss=(b.hiss||0)-dt;if(ridden&&b.v>12&&b.hiss<=0){b.hiss=.35;pop(900+b.v*20,.18,.06);}}
 function mount(r){if(ME.dead)return;P.ride=r;P.fly=false;P.vx=P.vy=P.vz=0;ME.peak=null;mouseL=false;toast(r.m&&r.m.K.cloud?"☁️ W A S D to fly · Space to rise · C to sink · Shift to hop off":r.b&&r.b.balloon?"🎈 W A S D to drift · Space to rise · C to sink · Shift to get out":r.c?"W pushes the cart along · gold rails speed you up · Shift gets out 🛤️":r.b?"Row with W A S D · Shift to get out ⛵":"Ride with W A S D · Space to jump · Shift to get off 🐴",2400);}
 function dismount(){const r=P.ride;if(!r)return;P.ride=null;const q=(r.m?r.m.g:r.b?r.b.g:r.c.g).position;const tries=[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3],[0,0]];
   for(const [a,c] of tries){const x=q.x+a,z=q.z+c;for(let y=Math.floor(q.y)+(a||c?0:1);y<q.y+3;y++)if(!boxHit(x,y,z)){P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;ME.peak=null;return;}}P.y=q.y+1.8;}

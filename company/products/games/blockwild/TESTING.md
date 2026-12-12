@@ -77,3 +77,4 @@
 - Mods: Party hats put hats on all creatures; Chicken rain dropped 4–7 chickens in 5 s. The Mods panel has 23 switches.
 - Pictures: Rex roar and charge, raptor pack, ptero, Nightmaws (front), Moonmaw with the red moon, all 4 Forms, party hats.
 - Only the usual headless messages (pointer lock, one 404), no game errors.
+- Ice boat (bw73, bw73b headless): 4 s holding W — grass 2.6 blocks (speed 1.2), ice 86 blocks (speed 31), ice + Space 101 blocks (speed 44); 1 s after letting go on ice still 27.5; boat on ice over water stays on top (y 31, not sinking); a normal boat on water still rows at 8 and floats; screenshot of the ice track. No errors.
