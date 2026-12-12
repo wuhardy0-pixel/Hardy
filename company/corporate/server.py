@@ -3808,7 +3808,7 @@ def bw_tick(code):
         if err: return err
         now = _time.time()
         s = x.get("s")
-        if isinstance(s, list) and len(s) >= 8: me["s"] = [round(_sr_num(v, 1e7), 2) for v in s[:9]]
+        if isinstance(s, list) and len(s) >= 8: me["s"] = [round(_sr_num(v, 1e7), 2) for v in s[:11]]   # 9 = look, 10 = armour (2026-12-12)
         new = _bw_edits(x.get("edits"), me["id"])
         if new:
             r["log"].extend(new); r["seq"] += len(new)
