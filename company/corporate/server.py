@@ -3800,7 +3800,8 @@ def bw_join(code):
         me = _bw_player(r, x)
         _bw_event(r, "info", text=f"👋 {me['name']} joined the world.")
         return jsonify(ok=True, code=r["code"], player=me["id"], token=me["token"], snap=r["snap"],
-                       edits=_bw_since(r, r["snap_seq"], cap=BW_LOG_MAX), seq=r["seq"], ev=r["ev_n"], players=_bw_players(r))
+                       edits=_bw_since(r, r["snap_seq"], cap=BW_LOG_MAX), seq=r["seq"], ev=r["ev_n"], players=_bw_players(r),
+                       drops=[{k: v for k, v in d.items() if k != "t"} for d in r.get("drops", {}).values()])
 @app.post("/api/blocks/<code>/snap")
 def bw_snap(code):
     if (request.content_length or 0) > BW_SNAP_MAX: return jsonify(error="Too big."), 413
@@ -3835,6 +3836,24 @@ def bw_tick(code):
         ch = x.get("chest")
         if isinstance(ch, list) and len(ch) == 2 and isinstance(ch[1], list) and len(str(ch[1])) < 12000:
             _bw_event(r, "chest", by=me["id"], key=str(ch[0])[:40], a=ch[1][:27])
+        # 2026-12-12: things dropped on the ground — the room keeps them; the first player to ask for one gets it
+        D = r.setdefault("drops", {})
+        for k in [k for k, d in D.items() if now - d["t"] > 600]: D.pop(k, None)
+        dr = x.get("drops")
+        if isinstance(dr, list):
+            for d in dr[:20]:
+                if not isinstance(d, dict) or not isinstance(d.get("st"), dict) or len(str(d["st"])) > 600 or len(D) >= 300: continue
+                did = re.sub(r"[^A-Za-z0-9_-]", "", str(d.get("id") or ""))[:24]
+                if not did or did in D: continue
+                it = {"id": did, "x": round(_sr_num(d.get("x"), 1e7), 2), "y": round(_sr_num(d.get("y"), 1e4), 2), "z": round(_sr_num(d.get("z"), 1e7), 2),
+                      "dim": int(_sr_num(d.get("dim"), 9)), "st": d["st"], "t": now}
+                D[did] = it
+                _bw_event(r, "drop", by=me["id"], d={k: v for k, v in it.items() if k != "t"})
+        pk_ = x.get("pick")
+        if isinstance(pk_, list):
+            for did in pk_[:20]:
+                it = D.pop(str(did)[:24], None)
+                if it: _bw_event(r, "pick", by=0, did=it["id"], got=me["id"], st=it["st"])
         hits = x.get("hit")   # 2026-12-12: players hitting each other — passed on to the player who was hit
         if isinstance(hits, list):
             live = {p["id"] for p in r["players"] if not p["left"] and p["id"] != me["id"]}
