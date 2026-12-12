@@ -4869,9 +4869,12 @@ function buildBig(t,free){if(t.n[1]!==1){toast("Point at the top of the ground t
 function ringOpen(){const k=NET.on&&NET.guest?"ring:"+netName():"ring";if(!Array.isArray(CHESTS[k]))CHESTS[k]=new Array(100).fill(null);while(CHESTS[k].length<100)CHESTS[k].push(null);
   openWin("chest",k);WIN.lbl="💍 Storage ring — 100 extra slots, wherever you are (scroll for more)";renderWin();pop(300,.4,.25);tone(500,1000,.3,"sine",.05);swing=1;return true;}
 // electric fence: a monster or player that touches it gets zapped and thrown back
-let fenceT=0,zapSnd=0;
+let fenceT=0,zapSnd=0,fenceTold=0;
 function fenceTick(dt){fenceT-=dt;zapSnd-=dt;if(fenceT>0)return;fenceT=.25;
   // 2026-12-12 (Barbara: "make the electric house hurt players too"): touching the fence zaps you as well (not in Creative or god mode)
+  // live fences crackle so you can see they're on
+  {const bx=Math.floor(P.x),by=Math.floor(P.y),bz=Math.floor(P.z);for(let k=0;k<40;k++){const x=bx+Math.floor(Math.random()*17)-8,y=by+Math.floor(Math.random()*5)-2,z=bz+Math.floor(Math.random()*17)-8;if(get(x,y,z)===ID.ELECTRICFENCE){burstColor(x+.5,y+.2+Math.random()*.7,z+.5,Math.random()<.5?0xfff060:0x9fe0ff,1);break;}}}
+  if(!ME.dead&&!P.ride&&!survival()&&fenceTold<=0){for(const [ox,oz] of [[.65,0],[-.65,0],[0,.65],[0,-.65]])if(get(Math.floor(P.x+ox),Math.floor(P.y+.1),Math.floor(P.z+oz))===ID.ELECTRICFENCE){fenceTold=20;toast("⚡ The electric fence can't hurt you in Creative — it zaps monsters, and players in Survival.",2600);break;}}fenceTold-=.25;
   if(!ME.dead&&!P.ride&&survival()){let hit=null;for(let dy=0;dy<2&&!hit;dy++)for(const [ox,oz] of [[.65,0],[-.65,0],[0,.65],[0,-.65],[0,0]]){const x=Math.floor(P.x+ox),y=Math.floor(P.y+.1+dy),z=Math.floor(P.z+oz);if(get(x,y,z)===ID.ELECTRICFENCE){hit=[x+.5,y,z+.5];break;}}
     if(hit){const dx=P.x-hit[0],dz=P.z-hit[2];burstColor(P.x,P.y+1,P.z,0xfff060,10);hurtMe(3,dx||.01,dz,"The electric fence zapped you.");if(zapSnd<=0){zapSnd=.3;tone(1400,200,.2,"sawtooth",.06);}}}
   for(const m of MOBS){if(!isMonster(m))continue;const q=m.g.position;if(Math.abs(q.x-P.x)>80||Math.abs(q.z-P.z)>80)continue;const hw=(m.K.hw||.4)+.35;let hit=null;
