@@ -3829,9 +3829,9 @@ function kindByName(s){s=String(s||"").toLowerCase().replace(/[_\-]+/g," ").trim
   return ks.find(k=>k===s||KINDS[k].name.toLowerCase()===s)||ks.find(k=>KINDS[k].name.toLowerCase()===s.replace(/s$/,""))||ks.find(k=>KINDS[k].name.toLowerCase().startsWith(s)||k.startsWith(s))||"";}
 function summon(kind,n){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let made=0;for(let i=0;i<n;i++){const x=P.x+fx*3+(Math.random()-.5)*1.5,z=P.z+fz*3+(Math.random()-.5)*1.5;let y=Math.floor(P.y)+.1;for(let k=0;k<8&&solid(get(Math.floor(x),Math.floor(y),Math.floor(z)));k++)y++;
   addMob(kind,x,y,z);made++;}burstColor(P.x+fx*3,P.y+1,P.z+fz*3,0xc080ff,16);pop(500,.3,.3);return made;}
-function clearMobs(all){let n=0;for(const m of MOBS.slice()){if(m.tamed||m.keep||m.g.userData.segs)continue;if(!all&&m.K.animal)continue;burstColor(m.g.position.x,m.g.position.y+.5,m.g.position.z,0xffffff,6);removeMob(m);n++;}return n;}
+function clearMobs(all){let n=0;for(const m of MOBS.slice()){if(m.tamed||m.keep||m.g.userData.segs)continue;if(!all&&!isMonster(m))continue;burstColor(m.g.position.x,m.g.position.y+.5,m.g.position.z,0xffffff,6);removeMob(m);n++;}return n;}
 const ADMHELP=[["/god [name|all] [on|off]","nothing can hurt them"],["/freeze <name|all> [on|off]","stop a player moving"],["/mute <name> · /unmute <name>","stop someone chatting"],["/lock on|off","friends can't build or break"],
-  ["/summon <creature> [how many]","make creatures appear (e.g. /summon pig 3)"],["/clearmobs [all]","remove monsters near you (all = animals too)"],["/setspawn [all]","wake up here after falling over"],["/speed [name|all] <0.5–4>","walking speed"],
+  ["/summon <creature> [how many]","make creatures appear (e.g. /summon pig 3)"],["/clearmobs [all]","remove monsters, dinosaurs and iron golems near you (all = animals too)"],["/setspawn [all]","wake up here after falling over"],["/speed [name|all] <0.5–4>","walking speed"],
   ["/clear <name|me>","empty someone's bag"],["/mod <name> [on|off]","switch a mod (see /mods)"],["/mods","list the mods"],["/daykill [on|off]","every monster burns away whenever it is day"]];
 // returns true when it handled the command
 function admCommand(c,a,say,send){const who1=w=>{if(w==="all")return "all";const p=netWho(w||"me");if(!p)say(`No player called "${esc(w)}". Type /players to see who's here.`,"err");return p;};
@@ -4706,10 +4706,11 @@ function pvpTick(dt){if(!dt||!pvpOn())return;const T=[];for(const id in NET.P){c
       if(hit){it._pvpH[id]=1;const v=it.v||{x:p.x-a.x,z:p.z-a.z};pvpHit(id,dmg(it),name(it),v.x,v.z,1);}}}}
 function pvpBoom(cx,cy,cz,r){if(!pvpOn())return;for(const id in NET.P){const o=NET.P[id];if(!o.g.visible||!o.s)continue;const q=o.g.position,d=Math.hypot(q.x-cx,q.y+1-cy,q.z-cz);if(d<r*2)pvpHit(+id,Math.round(14*(1-d/(r*2)))+1,"an explosion",q.x-cx,q.z-cz,2);}}
 // 2026-12-12 (Barbara: "add something in commands kill every monster in day"): /daykill on — every monster burns away while it's day
-// (it's also the ☀️ Monster-free days mod, so friends in your world get it too). Animals, pets, dinosaurs and bosses are left alone.
+// (it's also the ☀️ Monster-free days mod, so friends in your world get it too). Animals, pets and bosses are left alone (dinosaurs and village iron golems burn too).
 MODLIST.push(["daykill","☀️ Monster-free days","every monster burns away while the sun is up (/daykill)"]);
 let dkT=0;
-function isMonster(m){const K=m.K;return !K.animal&&!K.boss&&!K.dinoB&&!K.golem&&!K.snowg&&!m.tamed&&!m.keep&&!m.g.userData.segs;}
+// 2026-12-12 (Barbara: "remove every mob that attacks you including dinosaurs and iron golem"): dinosaurs and village iron golems count too (golems you built yourself stay)
+function isMonster(m){const K=m.K;return (!K.animal||K.dinoB||m.kind==="ptero"||K.golem)&&!K.boss&&!K.snowg&&!m.tamed&&!m.keep&&!m.g.userData.segs;}
 function dayKillTick(dt){if(!dt||!MOD("daykill")||DIM||isNight())return;dkT-=dt;if(dkT>0)return;dkT=.2;let n=0;
   for(const m of MOBS.slice()){if(!isMonster(m))continue;const q=m.g.position;burstColor(q.x,q.y+m.K.h*.6,q.z,0xff8020,8);burstColor(q.x,q.y+m.K.h,q.z,0xffe060,4);
     BLADEON=true;try{hitMob(m,999,0,0,true);}finally{BLADEON=false;}if(MOBS.includes(m))removeMob(m);if(++n>=3)break;}
