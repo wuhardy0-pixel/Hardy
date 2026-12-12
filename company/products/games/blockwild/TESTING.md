@@ -60,3 +60,20 @@
   - No page errors.
 - v48b (bw71): with the Elemental mod off, a blaster fires nothing and shows the hint, and 200 night spawn tries make 0 elementals. With it on, there are 3 elementals and the blaster fires. Turned off again, they are all gone. The Mods panel shows 16 switches. No page errors.
 - Sound switch (bw72): pressing M mutes (toast shown, pause button and round button both show 🔇). The pause-menu button turns it back on. Typing "m" in chat does not change it. No page errors.
+- v49 (Playwright 1.51.1, flat cleared grass pad, survival, `window.__bwFree`). Damage taken, no armour:
+  - Shambler baseline: 2 per hit.
+  - Raptor: pounce 4, bite 3.
+  - Rex: charge 9, bite 8. In full iron armour: charge 4, bite 3.
+  - Ptero swoop: 3 (some swoops miss).
+  - Trike charge: 5 (only after it's hit; it stayed calm for 2.5 s before).
+  - Bronto tail swipe: 5.
+  - Nightmaw: 3 per bite.
+- Demons:
+  - A lethal hit without the blade leaves a Nightmaw at 1 hp, knocked down. 3 s later it is back at about 13 hp.
+  - Each of the 4 blade Forms beat a Nightmaw and dropped a demon horn. Thunder dash moved the player about 5 blocks.
+  - The Sun lantern beat a nearby demon.
+  - The Demon Moon and Moonmaw appear.
+  - At sunrise every demon is gone within 2.5 s.
+- Mods: Party hats put hats on all creatures; Chicken rain dropped 4–7 chickens in 5 s. The Mods panel has 23 switches.
+- Pictures: Rex roar and charge, raptor pack, ptero, Nightmaws (front), Moonmaw with the red moon, all 4 Forms, party hats.
+- Only the usual headless messages (pointer lock, one 404), no game errors.

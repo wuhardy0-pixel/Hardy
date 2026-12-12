@@ -58,3 +58,22 @@
   - Code: hooks are v48Held off v47Held and v48Tick off v47Tick. The bolt list is EBOLTS (BOLTS was already taken). mobMove handles m.pushT/m.iceT. 660 ids.
 - 2026-12-12 Barbara: "elemtal stuff is elemntal mod". All the elemental things now sit behind one switch, the 🔥 Elemental mod (default off; 16 mods now). With it off, no elemental monsters come out, any that are around fade within 5 s, and blasters only show a toast pointing to Esc → Mods. Dinosaurs stay as they were.
 - 2026-12-12 Barbara: "add the button for silemnt". The round 🔊 button could not be clicked while playing, because the mouse steers the view. Added an M key that turns sound off or on at any moment, and a "🔊 Sound: On/Off (press M)" button in the pause menu (soundToggle, soundLabel). Both use the same site mute switch (window.hwMute), so the choice is remembered and the round button changes with them.
+- 2026-12-12 Barbara: "dinasaur attack you and more mods demon slayer" → v49. Dinosaurs now fight properly, and each one warns you first:
+  - Raptors hunt in packs: they spread out around you, flash yellow, then pounce.
+  - The Rex roars (the screen shakes and a toast appears) and then charges. Its bite also has a warning.
+  - Pteros screech, flash red, swoop down to peck you and knock you back, then fly up again.
+  - Trikes are calm until hit. Then they paw the ground, charge and butt you.
+  - Brontos are calm until hit. Then they wobble, swipe their tail and knock you back. Brontos are now neutral instead of running away.
+  - With Dinosaur World on, raptors and the Rex also come out in the day.
+- 👹 Demon Hunt mod (our own design, off by default):
+  - Nightmaw demons come out at night. They are fast and zig-zag, flash before they leap, and heal themselves.
+  - Knock one down with anything other than the Sunsteel blade and it gets back up. Sunrise burns them away.
+  - Some nights a red Demon Moon rises and the Moonmaw (a big boss demon) arrives.
+  - New items:
+    - Sunsteel blade (gold + iron + stick). Right-click or F uses its Form, R changes the Form: 🌊 Wave, 🔥 Flame, ⚡ Thunder dash, 🌀 Whirlwind. On phones the Form changes by itself after each use.
+    - Demon horns (demon drops).
+    - Hunters charm (horn + gold + horn): halves demon damage while it's in your hotbar.
+    - Sun lantern (horn over gold/lamp/gold): a sunlight flash that hits demons within 10 blocks, 20 s recharge.
+- Seven more mods (23 in all): 🐔 Chicken rain, 🧊 Slippery world, 🥳 Party hats, 🎈 Floaty creatures, 🎉 Confetti hits, 🐾 Zoomies, plus 👹 Demon Hunt.
+- The controls guide lists R.
+- Creatures are still not shared online. Mods are.
