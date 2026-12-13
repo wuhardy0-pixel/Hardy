@@ -3874,7 +3874,8 @@ def bw_tick(code):
                 if uid not in V and len(V) >= 200: continue
                 c = d.get("c") if isinstance(d.get("c"), dict) else None
                 it = {"uid": uid, "k": int(_sr_num(d.get("k"), 9)), "x": round(_sr_num(d.get("x"), 1e7), 2), "y": round(_sr_num(d.get("y"), 1e4), 2),
-                      "z": round(_sr_num(d.get("z"), 1e7), 2), "yaw": round(_sr_num(d.get("yaw"), 100), 2), "rider": int(_sr_num(d.get("rider"), 1e6))}
+                      "z": round(_sr_num(d.get("z"), 1e7), 2), "yaw": round(_sr_num(d.get("yaw"), 100), 2), "rider": int(_sr_num(d.get("rider"), 1e6)),
+                      "nm": str(d.get("nm") or "")[:20]}   # 2026-12-13: name-tag name
                 if c: it["c"] = {"x": int(_sr_num(c.get("x"), 1e7)), "y": int(_sr_num(c.get("y"), 1e4)), "z": int(_sr_num(c.get("z"), 1e7)), "uid": uid}
                 V[uid] = it
                 _bw_event(r, "veh", by=me["id"], d=it)
