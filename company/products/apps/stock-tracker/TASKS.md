@@ -9,3 +9,4 @@
 - A morning email when a reason changes (once the mail sender is set up).
 - Share counts and cost basis, if Barbara wants them.
 - 2026-12-10: 'Not you? Sign out' link beside the name; stocks were already kept per signed-in email (Barbara: Hardy's stocks must not show for Jun).
+- 2026-12-13: replaced by the Decision Tracker (company/products/apps/decision-tracker); /stocks redirects there and the COIN entry was copied in.

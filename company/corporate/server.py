@@ -147,9 +147,9 @@ PORTFOLIO = {
     "robotics": {"title": "Robotics", "emoji": "🤖", "blurb": "Robot projects. Coming soon.", "hidden": True,   # part of the Shop now
         "items": {}},
 }
-PORTFOLIO["apps"]["items"]["stock-tracker"] = {"name": "Stock Tracker", "emoji": "📈",   # Barbara, 2026-12-10
-    "desc": "Write down why you bought a stock with one button. AI turns your notes into clear reasons and checks them against the news every day, so you know when to hold, add or sell.",
-    "link": "/stocks", "link_label": "Open"}
+PORTFOLIO["apps"]["items"]["decision-tracker"] = {"name": "Decision Tracker", "emoji": "🧭",   # Barbara, 2026-12-13 (was Stock Tracker, 2026-12-10)
+    "desc": "Write down a decision, why you made it and what you expect to get out of it. Six months later it reminds you, shows your reasons back then, and you see if the benefits came true. Find similar past decisions in seconds.",
+    "link": "/decisions", "link_label": "Open"}
 # every game has two painted covers (2026-11-18): cute for the Cozy style, neon for Space — site/images/item_<slug>_<style>.jpg
 for _slug, _it in PORTFOLIO["games"]["items"].items():
     if (IMG_DIR / f"item_{_slug}_cozy.jpg").exists():
@@ -1167,7 +1167,7 @@ def friendly_label(path):
     if p == "/":
         return "Home page"
     if p == "/feedback": return "Feedback"
-    if p == "/stocks": return "Stock Tracker"
+    if p in ("/decisions", "/stocks"): return "Decision Tracker"
     if p == "/orders":
         return "Orders"
     if p == "/activity":
@@ -2191,8 +2191,9 @@ def dest(tgt):
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
                "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "marketwatch": "logmarket", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
                "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim","3d": "log3d", "": "log"}
-LOGIN_SHORT["stocktracker"] = "logstocks"          # Stock Tracker (2026-12-10)
+LOGIN_SHORT["decisiontracker"] = "logdecide"       # Decision Tracker (2026-12-13; was Stock Tracker, logstocks)
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
+_SHORT_TO_KEY["logstocks"] = "decisiontracker"     # old Stock Tracker sign-in address still works
 
 def login_slug_from_host():
     host = (request.host or "").split(":")[0].lower()
@@ -2211,7 +2212,7 @@ def login_url_for(key):
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
 PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash","/news": "newstracker", "/market": "marketwatch"}
-PLAY_KEYS["/stocks"] = "stocktracker"              # Stock Tracker (2026-12-10): served here, sign-in logstocks
+PLAY_KEYS["/decisions"] = "decisiontracker"        # Decision Tracker (2026-12-13): served here, sign-in logdecide
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
         if path == pre or path.startswith(pre + "/"): return k
@@ -2539,6 +2540,8 @@ def require_passcode():
         return redirect("/login")
     if on_real_site() and request.scheme == "http" and request.method == "GET":
         return redirect("https://" + request.host + request.full_path.rstrip("?"), code=301)   # always secure
+    if (request.host or "").split(":")[0].lower() == "decide.hardywu.com":   # Decision Tracker's short address (2026-12-13)
+        return redirect(PLAY_ORIGIN + "/decisions")
     if is_office_host():                                 # office.hardywu.com: staff only, its own few paths
         if request.path == "/":
             return office_home()
@@ -2577,11 +2580,14 @@ def require_passcode():
                             "/.well-known/ucp", "/terms")
                       or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/fifa/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
-                      or p.startswith("/item/"))
+                      or p.startswith("/item/") or p.startswith("/decide-files/"))   # the Decision Tracker's home-screen icon + manifest
+        if p == "/stocks" or (p == "/decisions" and on_real_site() and (request.host or "").split(":")[0].lower() != "play.hardywu.com"):
+            return redirect((PLAY_ORIGIN if on_real_site() else "") + "/decisions")  # one home for the app (and its home-screen icon)
         ok = (p.startswith("/api/elementum/") or p == "/" or p == "/activity" or p == "/orders" or p == "/feedback" or p == "/costs" or p == "/coins" or p.startswith("/play/") or p.startswith("/approve/") or p == "/news" or p.startswith("/api/news/") or p == "/market" or p.startswith("/api/market/") or p.startswith("/go/")
               or open_paths
               or any(p == f"/{sec}" or p.startswith(f"/{sec}/") for sec in PORTFOLIO))
-        stocks_path = p == "/stocks" or p == "/api/stocks" or p.startswith("/api/stocks/")   # Stock Tracker (2026-12-10)
+        stocks_path = (p == "/stocks" or p == "/api/stocks" or p.startswith("/api/stocks/")   # Stock Tracker (2026-12-10)
+                       or p == "/decisions" or p == "/api/decisions" or p.startswith("/api/decisions/"))   # Decision Tracker (2026-12-13)
         ok = ok or stocks_path
         if not ok:
             return redirect(APP_HOST + p)  # app bookmarks saved on hardywu.com
@@ -2591,7 +2597,7 @@ def require_passcode():
         needs_login = p.startswith("/play/") or p in ("/activity", "/orders", "/feedback", "/news", "/market", "/costs") or p.startswith("/api/news/") or p.startswith("/api/market/") or p.startswith("/api/elementum/")   # /approve/ checks its own code first
         needs_login = needs_login or stocks_path
         if stocks_path and p.startswith("/api/") and not visitor():
-            return jsonify(error="Please sign in."), 401   # Stock Tracker's calls answer in JSON
+            return jsonify(error="Please sign in."), 401   # Stock/Decision Tracker's calls answer in JSON
         if needs_login and not visitor() and p.startswith("/api/elementum/"):
             return jsonify(error="Please sign in."), 401   # Elementum multiplayer: a game call, not a page
         if needs_login and not visitor():
@@ -4726,7 +4732,7 @@ def _stock_out(con, st, quote=None):
     st.pop("user_key", None); return st
 @app.get("/stocks")
 def stocks_page():
-    return _nocache(send_from_directory(STOCK_DIR, "index.html", max_age=0))
+    return redirect("/decisions")             # Stock Tracker is now the Decision Tracker (2026-12-13)
 @app.get("/api/stocks")
 def stocks_list():
     u = stock_user()
@@ -4925,8 +4931,217 @@ def _stock_daily():
         except Exception as e:                                              # noqa: BLE001
             print("[stocks] daily:", e, flush=True)
         time.sleep(3600)
-if os.environ.get("STOCK_DAILY", "1") != "0" and not os.environ.get("WERKZEUG_RUN_MAIN") == "false":
+# 2026-12-13: Stock Tracker became the Decision Tracker (below); the stock tables stay, the daily stock check is off unless STOCK_DAILY=1
+if os.environ.get("STOCK_DAILY", "0") == "1" and not os.environ.get("WERKZEUG_RUN_MAIN") == "false":
     threading.Thread(target=_stock_daily, daemon=True, name="stock-daily").start()
+
+
+# ======================= Decision Tracker (Barbara, 2026-12-13) =======================
+# "Should I give up 2 retired phones for a new computer?" — log the decision, your reasons and the benefits you expect;
+# on the look-back date (6 months by default) you get an email and the app shows what you decided and why back then,
+# you write what really happened, mark each expected benefit, and years later "similar decisions" brings it all back.
+# Page /decisions on play.hardywu.com (sign-in logdecide.hardywu.com, short name decide.hardywu.com, hardywu.com/decisions);
+# home-screen icon via /decide-files/manifest.webmanifest. Per signed-in email; files in products/apps/decision-tracker/.
+DECIDE_DIR = APP_DIR.parent / "decision-tracker"
+DECIDE_FILES = {"manifest.webmanifest": "application/manifest+json", "icon-180.png": "image/png", "icon-192.png": "image/png", "icon-512.png": "image/png"}
+DECIDE_LINK = "https://decide.hardywu.com"
+def _decide_init():
+    con = db(); con.executescript("""
+    CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY, user_key TEXT NOT NULL, email TEXT, title TEXT NOT NULL, options TEXT, choice TEXT,
+      reasons TEXT NOT NULL DEFAULT '[]', benefits TEXT NOT NULL DEFAULT '[]', costs TEXT NOT NULL DEFAULT '[]', tags TEXT, sure INTEGER,
+      decided_on TEXT, review_on TEXT, notes TEXT, parent_id TEXT, email_ok INTEGER NOT NULL DEFAULT 1, reminded_for TEXT, source TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS decisions_user ON decisions(user_key);
+    CREATE TABLE IF NOT EXISTS decision_reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, decision_id TEXT NOT NULL, at TEXT NOT NULL, real TEXT,
+      marks TEXT NOT NULL DEFAULT '[]', again TEXT, lesson TEXT, ai TEXT);
+    CREATE INDEX IF NOT EXISTS decision_reviews_d ON decision_reviews(decision_id);
+    """)
+    # the old Stock Tracker entries become decisions once ("Buy COIN stock"), so nothing anyone wrote is lost
+    for r in con.execute("SELECT * FROM stock_entries").fetchall():
+        if con.execute("SELECT 1 FROM decisions WHERE source=?", ("stock:" + r["id"],)).fetchone(): continue
+        reasons = [x.get("text", "") for x in json.loads(r["reasons"] or "[]") if x.get("text")]
+        if not reasons and r["notes"]: reasons = [r["notes"][:400]]
+        day = (r["bought_on"] or r["created_at"] or "")[:10] or datetime.date.today().isoformat()
+        name = f'{r["ticker"]}' + (f' ({r["company"]})' if r["company"] else "")
+        choice = f"Bought {name}" + (f' at {r["price_then"]:.2f} {r["currency"] or ""}'.rstrip() if r["price_then"] else "")
+        con.execute("INSERT INTO decisions(id,user_key,title,choice,reasons,benefits,tags,decided_on,review_on,notes,source,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (os.urandom(8).hex(), "decide_" + r["user_key"][len("stocks_"):], f'Buy {r["ticker"]} stock?', choice, json.dumps(reasons),
+                     json.dumps(["The stock goes up"]), "stocks", day, _decide_months(day, 6), r["notes"] or "", "stock:" + r["id"], now_local(), now_local()))
+    con.commit(); con.close()
+def _decide_months(day, n):
+    """day (YYYY-MM-DD) plus n months, clamped to the month's last day."""
+    try: d = datetime.date.fromisoformat(day[:10])
+    except Exception: d = datetime.date.today()
+    m = d.month - 1 + n; y = d.year + m // 12; m = m % 12 + 1
+    import calendar
+    return datetime.date(y, m, min(d.day, calendar.monthrange(y, m)[1])).isoformat()
+def _decide_today():
+    return datetime.datetime.now(HOME_TZ).date().isoformat()
+_decide_init()
+def decide_user():
+    em = (visitor() or session.get("email") or "").strip().lower()
+    return "decide_" + re.sub(r"[^a-z0-9]+", "_", em)[:60] if em else ("decide_local" if is_local_request() else None)
+def _decide_list(v, n=30, size=300):
+    """A list of short lines from a list or from text with one item per line."""
+    if isinstance(v, str): v = v.splitlines()
+    out = []
+    for x in v if isinstance(v, list) else []:
+        x = re.sub(r"^\s*(?:[-•*]|\d+[.)])\s*", "", str(x or "")).strip()[:size]
+        if x: out.append(x)
+    return out[:n]
+def _decide_out(con, r):
+    d = dict(r)
+    for k in ("reasons", "benefits", "costs"): d[k] = json.loads(d[k] or "[]")
+    d["reviews"] = [dict(x, marks=json.loads(x["marks"] or "[]")) for x in con.execute("SELECT * FROM decision_reviews WHERE decision_id=? ORDER BY at", (d["id"],))]
+    today = _decide_today()
+    d["status"] = "due" if d["review_on"] and d["review_on"] <= today else ("waiting" if d["review_on"] else "reviewed")
+    for k in ("user_key", "email", "reminded_for", "source"): d.pop(k, None)
+    return d
+def _decide_row(con, u, did):
+    return con.execute("SELECT * FROM decisions WHERE id=? AND user_key=?", (did, u)).fetchone()
+
+@app.get("/decisions")
+def decisions_page():
+    return _nocache(send_from_directory(DECIDE_DIR, "index.html", max_age=0))
+@app.get("/decide-files/<name>")
+def decide_files(name):
+    if name not in DECIDE_FILES: return "Not found", 404
+    return send_from_directory(DECIDE_DIR, name, mimetype=DECIDE_FILES[name], max_age=3600)
+@app.get("/api/decisions")
+def decisions_list():
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db()
+    em = visitor()
+    if em: con.execute("UPDATE decisions SET email=? WHERE user_key=? AND (email IS NULL OR email!=?)", (em, u, em)); con.commit()
+    rows = [_decide_out(con, r) for r in con.execute("SELECT * FROM decisions WHERE user_key=? ORDER BY decided_on DESC, created_at DESC", (u,))]
+    con.close()
+    return jsonify(ok=True, decisions=rows, today=_decide_today(), name=session.get("v_name") or "", mail=mail_configured())
+@app.post("/api/decisions")
+def decisions_save():
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    b = request.get_json(silent=True) or {}
+    title = str(b.get("title") or "").strip()[:300]
+    if not title: return jsonify(error="Please write the decision (the question) first."), 400
+    def day(v, default):
+        v = str(v or "").strip()[:10]
+        return v if re.match(r"^\d{4}-\d{2}-\d{2}$", v) else default
+    decided = day(b.get("decided_on"), _decide_today())
+    review = day(b.get("review_on"), "") or _decide_months(decided, int(b.get("months") or 6) if str(b.get("months") or "6").isdigit() else 6)
+    sure = b.get("sure"); sure = int(sure) if str(sure).isdigit() and 1 <= int(sure) <= 5 else None
+    f = dict(title=title, options=str(b.get("options") or "").strip()[:2000], choice=str(b.get("choice") or "").strip()[:1000],
+             reasons=json.dumps(_decide_list(b.get("reasons"))), benefits=json.dumps(_decide_list(b.get("benefits"))), costs=json.dumps(_decide_list(b.get("costs"))),
+             tags=", ".join(_decide_list(str(b.get("tags") or "").replace(",", "\n"), 12, 40)), sure=sure, decided_on=decided, review_on=review,
+             notes=str(b.get("notes") or "").strip()[:5000], email_ok=0 if b.get("email_ok") is False else 1, updated_at=now_local())
+    con = db()
+    did = str(b.get("id") or "")
+    if did:
+        old = _decide_row(con, u, did)
+        if not old: con.close(); return jsonify(error="That decision wasn't found."), 404
+        if old["review_on"] != review: f["reminded_for"] = None
+        con.execute("UPDATE decisions SET " + ",".join(f"{k}=?" for k in f) + " WHERE id=?", (*f.values(), did))
+    else:
+        did = os.urandom(8).hex(); parent = str(b.get("parent_id") or "")
+        if parent and not _decide_row(con, u, parent): parent = ""
+        f.update(id=did, user_key=u, email=visitor(), parent_id=parent or None, created_at=now_local())
+        con.execute(f"INSERT INTO decisions({','.join(f)}) VALUES({','.join('?' * len(f))})", tuple(f.values()))
+    con.commit(); out = _decide_out(con, _decide_row(con, u, did)); con.close()
+    return jsonify(ok=True, decision=out)
+@app.post("/api/decisions/<did>/review")
+def decisions_review(did):
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    b = request.get_json(silent=True) or {}
+    con = db(); r = _decide_row(con, u, did)
+    if not r: con.close(); return jsonify(error="That decision wasn't found."), 404
+    expected = json.loads(r["benefits"] or "[]"); got = b.get("marks") or []
+    marks = [{"benefit": e, "mark": (got[i] if i < len(got) and got[i] in ("yes", "partly", "no") else "")} for i, e in enumerate(expected)]
+    again = b.get("again") if b.get("again") in ("yes", "maybe", "no") else ""
+    real, lesson = str(b.get("real") or "").strip()[:4000], str(b.get("lesson") or "").strip()[:2000]
+    if not (real or lesson or any(m["mark"] for m in marks)): con.close(); return jsonify(error="Write what really happened, or mark at least one benefit."), 400
+    con.execute("INSERT INTO decision_reviews(decision_id,at,real,marks,again,lesson) VALUES(?,?,?,?,?,?)", (did, now_local(), real, json.dumps(marks), again, lesson))
+    nxt = str(b.get("next") or "")
+    review = _decide_months(_decide_today(), int(nxt)) if nxt.isdigit() and 0 < int(nxt) <= 120 else None
+    con.execute("UPDATE decisions SET review_on=?, reminded_for=NULL, updated_at=? WHERE id=?", (review, now_local(), did))
+    con.commit(); out = _decide_out(con, _decide_row(con, u, did)); con.close()
+    return jsonify(ok=True, decision=out)
+@app.post("/api/decisions/<did>/review/<int:rid>/ai")
+def decisions_review_ai(did, rid):
+    """One kind sentence comparing what was expected with what happened (optional; quiet if the AI is down)."""
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db(); r = _decide_row(con, u, did)
+    rv = con.execute("SELECT * FROM decision_reviews WHERE id=? AND decision_id=?", (rid, did)).fetchone() if r else None
+    if not rv: con.close(); return jsonify(error="Not found."), 404
+    facts = {"decision": r["title"], "chose": r["choice"], "reasons_then": json.loads(r["reasons"]), "expected": json.loads(r["benefits"]),
+             "costs_expected": json.loads(r["costs"]), "what_happened": rv["real"], "marks": json.loads(rv["marks"]), "would_again": rv["again"], "lesson": rv["lesson"]}
+    con.close()
+    try:
+        j = _stock_ai("You help a person look back at a decision they made. In ONE or two short plain sentences (max 45 words), say how what they expected "
+                      "compares with what really happened, using only their own facts. Friendly, no advice, no judging. JSON: {\"line\": \"...\"}",
+                      json.dumps(facts, ensure_ascii=False), 400)
+        line = str(j.get("line") or "").strip()[:400]
+    except Exception:                                                     # noqa: BLE001
+        return jsonify(ok=False, error="The AI is busy — your look-back is saved.")
+    if line:
+        con = db(); con.execute("UPDATE decision_reviews SET ai=? WHERE id=?", (line, rid)); con.commit(); con.close()
+    return jsonify(ok=True, line=line)
+@app.post("/api/decisions/<did>/delete")
+def decisions_delete(did):
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    con = db()
+    if _decide_row(con, u, did):
+        con.execute("DELETE FROM decision_reviews WHERE decision_id=?", (did,)); con.execute("UPDATE decisions SET parent_id=NULL WHERE parent_id=? AND user_key=?", (did, u))
+        con.execute("DELETE FROM decisions WHERE id=?", (did,)); con.commit()
+    con.close(); return jsonify(ok=True)
+@app.post("/api/decisions/tidy")
+def decisions_tidy():
+    """✨ Tidy my notes: a rambling paragraph → the decision, reasons, expected benefits and costs, in the person's own words."""
+    if not decide_user(): return jsonify(error="Please sign in."), 401
+    text = str((request.get_json(silent=True) or {}).get("text") or "").strip()[:5000]
+    if len(text) < 10: return jsonify(error="Write a few words about the decision first."), 400
+    try:
+        j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": the decision as a short question, \"choice\": what they decided "
+                      "(empty if not said), \"reasons\": [why they chose it], \"benefits\": [what good they expect to happen], \"costs\": [what they give up or risk]}. "
+                      "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice.", text, 1200)
+    except Exception:                                                     # noqa: BLE001
+        return jsonify(error="The AI is busy right now — please fill in the boxes yourself, or try again in a minute."), 503
+    return jsonify(ok=True, title=str(j.get("title") or "")[:300], choice=str(j.get("choice") or "")[:1000],
+                   reasons=_decide_list(j.get("reasons")), benefits=_decide_list(j.get("benefits")), costs=_decide_list(j.get("costs")))
+def _decide_reminders(send=True):
+    """Decisions whose look-back day has come and whose owner hasn't been emailed for that day yet → one plain email each."""
+    con = db()
+    due = con.execute("SELECT * FROM decisions WHERE email_ok=1 AND email IS NOT NULL AND email!='' AND review_on IS NOT NULL AND review_on<=? "
+                      "AND (reminded_for IS NULL OR reminded_for!=review_on) LIMIT 50", (_decide_today(),)).fetchall()
+    out = []
+    for r in due:
+        reasons = json.loads(r["reasons"] or "[]"); benefits = json.loads(r["benefits"] or "[]")
+        text = (f"Hi,\n\nIt's time to look back at a decision you made on {r['decided_on']}:\n\n  {r['title']}\n"
+                + (f"\nWhat you decided: {r['choice']}\n" if r["choice"] else "")
+                + ("\nYour reasons back then:\n" + "".join(f"  • {x}\n" for x in reasons) if reasons else "")
+                + ("\nWhat you expected to get out of it:\n" + "".join(f"  • {x}\n" for x in benefits) if benefits else "")
+                + f"\nDid it turn out the way you expected? Open your Decision Tracker to write what really happened:\n{DECIDE_LINK}\n\n— Hardy Wu's Decision Tracker\n"
+                + "(You get this because you asked for a reminder. Untick \"Email me\" on the decision to stop.)\n")
+        out.append({"id": r["id"], "to": r["email"], "subject": "Time to look back: " + r["title"][:80], "text": text})
+        if send:
+            send_mail(r["email"], "Time to look back: " + r["title"][:80], text)
+            con.execute("UPDATE decisions SET reminded_for=review_on WHERE id=?", (r["id"],))
+    con.commit(); con.close(); return out
+def _decide_daily():
+    time.sleep(150)
+    while True:
+        try:
+            if mail_configured():
+                with app.app_context():
+                    sent = _decide_reminders(send=True)
+                    if sent: print(f"[decide] sent {len(sent)} look-back reminder(s)", flush=True)
+        except Exception as e:                                              # noqa: BLE001
+            print("[decide] reminders:", e, flush=True)
+        time.sleep(3600)
+if os.environ.get("DECIDE_MAIL", "1") != "0" and not os.environ.get("WERKZEUG_RUN_MAIN") == "false":
+    threading.Thread(target=_decide_daily, daemon=True, name="decide-daily").start()
 
 
 @app.get("/play/latin")

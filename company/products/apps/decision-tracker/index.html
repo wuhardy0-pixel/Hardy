@@ -1,0 +1,255 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Decision Tracker — Hardy Wu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ec">
+<link rel="icon" href="/favicon.png">
+<link rel="manifest" href="/decide-files/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/decide-files/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Decisions">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6f3ec;--panel:#fffdf8;--ink:#1c1a16;--muted:#6a645a;--line:#e3ddd0;--accent:#1f5f8b;--accent-soft:#dde9f2;--good:#1d6f42;--good-soft:#dcefe3;--warn-soft:#fff1c9;--warn:#5a4300;--bad:#c8102e;--bad-soft:#fbdada;--bad-ink:#7a0f1d;--due:#e0533a;--due-soft:#fde6df}
+@media (prefers-color-scheme:dark){:root{--bg:#14120f;--panel:#1d1a16;--ink:#f1ece3;--muted:#a59e92;--line:#332e27;--accent:#7cb8e4;--accent-soft:#18293a;--good:#7bd3a0;--good-soft:#15301f;--warn-soft:#3a3110;--warn:#f4dc8a;--bad:#ff6b7d;--bad-soft:#3d1519;--bad-ink:#f6b3bb;--due:#ff8a6b;--due-soft:#3a1c14}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;font-size:16px;line-height:1.45;padding-top:env(safe-area-inset-top)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hwrap{max-width:760px;margin:0 auto;padding:12px 16px 10px}
+h1{font-family:Newsreader,Georgia,serif;font-size:26px;margin:0;font-weight:700;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1 small{font-family:"Source Sans 3",sans-serif;font-size:13px;color:var(--muted);font-weight:400}h1 small a{color:var(--muted)}
+h2{font-family:Newsreader,Georgia,serif;font-size:22px;margin:4px 0 8px;line-height:1.25}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 4px}
+.sub{font-size:13px;color:var(--muted);margin:2px 0 0}
+main{max-width:760px;margin:0 auto;padding:14px 16px calc(90px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer;color:inherit}
+.bigBtn{display:block;width:100%;font-size:19px;font-weight:700;padding:18px;border-radius:14px;border:0;background:var(--accent);color:#fff;margin:0 0 12px}
+@media (prefers-color-scheme:dark){.bigBtn,.primary{color:#0d1720!important}}
+.btn{font-size:15px;font-weight:600;padding:11px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel);min-height:44px}
+.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.back{border:0;background:none;color:var(--accent);font-weight:700;font-size:16px;padding:8px 0;margin-bottom:4px}
+input,textarea,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:84px;resize:vertical}
+.form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.form label{font-size:14px;color:var(--muted);display:grid;gap:4px}.form label b{color:var(--ink);font-size:15.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:520px){.two{grid-template-columns:1fr}}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:14.5px;font-weight:600;min-height:40px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.chip.on{color:#0d1720}}
+.tidy{background:var(--accent-soft);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.search{display:flex;gap:8px;margin:4px 0 10px}.search input{font-size:17px}
+.card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}
+.card.due{border:2px solid var(--due);background:var(--due-soft)}
+.card .t{font-family:Newsreader,Georgia,serif;font-size:19px;font-weight:700;line-height:1.25}
+.card .m{font-size:13.5px;color:var(--muted);margin-top:3px}.card .c{font-size:14.5px;margin-top:4px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:2px}
+.badge.due{background:var(--due);color:#fff}.badge.ok{background:var(--good-soft);color:var(--good)}.badge.wait{background:var(--accent-soft);color:var(--accent)}
+.sect{font-size:13px;font-weight:700;color:var(--due);margin:6px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+ul.l{margin:4px 0;padding-left:20px}ul.l li{margin:3px 0}
+.score{font-weight:700;font-size:17px;margin:4px 0}
+.mk{white-space:nowrap}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:620px){.cols{grid-template-columns:1fr}}
+.then{background:var(--accent-soft);border-radius:12px;padding:12px}
+.now{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.brow{border-top:1px dashed var(--line);padding-top:8px}.brow .chips{margin-top:5px}
+.rv{border-top:1px solid var(--line);padding:10px 0 2px}.rv small{color:var(--muted)}
+.ai{font-style:italic;background:var(--accent-soft);border-radius:10px;padding:7px 10px;margin:6px 0;font-size:14.5px}
+.sim{background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:14.5px}.sim b{color:var(--warn)}
+.sim .card{background:var(--panel);margin:6px 0 0}
+.tl a{color:var(--accent);font-weight:600}.tl{border-left:3px solid var(--accent);margin:6px 0 0 6px;padding-left:12px}.tl div{margin:0 0 8px}.tl .me{font-weight:700}
+.msg{font-size:14px;color:var(--accent);min-height:1em}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+.how{background:var(--accent-soft);border-radius:14px;padding:12px 16px;margin:0 0 14px;font-size:15px}.how ol{margin:4px 0;padding-left:20px}
+.ios{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;background:var(--panel);border:2px solid var(--accent);border-radius:16px;padding:12px 44px 12px 14px;box-shadow:0 8px 30px #0003;font-size:15px;max-width:520px;margin:0 auto}
+.ios button{position:absolute;right:6px;top:6px;border:0;background:none;font-size:20px;padding:6px 10px}
+.foot{text-align:center;font-size:12.5px;color:var(--muted);margin-top:24px}.foot a{color:var(--muted)}
+</style></head><body>
+<header><div class="hwrap">
+  <h1>🧭 Decisions <small id="who"></small></h1>
+  <div class="sub">Write down why you decided. Look back later and see if it came true.</div>
+</div></header>
+<main><div id="app"><div class="empty">Loading…</div></div>
+  <div class="foot">Only you can see your decisions. · <a href="https://hardywu.com/">hardywu.com</a></div></main>
+<div class="ios" id="ios" hidden>📲 <b>Put Decisions on your home screen:</b> tap <b>Share</b> <span aria-hidden="true">⬆️</span> at the bottom (iPad: top right), then <b>“Add to Home Screen”</b>.<button id="iosX" aria-label="Close">✕</button></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const S={list:null,today:"",q:"",filt:"all",draft:null,msg:"",name:"",mail:true};
+async function api(path,body){const r=await fetch("/api/decisions"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({error:r.status===401||r.redirected?"Please sign in again (reload the page).":"Lost the connection — try again."}));if(!r.ok||j.ok===false&&j.error)throw new Error(j.error||"Something went wrong.");return j;}
+const day=iso=>iso?new Date(iso.slice(0,10)+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
+const ago=iso=>{if(!iso)return"";const ms=new Date(S.today+"T12:00:00")-new Date(iso.slice(0,10)+"T12:00:00"),dd=Math.round(ms/864e5);if(dd<1)return"today";if(dd<45)return dd+" day"+(dd>1?"s":"")+" ago";const mo=Math.round(dd/30.4);if(mo<24)return mo+" month"+(mo>1?"s":"")+" ago";return Math.round(dd/365)+" years ago";};
+const byId=id=>(S.list||[]).find(d=>d.id===id);
+function go(h){if(location.hash===h)route();else location.hash=h;}
+// ---------- similar decisions: shared words, with a few words that mean the same thing ----------
+const STOP=new Set("a an the and or but if of for to in on at by with from up down out over under is am are was were be been being do does did should shall would will can could may might must i me my we our you your it its this that these those there here what which who whom how why when where new old get got buy bought make made go going have has had more most some any all just than then so not no yes about into very really".split(" "));
+const SAME={two:"2",three:"3",four:"4",five:"5",one:"1",laptop:"computer",pc:"computer",mac:"computer",macbook:"computer",desktop:"computer",iphone:"phone",cellphone:"phone",mobile:"phone",smartphone:"phone",
+  trade:"swap",exchange:"swap",swap:"swap",give:"swap",sell:"swap",sold:"swap",car:"car",auto:"car",vehicle:"car",house:"home",apartment:"home",flat:"home",job:"job",work:"job",career:"job",school:"school",college:"school",university:"school",
+  stock:"stock",share:"stock",shares:"stock",invest:"stock",investing:"stock",tablet:"ipad",ipad:"ipad",kid:"child",kids:"child",child:"child",children:"child",son:"child",daughter:"child"};
+function words(t){const out=new Set();for(let w of String(t||"").toLowerCase().match(/[a-z0-9]+/g)||[]){if(STOP.has(w))continue;if(w.length>4&&w.endsWith("ies"))w=w.slice(0,-3)+"y";else if(w.length>3&&w.endsWith("s")&&!w.endsWith("ss"))w=w.slice(0,-1);w=SAME[w]||w;if(w.length>1||/\d/.test(w))out.add(w);}return out;}
+const keyText=d=>[d.title,d.title,d.choice,d.tags].join(" ");
+function similar(text,skip,n=3){const a=words(text);if(a.size<1)return[];const out=[];
+  for(const d of S.list||[]){if(skip&&skip.has(d.id))continue;const b=words(keyText(d));let k=0;a.forEach(w=>{if(b.has(w))k++;});if(k<1)continue;const sc=k/Math.sqrt(a.size*b.size);if(sc>=.34&&(k>=2||a.size<=2))out.push([sc,d]);}
+  return out.sort((x,y)=>y[0]-x[0]).slice(0,n).map(x=>x[1]);}
+function chain(d){const ids=new Set([d.id]);let root=d;while(root.parent_id&&byId(root.parent_id)&&!ids.has(root.parent_id)){root=byId(root.parent_id);ids.add(root.id);}
+  const all=[root],seen=new Set([root.id]);for(let i=0;i<all.length;i++)for(const x of S.list)if(x.parent_id===all[i].id&&!seen.has(x.id)){seen.add(x.id);all.push(x);}
+  return all.sort((x,y)=>String(x.decided_on).localeCompare(String(y.decided_on)));}
+// ---------- scores ----------
+function score(rv){const m=rv.marks||[];if(!m.length)return"";const y=m.filter(x=>x.mark==="yes").length,p=m.filter(x=>x.mark==="partly").length;
+  return `${y} of ${m.length} expected benefit${m.length>1?"s":""} came true${p?` (${p} partly)`:""}`;}
+const MK={yes:"✅ Happened",partly:"🟡 Partly",no:"❌ Didn't happen","":"— not marked"};
+const AGAIN={yes:"👍 Yes, I'd decide the same again",maybe:"🤔 Maybe",no:"👎 No, I'd decide differently"};
+// ---------- load ----------
+async function load(){try{const j=await api("");S.list=j.decisions;S.today=j.today;S.name=j.name;S.mail=j.mail;
+  $("#who").innerHTML=j.name?"for "+esc(j.name)+' · <a href="/signout">Not you? Sign out</a>':"";}
+  catch(e){S.list=S.list||[];S.msg=e.message;}route();}
+function put(d){const i=S.list.findIndex(x=>x.id===d.id);if(i>=0)S.list[i]=d;else S.list.unshift(d);}
+function route(){const h=location.hash.slice(1);const app=$("#app");app.innerHTML="";window.scrollTo(0,0);
+  if(!S.list){app.innerHTML='<div class="empty">Loading…</div>';return;}
+  if(h==="new")return app.appendChild(form(null));
+  let m=h.match(/^(d|edit|review|again)=([a-f0-9]+)$/);
+  if(m&&byId(m[2])){const d=byId(m[2]);if(m[1]==="d")return app.appendChild(detail(d));if(m[1]==="edit")return app.appendChild(form(d,false));if(m[1]==="again")return app.appendChild(form(d,true));return app.appendChild(review(d));}
+  app.appendChild(home());}
+addEventListener("hashchange",route);
+// ---------- home ----------
+function card(d){const b=document.createElement("button");b.className="card"+(d.status==="due"?" due":"");const last=d.reviews[d.reviews.length-1];
+  b.innerHTML=`<div class="t">${esc(d.title)}</div>${d.choice?`<div class="c">➜ ${esc(d.choice)}</div>`:""}
+   <div class="m">Decided ${day(d.decided_on)} · ${d.status==="due"?'<span class="badge due">Time to look back</span>':d.status==="waiting"?`<span class="badge wait">Look back ${day(d.review_on)}</span>`:'<span class="badge ok">Looked back</span>'}
+   ${last?` · ${esc(score(last)||"looked back "+day(last.at))}`:""}${d.tags?` · ${esc(d.tags)}`:""}</div>`;
+  b.onclick=()=>go("#d="+d.id);return b;}
+function home(){const f=document.createElement("div");
+  if(S.msg){const m=document.createElement("div");m.className="msg";m.textContent=S.msg;f.appendChild(m);S.msg="";}
+  const due=S.list.filter(d=>d.status==="due");
+  if(due.length){const s=document.createElement("div");s.className="sect";s.textContent=`⏰ Time to look back (${due.length})`;f.appendChild(s);due.forEach(d=>f.appendChild(card(d)));}
+  const big=document.createElement("button");big.className="bigBtn";big.textContent="📝 Log a decision";big.onclick=()=>{S.draft=null;go("#new");};f.appendChild(big);
+  if(!S.list.length){const h=document.createElement("div");h.className="how";h.innerHTML=`<b>How it works</b><ol><li>Tap <b>📝 Log a decision</b> — e.g. <i>“Should I give up 2 old phones for a new computer?”</i> Write what you decided, why, and what good you expect from it.</li><li>On the look-back day (6 months later unless you choose) you get an email and it shows up here at the top.</li><li>You see what you decided and your reasons back then, write what really happened, and tick which benefits came true.</li><li>Years later, when a similar decision comes up, search for it — or just start typing and it finds the old one for you.</li></ol>`;f.appendChild(h);return f;}
+  const sr=document.createElement("div");sr.className="search";sr.innerHTML=`<input type="search" placeholder="🔍 Search past decisions, reasons, lessons…" value="${esc(S.q)}" aria-label="Search">`;f.appendChild(sr);
+  const ch=document.createElement("div");ch.className="chips";ch.style.marginBottom="10px";
+  [["all","All"],["waiting","Waiting"],["due","Time to look back"],["reviewed","Looked back"]].forEach(([k,t])=>{const b=document.createElement("button");b.className="chip"+(S.filt===k?" on":"");b.textContent=t;b.onclick=()=>{S.filt=k;route();};ch.appendChild(b);});
+  f.appendChild(ch);const list=document.createElement("div");f.appendChild(list);
+  const draw=()=>{list.innerHTML="";const q=S.q.trim().toLowerCase();
+    let L=S.list.filter(d=>S.filt==="all"||(S.filt==="reviewed"?d.reviews.length>0:d.status===S.filt));
+    if(q){const parts=q.split(/\s+/);L=L.filter(d=>{const t=[d.title,d.choice,d.options,d.tags,d.notes,...d.reasons,...d.benefits,...d.costs,...d.reviews.map(r=>[r.real,r.lesson].join(" "))].join(" ").toLowerCase();return parts.every(p=>t.includes(p));});
+      const sim=similar(S.q,new Set(L.map(d=>d.id)),3);
+      if(!L.length)list.innerHTML=`<div class="empty">Nothing matches “${esc(S.q)}”.</div>`;
+      L.forEach(d=>list.appendChild(card(d)));
+      if(sim.length){const s=document.createElement("div");s.className="sect";s.style.color="var(--muted)";s.textContent="Similar decisions";list.appendChild(s);sim.forEach(d=>list.appendChild(card(d)));}
+      return;}
+    if(!L.length)list.innerHTML='<div class="empty">None here yet.</div>';L.forEach(d=>list.appendChild(card(d)));};
+  sr.querySelector("input").oninput=e=>{S.q=e.target.value;draw();};draw();return f;}
+// ---------- log / edit / decide again ----------
+function form(d,again){const isNew=!d||again;const f=document.createElement("div");
+  const v=(S.draft&&S.draft._k===location.hash&&S.draft)||(d?{title:d.title,options:d.options||"",choice:again?"":(d.choice||""),reasons:(again?d.reasons:d.reasons).join("\n"),benefits:d.benefits.join("\n"),costs:d.costs.join("\n"),tags:d.tags||"",
+     sure:again?"":d.sure||"",decided_on:again?S.today:d.decided_on,months:6,review_on:again?"":d.review_on||"",notes:again?"":d.notes||"",email_ok:d.email_ok!==0,parent_id:again?d.id:d.parent_id||""}
+    :{title:"",options:"",choice:"",reasons:"",benefits:"",costs:"",tags:"",sure:"",decided_on:S.today,months:6,review_on:"",notes:"",email_ok:true,parent_id:""});
+  v._k=location.hash;S.draft=v;
+  const last=again?d.reviews[d.reviews.length-1]:null;
+  f.innerHTML=`<button class="back">← ${d&&!again?"Back":"All decisions"}</button>
+   <h2>${again?"↻ Decide this again":d?"✏️ Change this decision":"📝 Log a decision"}</h2>
+   ${again?`<div class="sim" style="margin-bottom:12px"><b>Last time — ${day(d.decided_on)} (${ago(d.decided_on)})</b><br>You decided: ${esc(d.choice||"—")}${last?`<br>${esc(score(last))}${last.again?` · ${esc(AGAIN[last.again])}`:""}${last.lesson?`<br>Your lesson: <i>${esc(last.lesson)}</i>`:""}`:"<br>You haven't looked back at it yet."}<br><small>Your old reasons and benefits are filled in below — change anything.</small></div>`:""}
+   <div class="form">
+    <label><b>What are you deciding?</b><input id="fTitle" maxlength="300" placeholder="e.g. Should I give up 2 retired phones for a new computer?" value="${esc(v.title)}"></label>
+    <div id="simBox"></div>
+    ${isNew?`<details class="tidy"><summary style="cursor:pointer;font-weight:700">✨ Or just tell me about it in your own words</summary><textarea id="fRaw" placeholder="e.g. I have two old phones in a drawer. If I trade them in I can get money off a new laptop, which I need for school because my old one is slow…"></textarea><div class="row"><button class="btn primary" id="fTidy">✨ Tidy my notes</button><span class="msg" id="tMsg"></span></div></details>`:""}
+    <label><b>Options you considered</b> (optional)<textarea id="fOpt" maxlength="2000" placeholder="e.g. Keep the phones · sell them online · trade them in at the store">${esc(v.options)}</textarea></label>
+    <label><b>What did you decide?</b><input id="fChoice" maxlength="1000" placeholder="e.g. Traded both phones in for $180 off a new laptop" value="${esc(v.choice)}"></label>
+    <label><b>Why? Your reasons</b> — one per line<textarea id="fReasons" placeholder="The phones were just sitting in a drawer&#10;My old computer is too slow for school">${esc(v.reasons)}</textarea></label>
+    <label><b>What good do you expect from it?</b> — one per line<textarea id="fBen" placeholder="Homework will be faster&#10;Less clutter at home">${esc(v.benefits)}</textarea></label>
+    <label><b>What could go wrong / what you give up</b> (optional) — one per line<textarea id="fCost" placeholder="No spare phone if mine breaks">${esc(v.costs)}</textarea></label>
+    <label><b>How sure are you?</b><div class="chips" id="fSure">${[1,2,3,4,5].map(n=>`<button type="button" class="chip${+v.sure===n?" on":""}" data-n="${n}">${["😟 Not sure","🙁","😐 So-so","🙂","😀 Very sure"][n-1]}</button>`).join("")}</div></label>
+    <div class="two"><label><b>Decided on</b><input id="fDay" type="date" value="${esc(v.decided_on)}"></label>
+      <label><b>Look back in…</b><div class="chips" id="fMon">${[1,3,6,12].map(n=>`<button type="button" class="chip${!v.review_on&&+v.months===n?" on":""}" data-n="${n}">${n===12?"1 year":n+" month"+(n>1?"s":"")}</button>`).join("")}</div>
+        <span>or a date: <input id="fRev" type="date" value="${esc(v.review_on)}" style="margin-top:4px"></span></label></div>
+    <label><b>Topic / tags</b> (optional, to find it later)<input id="fTags" maxlength="200" placeholder="e.g. tech, money, school" value="${esc(v.tags)}"></label>
+    <label><b>Anything else to remember</b> (optional)<textarea id="fNotes" maxlength="5000">${esc(v.notes)}</textarea></label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="fMail" style="width:22px;height:22px" ${v.email_ok?"checked":""}> 📧 Email me on the look-back day</label>
+    <div class="row"><button class="btn primary" id="fSave" style="font-size:17px;padding:13px 22px">💾 Save</button><button class="btn" id="fCancel">Cancel</button></div>
+    <div class="msg" id="fMsg"></div></div>`;
+  const q=s=>f.querySelector(s);
+  const sync=()=>{Object.assign(v,{title:q("#fTitle").value,options:q("#fOpt").value,choice:q("#fChoice").value,reasons:q("#fReasons").value,benefits:q("#fBen").value,costs:q("#fCost").value,tags:q("#fTags").value,decided_on:q("#fDay").value,review_on:q("#fRev").value,notes:q("#fNotes").value,email_ok:q("#fMail").checked});};
+  const leave=()=>{S.draft=null;if(d&&!again)go("#d="+d.id);else go("#");};
+  q(".back").onclick=leave;q("#fCancel").onclick=leave;
+  q("#fSure").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{sync();v.sure=+v.sure===+b.dataset.n?"":+b.dataset.n;q("#fSure").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",+x.dataset.n===+v.sure));});
+  q("#fMon").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{v.months=+b.dataset.n;v.review_on="";q("#fRev").value="";q("#fMon").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));});
+  q("#fRev").onchange=()=>{if(q("#fRev").value)q("#fMon").querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));};
+  const simDraw=()=>{const skip=new Set(d?[d.id]:[]);const s=similar(q("#fTitle").value,skip,3);const box=q("#simBox");box.innerHTML="";
+    if(!s.length||again)return;const w=document.createElement("div");w.className="sim";w.innerHTML=`<b>🔎 You decided something like this before:</b>`;
+    s.forEach(x=>{const c=card(x);c.onclick=()=>{sync();go("#d="+x.id);};w.appendChild(c);});box.appendChild(w);};
+  let tm;q("#fTitle").oninput=()=>{clearTimeout(tm);tm=setTimeout(simDraw,250);};simDraw();
+  if(q("#fTidy"))q("#fTidy").onclick=async()=>{const t=q("#fRaw").value;q("#tMsg").textContent="Reading your notes… (about 15 seconds)";
+    try{const j=await api("/tidy",{text:t});sync();if(j.title&&!v.title)v.title=j.title;if(j.choice&&!v.choice)v.choice=j.choice;
+      const join=(a,b)=>[a.trim(),...b].filter(Boolean).join("\n");v.reasons=join(v.reasons,j.reasons);v.benefits=join(v.benefits,j.benefits);v.costs=join(v.costs,j.costs);
+      route();}catch(e){q("#tMsg").textContent=e.message;}};
+  q("#fSave").onclick=async()=>{sync();q("#fMsg").textContent="Saving…";
+    try{const j=await api("",{id:d&&!again?d.id:"",parent_id:v.parent_id,title:v.title,options:v.options,choice:v.choice,reasons:v.reasons,benefits:v.benefits,costs:v.costs,tags:v.tags,sure:v.sure,decided_on:v.decided_on,months:v.months,review_on:v.review_on,notes:v.notes,email_ok:v.email_ok});
+      put(j.decision);S.draft=null;S.msg="";go("#d="+j.decision.id);}catch(e){q("#fMsg").textContent=e.message;}};
+  return f;}
+// ---------- one decision ----------
+const ul=a=>a&&a.length?`<ul class="l">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<div style="color:var(--muted)">—</div>';
+function detail(d){const f=document.createElement("div");const last=d.reviews[d.reviews.length-1];
+  const marks={};if(last)(last.marks||[]).forEach(m=>marks[m.benefit]=m.mark);
+  f.innerHTML=`<button class="back">← All decisions</button>
+   ${d.status==="due"?`<div class="panel" style="border:2px solid var(--due);background:var(--due-soft)"><b>⏰ Time to look back!</b> You made this decision ${ago(d.decided_on)}. Did it turn out the way you expected?<div class="row" style="margin-top:8px"><button class="btn primary" data-a="review">🔍 Look back now</button></div></div>`:""}
+   <div class="panel"><h2>${esc(d.title)}</h2>
+    <div style="font-size:14px;color:var(--muted)">Decided ${day(d.decided_on)} (${ago(d.decided_on)})${d.sure?` · how sure: ${"●".repeat(d.sure)}${"○".repeat(5-d.sure)}`:""}${d.tags?` · ${esc(d.tags)}`:""}<br>
+     ${d.review_on?`Look back on ${day(d.review_on)}${d.email_ok?" · 📧 email reminder on":""}`:"No more look-backs planned"}</div>
+    <h3>What I decided</h3><div style="font-size:17px">${esc(d.choice||"—")}</div>
+    ${d.options?`<h3>Options I considered</h3><div style="white-space:pre-wrap">${esc(d.options)}</div>`:""}
+    <h3>My reasons back then</h3>${ul(d.reasons)}
+    <h3>What I expected to get out of it</h3>${d.benefits.length?`<ul class="l">${d.benefits.map(b=>`<li>${esc(b)}${marks[b]!=null&&last?` <span class="mk">${MK[marks[b]]||""}</span>`:""}</li>`).join("")}</ul>`:ul([])}
+    ${d.costs.length?`<h3>What could go wrong / what I gave up</h3>${ul(d.costs)}`:""}
+    ${d.notes?`<h3>Notes</h3><div style="white-space:pre-wrap">${esc(d.notes)}</div>`:""}
+   </div>
+   ${d.reviews.length?`<div class="panel"><h3 style="margin-top:0">Looking back</h3>${[...d.reviews].reverse().map(r=>`<div class="rv"><small>${day(r.at)} — ${ago(r.at)}, ${Math.max(0,Math.round((new Date(r.at.slice(0,10))-new Date(d.decided_on))/(864e5*30.4)))} months after deciding</small>
+      ${score(r)?`<div class="score">${esc(score(r))}</div>`:""}${r.ai?`<div class="ai">${esc(r.ai)}</div>`:""}
+      ${r.real?`<div><b>What really happened:</b> <span style="white-space:pre-wrap">${esc(r.real)}</span></div>`:""}
+      ${(r.marks||[]).length?`<ul class="l">${r.marks.map(m=>`<li>${esc(m.benefit)} — <span class="mk">${MK[m.mark]||""}</span></li>`).join("")}</ul>`:""}
+      ${r.again?`<div>${AGAIN[r.again]}</div>`:""}${r.lesson?`<div><b>Lesson:</b> ${esc(r.lesson)}</div>`:""}</div>`).join("")}</div>`:""}
+   <div id="chainBox"></div><div id="simBox"></div>
+   <div class="row" style="margin:6px 0 10px">${d.status!=="due"?'<button class="btn primary" data-a="review">🔍 Look back now</button>':""}<button class="btn" data-a="edit">✏️ Change</button><button class="btn" data-a="again">↻ Decide this again</button><button class="btn" data-a="del">🗑 Delete</button></div>
+   <div class="msg" id="dMsg"></div>`;
+  f.querySelector(".back").onclick=()=>go("#");
+  f.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
+    if(a==="review")return go("#review="+d.id);if(a==="edit"){S.draft=null;return go("#edit="+d.id);}if(a==="again"){S.draft=null;return go("#again="+d.id);}
+    if(a==="del"){if(!confirm("Delete this decision and its look-backs? This can't be undone."))return;try{await api(`/${d.id}/delete`,{});S.list=S.list.filter(x=>x.id!==d.id);S.list.forEach(x=>{if(x.parent_id===d.id)x.parent_id=null;});go("#");}catch(e){f.querySelector("#dMsg").textContent=e.message;}}});
+  const ch=chain(d);
+  if(ch.length>1){const w=document.createElement("div");w.className="panel";w.innerHTML=`<h3 style="margin-top:0">↻ Every time you made this decision</h3><div class="tl">${ch.map(x=>{const l=x.reviews[x.reviews.length-1];return`<div class="${x.id===d.id?"me":""}">${day(x.decided_on)}: ${esc(x.choice||x.title)}${l?` — <span style="color:var(--muted)">${esc(score(l)||"looked back")}${l.lesson?`; lesson: ${esc(l.lesson)}`:""}</span>`:""}${x.id!==d.id?` <a href="#d=${x.id}">open</a>`:""}</div>`;}).join("")}</div>`;f.querySelector("#chainBox").appendChild(w);}
+  const sim=similar(keyText(d),new Set(ch.map(x=>x.id)),3);
+  if(sim.length){const w=document.createElement("div");w.className="sim";w.style.marginBottom="12px";w.innerHTML="<b>🔎 Similar decisions you made</b>";sim.forEach(x=>w.appendChild(card(x)));f.querySelector("#simBox").appendChild(w);}
+  return f;}
+// ---------- look back ----------
+function review(d){const f=document.createElement("div");const marks=d.benefits.map(()=>"");let again="",next=0;
+  f.innerHTML=`<button class="back">← Back</button><h2>🔍 Looking back: ${esc(d.title)}</h2>
+   <div class="cols"><div class="then"><h3 style="margin-top:0">Back then — ${day(d.decided_on)}</h3>
+     <div><b>You decided:</b> ${esc(d.choice||"—")}</div>${d.sure?`<div style="font-size:14px;color:var(--muted)">How sure you were: ${"●".repeat(d.sure)}${"○".repeat(5-d.sure)}</div>`:""}
+     <h3>Your reasons</h3>${ul(d.reasons)}<h3>What you expected</h3>${ul(d.benefits)}${d.costs.length?`<h3>What you worried about</h3>${ul(d.costs)}`:""}</div>
+    <div class="now"><h3 style="margin-top:0">Now — ${day(S.today)}</h3>
+     <label style="display:grid;gap:4px"><b>What really happened? The real benefits (and problems)</b><textarea id="rReal" placeholder="e.g. Homework is faster, but the new computer was more money than I thought…"></textarea></label>
+     ${d.benefits.length?`<div><b>Did what you expected come true?</b>${d.benefits.map((b,i)=>`<div class="brow">${esc(b)}<div class="chips" data-i="${i}">${["yes","partly","no"].map(k=>`<button class="chip" data-k="${k}">${MK[k]}</button>`).join("")}</div></div>`).join("")}</div>`:""}
+     <div><b>Would you decide the same again?</b><div class="chips" id="rAgain" style="margin-top:5px">${["yes","maybe","no"].map(k=>`<button class="chip" data-k="${k}">${{yes:"👍 Yes",maybe:"🤔 Maybe",no:"👎 No"}[k]}</button>`).join("")}</div></div>
+     <label style="display:grid;gap:4px"><b>Lesson for next time</b> (optional)<textarea id="rLesson" style="min-height:60px" placeholder="e.g. Check the trade-in price at two stores first"></textarea></label>
+     <div><b>Look back again?</b><div class="chips" id="rNext" style="margin-top:5px">${[[0,"No, I'm done"],[6,"In 6 months"],[12,"In 1 year"],[60,"In 5 years"]].map(([n,t])=>`<button class="chip${n===0?" on":""}" data-n="${n}">${t}</button>`).join("")}</div></div>
+     <div class="row"><button class="btn primary" id="rSave" style="font-size:17px;padding:13px 22px">💾 Save my look-back</button></div><div class="msg" id="rMsg"></div></div></div>`;
+  f.querySelector(".back").onclick=()=>go("#d="+d.id);
+  f.querySelectorAll(".brow .chips").forEach(c=>c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{marks[+c.dataset.i]=b.dataset.k;c.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));}));
+  f.querySelectorAll("#rAgain .chip").forEach(b=>b.onclick=()=>{again=b.dataset.k;f.querySelectorAll("#rAgain .chip").forEach(x=>x.classList.toggle("on",x===b));});
+  f.querySelectorAll("#rNext .chip").forEach(b=>b.onclick=()=>{next=+b.dataset.n;f.querySelectorAll("#rNext .chip").forEach(x=>x.classList.toggle("on",x===b));});
+  f.querySelector("#rSave").onclick=async()=>{const m=f.querySelector("#rMsg");m.textContent="Saving…";
+    try{const j=await api(`/${d.id}/review`,{real:f.querySelector("#rReal").value,marks,again,lesson:f.querySelector("#rLesson").value,next:next||""});put(j.decision);go("#d="+d.id);
+      const rv=j.decision.reviews[j.decision.reviews.length-1];
+      api(`/${d.id}/review/${rv.id}/ai`,{}).then(a=>{if(a.line){rv.ai=a.line;if(location.hash==="#d="+d.id)route();}}).catch(()=>{});}
+    catch(e){m.textContent=e.message;}};
+  return f;}
+// ---------- iPhone / iPad: how to add the home-screen icon ----------
+(()=>{const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;let seen=false;try{seen=localStorage.getItem("decide.iosTip")==="1";}catch(e){}
+  if(ios&&!standalone&&!seen){$("#ios").hidden=false;$("#iosX").onclick=()=>{$("#ios").hidden=true;try{localStorage.setItem("decide.iosTip","1");}catch(e){}};}})();
+load();
+</script>
+<script>window.FEEDBACK_GAME="Decision Tracker";window.FEEDBACK_POS={right:"14px",bottom:"16px"};</script>
+<script src="/track.js" defer></script>
+</body></html>
