@@ -661,6 +661,16 @@ tile("ember_block",each((px,r,x,y)=>px(x,y,(x===0||y===0||x===15||y===15)?hsl(34
 tile("storage_ring",px=>{for(let a=0;a<64;a++){const t=a/64*6.283,x=Math.round(8+Math.cos(t)*4.6),y=Math.round(9+Math.sin(t)*4.6);px(x,y,hsl(45,90,a<32?62:48));px(x+(x<8?1:-1)*0,y,hsl(45,90,55));}for(let y=1;y<5;y++)for(let x=6;x<11;x++)if(Math.abs(x-8)+Math.abs(y-3)<3)px(x,y,hsl(280,80,(x+y)%2?72:58));});
 tile("build_gen",px=>{for(let y=2;y<14;y++)for(let x=1;x<15;x++)px(x,y,(x===1||x===14||y===2||y===13)?hsl(215,60,30):((x+y)%4===0?hsl(215,60,52):hsl(215,65,45)));for(let x=4;x<12;x++)for(let y=7;y<12;y++)if(x===4||x===11||y===7||y===11||(y===9&&x>5&&x<10))px(x,y,hsl(0,0,96));for(let i=0;i<5;i++){px(4+i,7-i,hsl(0,0,96));px(11-i,7-i,hsl(0,0,96));}px(8,10,hsl(50,95,60));px(7,10,hsl(50,95,60));});
 tile("elec_fence",each((px,r,x,y)=>{if(x===7||x===8)return px(x,y,hsl(210,8,y%5===0?40:58));if(y===3||y===8||y===13)return px(x,y,(x+y)%4===0?hsl(52,100,62):hsl(40,10,30));}));
+// 2026-12-13 lasers and the town bank
+tile("laser_gun",px=>{for(let x=2;x<14;x++)for(let y=6;y<9;y++)px(x,y,y===6?hsl(210,10,70):hsl(210,12,45));for(let x=13;x<16;x++)px(x,7,hsl(0,100,60));px(15,6,hsl(0,100,80));px(15,8,hsl(0,100,80));for(let y=9;y<14;y++)for(let x=3;x<6;x++)px(x,y,hsl(25,30,28));for(let x=6;x<12;x++)px(x,5,hsl(0,90,55));px(8,9,hsl(210,10,35));px(8,10,hsl(210,10,35));});
+tile("laser_emitter",each((px,r,x,y)=>{const d=Math.hypot(x-7.5,y-7.5);px(x,y,d<2.2?hsl(0,100,70+(d<1?20:0)):d<3.6?hsl(0,60,22):(x===0||y===0||x===15||y===15)?hsl(220,10,18):J(220,10,32,6,r));}));
+tile("turret_top",each((px,r,x,y)=>{const d=Math.hypot(x-7.5,y-7.5);px(x,y,d<2?hsl(0,100,65):d<5?hsl(210,12,55+((x+y)%2)*6):(x===0||y===0||x===15||y===15)?hsl(210,10,20):J(210,10,38,6,r));}));
+tile("turret_side",each((px,r,x,y)=>{px(x,y,y<3?hsl(210,12,55):(x===0||x===15||y===15)?hsl(210,10,20):(y===8&&x>3&&x<12)?hsl(0,100,60):J(210,10,36,6,r));}));
+tile("turret_bottom",fill(210,10,28,6));
+tile("lshow_top",each((px,r,x,y)=>{const a=Math.atan2(y-7.5,x-7.5),d=Math.hypot(x-7.5,y-7.5);px(x,y,d<6.5?hsl(Math.floor((a+3.15)/6.3*6)*60,100,d<2?85:60):hsl(260,20,15));}));
+tile("lshow_side",each((px,r,x,y)=>{px(x,y,(x===0||x===15||y===0||y===15)?hsl(260,20,12):(y===7||y===8)&&x%3!==0?hsl((x*40)%360,100,60):J(260,20,22,6,r));}));
+tile("bank_top",each((px,r,x,y)=>{px(x,y,(x===0||y===0||x===15||y===15)?hsl(45,30,40):J(40,12,82,5,r));if(Math.hypot(x-7.5,y-7.5)<3.2)px(x,y,hsl(48,95,Math.hypot(x-7.5,y-7.5)<2?62:48));}));
+tile("bank_side",each((px,r,x,y)=>{px(x,y,y<2?hsl(45,30,45):(x>2&&x<13&&y>3&&y<10)?((x===3||x===12||y===4||y===9)?hsl(45,60,40):hsl(200,40,70+((x+y)%5===0?12:0))):J(30,20,58,6,r));if(y>11&&y<14&&x>5&&x<10)px(x,y,hsl(140,60,45));}));
 const tex=new THREE.CanvasTexture(AT);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;if("colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
 
 // ---------------- the blocks (the numbers never change: saved worlds depend on them) ----------------
@@ -890,9 +900,11 @@ BL.push({n:"Fire blaster",tex:"fire_blaster",item:true,stack:1},{n:"Frost blaste
 BL.push({n:"Embersteel block",tex:"ember_block",hard:9},{n:"Storage ring",tex:"storage_ring",item:true,stack:1},{n:"Building generator",tex:"build_gen",item:true,stack:16},{n:"Electric fence",tex:"elec_fence",hard:2,see:true,shape:"bars"},{n:"Phone",tex:"phone",item:true,stack:1},{n:"Car",tex:"car",item:true,stack:1},{n:"Elevator",tex:["elevator_top","elevator_side","elevator_top"],hard:2},{n:"TV",tex:["tv_top","tv_screen","tv_top"],hard:1,glow:true},{n:"LED light",tex:"led_light",hard:.4,glow:true,light:true});
 // 2026-12-12 v49: Demon Hunt gear
 BL.push({n:"Sunsteel blade",tex:"sunsteel_blade",item:true,stack:1},{n:"Demon horn",tex:"demon_horn",item:true},{n:"Hunters charm",tex:"hunters_charm",item:true,stack:1},{n:"Sun lantern",tex:"sun_lantern",item:true,stack:1});
+BL.push({n:"Laser gun",tex:"laser_gun",item:true,stack:1},{n:"Laser emitter",tex:"laser_emitter",hard:1.5,glow:true},{n:"Laser turret",tex:["turret_top","turret_side","turret_bottom"],hard:2},{n:"Laser show",tex:["lshow_top","lshow_side","lshow_side"],hard:1,glow:true},{n:"Bank counter",tex:["bank_top","bank_side","bank_top"],hard:3});   // 2026-12-13
 BL[1+BL.findIndex(b=>b.n==="Lamp")-1].light=true;BL.find(b=>b.n==="Torch").light=true;BL.find(b=>b.n==="Emerald ore").drop="Emerald";
 BL.forEach(b=>{if(b.tex){const t=Array.isArray(b.tex)?b.tex:[b.tex,b.tex,b.tex];b.t=t.map(k=>{if(!(k in TL))throw new Error("no picture "+k);return TL[k];});}});
 const ID=Object.fromEntries(BL.map((b,i)=>[b.n.replace(/ /g,"").toUpperCase(),i]));
+const LZ=new Map();   // laser blocks in loaded chunks (2026-12-13)
 BL.forEach(b=>{if(typeof b.drop==="string")b.drop=ID[b.drop.replace(/ /g,"").toUpperCase()];});
 const solid=id=>id>0&&!BL[id].water&&!BL[id].item&&!BL[id].plant&&!BL[id].portal&&!BL[id].powder;
 const opaque=id=>solid(id)&&!BL[id].see;
@@ -1016,45 +1028,85 @@ function treeAt(x,z,bio){const r=h2(x*7+3,z*13-5);if(bio==="desert"||bio==="badl
 // ---------------- villages: one may stand in each 144×144 square of flat land ----------------
 const REG=144,VCACHE=new Map();
 function villageIn(rx,rz){const k=rx+","+rz;if(VCACHE.has(k))return VCACHE.get(k);let v=null;
-  if(h2(rx*31+7,rz*17-3)<.6){const cx=rx*REG+28+Math.floor(h2(rx,rz+5)*(REG-56)),cz=rz*REG+28+Math.floor(h2(rx+5,rz)*(REG-56)),bio=biome(cx,cz),h=heightAt(cx,cz);
+  if(h2(rx*31+7,rz*17-3)<.6){const cx=rx*REG+44+Math.floor(h2(rx,rz+5)*(REG-88)),cz=rz*REG+44+Math.floor(h2(rx+5,rz)*(REG-88)),bio=biome(cx,cz),h=heightAt(cx,cz);
     if(bio!=="snow"&&h>SEA+1&&h<50){let lo=h,hi=h;for(let a=0;a<12;a++){const hh=heightAt(cx+Math.round(Math.cos(a/12*6.283)*20),cz+Math.round(Math.sin(a/12*6.283)*20));lo=Math.min(lo,hh);hi=Math.max(hi,hh);}
       if(hi-lo<=7&&lo>SEA)v=makeVillage(cx,cz,bio,rx,rz);}}
   VCACHE.set(k,v);return v;}
-function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=bio==="desert";const S=[],boxes=[];
-  const wall=desert?ID.SANDSTONE:R(1)<.5?ID.PLANKS:ID.SPRUCEPLANKS,corner=desert?ID.SANDSTONE:ID.LOG,roof=desert?ID.TERRACOTTA:R(2)<.5?ID.SPRUCEPLANKS:ID.BIRCHPLANKS,base=desert?ID.SANDSTONE:ID.COBBLESTONE;
-  const free=(x0,z0,x1,z1)=>!boxes.some(b=>x0<=b[2]+2&&x1>=b[0]-2&&z0<=b[3]+2&&z1>=b[1]-2);
-  // the well in the middle
-  {const h=heightAt(cx,cz),x0=cx-2,z0=cz-2;boxes.push([x0,z0,x0+4,z0+4]);S.push({x0,z0,x1:x0+4,z1:z0+4,b:p=>{for(let x=x0;x<=x0+4;x++)for(let z=z0;z<=z0+4;z++){p(x,h,z,base);for(let y=h-1;y>h-5;y--)p(x,y,z,base,1);for(let y=h+1;y<h+6;y++)p(x,y,z,0);
+// ---- 2026-12-13 (Barbara: "a town like banks and actual homes instead of villages"): every village is now a town ----
+// A paved square (fountain, bell, street lamps, a laser show) with four streets going out, and lots along the streets:
+// two-storey homes (kitchen, living room with a TV, an elevator up to the bedrooms), a bank with a laser-guarded vault,
+// a shop with a striped awning, a park and a farm. Villagers live there as before (the banker and shopkeeper start inside).
+function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=bio==="desert";const S=[],H0=heightAt(cx,cz);
+  const base=desert?ID.SANDSTONE:ID.COBBLESTONE,corner=desert?ID.SANDSTONE:ID.LOG,roofW=desert?ID.TERRACOTTA:ID.SPRUCEPLANKS;
+  const FL=[ID.ROSE,ID.PINKTULIP,ID.ORANGETULIP,ID.WHITETULIP,ID.LAVENDER,ID.REDFLOWER,ID.YELLOWFLOWER,ID.BLUEFLOWER];
+  // the square
+  S.push({x0:cx-6,z0:cz-6,x1:cx+6,z1:cz+6,b:p=>{for(let x=cx-6;x<=cx+6;x++)for(let z=cz-6;z<=cz+6;z++){p(x,H0,z,(x+z)&1?ID.STONEBRICKS:ID.POLISHEDANDESITE);for(let y=H0-1;y>H0-5;y--)p(x,y,z,base,1);for(let y=H0+1;y<H0+9;y++)p(x,y,z,0);}
+    for(const [a,b] of [[-5,-5],[5,-5],[-5,5],[5,5]]){for(let y=H0+1;y<=H0+3;y++)p(cx+a,y,cz+b,ID.IRONBARS);p(cx+a,H0+4,cz+b,ID.LAMP);}
+    for(const [a,b] of [[-3,-5],[3,-5],[-3,5],[3,5],[-5,-3],[-5,3],[5,-3],[5,3]])p(cx+a,H0+1,cz+b,ID.FLOWERPOT);
+    p(cx+4,H0+1,cz+4,ID.LASERSHOW);p(cx-4,H0+1,cz-4,ID.LASERSHOW);
+    // the fountain with the bell, in the middle
+    {const h=H0,x0=cx-2,z0=cz-2;for(let x=x0;x<=x0+4;x++)for(let z=z0;z<=z0+4;z++){p(x,h,z,base);for(let y=h-1;y>h-5;y--)p(x,y,z,base,1);for(let y=h+1;y<h+6;y++)p(x,y,z,0);
       const edge=x===x0||x===x0+4||z===z0||z===z0+4;if(!edge){p(x,h,z,ID.WATER);p(x,h-1,z,ID.WATER);p(x,h-2,z,ID.WATER);p(x,h+1,z,(x===x0+1||x===x0+3)&&(z===z0+1||z===z0+3)?corner:0);}else p(x,h+1,z,(x===x0||x===x0+4)&&(z===z0||z===z0+4)?0:base);}
-    for(const [x,z] of [[x0+1,z0+1],[x0+3,z0+1],[x0+1,z0+3],[x0+3,z0+3]])for(let y=h+1;y<=h+3;y++)p(x,y,z,corner);for(let x=x0;x<=x0+4;x++)for(let z=z0;z<=z0+4;z++)p(x,h+4,z,roof);p(cx,h+3,cz,ID.LAMP);p(x0+2,h+2,z0,ID.BELL);}});}
-  const n=4+Math.floor(R(3)*4),doors=[];
-  for(let i=0;i<n*3&&doors.length<n;i++){const a=R(10+i)*6.283,dist=11+R(30+i)*9,w=R(50+i)<.5?5:7,d=R(70+i)<.5?5:6,hx=Math.round(cx+Math.cos(a)*dist),hz=Math.round(cz+Math.sin(a)*dist);
-    const x0=hx-(w>>1),z0=hz-(d>>1),x1=x0+w-1,z1=z0+d-1;if(!free(x0,z0,x1,z1))continue;const f=heightAt(hx,hz);if(f<=SEA||Math.abs(f-heightAt(cx,cz))>6)continue;boxes.push([x0,z0,x1,z1]);
-    // the door faces the well
-    const dx=cx-hx,dz=cz-hz;let door;if(Math.abs(dx)>Math.abs(dz))door=[dx>0?x1:x0,f+1,hz,dx>0?1:-1,0];else door=[hx,f+1,dz>0?z1:z0,0,dz>0?1:-1];doors.push(door);
-    const bed=R(90+i)<.5?ID.REDWOOL:ID.BLUEWOOL;
-    S.push({x0:x0-1,z0:z0-1,x1:x1+1,z1:z1+1,b:p=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){p(x,f,z,base);for(let y=f-1;y>f-7;y--)p(x,y,z,base,1);for(let y=f+1;y<f+10;y++)p(x,y,z,0);
-        const ex=x===x0||x===x1,ez=z===z0||z===z1;if(ex||ez){for(let y=f+1;y<=f+3;y++)p(x,y,z,ex&&ez?corner:wall);const mid=(ex&&!ez&&z===((z0+z1)>>1))||(ez&&!ex&&x===((x0+x1)>>1));if(mid&&!(ex&&ez))p(x,f+2,z,ID.GLASS);}}
-      {const e=door[3]===1?1:door[3]===-1?3:door[4]===1?2:0;p(door[0],f+1,door[2],DOORV[0][e][0]);p(door[0],f+2,door[2],DOORV[1][e][0]);}p(door[0]+door[3],f,door[2]+door[4],ID.PATH);p(door[0]+door[3],f+1,door[2]+door[4],0);p(door[0]+door[3],f+2,door[2]+door[4],0);
-      // inside: a bed, a crafting table, a furnace or bookshelf, a lamp
-      p(x0+1,f+1,z0+1,bed);p(x0+2,f+1,z0+1,bed);p(x1-1,f+1,z1-1,ID.CRAFTINGTABLE);p(x1-1,f+1,z0+1,R(110+i)<.5?ID.FURNACE:ID.BOOKSHELF);p(x0+1,f+3,z1-1,ID.LAMP);
-      // the roof: steps going in, overhanging by one
-      for(let k=0;k<6;k++){const a0=x0-1+k,a1=x1+1-k,b0=z0-1+k,b1=z1+1-k;if(a0>a1||b0>b1)break;for(let x=a0;x<=a1;x++)for(let z=b0;z<=b1;z++){const last=a0+1>=a1||b0+1>=b1;if(last||x===a0||x===a1||z===b0||z===b1)p(x,f+4+k,z,roof);}}}});}
-  // a flower garden with a fence, a path and a birdbath (2026-12-06)
-  for(let gi=0;gi<8;gi++){const a=R(220+gi*3)*6.283,dist=13+R(221+gi*3)*9,gx=Math.round(cx+Math.cos(a)*dist),gz=Math.round(cz+Math.sin(a)*dist),x0=gx-3,z0=gz-3,x1=gx+3,z1=gz+3,f=heightAt(gx,gz);
-    if(free(x0,z0,x1,z1)&&f>SEA&&Math.abs(f-heightAt(cx,cz))<=6){boxes.push([x0,z0,x1,z1]);const FL=[ID.ROSE,ID.PINKTULIP,ID.ORANGETULIP,ID.WHITETULIP,ID.LAVENDER,ID.REDFLOWER,ID.YELLOWFLOWER,ID.BLUEFLOWER];
-      S.push({x0,z0,x1,z1,b:p=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const edge=x===x0||x===x1||z===z0||z===z1;for(let y=f-1;y>f-4;y--)p(x,y,z,ID.DIRT,1);for(let y=f+1;y<f+6;y++)p(x,y,z,0);
-        if(x===gx){p(x,f,z,ID.PATH);if(z===gz)p(x,f+1,z,ID.WATERCAULDRON);continue;}p(x,f,z,ID.GRASS);if(edge){p(x,f+1,z,ID.HEDGE);continue;}p(x,f+1,z,FL[Math.floor(R(230+(x-x0)*7+(z>gz?3:0))*FL.length)]);}}});break;}}
-  // farms
-  for(let i=0;i<2;i++){const a=R(200+i)*6.283,dist=13+R(210+i)*8,fx=Math.round(cx+Math.cos(a)*dist),fz=Math.round(cz+Math.sin(a)*dist),x0=fx-3,z0=fz-2,x1=fx+3,z1=fz+2;if(!free(x0,z0,x1,z1))continue;const f=heightAt(fx,fz);if(f<=SEA)continue;boxes.push([x0,z0,x1,z1]);
-    S.push({x0,z0,x1,z1,b:p=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const edge=x===x0||x===x1||z===z0||z===z1;for(let y=f-1;y>f-4;y--)p(x,y,z,ID.DIRT,1);for(let y=f+1;y<f+6;y++)p(x,y,z,0);
-      if(edge)p(x,f,z,ID.LOG);else if(z===fz)p(x,f,z,ID.WATER);else{p(x,f,z,ID.FARMLAND);p(x,f+1,z,i===0?ID.WHEAT:[ID.CARROTPLANT,ID.POTATOPLANT,ID.BEETROOTPLANT,ID.WHEAT][Math.floor(R(220+i)*4)]);}}}});}
-  // paths from each door to the well, and lamp posts along them
-  const H0=heightAt(cx,cz);
-  S.push({x0:cx-30,z0:cz-30,x1:cx+30,z1:cz+30,path:true,b:p=>{doors.forEach((d,i)=>{let x=d[0]+d[3]*2,z=d[2]+d[4]*2;const go=(tx,tz)=>{let guard=0;while((x!==tx||z!==tz)&&guard++<80){if(x!==tx)x+=Math.sign(tx-x);else z+=Math.sign(tz-z);
-        if(Math.abs(x-cx)<=2&&Math.abs(z-cz)<=2)return;p(x,0,z,ID.PATH,"surface");if(guard===6&&i%2===0){p(x+1,0,z,ID.LAMP,"post");}}};
-      if(Math.abs(d[3]))go(x,cz);else go(cx,z);go(cx,cz);});}});
-  return {cx,cz,h:H0,S,n:doors.length,doors,desert};}
+    for(const [x,z] of [[x0+1,z0+1],[x0+3,z0+1],[x0+1,z0+3],[x0+3,z0+3]])for(let y=h+1;y<=h+3;y++)p(x,y,z,corner);for(let x=x0;x<=x0+4;x++)for(let z=z0;z<=z0+4;z++)p(x,h+4,z,roofW);p(cx,h+3,cz,ID.LAMP);p(x0+2,h+2,z0,ID.BELL);}}});
+  // lots along the four streets: near ones first
+  const lots=[];for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1]])for(const t of [16,29])for(const s of [1,-1]){const L={ax,az,t,qx:-az*s,qz:ax*s,r:R(300+lots.length)};L.f=heightAt(cx+ax*t+L.qx*7,cz+az*t+L.qz*7);if(L.f>SEA&&Math.abs(L.f-H0)<=6)lots.push(L);}
+  lots.sort((a,b)=>(a.t-b.t)||(a.r-b.r));
+  const spawns=[],doors=[];
+  const mk=(L,hu,D,fn)=>{const f=L.f,W=(u,w)=>[cx+L.ax*(L.t+u)+L.qx*(3+w),cz+L.az*(L.t+u)+L.qz*(3+w)],c0=W(-hu-1,-1),c1=W(hu+1,D),e=-L.qx===1?1:-L.qx===-1?3:-L.qz===1?2:0;
+    S.push({x0:Math.min(c0[0],c1[0]),z0:Math.min(c0[1],c1[1]),x1:Math.max(c0[0],c1[0]),z1:Math.max(c0[1],c1[1]),b:p=>{const Q=(u,w,y,b,m)=>{const [x,z]=W(u,w);p(x,y,z,b,m);};
+      for(let u=-hu;u<=hu;u++)for(let w=-1;w<D;w++){for(let y=f-1;y>f-7;y--)Q(u,w,y,w<0?ID.DIRT:base,1);for(let y=f+1;y<f+15;y++)Q(u,w,y,0);if(w<0)Q(u,w,f,ID.GRASS);}
+      Q(0,-1,f,ID.PATH);fn(Q,f,e);}});return W;};
+  const door=(Q,f,e)=>{Q(0,0,f+1,DOORV[0][e][0]);Q(0,0,f+2,DOORV[1][e][0]);};
+  const WALLS=desert?[ID.SANDSTONE,ID.WHITETERRACOTTA,ID.ORANGETERRACOTTA,ID.YELLOWTERRACOTTA]:[ID.BRICK,ID.WHITETERRACOTTA,ID.BIRCHPLANKS,ID.SPRUCEPLANKS,ID.MUDBRICKS,ID.YELLOWTERRACOTTA,ID.PLANKS,ID.CHERRYPLANKS];
+  const ROOFS=desert?[ID.TERRACOTTA,ID.BROWNTERRACOTTA,ID.ORANGETERRACOTTA]:[ID.SPRUCEPLANKS,ID.BRICK,ID.NETHERBRICKS,ID.STONEBRICKS,ID.BROWNTERRACOTTA,ID.TERRACOTTA];
+  const SOFAS=[ID.REDWOOL,ID.BLUEWOOL,ID.GREENWOOL,ID.PURPLEWOOL,ID.ORANGEWOOL,ID.PINKWOOL];
+  lots.forEach((L,i)=>{const kind=i===0?"bank":i===1?"shop":i===lots.length-1&&i>3?"park":i===lots.length-2&&i>3?"farm":"home";
+    if(kind==="bank"){const W=mk(L,5,8,(Q,f,e)=>{
+        for(let u=-5;u<=5;u++)for(let w=0;w<=7;w++){const eu=Math.abs(u)===5,ew=w===0||w===7;Q(u,w,f,ID.POLISHEDDIORITE);if(eu||ew)for(let y=f+1;y<=f+5;y++)Q(u,w,y,ID.QUARTZBLOCK);Q(u,w,f+6,ID.SMOOTHSTONE);}
+        for(let u=-5;u<=5;u++){Q(u,-1,f,ID.POLISHEDDIORITE);Q(u,-1,f+6,ID.SMOOTHSTONE);Q(u,0,f+6,ID.YELLOWTERRACOTTA);}
+        for(const u of [-4,-2,2,4])for(let y=f+1;y<=f+5;y++)Q(u,-1,y,ID.QUARTZBLOCK);          // columns at the front
+        for(const u of [-3,-2,2,3])for(let y=f+2;y<=f+3;y++)Q(u,0,y,ID.GLASS);for(const s of [-5,5])for(const w of [2,5])for(let y=f+2;y<=f+3;y++)Q(s,w,y,ID.GLASS);
+        door(Q,f,e);
+        for(let u=-4;u<=4;u++)Q(u,3,f+1,u===-3||u===0||u===3?ID.BANKCOUNTER:ID.POLISHEDANDESITE);   // the counter with three tellers
+        Q(-4,4,f+1,ID.LASEREMITTER);Q(4,4,f+1,ID.LASEREMITTER);Q(-4,4,f+2,ID.LASEREMITTER);Q(4,4,f+2,ID.LASEREMITTER);   // laser beams guard the vault
+        for(let u=-4;u<=4;u++)if(u)for(let y=f+1;y<=f+3;y++)Q(u,5,y,ID.IRONBARS);
+        Q(-3,6,f+1,ID.GOLDBLOCK);Q(-2,6,f+1,ID.GOLDBLOCK);Q(2,6,f+1,ID.EMERALDBLOCK);Q(3,6,f+1,ID.CHEST);Q(-1,6,f+1,ID.VAULT);
+        for(const [u,w] of [[0,1],[-3,1],[3,1],[0,5]])Q(u,w,f+6,ID.LEDLIGHT);Q(-4,1,f+1,ID.FLOWERPOT);Q(4,1,f+1,ID.FLOWERPOT);
+        Q(-5,0,f+7,ID.LASERTURRET);Q(5,0,f+7,ID.LASERTURRET);});
+      const [x,z]=W(0,2);spawns.unshift([x,L.f+1,z]);return;}
+    if(kind==="shop"){const W=mk(L,4,7,(Q,f,e)=>{const wl=desert?ID.SANDSTONE:ID.SPRUCEPLANKS;
+        for(let u=-4;u<=4;u++)for(let w=0;w<=6;w++){const eu=Math.abs(u)===4,ew=w===0||w===6;Q(u,w,f,ID.BIRCHPLANKS);if(eu||ew)for(let y=f+1;y<=f+4;y++)Q(u,w,y,eu&&ew?corner:wl);Q(u,w,f+5,ID.SMOOTHSTONE);}
+        for(const u of [-3,-2,-1,1,2,3])for(let y=f+1;y<=f+3;y++)Q(u,0,y,ID.GLASS);door(Q,f,e);
+        for(let u=-4;u<=4;u++)Q(u,-1,f+4,(u&1)?ID.REDWOOL:ID.WHITEWOOL);                           // striped awning
+        for(let w=1;w<=5;w++){Q(-3,w,f+1,w%2?ID.BARREL:ID.CHEST);Q(3,w,f+1,ID.BARREL);Q(-3,w,f+2,ID.BARREL);Q(3,w,f+2,w%2?ID.MELON:ID.PUMPKIN);}
+        for(let u=-1;u<=1;u++)Q(u,4,f+1,ID.POLISHEDANDESITE);Q(0,3,f+5,ID.LEDLIGHT);Q(-2,5,f+1,ID.HAYBALE);});
+      const [x,z]=W(0,2);spawns.splice(Math.min(1,spawns.length),0,[x,L.f+1,z]);return;}
+    if(kind==="park"){mk(L,5,8,(Q,f)=>{for(let u=-5;u<=5;u++)for(let w=0;w<=7;w++){const edge=Math.abs(u)===5||w===0||w===7;Q(u,w,f,u===0&&w<4?ID.PATH:ID.GRASS);
+          if(edge&&!(u===0&&w===0))Q(u,w,f+1,ID.HEDGE);else if(!(u===0&&w<4)&&h2(cx+u*7+i,cz+w*5)<.3)Q(u,w,f+1,FL[Math.floor(h2(u+i,w-i)*FL.length)]);}
+        for(let y=f+1;y<=f+4;y++)Q(0,5,y,ID.LOG);for(let du=-2;du<=2;du++)for(let dw=-2;dw<=2;dw++)for(let y=f+4;y<=f+6;y++)if(Math.abs(du)+Math.abs(dw)+(y-f-4)<4&&!(du===0&&dw===0&&y<f+5))Q(du,5+dw,y,ID.LEAVES);
+        Q(-3,2,f+1,ID.PICNICBLANKET);Q(-3,3,f+1,ID.PICNICBLANKET);Q(3,2,f,ID.WATER);Q(3,3,f,ID.WATER);Q(2,2,f,ID.WATER);Q(3,2,f+1,ID.LILYPAD);});return;}
+    if(kind==="farm"){mk(L,4,6,(Q,f)=>{for(let u=-4;u<=4;u++)for(let w=0;w<=5;w++){const edge=Math.abs(u)===4||w===0||w===5;Q(u,w,f-1,ID.DIRT);
+          if(edge){Q(u,w,f,ID.GRASS);if(!(u===0&&w===0))Q(u,w,f+1,ID.OAKFENCE);}else if(w===3){Q(u,w,f,ID.WATER);}else{Q(u,w,f,ID.FARMLAND);Q(u,w,f+1,[ID.WHEAT,ID.CARROTPLANT,ID.POTATOPLANT,ID.BEETROOTPLANT][(Math.abs(u)+w)%4]);}}});return;}
+    // a home
+    const wall=WALLS[Math.floor(R(400+i)*WALLS.length)],roof=ROOFS[Math.floor(R(420+i)*ROOFS.length)],sofa=SOFAS[Math.floor(R(440+i)*SOFAS.length)];
+    const W=mk(L,4,7,(Q,f,e)=>{
+      for(let u=-4;u<=4;u++)for(let w=0;w<=6;w++){const eu=Math.abs(u)===4,ew=w===0||w===6;Q(u,w,f,ID.PLANKS);if(eu||ew){for(let y=f+1;y<=f+7;y++)Q(u,w,y,eu&&ew?corner:wall);}else Q(u,w,f+4,ID.PLANKS);Q(u,w,f+8,ID.PLANKS);}
+      for(const y of [f+2,f+6]){for(const u of [-2,2])Q(u,0,y,ID.GLASS);for(const u of [-2,0,2])Q(u,6,y,ID.GLASS);for(const w of [2,4]){Q(-4,w,y,ID.GLASS);Q(4,w,y,ID.GLASS);}}Q(0,0,f+6,ID.GLASS);
+      door(Q,f,e);for(const u of [-3,-2,2,3])Q(u,-1,f+1,FL[Math.floor(R(460+i*4+u+3)*FL.length)]);
+      // downstairs: kitchen, table, bookshelf, sofa and TV
+      Q(-3,5,f+1,ID.FURNACE);Q(-2,5,f+1,ID.SMOKER);Q(-1,5,f+1,ID.CRAFTINGTABLE);Q(-3,4,f+1,ID.BARREL);Q(-1,3,f+1,ID.OAKFENCE);Q(-3,1,f+1,ID.BOOKSHELF);
+      Q(3,1,f+1,ID.TV);Q(2,5,f+1,sofa);Q(3,5,f+1,sofa);Q(0,3,f+4,ID.LEDLIGHT);
+      // the elevator (Space goes up, C goes down)
+      Q(3,3,f,ID.ELEVATOR);Q(3,3,f+4,ID.ELEVATOR);
+      // upstairs: two bedrooms' worth of beds, a chest, a bookshelf, a plant
+      Q(-3,5,f+5,ID.BED);Q(1,5,f+5,ID.BED);Q(-3,1,f+5,ID.CHEST);Q(-1,5,f+5,ID.BOOKSHELF);Q(3,1,f+5,ID.FLOWERPOT);Q(-3,3,f+5,sofa);Q(0,3,f+8,ID.LEDLIGHT);
+      // a pointed roof with an overhang
+      for(let k=0;k<=4;k++){const lo=-1+k,hi=7-k,y=f+8+k;for(let u=-5;u<=5;u++){Q(u,lo,y,roof);Q(u,hi,y,roof);}if(k)for(let w=lo+1;w<hi;w++){Q(-4,w,y,wall);Q(4,w,y,wall);}}});
+    const [dx,dz]=W(0,0),[ox,oz]=W(0,-1);doors.push([dx,L.f+1,dz,Math.sign(ox-dx),Math.sign(oz-dz)]);spawns.push([ox,L.f+1,oz]);});
+  // the streets: paved with a yellow middle line, street lamps along them
+  S.push({x0:cx-40,z0:cz-40,x1:cx+40,z1:cz+40,path:true,b:p=>{for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1]])for(let t=7;t<=38;t++){for(let q=-1;q<=1;q++)p(cx+ax*t-az*q,0,cz+az*t+ax*q,q===0&&t%3?ID.YELLOWTERRACOTTA:ID.POLISHEDANDESITE,"surface");
+      if(t%8===2){const q=(t%16===2)?2:-2;p(cx+ax*t-az*q,0,cz+az*t+ax*q,ID.LAMP,"lamp");}}}});
+  return {cx,cz,h:H0,S,n:Math.min(8,Math.max(2,doors.length)),doors,desert,spawns,town:true};}
 
 // ---------------- chunks ----------------
 const BANDS=[ID.TERRACOTTA,ID.ORANGETERRACOTTA,ID.TERRACOTTA,ID.YELLOWTERRACOTTA,ID.WHITETERRACOTTA,ID.BROWNTERRACOTTA,ID.ORANGETERRACOTTA,ID.TERRACOTTA,ID.WHITETERRACOTTA];
@@ -1207,12 +1259,13 @@ function genChunk(cx,cz){const d=new Uint16Array(CS*CS*CH),X0=cx*CS,Z0=cz*CS,top
   for(let rx=rx0;rx<=rx1;rx++)for(let rz=rz0;rz<=rz1;rz++){const v=villageIn(rx,rz);if(!v)continue;
     const p=(x,y,z,b,mode)=>{x-=X0;z-=Z0;if(x<0||z<0||x>=CS||z>=CS)return;
       if(mode==="surface"){const hh=top[x+z*CS];const k=I(x,hh,z),cur=d[k];if(cur===ID.GRASS||cur===ID.DIRT||cur===ID.SAND||cur===ID.SNOW||cur===ID.GRAVEL){d[k]=b;const up=I(x,hh+1,z);if(BL[d[up]].plant)d[up]=0;}return;}
+      if(mode==="lamp"){const hh=top[x+z*CS];if(hh<=SEA||d[I(x,hh+1,z)]&&!BL[d[I(x,hh+1,z)]].plant)return;for(let k=1;k<=3;k++)d[I(x,hh+k,z)]=ID.IRONBARS;d[I(x,hh+4,z)]=b;return;}
       if(mode==="post"){const hh=top[x+z*CS];if(hh<=SEA||d[I(x,hh+1,z)]&&!BL[d[I(x,hh+1,z)]].plant)return;d[I(x,hh+1,z)]=ID.LOG;d[I(x,hh+2,z)]=ID.LOG;d[I(x,hh+3,z)]=b;return;}
       if(y<1||y>=CH)return;const k=I(x,y,z);if(mode===1&&d[k]&&!BL[d[k]].water&&!BL[d[k]].plant)return;d[k]=b;};
     for(const s of v.S){if(s.x1<X0||s.x0>=X0+CS||s.z1<Z0||s.z0>=Z0+CS)continue;if(s.path)continue;s.b(p);}
     for(const s of v.S)if(s.path&&!(s.x1<X0||s.x0>=X0+CS||s.z1<Z0||s.z0>=Z0+CS))s.b(p);}
   const e=EDITS[ck(cx,cz)];if(e)for(const k in e)d[+k]=e[k];
-  const lights=[];for(let k=0;k<d.length;k++){if(d[k]&&BL[d[k]].light)lights.push([X0+k%CS,Math.floor(k/(CS*CS)),Z0+Math.floor(k/CS)%CS]);if(d[k]===ID.PRESSUREPLATE){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;RS[pk(x,y,z)]=[x,y,z];for(const [a,b,c] of [[0,-1,0],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1]])if(d[k+a+c*CS+b*CS*CS]===ID.TNT)RS[pk(x+a,y+b,z+c)]=[x+a,y+b,z+c];}}
+  const lights=[];for(let k=0;k<d.length;k++){if(d[k]>=ID.LASEREMITTER&&d[k]<=ID.LASERSHOW){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;LZ.set(pk(x,y,z),[x,y,z,d[k],DIM]);}if(d[k]&&BL[d[k]].light)lights.push([X0+k%CS,Math.floor(k/(CS*CS)),Z0+Math.floor(k/CS)%CS]);if(d[k]===ID.PRESSUREPLATE){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;RS[pk(x,y,z)]=[x,y,z];for(const [a,b,c] of [[0,-1,0],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1]])if(d[k+a+c*CS+b*CS*CS]===ID.TNT)RS[pk(x+a,y+b,z+c)]=[x+a,y+b,z+c];}}
   const c={cx,cz,d,mesh:null,water:null,dirty:true,lights};CHUNKS.set(ck(cx,cz),c);return c;}
 const chunk=(cx,cz)=>CHUNKS.get(ck(cx,cz))||(DIM===1?genUnder(cx,cz):DIM===2?genSky(cx,cz):genChunk(cx,cz));
 // ---------------- the Underworld: a world of red rock and lava seas under a rock sky ----------------
@@ -1239,7 +1292,7 @@ function genUnder(cx,cz){const d=new Uint16Array(CS*CS*CH),X0=cx*CS,Z0=cz*CS;
       if(along%8===0&&(side||c))for(let y=f.y-2;y>3&&d[I(x,y,z)]!==ID.NETHERRACK&&d[I(x,y,z)]!==ID.BEDROCK;y--)d[I(x,y,z)]=ID.NETHERBRICKS;   // pillars
       if(along===(f.alongX?f.cx:f.cz)+3&&(f.alongX?wz===f.cz+1:wx===f.cx+1))d[I(x,f.y,z)]=ID.CHEST;}}
   const e=EDITS[ck(cx,cz)];if(e)for(const k in e)d[+k]=e[k];
-  const lights=[];for(let k=0;k<d.length;k++){if(d[k]&&BL[d[k]].light)lights.push([X0+k%CS,Math.floor(k/(CS*CS)),Z0+Math.floor(k/CS)%CS]);if(d[k]===ID.PRESSUREPLATE){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;RS[pk(x,y,z)]=[x,y,z];for(const [a,b,c] of [[0,-1,0],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1]])if(d[k+a+c*CS+b*CS*CS]===ID.TNT)RS[pk(x+a,y+b,z+c)]=[x+a,y+b,z+c];}}
+  const lights=[];for(let k=0;k<d.length;k++){if(d[k]>=ID.LASEREMITTER&&d[k]<=ID.LASERSHOW){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;LZ.set(pk(x,y,z),[x,y,z,d[k],DIM]);}if(d[k]&&BL[d[k]].light)lights.push([X0+k%CS,Math.floor(k/(CS*CS)),Z0+Math.floor(k/CS)%CS]);if(d[k]===ID.PRESSUREPLATE){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;RS[pk(x,y,z)]=[x,y,z];for(const [a,b,c] of [[0,-1,0],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1]])if(d[k+a+c*CS+b*CS*CS]===ID.TNT)RS[pk(x+a,y+b,z+c)]=[x+a,y+b,z+c];}}
   const c={cx,cz,d,mesh:null,water:null,dirty:true,lights};CHUNKS.set(ck(cx,cz),c);return c;}
 const crimCaps=[];
 // ---------------- the Starfall: pale floating islands in a starry sky, where the Void Wyrm lives ----------------
@@ -1258,7 +1311,7 @@ function genSky(cx,cz){const d=new Uint16Array(CS*CS*CH),X0=cx*CS,Z0=cz*CS;
     // the way home: a pool of stars with a brick rim at the edge of the big island
     const ax=wx-ARRIVE.x,az=wz-(ARRIVE.z+6);if(Math.abs(ax)<=2&&Math.abs(az)<=2){const top=skyTop(ARRIVE.x,ARRIVE.z+6);for(let y=top-2;y<=top;y++)d[I(x,y,z)]=ID.STARBRICKS;if(Math.abs(ax)<=1&&Math.abs(az)<=1)d[I(x,top,z)]=ID.SKYPORTAL;for(let y=top+1;y<top+6;y++)d[I(x,y,z)]=0;}}
   const e=EDITS[ck(cx,cz)];if(e)for(const k in e)d[+k]=e[k];
-  const lights=[];for(let k=0;k<d.length;k++){if(d[k]&&BL[d[k]].light)lights.push([X0+k%CS,Math.floor(k/(CS*CS)),Z0+Math.floor(k/CS)%CS]);if(d[k]===ID.PRESSUREPLATE){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;RS[pk(x,y,z)]=[x,y,z];for(const [a,b,c] of [[0,-1,0],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1]])if(d[k+a+c*CS+b*CS*CS]===ID.TNT)RS[pk(x+a,y+b,z+c)]=[x+a,y+b,z+c];}}
+  const lights=[];for(let k=0;k<d.length;k++){if(d[k]>=ID.LASEREMITTER&&d[k]<=ID.LASERSHOW){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;LZ.set(pk(x,y,z),[x,y,z,d[k],DIM]);}if(d[k]&&BL[d[k]].light)lights.push([X0+k%CS,Math.floor(k/(CS*CS)),Z0+Math.floor(k/CS)%CS]);if(d[k]===ID.PRESSUREPLATE){const x=X0+k%CS,y=Math.floor(k/(CS*CS)),z=Z0+Math.floor(k/CS)%CS;RS[pk(x,y,z)]=[x,y,z];for(const [a,b,c] of [[0,-1,0],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1]])if(d[k+a+c*CS+b*CS*CS]===ID.TNT)RS[pk(x+a,y+b,z+c)]=[x+a,y+b,z+c];}}
   const c={cx,cz,d,mesh:null,water:null,dirty:true,lights};CHUNKS.set(ck(cx,cz),c);return c;}
 const WYRM={dead:false};
 function skySpawn(){if(!MONSTERS||!survival())return;shellSpawn();if(!WYRM.dead&&!MOBS.some(m=>m.K.boss))addMob("wyrm",0,SKYTOP+28,0);
@@ -1295,7 +1348,7 @@ function bossDead(m){const p=m.g.position.clone();WYRM.dead=true;beamsL().visibl
   tone(100,600,2,"sawtooth",.1);addXp(400,p.x,p.y,p.z);if(survival()){give(ID.GLIDER,1);give(ID.WYRMEGG,1);}const t=skyTop(0,0);set(0,t+1,0,ID.WYRMEGG);
   toast("🏆 You beat the Void Wyrm! You got a GLIDER — wear it like a chestplate, jump off something high and press Space to glide. Fireworks make you zoom!",7000);saveSoon();}
 function get(x,y,z){if(y<0)return ID.BEDROCK;if(y>=CH)return 0;const cx=Math.floor(x/CS),cz=Math.floor(z/CS);return chunk(cx,cz).d[I(x-cx*CS,y,z-cz*CS)];}
-function set(x,y,z,b){if(y<1||y>=CH)return;const cx=Math.floor(x/CS),cz=Math.floor(z/CS),c=chunk(cx,cz),lx=x-cx*CS,lz=z-cz*CS,k=I(lx,y,lz);const old=c.d[k];c.d[k]=b;if(NETOUT&&!NETAPPLY&&old!==b&&NETOUT.length<4000)NETOUT.push([x,y,z,b,DIM]);
+function set(x,y,z,b){if(y<1||y>=CH)return;const cx=Math.floor(x/CS),cz=Math.floor(z/CS),c=chunk(cx,cz),lx=x-cx*CS,lz=z-cz*CS,k=I(lx,y,lz);const old=c.d[k];c.d[k]=b;if(old!==b&&(b>=ID.LASEREMITTER&&b<=ID.LASERSHOW||old>=ID.LASEREMITTER&&old<=ID.LASERSHOW))lzTouch(x,y,z,b,old);if(NETOUT&&!NETAPPLY&&old!==b&&NETOUT.length<4000)NETOUT.push([x,y,z,b,DIM]);
   if(b===ID.LIGHTNINGROD&&!DIM)RODS.push([x,y,z]);
   {const kk=pk(x,y,z);if(BL[b]&&BL[b].rs)RS[kk]=[x,y,z];else if(RS[kk]){delete RS[kk];delete WPOW[kk];if(old&&BL[old].piston&&META[kk]&&META[kk].ext){const d=DIR6[META[kk].f||0];if(get(x+d[0],y+d[1],z+d[2])===ID.PISTONHEAD)set(x+d[0],y+d[1],z+d[2],0);}}
     if(!b&&old===ID.PISTONHEAD){delete META[kk];}}
@@ -1382,7 +1435,7 @@ function groundAt(x,y,z){for(let k=0;k<10;k++){if(solid(get(x,Math.floor(y)-1,z)
 let villT=0;
 function stepVillagers(dt){if(DIM)return;villT-=dt;if(villT<=0){villT=1;const rx=Math.floor(P.x/REG),rz=Math.floor(P.z/REG);
     for(let a=rx-1;a<=rx+1;a++)for(let b=rz-1;b<=rz+1;b++){const v=villageIn(a,b);if(!v||v.people)continue;if(Math.hypot(v.cx-P.x,v.cz-P.z)>70)continue;v.people=[];
-      const dead=vilDead(v);for(let i=0;i<v.n+1;i++){if(dead.includes(i))continue;const g=villagerMesh(Math.floor(h2(v.cx+i,v.cz)*1000));const x=v.cx+(i%2?3.5:-2.5),z=v.cz+(i%3)-1+.5;g.position.set(x,v.h+1,z);const o={g,v,i,hp:20,tx:x,tz:z,t:0,walk:0,seed:Math.floor(h2(v.cx+i,v.cz)*1000)};v.people.push(o);VILLAGERS.push(o);}
+      const dead=vilDead(v);for(let i=0;i<v.n+1;i++){if(dead.includes(i))continue;const g=villagerMesh(Math.floor(h2(v.cx+i,v.cz)*1000));const sp=v.spawns&&v.spawns[i],x=sp?sp[0]+.5:v.cx+(i%2?3.5:-2.5),z=sp?sp[2]+.5:v.cz+(i%3)-1+.5;g.position.set(x,sp?sp[1]:v.h+1,z);const o={g,v,i,hp:20,tx:x,tz:z,t:0,walk:0,seed:Math.floor(h2(v.cx+i,v.cz)*1000)};v.people.push(o);VILLAGERS.push(o);}
       if(!v.golem||!MOBS.includes(v.golem)){v.golem=addMob("golem",v.cx+5.5,v.h+1,v.cz+.5);v.golem.home=v;}}
     for(let i=VILLAGERS.length-1;i>=0;i--){const o=VILLAGERS[i];if(Math.hypot(o.v.cx-P.x,o.v.cz-P.z)>100){scene.remove(o.g);VILLAGERS.splice(i,1);o.v.people=null;}}}
   for(const o of VILLAGERS){const g=o.g,p=g.position;o.t-=dt;const dP=Math.hypot(P.x-p.x,P.z-p.z);
@@ -3902,7 +3955,7 @@ function admWire(){const C=(id,cmd)=>{const b=$(id);if(b)b.onclick=()=>{netComma
   C("#admGive",()=>`/give ${NET.on&&$("#admGiveAll").checked?"all":"me"} ${$("#admItem").value.trim()||"diamond"} ${Math.max(1,Math.min(640,+$("#admItemN").value||1))}`);
   const back=()=>{for(const q of ["#admin","#mods"])$(q).classList.add("hidden");if(playing&&!TOUCH)lock();else if(playing)$("#pause").classList.remove("hidden");};$("#admBack").onclick=back;$("#modBack").onclick=back;
   $("#adminB").onclick=adminOpen;$("#modsB").onclick=()=>{$("#mods").classList.remove("hidden");$("#pause").classList.add("hidden");modsUI();};}
-const sidePanelOpen=()=>!!document.querySelector("#admin:not(.hidden),#mods:not(.hidden),#looks:not(.hidden),#phone:not(.hidden)");
+const sidePanelOpen=()=>!!document.querySelector("#admin:not(.hidden),#mods:not(.hidden),#looks:not(.hidden),#phone:not(.hidden),#bank:not(.hidden)");
 // lucky block: break it for a surprise (mostly good!)
 function luckyOpen(t){const x=t.x+.5,y=t.y+.5,z=t.z+.5,G=(id,n,m)=>{if(MODE==="creative")addTo(SL,ALLI,{id,n});else give(id,n);return m;};burstColor(x,y,z,0xffd020,24);pop(800,.3,.3);
   const L=[()=>G(ID.DIAMOND,2+Math.floor(Math.random()*3),"💎 Diamonds!"),()=>G(ID.GOLDINGOT,4+Math.floor(Math.random()*5),"🪙 A pile of gold!"),()=>G(ID.CAKE,1,"🎂 A whole cake!"),()=>G(ID.FIREWORKROCKET,6,"🎆 Fireworks!"),()=>G(ID.COOKIE,12,"🍪 Cookies for everyone!"),
@@ -4166,7 +4219,7 @@ RECIPES.push(RP(["S S","STS"," S "],{S:ID.STICK,T:ID.STRING},"SLINGSHOT"),RSL([I
  RP(["PPP","FDF","LLL"],{P:PL(),F:ID.OAKFENCE,D:ID.LADDER,L:[ID.LOG,ID.BIRCHLOG,ID.SPRUCELOG,ID.JUNGLELOG,ID.ACACIALOG,ID.CHERRYLOG]},"TREEHOUSEKIT"),RSL([ID.APPLE,ID.SUGAR,ID.STICK],"CARAMELAPPLE"));
 RECIPES.push(RSL([ID.CARROT,ID.GOLDINGOT],"GOLDENCARROT"),RP(["OOO","OPO","OOO"],{O:ID.OBSIDIAN,P:ID.SHADOWPEARL},"POCKETCHEST"),RP(["S S","WWW","S S"],{S:ID.STRING,W:[ID.REDWOOL,ID.BLUEWOOL,ID.YELLOWWOOL,ID.WHITEWOOL]},"HAMMOCK"),RP(["SFS","SBS"],{S:ID.SAND,F:ID.REDWOOL,B:ID.BUCKET},"SANDCASTLEKIT"));
 RECIPES.push(RSL([ID.BEETROOT,ID.BEETROOT,ID.BEETROOT,ID.BOWL],"BEETROOTSOUP"),RSL([ID.OBSIDIAN,ID.WAILERTEAR],"CRYINGOBSIDIAN"),RP(["PPP","PCP"," S "],{P:PL(),C:ID.PAPER,S:ID.STICK},"MAILBOX"),RSL([ID.SUGAR,ID.SLIMEBALL,ID.PINKWOOL],"BUBBLEGUM",4),RP(["YYY","YGY","YYY"],{Y:ID.YELLOWWOOL,G:ID.GOLDINGOT},"LUCKYBLOCK"),RP(["  D"," S ","S  "],{D:ID.DIAMOND,S:ID.STICK},"BUILDINGWAND"),...["FIRE","FROST","STORM","TIDE"].map(e=>RP(["IIC"," SI"],{I:ID.IRONINGOT,C:ID[e+"CORE"],S:ID.STICK},e+"BLASTER")))
-RECIPES.push(RP(["EEE","EEE","EEE"],{E:ID.EMBERSTEELINGOT},"EMBERSTEELBLOCK"),RSL([ID.EMBERSTEELBLOCK],"EMBERSTEELINGOT",9),RP(["GDG","GCG","GGG"],{G:ID.GOLDINGOT,D:ID.DIAMOND,C:ID.CHEST},"STORAGERING"),RP(["SSS","CRF","SSS"],{S:ID.STONEBRICKS,C:ID.CRAFTINGTABLE,R:ID.REDSTONEDUST,F:ID.FURNACE},"BUILDINGGENERATOR"),RP(["BBB","BRB"],{B:ID.IRONBARS,R:ID.REDSTONEDUST},"ELECTRICFENCE",6),RP(["IGI","IRI","III"],{I:ID.IRONINGOT,G:ID.GLASSPANE,R:ID.REDSTONEDUST},"PHONE"),RP([" G ","IRI","C C"],{G:ID.GLASSPANE,I:ID.IRONBLOCK,R:ID.REDSTONEDUST,C:ID.BLACKWOOL},"CAR"),RP(["IPI","IRI","IPI"],{I:ID.IRONINGOT,P:ID.PISTON,R:ID.REDSTONEDUST},"ELEVATOR",2),RP(["III","IGI"," R "],{I:ID.IRONINGOT,G:ID.GLASSPANE,R:ID.REDSTONEDUST},"TV"),RSL([ID.GLOWSTONE,ID.IRONINGOT],"LEDLIGHT",4));
+RECIPES.push(RP(["EEE","EEE","EEE"],{E:ID.EMBERSTEELINGOT},"EMBERSTEELBLOCK"),RSL([ID.EMBERSTEELBLOCK],"EMBERSTEELINGOT",9),RP(["GDG","GCG","GGG"],{G:ID.GOLDINGOT,D:ID.DIAMOND,C:ID.CHEST},"STORAGERING"),RP(["SSS","CRF","SSS"],{S:ID.STONEBRICKS,C:ID.CRAFTINGTABLE,R:ID.REDSTONEDUST,F:ID.FURNACE},"BUILDINGGENERATOR"),RP(["BBB","BRB"],{B:ID.IRONBARS,R:ID.REDSTONEDUST},"ELECTRICFENCE",6),RP(["IRD","II "],{I:ID.IRONINGOT,R:ID.REDSTONEDUST,D:ID.DIAMOND},"LASERGUN"),RP(["IRI","IGI"],{I:ID.IRONINGOT,R:ID.REDSTONEDUST,G:ID.GLASSPANE},"LASEREMITTER",2),RP(["IDI","RER","III"],{I:ID.IRONINGOT,D:ID.DIAMOND,R:ID.REDSTONEDUST,E:ID.LASEREMITTER},"LASERTURRET"),RP(["RGB","III"],{R:ID.REDGLASS,G:ID.GREENGLASS,B:ID.BLUEGLASS,I:ID.IRONINGOT},"LASERSHOW"),RP(["EEE","SSS"],{E:ID.EMERALD,S:ID.SMOOTHSTONE},"BANKCOUNTER"),RP(["IGI","IRI","III"],{I:ID.IRONINGOT,G:ID.GLASSPANE,R:ID.REDSTONEDUST},"PHONE"),RP([" G ","IRI","C C"],{G:ID.GLASSPANE,I:ID.IRONBLOCK,R:ID.REDSTONEDUST,C:ID.BLACKWOOL},"CAR"),RP(["IPI","IRI","IPI"],{I:ID.IRONINGOT,P:ID.PISTON,R:ID.REDSTONEDUST},"ELEVATOR",2),RP(["III","IGI"," R "],{I:ID.IRONINGOT,G:ID.GLASSPANE,R:ID.REDSTONEDUST},"TV"),RSL([ID.GLOWSTONE,ID.IRONINGOT],"LEDLIGHT",4));
 RECIPES.push(RP(["G","I","S"],{G:ID.GOLDINGOT,I:ID.IRONINGOT,S:ID.STICK},"SUNSTEELBLADE"),RP(["HGH"],{H:ID.DEMONHORN,G:ID.GOLDINGOT},"HUNTERSCHARM"),RP([" H ","GLG"],{H:ID.DEMONHORN,G:ID.GOLDINGOT,L:ID.LAMP},"SUNLANTERN"));;
 PEDGOODS.push(["EMERALD",1,"ROSE",3],["EMERALD",1,"LAVENDER",3],["EMERALD",1,"PINKTULIP",3]);
 PEDGOODS.push(["EMERALD",2,"CANDY",4]);
@@ -4806,17 +4859,17 @@ function carStep(b,dt){const p=b.g.position,ridden=P.ride&&P.ride.b===b,wet=get(
   if(p.y<-10)removeBoat(b);}
 // elevators
 let elevCd=0;
-function techTick(dt){if(!dt)return;fenceTick(dt);elevCd-=dt;if(ME.dead||P.ride||elevCd>0)return;const up=keys.Space,down=keys.KeyC;if(!up&&!down)return;
+function techTick(dt){if(!dt)return;fenceTick(dt);laserTick(dt);elevCd-=dt;if(ME.dead||P.ride||elevCd>0)return;const up=keys.Space,down=keys.KeyC;if(!up&&!down)return;
   const x=Math.floor(P.x),z=Math.floor(P.z);let y=-1;for(const dy of [.05,.6,1.1]){const yy=Math.floor(P.y-dy);if(get(x,yy,z)===ID.ELEVATOR){y=yy;break;}if(solid(get(x,yy,z)))break;}if(y<0)return;
   for(let k=1;k<=40;k++){const yy=up?y+k:y-k;if(yy<1||yy>=CH-2)break;if(get(x,yy,z)===ID.ELEVATOR&&!solid(get(x,yy+1,z))&&!solid(get(x,yy+2,z))){burstColor(P.x,P.y+1,P.z,0xffd040,8);P.y=yy+1;P.vy=0;ME.peak=null;elevCd=.6;
       tone(up?500:700,up?800:400,.25,"sine",.06);toast(up?`🛗 Up ${k} floor${k>1?"s":""}`:`🛗 Down ${k} floor${k>1?"s":""}`,900);return;}}
   elevCd=.6;toast(up?"🛗 No elevator above — put another Elevator block straight above this one.":"🛗 No elevator below.",1600);}
 // TV
 const TVSHOWS=["📺 Channel 1: The Cooking Show — today, pancakes with maple syrup!","📺 Channel 2: Weather — "+"sunny with a chance of chickens.","📺 Channel 3: Nature — the secret life of axolotls.","📺 Channel 4: Cartoons — Captain Pig saves the village again.","📺 Channel 5: Sports — the Shambler team lost 0–12.","📺 Channel 6: News — a Rex was seen near the river. Stay safe!","📺 Channel 7: Music videos 🎶","📺 Channel 8: Building show — how to build a treehouse."];
-function techUse(t,k){if(heldId()===ID.BUILDINGGENERATOR){buildBig(t,false);return true;}if(t.b===ID.TV){const M=META[k]||(META[k]={ch:0});M.ch=((M.ch||0)+1)%TVSHOWS.length;let s2=TVSHOWS[M.ch];if(M.ch===1)s2="📺 Channel 2: Weather — "+(RAIN.on?(RAIN.storm?"a big storm right now ⛈️":"rain right now 🌧"):isNight()?"a clear night 🌙":"sunny ☀️")+".";
+function techUse(t,k){if(heldId()===ID.BUILDINGGENERATOR){buildBig(t,false);return true;}if(t.b===ID.BANKCOUNTER)return bankOpen();if(t.b===ID.TV){const M=META[k]||(META[k]={ch:0});M.ch=((M.ch||0)+1)%TVSHOWS.length;let s2=TVSHOWS[M.ch];if(M.ch===1)s2="📺 Channel 2: Weather — "+(RAIN.on?(RAIN.storm?"a big storm right now ⛈️":"rain right now 🌧"):isNight()?"a clear night 🌙":"sunny ☀️")+".";
     toast(s2,2600);tone(800,1200,.12,"square",.03);burstColor(t.x+.5,t.y+.5,t.z+.5,[0xff4040,0x40ff40,0x4080ff,0xffff40][M.ch%4],6);swing=1;saveSoon();return true;}return false;}
 // phone
-function techHeld(){if(heldId()===ID.STORAGERING)return ringOpen();if(heldId()!==ID.PHONE)return false;phoneOpen();swing=1;return true;}
+function techHeld(){if(heldId()===ID.STORAGERING)return ringOpen();if(heldId()===ID.LASERGUN)return laserFire();if(heldId()!==ID.PHONE)return false;phoneOpen();swing=1;return true;}
 function phoneOpen(){const el=$("#phone");if(!el)return;phoneApp("home");el.classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();}
 function phoneClose(){$("#phone").classList.add("hidden");if(playing&&!TOUCH)lock();}
 function phoneApp(a){const scr=$("#phoneScr");if(!scr)return;const hh=Math.floor((clock*24+6)%24),mm=Math.floor((clock*24*60)%60);const time=`${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
@@ -4993,6 +5046,81 @@ function vehName(v,name){name=String(name||"").trim().slice(0,20);const U=v.g.us
   const s=tagSprite(name),k=vehKind(v);s.position.y=k===4?6.9:k===2?2.1:1.6;v.g.add(s);U.nameS=s;}
 function vehNameUse(v){if(v.netRider){toast("Wait until your friend gets out.",1600);return true;}const what=CARTS.includes(v)?"minecart":v.car?"car":v.balloon?"balloon":"boat";
   const n=window.prompt(`Name this ${what}:`,v.name||"");if(n&&n.trim()){vehName(v,n);takeHeld(1);swing=1;pop(1200,.1,.3);toast(`Your ${what} is called ${v.name}!`,1600);saveSoon();}lock&&lock();return true;}
-window.__bw={creatureUse,vehName,vehNameUse,tagSprite,vehSync,vehGot,get VSENT(){return VSENT;},rideState,seatOn,seatStep,seatTargets,netVeh,fixOldFences,GDROPS,spawnDrop,dropHeld,dropTick,dropGot,pickGot,ammoCount,ammoTake,emberPieces,giveLevels,fizzCharge,ringOpen,buildBig,fenceTick,carStep,placeCar,techTick,techUse,techHeld,phoneOpen,phoneApp,phoneClose,standBoxes,standSync,standGot,netKey,myLook,lookSet,lookCols,armCodes,netArm,lookUI,bedTp,dayKillTick,isMonster,pvpHit,pvpGot,pvpTick,pvpTargets,pvpOn,formUse,formNext,get FORM(){return FORM;},set FORM(v){FORM=v;},set formCd(v){formCd=v;},demonSpawn,demonTick,dinoBrain,lanternUse,set lanternCd(v){lanternCd=v;},get demonMoon(){return demonMoon;},set demonMoon(v){demonMoon=v;},get dashT(){return dashT;},EBOLTS,blastUse,boltTick,elemSpawn,dinoSpawn,elemHit,boomArrow,setTarget:t=>{target=t;},MODLIST,MOD,modSet,modsUI,admCommand,admRun,summon,clearMobs,kindByName,luckyOpen,wandUse,axoTick,v47Gen,adminOpen,adminUI,get ME(){return ME;},genChunk,NET,netHost,netJoin,netLeave,netCommand,netGot,netApplyEdit,netSnap,chatOpen,chatSend,itemByName,get NETOUT(){return NETOUT;},get CKEEP(){return CKEEP;},cryingUse,mailUse,MAIL,gumChew,owlTick,v46Use,v46Held,vegPlant,vegGrow,vegTick,vegBreak,pocketOpen,hammockUse,sandcastleUse,v45Held,v45Use,v45Eat,STATS,GOT,BADGES,G,dailyNow,DAILY,pauseGame,get locked(){return locked;},get TOUCH(){return TOUCH;},AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+// ---- 2026-12-13 (Barbara: "add lasers and stuff"): laser gun, laser emitters (beams between pairs), laser turrets, laser light shows; the town bank ----
+// LZ (declared next to ID) holds every laser block in loaded chunks: genChunk adds the generated ones, set() adds and removes placed ones.
+const LZB=new Map(),LTMP=[],LSHOW=new Map();let lzT=0,lzHurt=0,lzAlarm=0,lzSay=0;
+const lzFoe=m=>isMonster(m)&&!m.K.golem&&!m.K.snowg;
+function lzIs(b){return b===ID.LASEREMITTER||b===ID.LASERTURRET||b===ID.LASERSHOW;}
+function lzTouch(x,y,z,b,old){const k=pk(x,y,z);if(lzIs(b))LZ.set(k,[x,y,z,b,DIM]);else if(lzIs(old))LZ.delete(k);}
+function beamMesh(col,op){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op||.85,depthWrite:false}));scene.add(m);return m;}
+function beamSet(m,a,b,th){m.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);m.scale.set(th,th,Math.max(.01,Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)));m.lookAt(b.x,b.y,b.z);}
+function beamFlash(a,b,col,t,th){const m=beamMesh(col,.9);beamSet(m,a,b,th||.07);LTMP.push({m,t:t||.15,t0:t||.15});}
+const lzSeeThru=b=>!b||!solid(b)||!!BL[b].see||BL[b].water;
+// the laser gun: a straight red beam, 40 blocks, hits the first creature or (with player hitting on) a friend
+function laserFire(){if((ME.lzCd||0)>0)return true;ME.lzCd=.35;swing=1;
+  const o={x:P.x,y:P.y+EYE-.12,z:P.z},d={x:-Math.sin(P.yaw)*Math.cos(P.pitch),y:Math.sin(P.pitch),z:-Math.cos(P.yaw)*Math.cos(P.pitch)};
+  const T=[...MOBS.filter(m=>!m.tamed&&m.hp>0&&!(P.ride&&P.ride.m===m)),...pvpTargets()];let end=40,hit=null,blk=null;
+  for(let s=.3;s<=40;s+=.2){const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s,b=get(Math.floor(x),Math.floor(y),Math.floor(z));
+    if(!lzSeeThru(b)){end=s;blk=[Math.floor(x),Math.floor(y),Math.floor(z),b];break;}
+    const m=T.find(m=>{const q=m.g.position,hw=(m.K.hw||.4)+.1;return Math.abs(x-q.x)<hw&&Math.abs(z-q.z)<hw&&y>q.y&&y<q.y+m.K.h;});if(m){end=s;hit=m;break;}}
+  const e={x:o.x+d.x*end,y:o.y+d.y*end,z:o.z+d.z*end},a={x:o.x-Math.cos(P.yaw)*.25+d.x*.4,y:o.y-.1,z:o.z+Math.sin(P.yaw)*.25+d.z*.4};
+  beamFlash(a,e,0xff2020,.15,.07);beamFlash(a,e,0xffd0d0,.1,.03);burstColor(e.x,e.y,e.z,0xff4040,5);tone(1500,300,.16,"sawtooth",.05);
+  if(hit){if(hit.netp)pvpHit(hit.netp,5,"a laser gun",d.x,d.z,1);else hitMob(hit,7,d.x,d.z);}
+  else if(blk&&blk[3]===ID.TNT){set(blk[0],blk[1],blk[2],0);lightTNT(blk[0],blk[1],blk[2],2.5);}
+  else if(blk&&(blk[3]===ID.ICE||blk[3]===ID.SNOW||blk[3]===ID.SNOWBLOCK)){set(blk[0],blk[1],blk[2],blk[3]===ID.ICE?ID.WATER:0);burstColor(blk[0]+.5,blk[1]+.5,blk[2]+.5,0xffffff,6);}
+  return true;}
+// emitters: two emitters in a straight line (up to 16 apart, nothing solid between; glass is fine) join with a beam
+function lzPairs(){const L=[];for(const [k,e] of LZ){if(e[3]!==ID.LASEREMITTER||e[4]!==DIM)continue;const [x,y,z]=e;if(Math.abs(x-P.x)>48||Math.abs(z-P.z)>48)continue;
+    for(const [ax,ay,az] of [[1,0,0],[0,1,0],[0,0,1]])for(let s=1;s<=16;s++){const b=get(x+ax*s,y+ay*s,z+az*s);if(b===ID.LASEREMITTER){if(s>1)L.push({k:k+">"+ax+ay+az,a:[x,y,z],ax,ay,az,n:s});break;}if(!lzSeeThru(b))break;}}return L;}
+let LPAIRS=[];
+function inBeam(B,x0,y0,z0,x1,y1,z1){const [x,y,z]=B.a,lo=[x+.5-.08,y+.5-.08,z+.5-.08],hi=[x+.5+.08,y+.5+.08,z+.5+.08];if(B.ax){lo[0]=x+1;hi[0]=x+B.n;}if(B.ay){lo[1]=y+1;hi[1]=y+B.n;}if(B.az){lo[2]=z+1;hi[2]=z+B.n;}
+  return x1>lo[0]&&x0<hi[0]&&y1>lo[1]&&y0<hi[1]&&z1>lo[2]&&z0<hi[2];}
+function laserTick(dt){if(!dt)return;if(ME.lzCd>0)ME.lzCd-=dt;lzHurt-=dt;lzAlarm-=dt;lzSay-=dt;
+  for(let i=LTMP.length-1;i>=0;i--){const f=LTMP[i];f.t-=dt;f.m.material.opacity=.9*Math.max(0,f.t/f.t0);if(f.t<=0){scene.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();LTMP.splice(i,1);}}
+  lzT-=dt;if(lzT<=0){lzT=.25;
+    for(const [k,e] of LZ)if(e[4]===DIM&&Math.abs(e[0]-P.x)<64&&Math.abs(e[2]-P.z)<64&&get(e[0],e[1],e[2])!==e[3])LZ.delete(k);
+    LPAIRS=lzPairs();const keep=new Set();
+    for(const B of LPAIRS){keep.add(B.k);let m=LZB.get(B.k);if(!m){m=beamMesh(0xff1818,.8);LZB.set(B.k,m);}const [x,y,z]=B.a;beamSet(m,{x:x+.5+B.ax*.5,y:y+.5+B.ay*.5,z:z+.5+B.az*.5},{x:x+.5+B.ax*(B.n-.5),y:y+.5+B.ay*(B.n-.5),z:z+.5+B.az*(B.n-.5)},.06);}
+    for(const [k,m] of LZB)if(!keep.has(k)){scene.remove(m);m.geometry.dispose();m.material.dispose();LZB.delete(k);}
+    // beams burn monsters
+    for(const m of MOBS.slice()){if(!lzFoe(m)||m.hp<=0)continue;const q=m.g.position,hw=m.K.hw||.4;for(const B of LPAIRS)if(inBeam(B,q.x-hw,q.y,q.z-hw,q.x+hw,q.y+m.K.h,q.z+hw)){hitMob(m,4,0,0);burstColor(q.x,q.y+m.K.h*.5,q.z,0xff3030,4);break;}}
+    // turrets zap the nearest monster within 14 blocks they can see
+    for(const [k,e] of LZ){if(e[3]!==ID.LASERTURRET||e[4]!==DIM)continue;const [x,y,z]=e;if(Math.abs(x-P.x)>48||Math.abs(z-P.z)>48)continue;e.cd=(e.cd||0)-.25;if(e.cd>0)continue;
+      const o={x:x+.5,y:y+.8,z:z+.5};let best=null,bd=14;for(const m of MOBS){if(!lzFoe(m)||m.hp<=0)continue;const q=m.g.position,dd=Math.hypot(q.x-o.x,q.y+m.K.h*.5-o.y,q.z-o.z);if(dd<bd){let ok=true;for(let s=1;s<dd-.5;s+=.5){const b=get(Math.floor(o.x+(q.x-o.x)*s/dd),Math.floor(o.y+(q.y+m.K.h*.5-o.y)*s/dd),Math.floor(o.z+(q.z-o.z)*s/dd));if(!lzSeeThru(b)&&b!==ID.LASERTURRET){ok=false;break;}}if(ok){best=m;bd=dd;}}}
+      if(best){e.cd=.8;const q=best.g.position;beamFlash(o,{x:q.x,y:q.y+best.K.h*.5,z:q.z},0xff2020,.18,.08);hitMob(best,5,q.x-o.x,q.z-o.z);if(Math.hypot(o.x-P.x,o.z-P.z)<24)tone(1700,500,.12,"square",.03);}}}
+  // beams hurt players in Survival; crossing the bank's beams sets off the alarm
+  if(!ME.dead&&LPAIRS.length){const hw=.3;for(const B of LPAIRS)if(inBeam(B,P.x-hw,P.y,P.z-hw,P.x+hw,P.y+1.75,P.z+hw)){
+      if(!survival()){if(lzSay<=0){lzSay=15;toast("🔴 Laser beams can't hurt you in Creative — they burn monsters, and players in Survival.",2400);}break;}
+      if(lzHurt<=0){lzHurt=.5;hurtMe(3,undefined,undefined,"a laser beam");burstColor(P.x,P.y+1,P.z,0xff3030,6);tone(900,200,.15,"sawtooth",.06);}
+      const v=villageNear(P.x,P.z,45);if(v&&lzAlarm<=0){lzAlarm=6;const n=angerGolems(v);toast(`🚨 BANK ALARM! You set off the vault lasers${n?" — the iron golem is coming!":"!"}`,2600);for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?700:950,i%2?950:700,.25,"square",.07),i*260);}
+      break;}}
+  // laser light shows: colourful beams sweeping the sky at night
+  const night=isNight()&&!DIM,now=performance.now()/1000,seen=new Set();
+  if(night)for(const [k,e] of LZ){if(e[3]!==ID.LASERSHOW||e[4]!==DIM||Math.abs(e[0]-P.x)>96||Math.abs(e[2]-P.z)>96)continue;seen.add(k);let S=LSHOW.get(k);
+    if(!S){S=[0,1,2,3].map(i=>beamMesh(new THREE.Color().setHSL(i/4,1,.55),.55));LSHOW.set(k,S);}const [x,y,z]=e;
+    S.forEach((m,i)=>{const a=now*.7+i*Math.PI/2+(x*.3+z*.7),tilt=.35+Math.sin(now*.9+i)*.25,o={x:x+.5,y:y+1,z:z+.5};m.material.color.setHSL((now*.1+i/4)%1,1,.55);beamSet(m,o,{x:o.x+Math.cos(a)*Math.sin(tilt)*60,y:o.y+Math.cos(tilt)*60,z:o.z+Math.sin(a)*Math.sin(tilt)*60},.12);});}
+  for(const [k,S] of LSHOW)if(!seen.has(k)){S.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose();});LSHOW.delete(k);}
+  bankTick();}
+// ---- the bank: keep emeralds safe, and each morning they grow by 1 for every 10 (up to 20 a day). Your account is per world. ----
+let bankNight=null;
+function bankAll(){return lsGet("blockwild.bank",{});}
+function bankGet(){const A=bankAll(),a=A[String(SEED)];return a&&Number.isFinite(+a.b)?+a.b:0;}
+function bankPut(n){const A=bankAll();A[String(SEED)]={b:Math.max(0,Math.floor(n))};lsSet("blockwild.bank",A);}
+function bankTick(){if(DIM||!playing)return;const n=isNight();if(bankNight===true&&!n){const b=bankGet(),i=Math.min(20,Math.floor(b/10));if(i>0){bankPut(b+i);toast(`🏦 Good morning! The bank paid you ${i} emerald${i>1?"s":""} of interest — you have ${b+i} saved.`,3200);}}bankNight=n;}
+function bankOpen(){const el=$("#bank");if(!el)return true;bankDraw();el.classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();return true;}
+function bankClose(){$("#bank").classList.add("hidden");if(playing&&!TOUCH)lock();}
+function bankDraw(msg){const el=$("#bankScr");if(!el)return;const b=bankGet(),cr=MODE==="creative",bag=cr?0:count(ID.EMERALD);
+  el.innerHTML=`<div class="bkT">🏦 Town Bank</div>`+(cr?`<p>In Creative you already have everything — banks are for Survival.</p>`:
+    `<p class="bkBal">Saved here: <b>${b}</b> emerald${b===1?"":"s"}</p><p>In your bag: <b>${bag}</b></p>
+    <div class="bkRow"><span>Put in</span><button data-b="in1">1</button><button data-b="in10">10</button><button data-b="inall">All</button></div>
+    <div class="bkRow"><span>Take out</span><button data-b="out1">1</button><button data-b="out10">10</button><button data-b="outall">All</button></div>
+    <p class="bkNote">Every morning the bank adds 1 emerald for every 10 you keep here (up to 20 a day). Monsters can't take them if you die.</p>`)+(msg?`<p class="bkMsg">${msg}</p>`:"");
+  el.querySelectorAll("button[data-b]").forEach(btn=>btn.onclick=()=>bankDo(btn.dataset.b));}
+function bankDo(a){if(MODE==="creative")return;const b=bankGet(),bag=count(ID.EMERALD);let msg="";
+  if(a.startsWith("in")){const n=a==="inall"?bag:Math.min(bag,+a.slice(2));if(n<=0)msg="You have no emeralds to put in.";else{takeItems(ID.EMERALD,n);bankPut(b+n);msg=`Put in ${n}. 💚`;pop(2400,.08,.2);}}
+  else{const n=a==="outall"?b:Math.min(b,+a.slice(3));if(n<=0)msg="Nothing saved yet.";else{bankPut(b-n);give(ID.EMERALD,n);msg=`Took out ${n}.`;pop(1800,.08,.2);}}
+  hud();bankDraw(msg);}
+$("#bankX").onclick=bankClose;
+window.__bw={laserFire,laserTick,lzPairs,get LPAIRS(){return LPAIRS;},LZ,bankOpen,bankDo,bankGet,bankPut,bankTick,villageIn,makeVillage,creatureUse,vehName,vehNameUse,tagSprite,vehSync,vehGot,get VSENT(){return VSENT;},rideState,seatOn,seatStep,seatTargets,netVeh,fixOldFences,GDROPS,spawnDrop,dropHeld,dropTick,dropGot,pickGot,ammoCount,ammoTake,emberPieces,giveLevels,fizzCharge,ringOpen,buildBig,fenceTick,carStep,placeCar,techTick,techUse,techHeld,phoneOpen,phoneApp,phoneClose,standBoxes,standSync,standGot,netKey,myLook,lookSet,lookCols,armCodes,netArm,lookUI,bedTp,dayKillTick,isMonster,pvpHit,pvpGot,pvpTick,pvpTargets,pvpOn,formUse,formNext,get FORM(){return FORM;},set FORM(v){FORM=v;},set formCd(v){formCd=v;},demonSpawn,demonTick,dinoBrain,lanternUse,set lanternCd(v){lanternCd=v;},get demonMoon(){return demonMoon;},set demonMoon(v){demonMoon=v;},get dashT(){return dashT;},EBOLTS,blastUse,boltTick,elemSpawn,dinoSpawn,elemHit,boomArrow,setTarget:t=>{target=t;},MODLIST,MOD,modSet,modsUI,admCommand,admRun,summon,clearMobs,kindByName,luckyOpen,wandUse,axoTick,v47Gen,adminOpen,adminUI,get ME(){return ME;},genChunk,NET,netHost,netJoin,netLeave,netCommand,netGot,netApplyEdit,netSnap,chatOpen,chatSend,itemByName,get NETOUT(){return NETOUT;},get CKEEP(){return CKEEP;},cryingUse,mailUse,MAIL,gumChew,owlTick,v46Use,v46Held,vegPlant,vegGrow,vegTick,vegBreak,pocketOpen,hammockUse,sandcastleUse,v45Held,v45Use,v45Eat,STATS,GOT,BADGES,G,dailyNow,DAILY,pauseGame,get locked(){return locked;},get TOUCH(){return TOUCH;},AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
