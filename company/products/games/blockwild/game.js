@@ -5243,21 +5243,22 @@ function riseBest(k){const v=+lsGet(k,0);return Number.isFinite(v)?v:0;}
 function riseHud(){let el=$("#riseHud");if(!el){el=document.createElement("div");el.id="riseHud";el.style.cssText="position:fixed;top:34px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;font:800 16px system-ui;color:#fff;text-shadow:0 2px 4px #000,0 0 10px #ff3a00;text-align:center;white-space:nowrap";document.body.appendChild(el);}
   if(!RISE.on||!playing){el.style.display="none";return;}el.style.display="";const ly=Math.floor(RISE.y),me=Math.floor(P.y),gap=me-ly,bt=riseBest("blockwild.risebest"),bh=riseBest("blockwild.risehigh");
   el.innerHTML=RISE.cd>0?`🌋⬆️ The lava rises in ${Math.ceil(RISE.cd)}…`:`🌋 Lava level: <b>${ly}</b> / you: <b>${me}</b>${gap<=3&&gap>=0?" ⚠️":""}${survival()?` · ⏱️ ${lavaFmt(RISE.t)}`:" <small>(Creative)</small>"}${bt?` <small>· best ${lavaFmt(bt)}, height ${bh}</small>`:""}${RISE.grace>0?` <small>· 🛡️ ${Math.ceil(RISE.grace)}</small>`:""}`;}
-function riseReset(){RISE.y=riseLow();RISE.t=0;RISE.round++;}
+function riseStartY(){return Math.max(riseLow(),Math.floor(P.y)-8);}
+function riseReset(){RISE.y=riseStartY();RISE.t=0;RISE.round++;}
 function riseSync(){const want=MOD("rise");if(want===RISE.on)return;RISE.on=want;
-  if(want){risePlane();RISE.local=false;RISE.cd=3;RISE.said=0;RISE.run=false;RISE.y=riseLow();RISE.t=0;RISE.hi=Math.floor(P.y);toast("🌋⬆️ The lava is about to RISE! Build up, climb trees and towers!",2800);}
+  if(want){risePlane();RISE.local=false;RISE.cd=3;RISE.said=0;RISE.run=false;RISE.y=riseStartY();RISE.t=0;RISE.hi=Math.floor(P.y);toast("🌋⬆️ The lava is about to RISE! Build up, climb trees and towers!",2800);}
   else{riseDrop();RISE.run=false;}riseHud();}
 function riseNet(c){if(!NET.guest||!Number.isFinite(+c.y))return;if(c.r!==undefined&&c.r!==RISE.netR){RISE.netR=c.r;RISE.local=false;}if(!RISE.local){RISE.y=+c.y;if(RISE.cd>0&&c.go){RISE.cd=0;RISE.run=true;}}}
 function riseDeath(){if(!RISE.on||!RISE.run)return;const bt=riseBest("blockwild.risebest");if(RISE.t>bt){lsSet("blockwild.risebest",Math.floor(RISE.t));toast(`🏆 New best! You survived the rising lava for ${lavaFmt(RISE.t)}`,3200);}
   else toast(`🌋 The lava got you after ${lavaFmt(RISE.t)} (best ${lavaFmt(bt)})`,3000);RISE.run=false;if(NET.guest)RISE.local=true;riseReset();}
-function riseRespawn(){if(!RISE.on||RISE.cd>0)return;setTimeout(()=>{RISE.y=Math.min(RISE.y,riseLow());RISE.t=0;RISE.run=true;RISE.grace=4;toast("🛡️ The lava went back down — 4 safe seconds!",2200);},30);}
+function riseRespawn(){if(!RISE.on||RISE.cd>0)return;setTimeout(()=>{RISE.y=Math.min(RISE.y,riseStartY());RISE.t=0;RISE.run=true;RISE.grace=4;toast("🛡️ The lava went back down — 4 safe seconds!",2200);},30);}
 function riseTick(dt){riseSync();if(!RISE.on)return;
   if(RISE.tex){RISE.tex.offset.x=(RISE.tex.offset.x+dt*.03)%1;RISE.tex.offset.y=(RISE.tex.offset.y+dt*.017)%1;}
   if(RISE.plane){RISE.plane.position.set(Math.round(P.x),RISE.y+.02*Math.sin(performance.now()/400),Math.round(P.z));RISE.plane.material.opacity=.8+.08*Math.sin(performance.now()/300);}
   RISE.hudT-=dt;if(RISE.hudT<=0){RISE.hudT=.2;riseHud();}
   if(RISE.cd>0){RISE.cd-=dt;const n=Math.ceil(RISE.cd);if(n!==RISE.said&&n>0){RISE.said=n;tone(500+n*120,500+n*120,.15,"square",.05);}if(RISE.cd<=0){RISE.run=true;RISE.t=0;toast("🌋⬆️ The lava is RISING!",2000);tone(200,600,.6,"sawtooth",.06);}return;}
   // the level climbs (faster as the run goes on)
-  const per=Math.max(3,9-RISE.t/40);RISE.y+=dt/per*RISE.mul;
+  const per=Math.max(1.5,4-RISE.t/50);/* Barbara 2026-12-13 "not rising": was 9 s → 3 s per block, starting in the deepest valley */RISE.y+=dt/per*RISE.mul;
   if(RISE.y>=CH-1){if(!ME.dead&&survival()){toast("🏆 Survived to the sky! The lava starts again from the bottom.",3600);jingle([0,4,7,12,16,19,24],"triangle",.09);const bt=riseBest("blockwild.risebest");if(RISE.t>bt)lsSet("blockwild.risebest",Math.floor(RISE.t));}riseReset();}
   if(!NET.guest&&NET.on&&NET.host){RISE.send-=dt;if(RISE.send<=0){RISE.send=2;NET.cmds.push({to:0,c:{k:"lavarise",y:+RISE.y.toFixed(2),r:RISE.round,go:1}});}}
   if(RISE.run&&!ME.dead&&survival())RISE.t+=dt;if(RISE.grace>0)RISE.grace-=dt;
