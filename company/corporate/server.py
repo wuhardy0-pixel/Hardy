@@ -3801,7 +3801,7 @@ def bw_join(code):
         _bw_event(r, "info", text=f"👋 {me['name']} joined the world.")
         return jsonify(ok=True, code=r["code"], player=me["id"], token=me["token"], snap=r["snap"],
                        edits=_bw_since(r, r["snap_seq"], cap=BW_LOG_MAX), seq=r["seq"], ev=r["ev_n"], players=_bw_players(r),
-                       drops=[{k: v for k, v in d.items() if k != "t"} for d in r.get("drops", {}).values()])
+                       drops=[{k: v for k, v in d.items() if k != "t"} for d in r.get("drops", {}).values()], veh=list(r.get("veh", {}).values()))
 @app.post("/api/blocks/<code>/snap")
 def bw_snap(code):
     if (request.content_length or 0) > BW_SNAP_MAX: return jsonify(error="Too big."), 413
@@ -3854,6 +3854,24 @@ def bw_tick(code):
             for did in pk_[:20]:
                 it = D.pop(str(did)[:24], None)
                 if it: _bw_event(r, "pick", by=0, did=it["id"], got=me["id"], st=it["st"])
+        # 2026-12-12: boats, cars, balloons and minecarts in the room — upserts and removals, passed on to everyone
+        V = r.setdefault("veh", {})
+        vv = x.get("veh")
+        if isinstance(vv, list):
+            for d in vv[:30]:
+                if not isinstance(d, dict) or len(str(d)) > 800: continue
+                uid = re.sub(r"[^A-Za-z0-9_-]", "", str(d.get("uid") or ""))[:24]
+                if not uid: continue
+                if d.get("gone"):
+                    if V.pop(uid, None) is not None: _bw_event(r, "veh", by=me["id"], d={"uid": uid, "gone": 1})
+                    continue
+                if uid not in V and len(V) >= 200: continue
+                c = d.get("c") if isinstance(d.get("c"), dict) else None
+                it = {"uid": uid, "k": int(_sr_num(d.get("k"), 9)), "x": round(_sr_num(d.get("x"), 1e7), 2), "y": round(_sr_num(d.get("y"), 1e4), 2),
+                      "z": round(_sr_num(d.get("z"), 1e7), 2), "yaw": round(_sr_num(d.get("yaw"), 100), 2), "rider": int(_sr_num(d.get("rider"), 1e6))}
+                if c: it["c"] = {"x": int(_sr_num(c.get("x"), 1e7)), "y": int(_sr_num(c.get("y"), 1e4)), "z": int(_sr_num(c.get("z"), 1e7)), "uid": uid}
+                V[uid] = it
+                _bw_event(r, "veh", by=me["id"], d=it)
         hits = x.get("hit")   # 2026-12-12: players hitting each other — passed on to the player who was hit
         if isinstance(hits, list):
             live = {p["id"] for p in r["players"] if not p["left"] and p["id"] != me["id"]}
