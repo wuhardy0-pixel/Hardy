@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chomper Step</title><link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:20px 20px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:18px}
+.wrap>h1{grid-column:1/-1;margin:0;font-size:28px}.wrap>p.lead{grid-column:1/-1;margin:-8px 0 0;color:var(--soft)}
+.stagebox{background:radial-gradient(ellipse at 50% 35%,#fff 0%,#efe9df 80%);border:1px solid var(--line);border-radius:18px;padding:10px}
+svg{width:100%;height:auto;display:block}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 4px 2px}.ctl input{flex:1;min-width:140px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:12px;transition:all .25s}
+.st b{flex:0 0 26px;height:26px;border-radius:50%;background:#e9e3d8;display:grid;place-items:center;font-size:13px}
+.st p{margin:0;font-size:14.5px;color:var(--soft)}.st h3{margin:0 0 2px;font-size:15px}
+.st.on{border-color:var(--accent);box-shadow:0 0 0 3px #f0a23a33}.st.on b{background:var(--accent)}
+.lbl{font:600 13px system-ui,sans-serif;fill:#3b4652}.lbl.s{font-weight:500;fill:#6b7682}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+</style></head><body>
+<header><a href="idea-7.html">← Chomper</a><span class="pager"><b>How the step works</b></span></header>
+<div class="wrap">
+<h1>How Chomper's step opens the lids</h1>
+<p class="lead">This is a side cut-away with the front on the left, at the printer-sized measurements (28 × 24 × 26.5 cm body). One step opens both lids, and you only see the near one here.</p>
+<div class="stagebox">
+<svg id="s" viewBox="0 -70 640 870" role="img" aria-label="Animated side cut-away of the step lever, push rod and lid"></svg>
+<div class="ctl"><button id="play" class="on">❚❚ Pause</button><button id="slow">🐢 Slow</button><input id="t" type="range" min="0" max="1000" value="0" aria-label="Pedal position"><span style="font-size:13px;color:var(--soft)">drag to press by hand</span></div>
+</div>
+<div class="steps" id="steps">
+<div class="st"><b>1</b><div><h3>Step on the toe</h3><p>The orange toe is the front end of a long lever under Chomper's belly. It goes down about 1.6 cm and stays well clear of the floor.</p></div></div>
+<div class="st"><b>2</b><div><h3>The seesaw tips</h3><p>The lever turns on a pivot pin under the middle of the belly, so its back end goes <i>up</i>.</p></div></div>
+<div class="st"><b>3</b><div><h3>The rod pushes up</h3><p>A thin metal rod (4 mm, bought) rises inside the back wall, in a channel behind the bins.</p></div></div>
+<div class="st"><b>4</b><div><h3>The lid swings open</h3><p>The rod pushes a short arm under the lid, 1.5 cm in front of the hinge. A 2.3 cm push that close to the hinge swings the lid all the way up to 90°, standing straight up. A cross-bar on top of the rod lifts both lids together.</p></div></div>
+<div class="st"><b>5</b><div><h3>Let go: the spring closes it</h3><p>At 90° the lid stands straight up, so its weight alone won't close it. A small spring (red, bought) pulls the toe back up, which pulls the rod down and tips the lids shut. A stop on the lever keeps them from going past 90°. The jaw ring with the teeth doesn't move; you only lift it to change the bag.</p></div></div>
+</div>
+</div>
+<script>
+const S = document.getElementById('s'), NS = 'http://www.w3.org/2000/svg';
+const X = x => 70 + (x + 70) * 1.55, Y = y => 760 - y * 1.55;            // mm → screen
+const el = (t, a, p = S) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const poly = pts => pts.map(([x, y]) => X(x) + ',' + Y(y)).join(' ');
+// fixed parts --------------------------------------------------------------
+el('line', { x1: 0, y1: Y(0), x2: 640, y2: Y(0), stroke: '#b9b0a2', 'stroke-width': 2 });
+[[8, 88], [152, 232]].forEach(([a, b]) => el('rect', { x: X(a), y: Y(45), width: X(b) - X(a), height: Y(0) - Y(45), rx: 8, fill: '#4e9b7d' }));
+el('rect', { x: X(0), y: Y(265), width: X(240) - X(0), height: Y(45) - Y(265), rx: 14, fill: '#86cdb0', 'fill-opacity': .28, stroke: '#4e9b7d', 'stroke-width': 3 });
+el('rect', { x: X(21), y: Y(251), width: X(205) - X(21), height: Y(48) - Y(251), fill: '#2f6fd6', 'fill-opacity': .85, rx: 3 });
+el('rect', { x: X(9), y: Y(251), width: X(217) - X(9), height: 6, fill: '#2f6fd6' });
+el('rect', { x: X(6), y: Y(259), width: X(220) - X(6), height: Y(251) - Y(259), fill: '#fafafa', stroke: '#9aa3ad', rx: 2 });
+el('rect', { x: X(211), y: Y(262), width: X(225) - X(211), height: Y(48) - Y(262), fill: '#fff', 'fill-opacity': .5, stroke: '#9aa3ad', 'stroke-dasharray': '4 3' });
+el('text', { x: X(110), y: Y(150), class: 'lbl', fill: '#fff', 'text-anchor': 'middle', style: 'fill:#fff' }).textContent = 'bin';
+el('text', { x: X(-62), y: Y(255), class: 'lbl s' }).textContent = 'jaw ring (stays put)';
+el('line', { x1: X(-10), y1: Y(258), x2: X(8), y2: Y(255), stroke: '#9aa3ad' });
+el('text', { x: X(232), y: Y(140), class: 'lbl s', transform: `rotate(-90 ${X(232)} ${Y(140)})`, 'text-anchor': 'middle' }).textContent = 'rod channel';
+// moving parts --------------------------------------------------------------
+const rod = el('line', { stroke: '#6f7782', 'stroke-width': 6, 'stroke-linecap': 'round' });
+const bar = el('rect', { width: 26, height: 7, rx: 2, fill: '#6f7782' });
+const lever = el('polygon', { fill: '#f0a23a', stroke: '#b86f0e', 'stroke-width': 1.5 });
+const pedal = el('rect', { width: 0, height: 0, rx: 6, fill: '#f0a23a', stroke: '#b86f0e', 'stroke-width': 1.5 });
+el('rect', { x: X(54), y: Y(45), width: X(66) - X(54), height: Y(28) - Y(45), fill: '#3b4652' });
+el('circle', { cx: X(60), cy: Y(28), r: 7, fill: '#3b4652' }); el('circle', { cx: X(60), cy: Y(28), r: 2.5, fill: '#fff' });
+const spring = el('polyline', { fill: 'none', stroke: '#c2410c', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+const springLbl = el('text', { class: 'lbl', style: 'fill:#c2410c' }); springLbl.textContent = 'spring';
+const lid = el('g', {});
+el('rect', { x: X(0), y: Y(285), width: X(240) - X(0), height: Y(265) - Y(285), rx: 10, fill: '#2f6fd6' }, lid);
+el('polygon', { points: poly([[222, 265], [214, 251], [219, 249], [228, 265]]), fill: '#2f6fd6', stroke: '#1d4fa8' }, lid);
+el('circle', { cx: X(70), cy: Y(304), r: 22 * 1.55, fill: '#fafafa' }, lid); el('circle', { cx: X(74), cy: Y(310), r: 10 * 1.55, fill: '#222' }, lid);
+el('circle', { cx: X(232), cy: Y(265), r: 6, fill: '#3b4652' });
+const foot = el('g', {});
+el('path', { d: 'M-48,-120 C-40,-60 -40,-30 -46,0 L60,0 Q70,-18 40,-26 L10,-34 C4,-70 6,-100 10,-120 Z', fill: '#e8b896', stroke: '#b98563', 'stroke-width': 2 }, foot);
+el('path', { d: 'M-50,-8 L62,-8 Q74,0 62,8 L-50,8 Z', fill: '#5a4a6b' }, foot);
+const lab = [['toe', -55, 6], ['lever', 30, 12], ['pivot', 100, 8], ['push rod', 205, 120], ['lid arm', 190, 246], ['hinge', 236, 272]].map(([t]) => el('text', { class: 'lbl' }));
+lab[0].textContent = 'step here'; lab[1].textContent = 'lever'; lab[2].textContent = 'pivot pin'; lab[3].textContent = 'push rod'; lab[4].textContent = 'lid arm'; lab[5].textContent = 'hinge';
+// kinematics -----------------------------------------------------------------
+const H = [232, 265], ARM = [-15, -8], PIV = [60, 28], REAR = 157, FRONT = 110, MAXLID = 90 * Math.PI / 180;
+function pose(u) { // u 0..1 = how far the lid is open
+  const th = u * MAXLID, rot = ([x, y]) => [x * Math.cos(th) + y * Math.sin(th), -x * Math.sin(th) + y * Math.cos(th)];
+  const a = rot(ARM), tip = [H[0] + a[0], H[1] + a[1]], rise = a[1] - ARM[1], ph = Math.asin(rise / REAR);
+  lid.setAttribute('transform', `rotate(${th * 180 / Math.PI} ${X(H[0])} ${Y(H[1])})`);
+  const rear = [PIV[0] + REAR * Math.cos(ph), PIV[1] + REAR * Math.sin(ph)], front = [PIV[0] - FRONT * Math.cos(ph), PIV[1] - FRONT * Math.sin(ph)];
+  const n = [-Math.sin(ph) * 4, Math.cos(ph) * 4];
+  lever.setAttribute('points', poly([[front[0] + n[0], front[1] + n[1]], [rear[0] + n[0], rear[1] + n[1]], [rear[0] - n[0], rear[1] - n[1]], [front[0] - n[0], front[1] - n[1]]]));
+  const pw = 50, ph2 = 14; pedal.setAttribute('x', X(front[0] - pw / 2 + 5)); pedal.setAttribute('y', Y(front[1] + ph2 / 2)); pedal.setAttribute('width', pw * 1.55); pedal.setAttribute('height', ph2 * 1.55);
+  pedal.setAttribute('transform', `rotate(${-ph * 180 / Math.PI} ${X(front[0])} ${Y(front[1])})`);
+  const rx = 217; rod.setAttribute('x1', X(rx)); rod.setAttribute('x2', X(rx)); rod.setAttribute('y1', Y(rear[1])); rod.setAttribute('y2', Y(tip[1] - 3));
+  bar.setAttribute('x', X(rx) - 13); bar.setAttribute('y', Y(tip[1] - 2));
+  foot.setAttribute('transform', `translate(${X(front[0] + 2)},${Y(front[1] + ph2 / 2 + 1)}) scale(.95)`);
+  const L = [[front[0] - 30, front[1] + 30], [120, PIV[1] + 22], [PIV[0] + 6, PIV[1] - 16], [rx + 8, 120 + rise], [tip[0] - 56, tip[1] - 14], [H[0] + 4, H[1] + 10]];
+  lab.forEach((t, i) => { t.setAttribute('x', X(L[i][0])); t.setAttribute('y', Y(L[i][1])); });
+  const sp = [PIV[0] - 40 * Math.cos(ph), PIV[1] - 40 * Math.sin(ph)], top = 45, n2 = 9, pts = [[sp[0], sp[1] + 3]];
+  for (let i = 1; i < n2; i++) pts.push([sp[0] + (i % 2 ? -4 : 4), sp[1] + 3 + (top - sp[1] - 3) * i / n2]); pts.push([sp[0], top]);
+  spring.setAttribute('points', poly(pts)); springLbl.setAttribute("x", X(sp[0] + 8)); springLbl.setAttribute('y', Y(top - 6));
+  return { u };
+}
+// timeline -----------------------------------------------------------------
+const steps = [...document.querySelectorAll('.st')], slider = document.getElementById('t');
+let t0 = performance.now(), playing = !/still/.test(location.search), speed = 1;
+const CYCLE = 5.6;
+function curve(s) { // seconds in cycle → [lid open 0..1, step index]
+  const e = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  if (s < 0.8) return [0, 0];
+  if (s < 2.4) { const k = (s - 0.8) / 1.6; return [e(k), k < .3 ? 0 : k < .55 ? 1 : k < .75 ? 2 : 3]; }
+  if (s < 3.8) return [1, 3];
+  if (s < 5.0) return [1 - e((s - 3.8) / 1.2), 4];
+  return [0, 4];
+}
+function show(u, k) { pose(u); steps.forEach((x, i) => x.classList.toggle('on', i === k)); }
+const q = location.search.match(/u=([\d.]+)/);
+if (q) { playing = false; show(+q[1], 3); }
+(function loop(now) {
+  if (playing) { const s = ((now - t0) / 1000 * speed) % CYCLE, [u, k] = curve(s); show(u, k); slider.value = Math.round(u * 1000); }
+  requestAnimationFrame(loop);
+})(t0);
+if (!q) show(0, 0);
+document.getElementById('play').onclick = e => { playing = !playing; t0 = performance.now(); e.target.textContent = playing ? '❚❚ Pause' : '▶ Play'; e.target.classList.toggle('on', playing); };
+document.getElementById('slow').onclick = e => { speed = speed === 1 ? .4 : 1; e.target.classList.toggle('on', speed !== 1); t0 = performance.now(); };
+slider.oninput = () => { playing = false; const b = document.getElementById('play'); b.textContent = '▶ Play'; b.classList.remove('on'); const u = slider.value / 1000; show(u, u < .05 ? 0 : u < .3 ? 1 : u < .6 ? 2 : 3); };
+</script></body></html>

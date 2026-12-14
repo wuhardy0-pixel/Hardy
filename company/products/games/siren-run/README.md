@@ -1,5 +1,13 @@
 # Siren Run
 
+## Night Shift · December 14, 2026
+
+Choose **90s Pursuit** for a rolling start with a passenger and police already in pursuit. Survive until the hideout opens, then follow the green arrow to collect the job payout and a $500 bonus. **Drive** starts at the garage with regular jobs and free exploration.
+
+New drivers start in the black Noir GT. Existing drivers keep their current selection and can switch to the free coupe in the garage. The Ridge pickup costs $2,100. Wrenches and garage service refill fuel. Reserve power keeps the car moving at reduced speed. On foot, face a low barrier and press J to vault.
+
+Open **Graphics & audio** on the title screen to set effects and music volume separately. Low disables planar reflections and shadows. Medium, High and Ultra increase reflection resolution and the display pixel ratio cap. Night and rain hold while the menu is open, then the weather and clock resume when you play.
+
 **On hardywu.com at /play/siren/** (Barbara, 2026-12-03: "post on website"; it was local only before). Served from this folder by server.py like the other hosted games, so use relative paths only.
 
 An original cartoon getaway-driving game (inspired by the kind of play in police-chase games, but our own name, town, cars, characters and look):

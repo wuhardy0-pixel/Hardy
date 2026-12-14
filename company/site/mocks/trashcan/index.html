@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trash Can Ideas</title><link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 50px}
+.wrap>h1{margin:0 0 4px;font-size:32px}.lead{color:var(--soft);margin:0 0 6px;font-size:17px;max-width:860px}
+.five{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 22px}.five span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+.five b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);font-size:12px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+.card:hover{outline:3px solid var(--accent)}
+.card img{width:100%;aspect-ratio:9/8;object-fit:cover;background:#efe9df;display:block}
+.card div{padding:12px 14px 14px}.card h2{margin:0 0 4px;font-size:18px}.card h2 small{color:#a2680d;font-size:13px;margin-right:6px}
+.card p{margin:0;color:var(--soft);font-size:14px}
+h3.t{margin:34px 0 10px;font-size:20px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#fffaf1;font-size:13px}td:first-child{font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.ask{margin-top:24px;background:#fff7e8;border:1px solid #f3d6a2;border-radius:14px;padding:14px 18px;font-size:15.5px}
+</style></head><body>
+<div class="wrap">
+<h1>Trash can: 7 ideas</h1>
+<p class="lead">Every idea has all five features. Open one to turn it around in 3D and press <b>Show me</b> to see each feature move.</p>
+<div class="five"><span><b>1</b>Bag clamp, so the bag never slips in</span><span><b>2</b>Bag dispenser</span><span><b>3</b>Foot pedal</span><span><b>4</b>Wheels</span><span><b>5</b>Two bins: blue recycling, black trash</span></div>
+<div class="grid" id="grid"></div>
+<h3 class="t">Side by side</h3>
+<div class="scroll"><table id="cmp"></table></div>
+<div class="ask">You can pick one idea, or mix and match, for example <i>"Chomper's teeth clamp with the Roller's wheels"</i>.</div>
+</div>
+<script src="designs.js"></script>
+<script>
+const D=window.DESIGNS, short={
+ clamp:['Hinged frame pinches bag','Snap-on collar','Quarter-turn twist ring','Flip-down cam levers','Magnetic bars','Corner twist hooks','Ring of teeth bites bag'],
+ bags:['Side cassette, pull up','Roll in the top ridge','Spare bags in the base, already threaded','Cassette on the back','Tissue-box slot on top','Drawer in the base','Comes out over the tongue'],
+ pedal:['Two pedals, one per colour','One wide pedal opens both','One pedal, two-colour lid','One pedal, whole lid','Toe pedal per door, tips it out','Front pedal + side pedal','Big toe opens both mouths'],
+ wheels:['4 casters, 2 lock','2 big rear wheels','3 hidden ball wheels','2 big wheels + pull handle','4 locking casters','4 casters','Casters inside its feet'],
+ bins:['Side by side','Side by side, under wings','Two half-moons','Side by side, narrow','Ride on the doors','Black front, blue back','Side by side, two mouths']};
+document.getElementById('grid').innerHTML=D.map((d,i)=>`<a class="card" href="idea-${i+1}.html"><img src="thumbs/${i+1}.png" alt="${d.name}"><div><h2><small>${i+1}</small>${d.name}</h2><p>${d.pitch}</p></div></a>`).join('');
+const rows=[['Bag clamp','clamp'],['Bag dispenser','bags'],['Foot pedal','pedal'],['Wheels','wheels'],['Two bins','bins']];
+document.getElementById('cmp').innerHTML=`<tr><th></th>${D.map((d,i)=>`<th><a href="idea-${i+1}.html">${i+1}. ${d.name}</a></th>`).join('')}</tr>`+
+ rows.map(([n,k])=>`<tr><td>${n}</td>${short[k].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')+
+ `<tr><td>Size (cm)</td>${D.map(d=>`<td>${d.size.match(/[\d.]+[^.]*?tall|[\d.]+ across[^.]*?tall/)[0].replace('About ','')}</td>`).join('')}</tr>`;
+</script></body></html>

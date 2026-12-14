@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- Mock of an Amazon-style product page for the Blue Crab Gauge (2026-10-31), for Barbara's review.
+     Pictures: img/crab-gauge-1..8.webp (made by slides.html). Video: crab-gauge.mp4 (made from video.html). -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Crab Gauge · Hardy's 3D (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#14304d;--ink:#1d2b3a;--soft:#5a6f84;--orange:#e07020;--line:#e3e8ee;--ok:#1f9d55}
+  *{box-sizing:border-box}body{margin:0;font-family:"DM Sans",sans-serif;color:var(--ink);background:#fff}
+  h1,h2,h3{font-family:Nunito,sans-serif;font-weight:900;color:var(--navy);margin:0}
+  .mock{background:#fff4e3;border-bottom:1px solid #f1d6b0;padding:10px 24px;font-size:14px;color:#7a4a17}
+  .wrap{max-width:1380px;margin:0 auto;padding:20px 24px}
+  .crumbs{font-size:13px;color:var(--soft);margin-bottom:14px}
+  .pdp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 290px;gap:32px;align-items:start}
+  .gallery{display:grid;grid-template-columns:64px 1fr;gap:12px;position:sticky;top:12px}
+  .thumbs{display:flex;flex-direction:column;gap:8px}
+  .thumbs button{width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;position:relative}
+  .thumbs button img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumbs button.sel{border:2px solid var(--orange);box-shadow:0 0 0 3px #ffe1c2}
+  .thumbs .vid span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,25,45,.35);color:#fff;font:900 11px Nunito;letter-spacing:.04em}
+  .thumbs .vid span::before{content:"";width:0;height:0;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-bottom:22px;position:absolute}
+  .main{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;position:relative;background:#fff;cursor:zoom-in}
+  .main img,.main video{width:100%;height:100%;object-fit:contain;display:block}
+  .main video{background:#000}
+  .main .lens{position:absolute;inset:0;background-repeat:no-repeat;background-size:220%;opacity:0;transition:opacity .15s}
+  .main:hover .lens{opacity:1}
+  .count{font-size:13px;color:var(--soft);text-align:center;margin-top:8px}
+  .info h1{font-size:30px;line-height:1.15}
+  .by{color:#0b6aa8;font-size:14px;margin:6px 0}
+  .stars{color:#f5a623;font-size:18px;letter-spacing:1px}.stars small{color:#0b6aa8;font-size:14px;margin-left:6px;letter-spacing:0}
+  .badge{display:inline-block;background:var(--navy);color:#fff;font:800 12px Nunito;padding:4px 10px;border-radius:6px;margin:8px 0}
+  hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .price{font-family:Nunito;font-weight:900;font-size:36px;color:var(--ink)}.price sup{font-size:16px;vertical-align:top;position:relative;top:8px}
+  .facts{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:15px;margin:10px 0}.facts b{font-weight:700}
+  .about h3{font-size:22px;margin:18px 0 8px}
+  .about ul{padding-left:20px;margin:0}.about li{margin:0 0 10px;line-height:1.5;font-size:15px}.about li b{font-weight:700}
+  .buy{border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:12px}
+  .buy .price{font-size:30px}
+  .ship{font-size:14px;margin:8px 0}.ship b{color:var(--ok)}
+  .stock{color:var(--ok);font:900 20px Nunito;margin:10px 0}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+  .swatches button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d3dc;cursor:pointer}
+  .swatches button.sel{box-shadow:0 0 0 3px var(--orange)}
+  .cname{font-size:14px;color:var(--soft)}
+  select{width:100%;padding:8px;border-radius:10px;border:1px solid #c9d3dc;margin:10px 0;font:inherit}
+  .btn{display:block;width:100%;border:0;border-radius:999px;padding:12px;font:800 16px Nunito;cursor:pointer;margin:8px 0}
+  .add{background:#ffd23f;color:#2b2100}.now{background:var(--orange);color:#fff}
+  .small{font-size:13px;color:var(--soft);line-height:1.6}
+  section.more{margin-top:46px}
+  section.more h2{font-size:28px;margin-bottom:14px}
+  .video-box{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:center}
+  .video-box video{width:100%;border-radius:14px;background:#000}
+  .video-box p{font-size:17px;line-height:1.6}
+  .aplus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .aplus img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+  .problem{background:#f3f8fc;border-radius:18px;padding:26px 30px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .problem h3{font-size:20px;margin-bottom:6px}.problem p{margin:0;line-height:1.55;color:#33475b}
+  .qa dt{font-weight:700;margin-top:14px}.qa dd{margin:4px 0 0;color:#33475b;line-height:1.55}
+  .qa dt::before{content:"Q: ";color:var(--orange)}.qa dd::before{content:"A: ";font-weight:700}
+  @media (max-width:1050px){.pdp{grid-template-columns:1fr}.gallery,.buy{position:static}.video-box,.problem,.aplus{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="mock"><b>Mock for Barbara’s review.</b> Nothing here is live.</div>
+<div class="wrap">
+  <div class="crumbs">Shop › Tools › Blue Crab Gauge</div>
+  <div class="pdp">
+    <div>
+      <div class="gallery">
+        <div class="thumbs" id="thumbs"></div>
+        <div><div class="main" id="main"></div><div class="count" id="count">Roll over the picture to zoom in</div></div>
+      </div>
+    </div>
+
+    <div class="info">
+      <h1>Blue Crab Gauge: Keeper or Throw-Back in 1 Second, Exactly 5 Inches Point to Point, Rust-Proof, with Hang Hole</h1>
+      <div class="by">Made to order by Hardy Wu</div>
+      <div class="stars" style="color:#c9d3dc">★★★★★<small>New: be the first to review</small></div>
+      <span class="badge">Printed to order</span>
+      <hr>
+      <div class="price"><sup>$</sup>13<sup>99</sup></div>
+      <div class="ship"><b>FREE shipping</b> in the US · arrives in 3 to 5 days</div>
+      <div class="facts">
+        <b>Size</b><span>5.00 in (127 mm) point to point, 2.7 in tall</span>
+        <b>Weight</b><span>22 grams</span>
+        <b>Material</b><span>3D-printed plastic, one solid piece</span>
+        <b>Colours</b><span>7: orange, red, purple, blue, black, white, clear</span>
+        <b>Best for</b><span>Checking blue crabs, measuring bait</span>
+      </div>
+      <hr>
+      <div class="about">
+        <h3>About this item</h3>
+        <ul>
+          <li><b>KEEPER OR THROW-BACK IN 1 SECOND.</b> The gauge is exactly 5 inches from point to point. Lay it across the crab’s back. If both side spikes reach the points, it’s a keeper.</li>
+          <li><b>NO TAPE MEASURE, NO GUESSING.</b> The curved notch lets the shell sit in the middle, so the gauge lies flat even on a crab that won’t hold still.</li>
+          <li><b>MADE FOR SALT WATER.</b> Plastic can’t rust or corrode. Rinse it in fresh water and hang it up to dry.</li>
+          <li><b>SAFE FOR KIDS.</b> No sharp metal edges and rounded corners, so it’s a good first tool for a child’s crabbing trip.</li>
+          <li><b>HANGS WHERE YOU CRAB.</b> The hang hole fits a key ring, lanyard or bucket handle, so it never gets lost under the cooler.</li>
+          <li><b>INCH SCALE BUILT IN.</b> Raised marks every quarter inch from 0 to 5 let you measure bait or a small fish too.</li>
+          <li><b>PICK YOUR COLOUR.</b> Bright orange or red is easy to spot on a boat deck. Each one is printed to order by Hardy.</li>
+        </ul>
+        <p class="small">Size limits change by state and season. Many Chesapeake rules use 5 inches for hard blue crabs, but always check your local rules.</p>
+      </div>
+    </div>
+
+    <aside class="buy">
+      <div class="price"><sup>$</sup>13<sup>99</sup></div>
+      <div class="ship"><b>FREE delivery</b> in 3 to 5 days</div>
+      <div class="stock">In stock</div>
+      <div class="cname">Colour: <b id="cname">Orange</b></div>
+      <div class="swatches" id="sw"></div>
+      <select aria-label="Quantity"><option>Quantity: 1</option><option>2</option><option>3</option><option>4</option></select>
+      <button class="btn add">Add to cart</button>
+      <button class="btn now">Buy now</button>
+      <div class="small">Ships from Hardy’s workshop<br>Secure card payment by Stripe<br>Gift? Add a note at checkout</div>
+    </aside>
+  </div>
+
+  <section class="more">
+    <h2>Watch how it works</h2>
+    <div class="video-box">
+      <video controls preload="auto" poster="img/video-poster.jpg" src="crab-gauge.mp4"></video>
+      <div><h3 style="font-size:22px;margin-bottom:8px">38 seconds, sound on</h3>
+        <p>See the problem it solves, how to lay it on a crab, what a keeper looks like, and what goes back in the water.</p></div>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>The problem it solves</h2>
+    <div class="problem">
+      <div><h3>Guessing is hard</h3><p>A wiggling crab is hard to measure by eye, and a tape measure is fiddly with wet hands.</p></div>
+      <div><h3>Small ones must go back</h3><p>Keeping an undersized crab breaks the rules. A quick, sure check keeps your catch legal.</p></div>
+      <div><h3>One second, every time</h3><p>Lay the gauge on, look at the spikes, and you know. Then hang it back on the bucket.</p></div>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>From the maker</h2>
+    <div class="aplus">
+      <img src="img/crab-gauge-5.webp" alt="How to use it in three steps">
+      <img src="img/crab-gauge-6.webp" alt="Keeper versus too small">
+      <img src="img/crab-gauge-2.webp" alt="Exactly 5 inches, with close-ups">
+      <img src="img/crab-gauge-7.webp?v=3" alt="Why crabbers love it">
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>Questions and answers</h2>
+    <dl class="qa">
+      <dt>Is 5 inches the legal size where I crab?</dt><dd>In many Chesapeake waters it is for hard blue crabs, but limits change by state and season. Check your local rules before you go.</dd>
+      <dt>Does it work for other crabs?</dt><dd>It’s sized for blue crabs. The inch scale still works for measuring anything up to 5 inches.</dd>
+      <dt>Will it break if I step on it?</dt><dd>It’s one solid printed piece and handles normal use. Like any plastic, it can crack under heavy force.</dd>
+    </dl>
+  </section>
+</div>
+<script>
+const pics = [1, 2, 3, 4, 5, 6, 7].map((i) => `img/crab-gauge-${i}.webp?v=3`);
+const items = [...pics.slice(0, 4).map((src) => ({ src })), { video: true }, ...pics.slice(4).map((src) => ({ src }))];
+const thumbs = document.getElementById("thumbs"), main = document.getElementById("main"), count = document.getElementById("count");
+let cur = 0;
+function show(i) {
+  cur = i; const it = items[i];
+  [...thumbs.children].forEach((b, k) => b.classList.toggle("sel", k === i));
+  if (it.video) { main.style.cursor = "default"; main.innerHTML = `<video controls autoplay muted playsinline poster="img/video-poster.jpg" src="crab-gauge.mp4"></video>`; count.textContent = "Video · press the speaker to hear it"; return; }
+  main.style.cursor = "zoom-in"; main.innerHTML = `<img src="${it.src}" alt=""><div class="lens" style="background-image:url(${it.src})"></div>`; count.textContent = "Roll over the picture to zoom in";
+  const lens = main.querySelector(".lens");
+  main.onmousemove = (e) => { const r = main.getBoundingClientRect(); lens.style.backgroundPosition = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; };
+}
+items.forEach((it, i) => { const b = document.createElement("button"); b.className = it.video ? "vid" : "";
+  b.innerHTML = it.video ? `<img src="img/video-poster.jpg" alt=""><span>VIDEO</span>` : `<img src="${it.src}" alt="">`;
+  b.onmouseenter = () => show(i); b.onclick = () => show(i); thumbs.appendChild(b); });
+show(0);
+const colors = [["Orange", "#e07020"], ["Red", "#c53030"], ["Purple", "#7c4dbc"], ["Blue", "#2b6cb0"], ["Black", "#2b2b2e"], ["White", "#f5f5f5"], ["Clear", "#dbe9ee"]];
+const sw = document.getElementById("sw");
+colors.forEach(([n, h], i) => { const b = document.createElement("button"); b.style.background = h; b.title = n; if (!i) b.className = "sel";
+  b.onclick = () => { [...sw.children].forEach((x) => x.classList.remove("sel")); b.classList.add("sel"); document.getElementById("cname").textContent = n; }; sw.appendChild(b); });
+</script>
+</body></html>

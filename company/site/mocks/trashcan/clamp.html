@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chomper Clamp</title><link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:1200px;margin:0 auto;padding:20px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(260px,.9fr);gap:16px}
+.wrap>h1{grid-column:1/-1;margin:0;font-size:28px}.wrap>p.lead{grid-column:1/-1;margin:-8px 0 0;color:var(--soft)}
+.panel{background:radial-gradient(ellipse at 50% 35%,#fff 0%,#efe9df 85%);border:1px solid var(--line);border-radius:18px;padding:10px 10px 6px;display:flex;flex-direction:column}
+.panel h2{margin:2px 6px 4px;font-size:15px;color:#a2680d;text-transform:uppercase;letter-spacing:.04em}
+svg{width:100%;height:auto;display:block}
+.ctl{grid-column:1/3;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ctl input{flex:1;min-width:160px}
+.steps{display:flex;flex-direction:column;gap:8px;grid-row:span 2}
+.st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:12px;transition:all .25s}
+.st b{flex:0 0 26px;height:26px;border-radius:50%;background:#e9e3d8;display:grid;place-items:center;font-size:13px}
+.st p{margin:0;font-size:14px;color:var(--soft)}.st h3{margin:0 0 2px;font-size:15px}
+.st.on{border-color:var(--accent);box-shadow:0 0 0 3px #f0a23a33}.st.on b{background:var(--accent)}
+.st.bad.on{border-color:#c2410c;box-shadow:0 0 0 3px #c2410c22}.st.bad.on b{background:#f3b39a}
+.lbl{font:600 13px system-ui,sans-serif;fill:#3b4652}.lbl.s{font-weight:500;fill:#6b7682}.lbl.red{fill:#c2410c}
+.cap{margin:4px 8px 6px;color:var(--soft);font-size:13.5px;min-height:38px}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}.ctl,.steps{grid-column:auto;grid-row:auto}}
+</style></head><body>
+<header><a href="idea-7.html">← Chomper</a><span class="pager"><a href="step.html">How the step works</a><b>How the clamp works</b></span></header>
+<div class="wrap">
+<h1>How Chomper's teeth hold the bag</h1>
+<p class="lead">On the left is the whole can from the side, where you can see the jaw ring swing down. In the middle is a close-up cut through one tooth, 7 times bigger than real life. Both use the printer-sized measurements.</p>
+<div class="panel"><h2>Whole can, side</h2><svg id="a" viewBox="0 0 420 520" role="img" aria-label="Whole can: jaw ring swinging down on its back hinge"></svg></div>
+<div class="panel"><h2>Close-up: one tooth</h2><svg id="b" viewBox="0 0 420 760" role="img" aria-label="Close-up cut through one tooth, rim and bag"></svg><div class="cap" id="cap"></div></div>
+<div class="steps">
+<div class="st"><b>1</b><div><h3>Bag in, fold it over</h3><p>Open the new bag inside the bin and fold its top over the rim, so it hangs down the outside.</p></div></div>
+<div class="st"><b>2</b><div><h3>Swing the jaw ring down</h3><p>The white ring is hinged at the back. Push it down by its orange chin tab and it lies on top of both bins.</p></div></div>
+<div class="st"><b>3</b><div><h3>Teeth bite, magnets click</h3><p>Each of the 28 round teeth goes down through a notch in the rim and pushes the bag into it. Two magnets at the front click the ring shut.</p></div></div>
+<div class="st"><b>4</b><div><h3>Heavy trash pulls: the bag stays</h3><p>The weight pulls the bag inward, but the bag is caught around 28 teeth like a rope around pegs, and pinched flat under the ring. It cannot slide.</p></div></div>
+<div class="st bad"><b>✕</b><div><h3>Without the clamp</h3><p>Same weight, nothing holding it: the bag edge slides over the rim and the whole bag drops into the bin. That's the problem Chomper fixes.</p></div></div>
+</div>
+<div class="ctl"><button id="play" class="on">❚❚ Pause</button><button id="slow">🐢 Slow</button><input id="t" type="range" min="0" max="1000" value="0" aria-label="Animation position"><span style="font-size:13px;color:var(--soft)">drag to scrub</span></div>
+</div>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (p, t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const lerp = (a, b, k) => a + (b - a) * k, ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, cl = k => Math.max(0, Math.min(1, k));
+
+// ── whole can (A) : x = 0 front … 240 back, y up; scale 1.4 ─────────────────
+const A = document.getElementById('a'), AX = x => 40 + x * 1.4, AY = y => 470 - (y - 45) * 1.4;
+el(A, 'line', { x1: 0, y1: AY(45) + 2, x2: 420, y2: AY(45) + 2, stroke: '#b9b0a2', 'stroke-width': 2 });
+el(A, 'rect', { x: AX(0), y: AY(265), width: 240 * 1.4, height: 220 * 1.4, rx: 14, fill: '#86cdb0', 'fill-opacity': .28, stroke: '#4e9b7d', 'stroke-width': 3 });
+el(A, 'rect', { x: AX(24), y: AY(251), width: 192 * 1.4, height: 203 * 1.4, rx: 3, fill: '#2f6fd6', 'fill-opacity': .85 });
+el(A, 'rect', { x: AX(12), y: AY(251), width: 216 * 1.4, height: 5 * 1.4, fill: '#2f6fd6' });
+const lidA = el(A, 'rect', { x: AX(233), y: AY(265) - 240 * 1.4, width: 20 * 1.4, height: 240 * 1.4, rx: 8, fill: '#2f6fd6', opacity: .35 });
+el(A, 'text', { x: AX(196), y: AY(400), class: 'lbl s', 'text-anchor': 'end' }).textContent = 'lid held open';
+const bagA = el(A, 'polyline', { fill: 'none', stroke: '#7d93ab', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+const jawA = el(A, 'g', {});
+el(jawA, 'rect', { x: AX(6.6), y: AY(259), width: (233.4 - 6.6) * 1.4, height: 8 * 1.4, rx: 3, fill: '#fafafa', stroke: '#9aa3ad' });
+for (let i = 0; i < 5; i++) el(jawA, 'rect', { x: AX(30 + i * 42), y: AY(251), width: 10.8 * 1.4, height: 15 * 1.4, rx: 6, fill: '#fafafa', stroke: '#9aa3ad' });
+el(jawA, 'rect', { x: AX(-2), y: AY(260), width: 9 * 1.4, height: 6 * 1.4, rx: 3, fill: '#f0a23a' });
+el(A, 'circle', { cx: AX(228), cy: AY(255), r: 6, fill: '#3b4652' });
+el(A, 'text', { x: AX(228), y: AY(240), class: 'lbl', 'text-anchor': 'end' }).textContent = 'hinge';
+const magA = el(A, 'circle', { cx: AX(10), cy: AY(253), r: 16, fill: 'none', stroke: '#f0a23a', 'stroke-width': 3, opacity: 0 });
+const magT = el(A, 'text', { x: AX(10), y: AY(222), class: 'lbl', 'text-anchor': 'middle', opacity: 0 }); magT.textContent = 'click!';
+el(A, 'text', { x: AX(-24), y: AY(282), class: 'lbl s' }).textContent = 'chin tab';
+el(A, 'text', { x: AX(120), y: AY(150), class: 'lbl', 'text-anchor': 'middle', style: 'fill:#fff' }).textContent = 'bin';
+const wtA = el(A, 'g', {}); el(wtA, 'rect', { x: AX(70), y: AY(110), width: 100 * 1.4, height: 50 * 1.4, rx: 10, fill: '#3b4652' });
+el(wtA, 'text', { x: AX(120), y: AY(80), class: 'lbl', 'text-anchor': 'middle', style: 'fill:#fff' }).textContent = 'heavy trash';
+el(wtA, 'path', { d: `M${AX(120)},${AY(56)} l0,26 m-8,-10 l8,10 l8,-10`, stroke: '#3b4652', 'stroke-width': 3, fill: 'none' });
+
+// ── close-up (B) : x = 0 bin wall outside face, y = 0 rim top; scale 7 ───────
+const B = document.getElementById('b'), BX = x => 110 + x * 7, BY = y => 390 - y * 7;
+const rect = (x0, y0, x1, y1, a, p = B) => el(p, 'rect', { x: BX(x0), y: BY(y1), width: (x1 - x0) * 7, height: (y1 - y0) * 7, ...a });
+rect(21, -52, 24, 54, { fill: '#86cdb0' });
+el(B, 'text', { x: BX(22.5), y: BY(-40), class: 'lbl s', transform: `rotate(-90 ${BX(22.5)} ${BY(-40)})`, 'text-anchor': 'middle' }).textContent = "Chomper's wall";
+rect(-2.5, -52, 0, 0, { fill: '#2f6fd6' });
+rect(5, -5, 12, 0, { fill: '#2f6fd6', 'fill-opacity': .25, stroke: '#2f6fd6', 'stroke-dasharray': '5 4' });
+rect(-2.5, -5, 5, 0, { fill: '#2f6fd6' });
+const bagB = el(B, 'polyline', { fill: 'none', stroke: '#7d93ab', 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+const jawB = el(B, 'g', {});
+rect(0, 0, 17.4, 8, { fill: '#fafafa', stroke: '#9aa3ad', 'stroke-width': 1.5, rx: 4 }, jawB);
+el(jawB, 'path', { d: `M${BX(5.6)},${BY(0)} L${BX(5.6)},${BY(-15 + 5.4)} A${5.4 * 7},${5.4 * 7} 0 0 0 ${BX(16.4)},${BY(-15 + 5.4)} L${BX(16.4)},${BY(0)} Z`, fill: '#fafafa', stroke: '#9aa3ad', 'stroke-width': 1.5 });
+const L = (x, y, t, c = 'lbl') => { const e = el(B, 'text', { x: BX(x), y: BY(y), class: c }); e.textContent = t; return e; };
+L(-14.5, -30, 'bin wall'); L(-14.5, 5, 'rim');
+el(B, 'line', { x1: BX(-9), y1: BY(4), x2: BX(1), y2: BY(-1.5), stroke: '#9aa3ad' });
+L(5, -20.5, 'notch (behind)', 'lbl s');
+const jawL = el(jawB, 'text', { x: BX(-13), y: BY(12), class: 'lbl' }); jawL.textContent = 'jaw ring';
+const toothL = el(jawB, 'text', { x: BX(7.4), y: BY(-7), class: 'lbl' }); toothL.textContent = 'tooth';
+const bagL = L(19.5, -30, 'bag'); bagL.setAttribute('text-anchor', 'end');
+const pull = el(B, 'g', { opacity: 0 }); el(pull, 'path', { d: `M${BX(-6)},${BY(-28)} l0,60 m-9,-14 l9,14 l9,-14`, stroke: '#3b4652', 'stroke-width': 4, fill: 'none', transform: '' });
+el(pull, 'text', { x: BX(-14.5), y: BY(-44), class: 'lbl' }).textContent = 'weight pulls';
+const held = el(B, 'text', { x: BX(-14.5), y: BY(30), class: 'lbl', opacity: 0, style: 'fill:#15803d;font-size:16px' }); held.textContent = '✓ bag stays put';
+const slip = el(B, 'text', { x: BX(-14.5), y: BY(30), class: 'lbl red', opacity: 0, style: 'font-size:16px' }); slip.textContent = '✕ bag slides in';
+
+// bag shapes (same number of points so they can blend)
+const FOLD = [[-3.3, -52], [-3.3, -20], [-3.3, 0.45], [5.3, 0.45], [8, 0.45], [11, 0.45], [14, 0.45], [16.8, 0.45], [18.6, -3], [19.2, -16], [19.2, -30]];
+const BIT = [[-3.3, -52], [-3.3, -20], [-3.3, 0.45], [5.3, 0.45], [5.3, -8], [5.3, -15.4], [11, -15.6], [16.8, -15.4], [17.9, -15], [19.2, -22], [19.2, -34]];
+const PULLED = BIT.map(([x, y], i) => [x, i < 2 ? y - 2.2 : y]);
+const SLID = [[-3.3, -52], [-3.3, -40], [-3.3, -22], [-3.3, -12], [-3.3, -4], [-3.0, 0.45], [3, 0.45], [8, 0.45], [12.4, -0.2], [12.8, -3], [12.8, -6]];
+const mix = (P, Q, k) => P.map((p, i) => [lerp(p[0], Q[i][0], k), lerp(p[1], Q[i][1], k)]);
+const drawB = P => bagB.setAttribute('points', P.map(([x, y]) => BX(x) + ',' + BY(y)).join(' '));
+// whole-can bag: line along the inside back wall? draw front edge: inside front wall, over rim, down outside
+const drawA = (k, sl) => { const top = 251 + 1.2, y0 = lerp(top, 210, sl); bagA.setAttribute('points', [[24 - 1.5, 60], [24 - 1.5, y0], [12, sl > .5 ? y0 : top], [9, sl > .5 ? y0 - 6 : top - 16 - k * 0]].map(([x, y]) => AX(x) + ',' + AY(y)).join(' ')); };
+
+// timeline (seconds)
+const caps = ['Fold the bag over the rim. It hangs down the outside, but nothing holds it yet.',
+  'The jaw ring swings down on its back hinges.',
+  'The tooth pushes the bag down into the notch. The ring pins the bag flat on the rim.',
+  'The weight pulls, but the bag is wrapped around the tooth and pinched under the ring. It stays.',
+  'Without the jaw ring, the same pull slides the bag edge over the rim and into the bin.'];
+const steps = [...document.querySelectorAll('.st')], capEl = document.getElementById('cap'), slider = document.getElementById('t');
+const T = 13;
+function frame(s) {
+  let jaw = 1, bite = 0, pullK = 0, slid = 0, k = 0, noJaw = 0;
+  if (s < 1.6) { k = 0; jaw = 1; }
+  else if (s < 3.6) { k = 1; jaw = 1 - ease(cl((s - 1.6) / 1.6)); }
+  else if (s < 5.2) { k = 2; jaw = 0; bite = ease(cl((s - 3.6) / 0.6)); }
+  else if (s < 8.2) { k = 3; jaw = 0; bite = 1; pullK = ease(cl((s - 5.2) / 0.8)); }
+  else { k = 4; noJaw = 1; slid = ease(cl((s - 9.0) / 2.2)); }
+  // A: jaw ring rotates about the back hinge up to 70°
+  const ang = noJaw ? 75 : 70 * jaw;
+  jawA.setAttribute('transform', `rotate(${ang} ${AX(228)} ${AY(255)})`); jawA.setAttribute('opacity', noJaw ? .25 : 1);
+  const clickOn = k === 2 && bite > .3 && s < 4.8; magA.setAttribute('opacity', clickOn ? 1 : 0); magT.setAttribute('opacity', clickOn ? 1 : 0);
+  wtA.setAttribute('opacity', k >= 3 ? 1 : 0); wtA.setAttribute('transform', `translate(0,${(k === 3 ? pullK * 6 : slid * 8)})`);
+  drawA(0, noJaw ? slid : 0);
+  // B: jaw slides down from 46 mm above
+  jawB.setAttribute('transform', `translate(0,${-(noJaw ? 60 : (k < 2 ? lerp(46, 0, k === 1 ? 1 - jaw : 0) : 0)) * 7})`);
+  jawB.setAttribute('opacity', noJaw ? 0 : 1);
+  let P = k < 2 ? FOLD : mix(FOLD, BIT, bite); if (k === 3) P = mix(BIT, PULLED, pullK); if (noJaw) P = mix(FOLD, SLID, slid);
+  drawB(P); pull.setAttribute('opacity', k >= 3 ? 1 : 0);
+  held.setAttribute('opacity', k === 3 && pullK > .9 ? 1 : 0); slip.setAttribute('opacity', noJaw && slid > .9 ? 1 : 0);
+  steps.forEach((x, i) => x.classList.toggle('on', i === k)); capEl.textContent = caps[k];
+}
+let t0 = performance.now(), playing = true, speed = 1, off = 0;
+const q = location.search.match(/s=([\d.]+)/); if (q) { playing = false; frame(+q[1]); }
+(function loop(now) { if (playing) { const s = (off + (now - t0) / 1000 * speed) % T; frame(s); slider.value = Math.round(s / T * 1000); } requestAnimationFrame(loop); })(t0);
+const playBtn = document.getElementById('play');
+playBtn.onclick = () => { playing = !playing; off = slider.value / 1000 * T; t0 = performance.now(); playBtn.textContent = playing ? '❚❚ Pause' : '▶ Play'; playBtn.classList.toggle('on', playing); };
+document.getElementById('slow').onclick = e => { off = slider.value / 1000 * T; t0 = performance.now(); speed = speed === 1 ? .45 : 1; e.target.classList.toggle('on', speed !== 1); };
+slider.oninput = () => { playing = false; playBtn.textContent = '▶ Play'; playBtn.classList.remove('on'); frame(slider.value / 1000 * T); };
+</script></body></html>

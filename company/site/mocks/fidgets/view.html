@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, V } from "../studio/studio.js";
+const q = new URLSearchParams(location.search), W = +(q.get("w") || 900), S = studio({ w: W, h: W });
+document.body.append(S.renderer.domElement);
+const m = q.get("m") || "spinner", main = q.get("c") || (m === "spinner" ? "#e07020" : "#8a5cc7");
+const PARTS = m === "spinner" ? [["spinner_body", main], ["spinner_hub", "#2bb3bf"], ["spinner_eyes", "#fbfbf8"], ["spinner_pupils", "#1d1d1f"], ["spinner_tongue", "#f06292"]]
+  : [["ball_body", main], ["ball_eyes", "#fbfbf8"], ["ball_pupils", "#1d1d1f"], ["ball_tongue", "#f06292"]];
+for (const [n, c] of PARTS) S.scene.add(await mesh("parts/" + n, mat(c, .45)));
+const t = m === "spinner" ? V(0, 8, 5) : V(0, 0, 30);
+S.orbit(t, +(q.get("r") || (m === "spinner" ? 260 : 210)), +(q.get("az") || -70), +(q.get("el") || 40), 30); S.render(); document.title = "ready";
+</script></body></html>

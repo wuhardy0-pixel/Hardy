@@ -1,0 +1,4 @@
+# customers' and family pictures stay on this Mac
+/designs/*
+!/designs/.gitkeep
+__pycache__/

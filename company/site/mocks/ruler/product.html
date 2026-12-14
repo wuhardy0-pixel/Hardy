@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- Mock of an Amazon-style product page (ruler) (2026-10-31), for Barbara's review.
+     Pictures: img/crab-gauge-1..8.webp (made by slides.html). Video: crab-gauge.mp4 (made from video.html). -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dual Ruler · Hardy&#x27;s 3D (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#14304d;--ink:#1d2b3a;--soft:#5a6f84;--orange:#e07020;--line:#e3e8ee;--ok:#1f9d55}
+  *{box-sizing:border-box}body{margin:0;font-family:"DM Sans",sans-serif;color:var(--ink);background:#fff}
+  h1,h2,h3{font-family:Nunito,sans-serif;font-weight:900;color:var(--navy);margin:0}
+  .mock{background:#fff4e3;border-bottom:1px solid #f1d6b0;padding:10px 24px;font-size:14px;color:#7a4a17}
+  .wrap{max-width:1380px;margin:0 auto;padding:20px 24px}
+  .crumbs{font-size:13px;color:var(--soft);margin-bottom:14px}
+  .pdp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 290px;gap:32px;align-items:start}
+  .gallery{display:grid;grid-template-columns:64px 1fr;gap:12px;position:sticky;top:12px}
+  .thumbs{display:flex;flex-direction:column;gap:8px}
+  .thumbs button{width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;position:relative}
+  .thumbs button img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumbs button.sel{border:2px solid var(--orange);box-shadow:0 0 0 3px #ffe1c2}
+  .thumbs .vid span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,25,45,.35);color:#fff;font:900 11px Nunito;letter-spacing:.04em}
+  .thumbs .vid span::before{content:"";width:0;height:0;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-bottom:22px;position:absolute}
+  .main{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;position:relative;background:#fff;cursor:zoom-in}
+  .main img,.main video{width:100%;height:100%;object-fit:contain;display:block}
+  .main video{background:#000}
+  .main .lens{position:absolute;inset:0;background-repeat:no-repeat;background-size:220%;opacity:0;transition:opacity .15s}
+  .main:hover .lens{opacity:1}
+  .count{font-size:13px;color:var(--soft);text-align:center;margin-top:8px}
+  .info h1{font-size:30px;line-height:1.15}
+  .by{color:#0b6aa8;font-size:14px;margin:6px 0}
+  .stars{color:#f5a623;font-size:18px;letter-spacing:1px}.stars small{color:#0b6aa8;font-size:14px;margin-left:6px;letter-spacing:0}
+  .badge{display:inline-block;background:var(--navy);color:#fff;font:800 12px Nunito;padding:4px 10px;border-radius:6px;margin:8px 0}
+  hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .price{font-family:Nunito;font-weight:900;font-size:36px;color:var(--ink)}.price sup{font-size:16px;vertical-align:top;position:relative;top:8px}
+  .facts{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:15px;margin:10px 0}.facts b{font-weight:700}
+  .about h3{font-size:22px;margin:18px 0 8px}
+  .about ul{padding-left:20px;margin:0}.about li{margin:0 0 10px;line-height:1.5;font-size:15px}.about li b{font-weight:700}
+  .buy{border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:12px}
+  .buy .price{font-size:30px}
+  .ship{font-size:14px;margin:8px 0}.ship b{color:var(--ok)}
+  .stock{color:var(--ok);font:900 20px Nunito;margin:10px 0}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+  .swatches button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d3dc;cursor:pointer}
+  .swatches button.sel{box-shadow:0 0 0 3px var(--orange)}
+  .cname{font-size:14px;color:var(--soft)}
+  select{width:100%;padding:8px;border-radius:10px;border:1px solid #c9d3dc;margin:10px 0;font:inherit}
+  .btn{display:block;width:100%;border:0;border-radius:999px;padding:12px;font:800 16px Nunito;cursor:pointer;margin:8px 0}
+  .add{background:#ffd23f;color:#2b2100}.now{background:var(--orange);color:#fff}
+  .small{font-size:13px;color:var(--soft);line-height:1.6}
+  section.more{margin-top:46px}
+  section.more h2{font-size:28px;margin-bottom:14px}
+  .video-box{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:center}
+  .video-box video{width:100%;border-radius:14px;background:#000}
+  .video-box p{font-size:17px;line-height:1.6}
+  .aplus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .aplus img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+  .problem{background:#f3f8fc;border-radius:18px;padding:26px 30px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .problem h3{font-size:20px;margin-bottom:6px}.problem p{margin:0;line-height:1.55;color:#33475b}
+  .qa dt{font-weight:700;margin-top:14px}.qa dd{margin:4px 0 0;color:#33475b;line-height:1.55}
+  .qa dt::before{content:"Q: ";color:var(--orange)}.qa dd::before{content:"A: ";font-weight:700}
+  @media (max-width:1050px){.pdp{grid-template-columns:1fr}.gallery,.buy{position:static}.video-box,.problem,.aplus{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="mock"><b>Mock for Barbara’s review.</b> Nothing here is live.</div>
+<div class="wrap">
+  <div class="crumbs">Shop › Tools › Dual Ruler</div>
+  <div class="pdp">
+    <div><div class="gallery"><div class="thumbs" id="thumbs"></div>
+      <div><div class="main" id="main"></div><div class="count" id="count">Roll over the picture to zoom in</div></div></div></div>
+    <div class="info">
+      <h1>Dual Ruler: Centimetres and Inches in One, 29 cm (11 in), Marks Cut Into the Plastic So They Never Rub Off, Sturdy 3 mm Body</h1>
+      <div class="by">Made to order by Hardy Wu</div>
+      <div class="stars" style="color:#c9d3dc">★★★★★<small>New: be the first to review</small></div>
+      <span class="badge">Printed to order</span>
+      <hr>
+      <div class="price"><sup>$</sup>3<sup>50</sup></div>
+      <div class="ship"><b>FREE shipping</b> in the US · arrives in 3 to 5 days after printing</div>
+      <div class="facts"><b>Size</b><span>29 × 3.2 cm, 3 mm thick</span><b>Scales</b><span>0 to 28 cm and 0 to 11 in</span><b>Weight</b><span>23 grams</span><b>Material</b><span>3D-printed plastic, one solid piece</span><b>Colours</b><span>7: orange, red, purple, blue, black, white, clear</span></div>
+      <hr>
+      <div class="about"><h3>About this item</h3><ul><li><b>TWO RULERS IN ONE.</b> Centimetres with every millimetre on one edge, inches on the other. No more hunting for the right ruler.</li><li><b>MARKS THAT NEVER RUB OFF.</b> Every number and line is cut into the plastic, not printed on top, so it stays sharp for years.</li><li><b>STURDY 3 MM BODY.</b> Thicker than a flimsy plastic ruler, so it lies flat and your pencil glides along a straight edge.</li><li><b>JUST THE RIGHT SIZE.</b> 29 cm long fits a binder, a pencil case and most backpacks. Only 23 grams.</li><li><b>BRIGHT COLOURS.</b> Pick from 7 colours. Bright ones are easy to find in a pencil case and easy to tell apart from a friend’s.</li><li><b>GREAT FOR SCHOOL AND CRAFTS.</b> Homework, drawing, sewing patterns, model building and quick measurements around the house.</li><li><b>PRINTED TO ORDER BY HARDY.</b> Each ruler is printed one at a time and ships free in the US.</li></ul>
+        </div>
+    </div>
+    <aside class="buy">
+      <div class="price"><sup>$</sup>3<sup>50</sup></div>
+      <div class="ship"><b>FREE delivery</b> in 3 to 5 days</div>
+      <div class="stock">In stock</div>
+      <div class="cname">Colour: <b id="cname">Blue</b></div>
+      <div class="swatches" id="sw"></div>
+      <select aria-label="Quantity"><option>Quantity: 1</option><option>2</option><option>3</option></select><button class="btn add">Add to cart</button><button class="btn now">Buy now</button><div class="small">Ships from Hardy’s workshop<br>Secure card payment by Stripe</div>
+    </aside>
+  </div>
+  <section class="more"><h2>Watch how it works</h2><div class="video-box"><video controls preload="auto" poster="img/video-poster.jpg" src="dual-ruler.mp4"></video>
+    <div><h3 style="font-size:22px;margin-bottom:8px">28 seconds, sound on</h3><p>Centimetres and inches on one ruler, marks that never rub off, and straight lines on homework.</p></div></div></section>
+  <section class="more"><h2>The problem it solves</h2><div class="problem"><div><h3>Two systems, one ruler</h3><p>School uses centimetres, home projects use inches. This ruler has both, so you never need to swap.</p></div><div><h3>Printed marks wear away</h3><p>Cheap rulers lose their numbers. These are cut into the plastic and stay sharp.</p></div><div><h3>Thin rulers wobble</h3><p>A 3 mm body lies flat and gives your pencil a firm, straight edge.</p></div></div></section>
+  <section class="more"><h2>From the maker</h2><div class="aplus"><img src="img/dual-ruler-2.webp" alt=""><img src="img/dual-ruler-3.webp" alt=""><img src="img/dual-ruler-6.webp" alt=""><img src="img/dual-ruler-7.webp" alt=""></div></section>
+  <section class="more"><h2>Questions and answers</h2><dl class="qa"><dt>Is it accurate?</dt><dd>The marks come straight from a computer design, every millimetre on one edge and fine inch marks on the other. Like any plastic ruler it is meant for school, crafts and home use.</dd><dt>Can it bend?</dt><dd>It is a stiff 3 mm piece made to stay straight. It is not meant to bend around curves.</dd><dt>Can I get a name on it?</dt><dd>Not on this one. It’s a ready-made ruler printed in the colour you pick.</dd></dl></section>
+</div>
+<script>
+const items = [{"src": "img/dual-ruler-1.webp"}, {"src": "img/dual-ruler-2.webp"}, {"src": "img/dual-ruler-3.webp"}, {"src": "img/dual-ruler-4.webp"}, {"video": "dual-ruler.mp4", "poster": "img/video-poster.jpg"}, {"src": "img/dual-ruler-5.webp"}, {"src": "img/dual-ruler-6.webp"}, {"src": "img/dual-ruler-7.webp"}];
+const thumbs = document.getElementById("thumbs"), main = document.getElementById("main"), count = document.getElementById("count");
+function show(i) {
+  const it = items[i]; [...thumbs.children].forEach((b, k) => b.classList.toggle("sel", k === i));
+  if (it.video) { main.style.cursor = "default"; main.innerHTML = `<video controls autoplay muted playsinline poster="${it.poster}" src="${it.video}"></video>`; count.textContent = "Video · press the speaker to hear it"; return; }
+  main.style.cursor = "zoom-in"; main.innerHTML = `<img src="${it.src}" alt=""><div class="lens" style="background-image:url(${it.src})"></div>`; count.textContent = "Roll over the picture to zoom in";
+  const lens = main.querySelector(".lens");
+  main.onmousemove = (e) => { const r = main.getBoundingClientRect(); lens.style.backgroundPosition = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; };
+}
+items.forEach((it, i) => { const b = document.createElement("button"); b.className = it.video ? "vid" : "";
+  b.innerHTML = it.video ? `<img src="${it.poster}" alt=""><span>VIDEO</span>` : `<img src="${it.src}" alt="">`;
+  b.onmouseenter = () => show(i); b.onclick = () => show(i); thumbs.appendChild(b); });
+show(0);
+const colors = [["Orange", "#e07020"], ["Red", "#c53030"], ["Purple", "#7c4dbc"], ["Blue", "#2b6cb0"], ["Black", "#2b2b2e"], ["White", "#f5f5f5"], ["Clear", "#dbe9ee"]], sw = document.getElementById("sw");
+colors.forEach(([n, h]) => { const b = document.createElement("button"); b.style.background = h; b.title = n; if (n === "Blue") b.className = "sel";
+  b.onclick = () => { [...sw.children].forEach((x) => x.classList.remove("sel")); b.classList.add("sel"); document.getElementById("cname").textContent = n; }; sw.appendChild(b); });
+</script>
+</body></html>

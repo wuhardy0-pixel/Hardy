@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promise Lab</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e2e0d8;--ok:#1f7a4a;--okbg:#e5f4ea;--bad:#b3261e;--badbg:#fbe9e7;--fix:#2a5bd7;--fixbg:#e8eefc;--size:#8a5a00;--sizebg:#fdf1da;--acc:#1d1d1b}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--ink:#ecebe6;--mute:#a09f99;--line:#34332f;--ok:#6fd39b;--okbg:#17321f;--bad:#ff8a80;--badbg:#3a1a17;--fix:#8fb0ff;--fixbg:#1a2440;--size:#f3c164;--sizebg:#3a2c10;--acc:#ecebe6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:20px 24px 8px;max-width:1180px;margin:auto}
+h1{margin:0;font-size:24px}
+header p{margin:4px 0 0;color:var(--mute)}
+main{display:grid;grid-template-columns:220px 1fr;gap:18px;max-width:1180px;margin:auto;padding:12px 24px 60px}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:12px 16px}}
+aside .card{position:sticky;top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:17px}
+.card h2 span{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--bg);font-size:13px;text-align:center;line-height:24px;margin-right:8px}
+.hint{color:var(--mute);font-size:13px;margin:2px 0 10px}
+textarea,input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{width:100%;min-height:80px}
+input.num{width:90px;text-align:right}
+button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:var(--bg);padding:8px 14px;border-radius:8px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.fixed{background:var(--fixbg);color:var(--fix)}
+.size{background:var(--sizebg);color:var(--size)}
+.ok{background:var(--okbg);color:var(--ok)}
+.bad{background:var(--badbg);color:var(--bad)}
+.said{color:var(--mute);font-size:12px}
+.ask{color:var(--bad);font-size:13px}
+.msg{padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.info{background:var(--fixbg);color:var(--fix)}
+#view{width:100%;height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--line);cursor:grab;touch-action:none}
+.list a{display:block;padding:6px 8px;border-radius:6px;color:inherit;text-decoration:none;font-size:14px}
+.list a:hover,.list a.on{background:var(--bg)}
+.list small{color:var(--mute)}
+.bricks button{margin:0 6px 6px 0}
+.hide{display:none}
+ul.tight{margin:4px 0;padding-left:20px}
+.legend{font-size:13px;color:var(--mute);margin:6px 0 10px}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Promise Lab</h1>
+  <p>Every size is a promise. The model is measured to prove it, and then your real print is measured to prove it again.</p>
+</header>
+<main>
+<aside><div class="card">
+  <button id="new" style="width:100%">+ New thing</button>
+  <div class="list" id="list" style="margin-top:10px"></div>
+</div></aside>
+
+<section>
+  <div class="card">
+    <h2><span>1</span>Say what you need</h2>
+    <p class="hint">Plain words, with every size you already know. Examples: “a round trash can 25 cm tall and 18 cm wide with a lid” · “a box 12 by 8 cm, 6 cm tall, with a lid” · “a spacer for an M3 screw, 12 mm tall” · “a plate with 3 holes for M4 screws 40 mm apart”.</p>
+    <textarea id="text"></textarea>
+    <div class="row" style="margin-top:8px">
+      <input id="title" placeholder="Name it (optional)" style="flex:1;min-width:160px">
+      <button id="go">Understand</button>
+    </div>
+    <div id="heard"></div>
+    <div class="bricks" style="margin-top:10px"><span class="hint">Or pick a brick yourself: </span><span id="bricks"></span></div>
+  </div>
+
+  <div class="card hide" id="c2">
+    <h2><span>2</span>The promises</h2>
+    <p class="hint" id="brickname"></p>
+    <div class="legend"><span class="chip fixed">fixed</span> never changes, even if you resize the whole thing (screw holes, walls, gaps). <span class="chip size">grows</span> follows the size of the whole thing.</div>
+    <div class="wrap"><table id="ptable"></table></div>
+    <div id="p2msg"></div>
+    <div class="row" style="margin-top:10px"><button id="build">Build and measure the model</button></div>
+  </div>
+
+  <div class="card hide" id="c3">
+    <h2><span>3</span>The model, measured</h2>
+    <p class="hint">The app builds the shape from your promises, then measures the finished 3D shape the way calipers would, without looking at the numbers. Drag to turn it.</p>
+    <canvas id="view"></canvas>
+    <div id="verdict"></div>
+    <div class="wrap"><table id="mtable"></table></div>
+    <div id="extra" class="hint"></div>
+    <h3 style="font-size:15px;margin:16px 0 4px">Engineering drawing</h3>
+    <p class="hint">One drawing means exactly one object: every promise is written on it with its allowance. ◆ marks a fixed size.</p>
+    <div id="defined"></div>
+    <div id="drawing" style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff"></div>
+    <h3 style="font-size:15px;margin:16px 0 4px">Sizes that follow</h3>
+    <p class="hint">You never type these. They are worked out from your promises, so they can never disagree with them.</p>
+    <div class="wrap"><table id="dtable"></table></div>
+    <h3 style="font-size:15px;margin:16px 0 4px">Will it fit?</h3>
+    <p class="hint">Every allowance eats into the room between parts that go together. Worst case: every size is off the wrong way at once. Usual case: the errors partly cancel (how engineers estimate it).</p>
+    <div id="fits"></div>
+    <h3 style="font-size:15px;margin:16px 0 4px">Resize test</h3>
+    <p class="hint">The same thing made at half size and one and a half times size. Fixed promises must not move.</p>
+    <div id="resize"></div>
+    <h3 style="font-size:15px;margin:16px 0 4px">Print files</h3>
+    <div id="files"></div>
+  </div>
+
+  <div class="card">
+    <h2><span>4</span>Your printer</h2>
+    <p class="hint">Printers make holes a little smaller and parts a little off. Print this strip once (80 mm long, holes 3 to 8 mm from the notched end), measure it, and every new print file is drawn to make up for your printer. The promises themselves never change.</p>
+    <div id="pnow"></div>
+    <div class="row"><button class="ghost" id="coupon">Make the test strip</button><span id="couponlink"></span></div>
+    <div class="row" style="margin-top:10px" id="cin"></div>
+    <div class="row" style="margin-top:8px"><button id="learn">Learn my printer</button><button class="ghost" id="preset">Forget all printer learning</button></div>
+    <div id="pmsg"></div>
+    <h3 style="font-size:15px;margin:16px 0 4px">Fit test</h3>
+    <p class="hint">An 8 mm peg and five holes with 0.1 to 0.5 mm of room each side (1 to 5 dots). Try the peg in each hole: the first one it slides into by hand, without forcing, is your printer's fitting gap. Lids and other fits then suggest that gap.</p>
+    <div id="fnow"></div>
+    <div class="row"><button class="ghost" id="fittest">Make the fit test</button><span id="fitlink"></span></div>
+    <div class="row" style="margin-top:8px">The peg first slides into the hole with <select id="fitn"><option value="">…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select> dots <button id="fitlearn">Learn my fit</button></div>
+    <div id="fmsg"></div>
+  </div>
+
+  <div class="card">
+    <h2><span>?</span>Ideas behind this</h2>
+    <p class="hint">Each part of this app comes from one idea engineers already use. Watch these to judge whether the app does it right.</p>
+    <div class="wrap"><table>
+      <tr><th>Idea</th><th>Where it is in the app</th><th>Watch</th></tr>
+      <tr><td>Engineering drawings: one drawing means exactly one object</td><td>The drawing in step 3, checked to be fully defined</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=The+Efficient+Engineer+Understanding+Engineering+Drawings">The Efficient Engineer</a></td></tr>
+      <tr><td>Tolerances and GD&amp;T: “5 mm, allowed off by 0.1”</td><td>The ± allowance on every promise (you can change it)</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=GD%26T+basics+tolerances+explained">GD&amp;T basics</a></td></tr>
+      <tr><td>Tolerance stack-up: small errors add up</td><td>“Will it fit?”: worst case and usual case</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=tolerance+stack+up+analysis+explained">Tolerance stack-up</a></td></tr>
+      <tr><td>Design intent: which sizes are fixed and which follow</td><td>fixed / grows, “Sizes that follow”, and the resize test</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=Product+Design+Online+user+parameters+Fusion+360">Product Design Online: user parameters</a></td></tr>
+      <tr><td>Fully defined sketches and constraints</td><td>Every shape is made only from the promises; nothing is free</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=Product+Design+Online+Fusion+sketch+constraints">Product Design Online: constraints</a> · <a target="_blank" href="https://www.youtube.com/results?search_query=Lars+Christensen+Fusion+360">Lars Christensen</a></td></tr>
+      <tr><td>CAD as text (Lego bricks an AI can put together exactly)</td><td>The .scad file in step 3 (opens in free OpenSCAD)</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=OpenSCAD+tutorial+beginner">OpenSCAD tutorial</a> · <a target="_blank" href="https://www.youtube.com/results?search_query=CadQuery+tutorial">CadQuery</a></td></tr>
+      <tr><td>Why prints come out the wrong size</td><td>Test strip: holes drawn bigger for your printer</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=CNC+Kitchen+calibration+cubes">CNC Kitchen</a> · <a target="_blank" href="https://www.youtube.com/results?search_query=Teaching+Tech+dimensional+accuracy">Teaching Tech</a> · <a target="_blank" href="https://www.youtube.com/results?search_query=3d+print+hole+too+small+horizontal+expansion">holes too small</a></td></tr>
+      <tr><td>Tolerance test pieces before the big print</td><td>Fit test (step 4) and each design's test piece</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=Maker%27s+Muse+tolerance+test">Maker's Muse</a></td></tr>
+      <tr><td>Telling design errors from printing errors</td><td>Step 5 says which one it was</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=CNC+Kitchen+dimensional+accuracy">CNC Kitchen</a></td></tr>
+      <tr><td>AI that writes CAD programs instead of shapes</td><td>Step 1: the AI only fills promises; rules make the shape</td><td><a target="_blank" href="https://www.youtube.com/results?search_query=CAD-Recode">CAD-Recode</a> · <a target="_blank" href="https://www.youtube.com/results?search_query=Text2CAD">Text2CAD</a> · <a target="_blank" href="https://www.youtube.com/results?search_query=3Blue1Brown+neural+networks">3Blue1Brown</a></td></tr>
+    </table></div>
+  </div>
+
+  <div class="card hide" id="c5">
+    <h2><span>5</span>Measure the real print</h2>
+    <p class="hint">Type what your calipers say. Each size passes only if it is within its allowance. If it fails, the app says why.</p>
+    <div class="wrap"><table id="rtable"></table></div>
+    <div class="row" style="margin-top:8px">Slicer scale used <input class="num" id="scale" value="100"> % <button id="judge">Check the print</button></div>
+    <div id="rres"></div>
+  </div>
+</section>
+</main>
+
+<script src="/static/three.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let CAT = {}, PRN = null, D = null;
+const api = (p, body) => fetch(p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {}).then(r => r.json());
+const fmt = (x, u) => x === null || x === undefined ? "–" : (u === "choice" ? x : (u === "count" ? Math.round(x) : (+x).toFixed(2)));
+
+async function boot(){
+  const r = await api("/api/bricks"); CAT = r.bricks; PRN = r.printer;
+  $("#bricks").innerHTML = Object.entries(CAT).filter(([k]) => k !== "coupon" && k !== "fittest").map(([k,b]) => `<button class="ghost" data-b="${k}">${esc(b.name)}</button>`).join("");
+  document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => startBrick(b.dataset.b, {}));
+  list(r.designs); showPrinter(); showFit(); couponInputs();
+}
+function list(ds){
+  $("#list").innerHTML = ds.length ? ds.map(d => `<a href="#" data-id="${d.id}" class="${D && D.id===d.id?'on':''}">${esc(d.title || CAT[d.brick]?.name || d.brick)}<br><small>${d.state}</small></a>`).join("") : `<p class="hint">Nothing saved yet.</p>`;
+  document.querySelectorAll("[data-id]").forEach(a => a.onclick = async e => { e.preventDefault(); open_(await api("/api/design/" + a.dataset.id)); });
+}
+async function refreshList(){ const r = await api("/api/bricks"); list(r.designs); }
+
+function startBrick(brick, values, keepText){
+  D = {id: D && keepText ? D.id : null, title: $("#title").value, text: $("#text").value, brick, values: values || {}};
+  showPromises(); $("#c3").classList.add("hide"); $("#c5").classList.add("hide");
+}
+function open_(d){
+  D = d; $("#text").value = d.text || ""; $("#title").value = d.title || ""; $("#heard").innerHTML = "";
+  showPromises(); if (d.result) showModel(); else $("#c3").classList.add("hide");
+  refreshList();
+}
+
+$("#new").onclick = () => { D = null; $("#text").value = ""; $("#title").value = ""; $("#heard").innerHTML = ""; ["#c2","#c3","#c5"].forEach(s => $(s).classList.add("hide")); refreshList(); };
+
+$("#go").onclick = async () => {
+  const text = $("#text").value.trim(); if (!text) return;
+  $("#go").disabled = true; $("#heard").innerHTML = `<div class="msg info">Reading what you wrote…</div>`;
+  const r = await api("/api/understand", {text}); $("#go").disabled = false;
+  if (!r.ok){ $("#heard").innerHTML = `<div class="msg bad">${esc(r.error)}</div>`; return; }
+  let h = "";
+  if (!r.brick) h += `<div class="msg bad">None of the bricks can make this yet. ${esc(r.why || "")}</div>`;
+  else h += `<div class="msg ok">Brick: <b>${esc(CAT[r.brick].name)}</b>. ${esc(r.why || "")}</div>`;
+  const cant = (r.wants || []).filter(w => !w.brick_can);
+  if (cant.length) h += `<div class="msg bad">This brick cannot do: ${cant.map(w => esc(w.feature)).join(", ")}. It will be left out, not faked.</div>`;
+  if ((r.thrown || []).length) h += `<div class="msg info">Thrown away because you never said it:<ul class="tight">${r.thrown.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+  $("#heard").innerHTML = h;
+  if (r.brick) startBrick(r.brick, r.values);
+};
+
+function showPromises(){
+  const b = CAT[D.brick]; $("#c2").classList.remove("hide");
+  $("#brickname").innerHTML = `<b>${esc(b.name)}</b>. ${esc(b.say)}<br>Cannot do yet: ${esc(b.cannot.join(", "))}.`;
+  const vals = plain();
+  let h = `<tr><th>Promise</th><th>Size</th><th>Kind</th><th>Allowed off by</th><th>Where it came from</th></tr>`;
+  for (const p of b.params){
+    if (!visible(p, vals)) continue;
+    const v = D.values[p.code] || {};
+    let input;
+    if (p.unit === "choice") input = `<select data-c="${p.code}"><option value="">choose…</option>${p.choices.map(c => `<option ${v.value===c?"selected":""}>${c}</option>`).join("")}</select>`;
+    else input = `<input class="num" data-c="${p.code}" value="${v.value ?? ""}"> ${p.unit === "mm" ? "mm" : ""}`;
+    let src = "";
+    if (v.source === "said") src = `you said <span class="said">“${esc(v.said)}”</span>${v.note ? `<br><span class="ask">${esc(v.note)}</span>` : ""}`;
+    else if (v.source === "typed") src = "you typed it";
+    else if (v.source === "suggested") src = "you accepted the suggestion";
+    else src = `<span class="ask">${esc(p.ask)}</span>${p.default != null ? ` <button class="ghost" style="padding:2px 8px;font-size:12px" data-s="${p.code}">use ${suggest(p)}${p.code === "GAP" && PRN.fit_gap ? " (your printer)" : ""}</button>` : ""}`;
+    if (v.tol != null && v.tol !== p.tol) src += `<br><span class="said">allowance changed by you</span>`;
+    const tolIn = p.unit === "mm" ? `± <input class="num" style="width:64px" data-t="${p.code}" value="${v.tol ?? p.tol}"> mm` : (p.unit === "count" ? "exact" : "–");
+    h += `<tr><td>${esc(p.name)}${p.why ? `<div class="said">${esc(p.why)}</div>` : ""}</td><td class="n">${input}</td><td><span class="chip ${p.kind}">${p.kind === "fixed" ? "fixed" : "grows"}</span></td><td class="n">${tolIn}</td><td>${src}</td></tr>`;
+  }
+  $("#ptable").innerHTML = h; $("#p2msg").innerHTML = "";
+  document.querySelectorAll("#ptable [data-c]").forEach(el => el.onchange = () => {
+    const p = b.params.find(x => x.code === el.dataset.c);
+    const raw = el.value.trim();
+    if (raw === "") delete D.values[p.code];
+    else D.values[p.code] = {value: p.unit === "choice" ? raw : parseFloat(raw), source: "typed"};
+    showPromises();
+  });
+  document.querySelectorAll("#ptable [data-s]").forEach(el => el.onclick = () => {
+    const p = b.params.find(x => x.code === el.dataset.s); D.values[p.code] = {value: suggest(p), source: "suggested"}; showPromises();
+  });
+  document.querySelectorAll("#ptable [data-t]").forEach(el => el.onchange = () => {
+    const c = el.dataset.t, t = parseFloat(el.value);
+    if (!D.values[c]) { el.value = ""; return; }
+    if (t > 0) D.values[c].tol = t; else delete D.values[c].tol;
+    showPromises();
+  });
+  const miss = b.params.filter(p => visible(p, plain()) && !(p.code in D.values));
+  $("#build").disabled = miss.length > 0;
+  if (miss.length) $("#p2msg").innerHTML = `<div class="msg info">${miss.length} still unknown. Nothing is guessed: answer them first.</div>`;
+}
+function suggest(p){ return p.code === "GAP" && PRN && PRN.fit_gap ? PRN.fit_gap : p.default; }
+function plain(){ const o = {}; for (const [k, v] of Object.entries(D.values)) o[k] = v.value; return o; }
+function visible(p, v){
+  if (p.code === "HH") return (v.N ?? 2) > 1;
+  if (p.code === "GAP" || p.code === "LH") return v.LID === "yes";
+  if (["WD", "WW", "AX"].includes(p.code)) return v.WHL === "yes";
+  return true;
+}
+
+$("#build").onclick = async () => {
+  D.title = $("#title").value; D.text = $("#text").value;
+  for (const k of Object.keys(D.values)) { const p = CAT[D.brick].params.find(x => x.code === k); if (p && !visible(p, plain())) delete D.values[k]; }
+  $("#build").disabled = true; $("#p2msg").innerHTML = `<div class="msg info">Building and measuring…</div>`;
+  const r = await api("/api/build", {design: D}); $("#build").disabled = false;
+  if (!r.ok){
+    $("#p2msg").innerHTML = `<div class="msg bad">${r.broken ? "These promises cannot all be kept:<ul class='tight'>" + r.broken.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : esc(r.error || ("Still unknown: " + (r.ask || []).map(a => a.name).join(", ")))}</div>`;
+    return;
+  }
+  D = r.design; $("#p2msg").innerHTML = ""; showModel(); refreshList();
+};
+
+function showModel(){
+  const R = D.result; $("#c3").classList.remove("hide"); $("#c5").classList.remove("hide");
+  $("#verdict").innerHTML = R.all_ok ? `<div class="msg ok">Every promise measured right in the model (${R.when}).</div>` : `<div class="msg bad">The model breaks a promise: see the red rows. This is a bug in the brick, not your fault.</div>`;
+  let h = `<tr><th>Promise</th><th>Promised</th><th>Measured in model</th><th></th><th>How it was measured</th></tr>`;
+  const KL = {fixed: "fixed", size: "grows", follows: "follows"};
+  for (const p of R.promises.concat(R.checks || [])) h += `<tr><td>${esc(p.name)} <span class="chip ${p.kind === "follows" ? "ok" : p.kind}">${KL[p.kind] || p.kind}</span></td><td class="n">${fmt(p.want, p.unit)}</td><td class="n">${fmt(p.got, p.unit)}${p.drawn ? `<br><span class="said">drawn ${p.drawn} for your printer</span>` : ""}</td><td><span class="chip ${p.ok ? "ok" : "bad"}">${p.ok ? "kept" : "broken"}</span></td><td class="said">${esc(p.how)}</td></tr>`;
+  $("#mtable").innerHTML = h;
+  const ex = R.extra || {}; let e = [];
+  if (ex._each_hole) e.push("Every hole: " + ex._each_hole.join(", ") + " mm");
+  if (ex._each_gap) e.push("Every hole-to-hole: " + ex._each_gap.join(", ") + " mm");
+  $("#extra").textContent = e.join(" · ");
+  $("#resize").innerHTML = R.resize.map(z => {
+    if (z.broken.length) return `<div class="msg bad"><b>${Math.round(z.s*100)}%:</b> cannot be made. ${z.broken.map(esc).join(" ")}</div>`;
+    const fixedRows = z.rows.filter(r => r.kind === "fixed" && typeof r.got === "number" && r.code !== "N");
+    return `<div class="msg ${z.ok ? "ok" : "bad"}"><b>${Math.round(z.s*100)}%:</b> ${z.ok ? "all promises kept." : "promise broken!"} ${fixedRows.map(r => `${esc(r.name)} ${fmt(r.got, "mm")}`).join(" · ")}</div>`;
+  }).join("");
+  const pr = R.printer;
+  $("#files").innerHTML = R.files.map(f => typeof f === "string" ? `<a href="/files/${D.id}/${f}">${esc(f)}</a>` : `<div style="margin:4px 0"><a href="/files/${D.id}/${f.file}">${esc(f.file)}</a> <span class="said">${esc(f.what)}</span></div>`).join("") +
+    `<p class="hint">${pr.hole_add || pr.xy_scale !== 1 ? `Drawn for your printer: holes +${pr.hole_add} mm, outside × ${pr.xy_scale} (learned ${esc(pr.when)}).` : "Drawn at true size: your printer has not been measured yet (step 4)."} A person slices and starts the print.</p>`;
+  const df = R.defined;
+  $("#defined").innerHTML = df ? `<div class="msg ${df.ok ? "ok" : "bad"}">${df.ok ? `Fully defined: all ${df.of} promises are on the drawing.` : "Missing from the drawing: " + df.missing.map(esc).join(", ")}</div>` : "";
+  $("#drawing").innerHTML = R.svg ? R.svg.replace('width="1100" height="800"', 'width="100%" style="display:block;height:auto"') : "";
+  $("#dtable").innerHTML = (R.derived || []).length ? `<tr><th>Size</th><th>Formula</th><th>Value</th></tr>` + R.derived.map(x => `<tr><td>${esc(x.name)}</td><td class="said">${esc(x.formula)}</td><td class="n">${x.unit.startsWith("M") ? esc(x.unit) : (+x.value).toFixed(x.unit === "litres" ? 2 : 2) + " " + esc(x.unit)}</td></tr>`).join("") : "";
+  $("#fits").innerHTML = (R.fits || []).length ? `<table><tr><th>Must go together</th><th>Room</th><th>Worst case</th><th>Usual case</th><th></th></tr>` + R.fits.map(f => `<tr><td>${esc(f.name)}<div class="said">eaten by: ${f.eats.map(esc).join(", ")}</div></td><td class="n">${f.nominal.toFixed(2)}</td><td class="n">${f.worst.toFixed(2)}</td><td class="n">${f.rss.toFixed(2)}</td><td><span class="chip ${f.ok ? "ok" : (f.rss >= 0 ? "size" : "bad")}">${esc(f.verdict)}</span>${!f.ok && f.fix ? `<div class="said">${esc(f.fix)}</div>` : ""}</td></tr>`).join("") + `</table>` : `<p class="hint">Nothing in this design has to fit into anything else.</p>`;
+  draw(R.mesh); realTable();
+}
+
+function realTable(){
+  const R = D.result;
+  let h = `<tr><th>Promise</th><th>Promised</th><th>Your calipers</th><th>How to measure</th></tr>`;
+  for (const p of R.promises) if (p.unit !== "choice") h += `<tr><td>${esc(p.name)}</td><td class="n">${fmt(p.want, p.unit)} ${p.unit === "mm" ? "± " + p.tol : ""}</td><td><input class="num" data-r="${p.code}" value="${D.real?.rows?.find(x => x.code === p.code)?.got ?? ""}"></td><td class="said">${esc(p.measure)}</td></tr>`;
+  $("#rtable").innerHTML = h; $("#rres").innerHTML = D.real ? judged(D.real) : "";
+}
+function judged(R){
+  let h = `<div class="msg ${R.verdict.startsWith("PASS") ? "ok" : "bad"}">${esc(R.verdict)}</div>`;
+  if (R.note) h += `<div class="msg info">${esc(R.note)}</div>`;
+  h += `<table><tr><th>Promise</th><th>Promised</th><th>Measured</th><th>Off by</th><th></th></tr>` + R.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.want}</td><td class="n">${r.got}</td><td class="n">${r.diff > 0 ? "+" : ""}${r.diff}</td><td><span class="chip ${r.ok ? "ok" : "bad"}">${r.ok ? "kept" : "broken"}</span>${r.why ? `<div class="said">${esc(r.why)}</div>` : ""}</td></tr>`).join("") + `</table>`;
+  return h;
+}
+$("#judge").onclick = async () => {
+  const readings = {}; document.querySelectorAll("[data-r]").forEach(el => readings[el.dataset.r] = el.value.trim());
+  const r = await api("/api/real", {id: D.id, readings, scale: (parseFloat($("#scale").value) || 100) / 100});
+  if (!r.ok){ $("#rres").innerHTML = `<div class="msg bad">${esc(r.error)}</div>`; return; }
+  D.real = r.real; $("#rres").innerHTML = judged(r.real); refreshList();
+};
+
+// ---------- printer
+function couponInputs(){
+  $("#cin").innerHTML = `Length <input class="num" data-k="length" placeholder="80"> ` + [3,4,5,6,7,8].map(h => `Hole ${h} <input class="num" style="width:64px" data-k="h${h}" placeholder="${h}">`).join(" ");
+}
+function showPrinter(){
+  $("#pnow").innerHTML = PRN.when ? `<div class="msg ok">Learned ${esc(PRN.when)}: holes drawn +${PRN.hole_add} mm bigger, outside × ${PRN.xy_scale}. ${esc(PRN.note || "")}</div>` : `<div class="msg info">Not measured yet: files are drawn at true size.</div>`;
+}
+$("#coupon").onclick = async () => { const r = await api("/api/coupon", {}); $("#couponlink").innerHTML = `<a href="${r.file}">test-strip.stl</a> <span class="hint">model holes measure ${r.model.join(", ")} mm</span>`; };
+$("#learn").onclick = async () => {
+  const readings = {}; document.querySelectorAll("[data-k]").forEach(el => { if (el.value.trim()) readings[el.dataset.k] = el.value.trim(); });
+  const r = await api("/api/printer", {readings});
+  if (!r.ok){ $("#pmsg").innerHTML = `<div class="msg bad">${esc(r.error)}</div>`; return; }
+  PRN = r.printer; showPrinter(); $("#pmsg").innerHTML = `<div class="msg info">Saved. Build your design again (step 2) to get a print file drawn for your printer.</div>`;
+};
+function showFit(){ $("#fnow").innerHTML = PRN.fit_gap ? `<div class="msg ok">Learned ${esc(PRN.fit_when)}: your printer needs ${PRN.fit_gap} mm each side for a sliding fit.</div>` : `<div class="msg info">Not tested yet: lids suggest 0.4 mm.</div>`; }
+$("#fittest").onclick = async () => { const r = await api("/api/fittest", {}); $("#fitlink").innerHTML = `<a href="${r.file}">fit-test.stl</a> <span class="hint">model holes ${r.holes.join(", ")} mm, peg ${r.peg} mm</span>`; };
+$("#fitlearn").onclick = async () => {
+  const r = await api("/api/fit", {n: $("#fitn").value});
+  if (!r.ok){ $("#fmsg").innerHTML = `<div class="msg bad">${esc(r.error)}</div>`; return; }
+  PRN = r.printer; showFit(); $("#fmsg").innerHTML = `<div class="msg info">Saved. New lids will suggest ${PRN.fit_gap} mm.</div>`; if (D) showPromises();
+};
+$("#preset").onclick = async () => { const r = await api("/api/printer", {reset: true}); PRN = r.printer; showPrinter(); showFit(); $("#pmsg").innerHTML = ""; };
+
+// ---------- 3D view
+let R3 = null;
+function draw(meshes){
+  const cv = $("#view"), w = cv.clientWidth, h = cv.clientHeight;
+  if (!R3){
+    const renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 1, 10000);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 0.9));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(1, 2, 1.5); scene.add(dl);
+    const grp = new THREE.Group(); grp.rotation.x = -Math.PI / 2; scene.add(grp);
+    R3 = {renderer, scene, cam, grp, yaw: 0.7, pitch: 0.45, dist: 300, c: new THREE.Vector3()};
+    let drag = null;
+    cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (!drag) return; R3.yaw -= (e.clientX - drag[0]) * 0.01; R3.pitch = Math.max(-1.4, Math.min(1.4, R3.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; render(); };
+    cv.onpointerup = () => drag = null;
+    cv.onwheel = e => { e.preventDefault(); R3.dist *= Math.exp(e.deltaY * 0.001); render(); };
+  }
+  R3.renderer.setPixelRatio(devicePixelRatio); R3.renderer.setSize(w, h, false); R3.cam.aspect = w / h; R3.cam.updateProjectionMatrix();
+  while (R3.grp.children.length) R3.grp.remove(R3.grp.children[0]);
+  const cols = [0x4f9d69, 0xd08a3a, 0x5577cc];
+  meshes.forEach((m, i) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(m.pos, 3)); g.setIndex(m.idx); g.computeVertexNormals();
+    R3.grp.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: cols[i % 3], roughness: .6, flatShading: true})));
+  });
+  const box = new THREE.Box3().setFromObject(R3.grp), size = box.getSize(new THREE.Vector3());
+  box.getCenter(R3.c); R3.dist = Math.max(size.x, size.y, size.z) * 2.4; render();
+}
+function render(){
+  const {cam, c, yaw, pitch, dist} = R3;
+  cam.position.set(c.x + dist * Math.cos(pitch) * Math.sin(yaw), c.y + dist * Math.sin(pitch), c.z + dist * Math.cos(pitch) * Math.cos(yaw));
+  cam.lookAt(c); R3.renderer.render(R3.scene, cam);
+}
+boot();
+</script>
+</body>
+</html>

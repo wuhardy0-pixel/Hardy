@@ -1,0 +1,19 @@
+{"id":"HOOK-001","title":"Bunny Hook","purpose":"Sample of a tilted picture before anything is measured. Every size is still a question.","master":"r",
+"picture":{"file":"picture.jpg","width":1400,"height":1400},
+"sizes":[
+{"code":"r","name":"face radius","source":"tbd","sketchOnly":9,"letter":"A","ask":"measure across the round face; I will halve it","at":[520,570],"tagAt":[700,330]},
+{"code":"W1","name":"back plate width","source":"tbd","sketchOnly":18,"letter":"B","ask":"side to side","at":[260,370],"tagAt":[190,260]},
+{"code":"H1","name":"back plate height","source":"tbd","sketchOnly":52,"letter":"C","ask":"top to bottom","at":[310,690],"tagAt":[170,760]},
+{"code":"T1","name":"back plate thickness","source":"tbd","sketchOnly":6,"letter":"D","ask":"front to back, plate only","at":[225,505],"tagAt":[100,560]},
+{"code":"D1","name":"peg thickness","source":"tbd","sketchOnly":6,"letter":"E","ask":"across the round peg","at":[700,840],"tagAt":[640,1010]},
+{"code":"L1","name":"peg length","source":"tbd","sketchOnly":34,"letter":"F","ask":"from the plate to the far side of the tip","at":[850,900],"tagAt":[860,1090]},
+{"code":"K1","name":"ear shape","source":"tbd","sketchOnly":20,"important":false,"letter":"G","ask":"how tall is one ear above the face","at":[440,260],"tagAt":[560,150]}],
+"notes":["Ears and face details are simplified.","Tip height is drawn as 2 times D1 until it is measured."],
+"views":[
+{"place":"front","title":"Front view","shapes":[{"type":"rect","style":"solid","x":"-W1/2","y":"-H1/2","w":"W1","h":"H1"},
+{"type":"path","style":"shade","d":[["M","-r*0.8","r*1.2"],["C","-r*0.9","r*1.2+K1*0.6","-r*0.55","r*1.1+K1","-r*0.4","r*1.1+K1"],["C","-r*0.25","r*1.1+K1","r*0","r*1.2+K1*0.6","-r*0.1","r*1.4"],["Z"]]},
+{"type":"path","style":"shade","d":[["M","r*0.8","r*1.2"],["C","r*0.9","r*1.2+K1*0.6","r*0.55","r*1.1+K1","r*0.4","r*1.1+K1"],["C","r*0.25","r*1.1+K1","r*0","r*1.2+K1*0.6","r*0.1","r*1.4"],["Z"]]},
+{"type":"circle","style":"solid","x":0,"y":"r*0.6","r":"r*0.98"},{"type":"circle","style":"dark","x":0,"y":"-H1*0.32","r":"D1/2"}],
+"dims":[{"type":"h","x1":"-W1/2","x2":"W1/2","y1":"-H1/2","side":"bottom","size":"W1"},{"type":"v","y1":"-H1/2","y2":"H1/2","x1":"-W1/2","side":"left","size":"H1"},{"type":"round","x":0,"y":"r*0.6","r":"r*0.98","angle":15,"mark":"R ","size":"r"},{"type":"point","x":"D1*0.3","y":"-H1*0.32","dx":70,"dy":24,"mark":"Ø ","size":"D1"},{"type":"point","x":"r*0.4","y":"r*1.1+K1*0.8","dx":80,"dy":-10,"size":"K1"}]},
+{"place":"right","title":"Side view","shapes":[{"type":"rect","style":"solid","x":0,"y":"-H1/2","w":"T1","h":"H1"},{"type":"rect","style":"shade","x":"T1","y":"-r*0.4","w":"r*0.9","h":"r*2"},{"type":"rect","style":"solid","x":"T1","y":"-H1*0.32-D1/2","w":"L1-D1/2","h":"D1","body":"peg"},{"type":"rect","style":"solid","x":"T1+L1-D1","y":"-H1*0.32-D1/2","w":"D1","h":"2*D1","round":"D1/2","body":"peg"}],
+"dims":[{"type":"h","x1":0,"x2":"T1","y1":"H1/2","side":"top","size":"T1"},{"type":"h","x1":"T1","x2":"T1+L1","y1":"-H1*0.32-D1/2","side":"bottom","size":"L1"}]}]}

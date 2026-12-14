@@ -1,0 +1,112 @@
+/* Meridian Park • matchday */
+#start-overlay {
+  z-index:100; isolation:isolate; overflow:auto; box-sizing:border-box; padding:16px;
+  gap:clamp(10px,2.4vh,24px); text-align:center;
+  background:
+    linear-gradient(180deg,#051326b8,#06112488 45%,#041021fa),
+    radial-gradient(ellipse at 4% 27%,var(--host,#ef3939),transparent 54%),
+    radial-gradient(ellipse at 96% 27%,var(--visitor,#167aff),transparent 54%),
+    #061424;
+}
+#start-overlay::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:repeating-linear-gradient(115deg,transparent 0 48px,#ffffff06 48px 50px,transparent 50px 78px),
+    linear-gradient(115deg,transparent 22%,#ffffff06 22% 42%,transparent 42%);
+  pointer-events:none;
+}
+#start-overlay::after {
+  content:"MERIDIAN   /   MATCHDAY"; order:-1; color:#75ffdb; font:900 12px system-ui;
+  letter-spacing:.32em; border-bottom:2px solid #75ffdb; padding-bottom:8px;
+}
+#start-overlay h1 {
+  width:min(1100px,96vw); display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  font:italic 950 clamp(19px,3.5vw,52px)/1.02 system-ui; letter-spacing:-.04em;
+}
+#start-overlay h1 .vs {font:italic 900 clamp(17px,2vw,30px) system-ui; color:#92fce1; margin:0 2vw}
+.fixture-club {display:grid; justify-items:center; gap:2vh; overflow-wrap:anywhere; text-wrap:balance}
+.fixture-club img {width:clamp(68px,min(17vh,20vw),155px);filter:drop-shadow(0 6px 7px #020b1a70)}
+
+#start-overlay p {font:500 clamp(12px,1.55vw,16px) system-ui;color:#ccdae9}
+#start-overlay #start-sub {color:white;font-weight:750}
+#start-overlay .pulse {animation:none;font-size:13px}
+#start-overlay .menu-row {gap:10px;flex-wrap:wrap;justify-content:center}
+#start-overlay .menu-btn {border-radius:5px;border:1px solid #fff4;padding:14px 24px;font:850 15px system-ui;letter-spacing:.05em;background:#112741ed;box-shadow:0 6px 18px #0004}
+#start-overlay #btn-play {background:#68ffcf;color:#041c27;border-color:transparent}
+#start-overlay .menu-btn:hover {filter:brightness(1.15)}
+#scoreboard {background:#07152cf5;border-radius:5px;box-shadow:0 4px 14px #00132155}
+#scoreboard .score {background:#74ffda;color:#03192b;font-weight:900;font-variant-numeric:tabular-nums}
+#scoreboard .swatch {height:25px;width:22px}
+#scoreboard .clock {color:#c0fff0;background:#14283e}
+@media(max-height:540px),(max-width:650px) {
+  #start-overlay {gap:8px;padding:8px}
+  #start-overlay p:not(#start-sub):not(:last-child) {display:none}
+  #start-overlay .menu-btn {font-size:12px;padding:10px}
+  #start-overlay h1 {font-size:clamp(15px,3vw,25px)}
+  #start-overlay .menu-row {margin:0;gap:6px}
+  #start-overlay::after {font-size:10px;padding-bottom:4px}
+  #scoreboard .team,#scoreboard .clock,#scoreboard .score {font-size:14px;padding:7px 8px}
+}
+body.celebrating :is(#minimap,#obj-chip,#playerbar) {visibility:hidden!important}
+
+/* Live squad portrait and broadcast package */
+body.fixture #hud {visibility:hidden}
+#start-overlay {
+  background:linear-gradient(92deg,#030913 0%,#060f20fa 22%,#041125de 41%,#05112526 65%,#040c1b22),
+    linear-gradient(0deg,#020917d9,transparent 34%);
+  align-items:flex-start;text-align:left;padding-left:6vw;gap:2.5vh;
+}
+#start-overlay::before {background:linear-gradient(112deg,transparent 49%,#1574ff38 49.05%,transparent 49.3%)}
+#start-overlay::after {content:"HARDY FC   /   MERIDIAN LEAGUE";color:#ffda83;border-color:#268bff}
+#start-overlay h1 {width:43vw;font-size:clamp(20px,3.1vw,58px);margin:2vh 0}
+#start-overlay h1 .vs {color:#ffc967}
+#start-overlay p {max-width:43vw;color:#b2c4d9;font-size:clamp(12px,1.08vw,18px)}
+#start-overlay #btn-play {background:#1264ed;color:white}
+#start-overlay .menu-btn {transition:transform .2s,background .2s;cursor:pointer}
+#start-overlay .menu-btn:hover {transform:translateY(-3px);background:#257cff}
+.quality {font:800 11px system-ui;letter-spacing:.16em;color:#afc4df}
+#graphics {margin-left:10px;border:1px solid #ffffff40;background:#101d32;color:white;padding:7px 12px;border-radius:5px}
+#scoreboard .score,#menu-tabs .tab.active {background:#1264ed;color:#fff}
+#scoreboard .clock,#menu-head h2 {color:#ffd380}
+#menu-inner {background:linear-gradient(145deg,#101f39,#040b17);border:1px solid #ffffff28}
+@media(max-width:800px),(max-height:540px){
+ #start-overlay {padding:14px 4vw;gap:1.4vh;justify-content:safe center}
+ #start-overlay h1 {width:52vw;margin:0;font-size:clamp(14px,3vw,24px)}
+ #start-overlay .menu-row {max-width:55vw;justify-content:flex-start}
+ #start-overlay .menu-btn {padding:9px;font-size:11px}
+ #start-overlay::after {font-size:10px}
+}
+@media(max-aspect-ratio:4/5){
+ #start-overlay {background:linear-gradient(90deg,#030b19f7,#0310269c);align-items:center;text-align:center}
+ #start-overlay h1,#start-overlay p,#start-overlay .menu-row {width:91vw;max-width:91vw;justify-content:center}
+ #start-overlay h1 {font-size:5vw}
+}
+.preferences {display:flex;gap:10px;flex-wrap:wrap;max-width:53vw}
+#conditions,#venue {margin-left:6px;border:1px solid #ffffff40;background:#101d32;color:white;padding:7px 12px;border-radius:5px}
+#message {font-size:clamp(19px,3.6vw,50px);letter-spacing:.025em}
+#submessage {font-size:clamp(13px,1.5vw,21px);width:min(640px,80vw)}
+body.entrance :is(#playerbar,#tactic-chip,#wind-chip,#momentum,#obj-chip,#sim-button,#table-button,#controls) {visibility:hidden!important}
+body.entrance #message {top:15%;font-size:clamp(16px,2.6vw,39px);background:#051125eb;border-left:4px solid #1675ff;padding:.3em .8em}
+body.entrance #submessage {top:25%}
+@media(max-width:520px){.preferences{justify-content:center;gap:6px;max-width:94vw}.quality{font-size:9px}}
+@media(min-aspect-ratio:4/5) and (max-height:650px){
+ #start-overlay {gap:1.25vh;justify-content:safe center}
+ #start-overlay h1 {margin:0}
+ #start-overlay .preferences {gap:6px;max-width:52vw}
+ #start-overlay .quality {font-size:9px;letter-spacing:.06em}
+ #start-overlay select {padding:5px;margin-left:2px;font-size:11px}
+}
+body.computer #minimap {width:clamp(124px,15vw,190px);height:auto;bottom:14px;opacity:.76}
+body.computer #commentary {bottom:calc(clamp(80px,9.72vw,123px) + 22px);font-size:clamp(12px,1.1vw,16px);background:#031123b8;padding:4px 10px;border-radius:4px}
+#playerbar,#obj-chip,#tactic-chip,#wind-chip,#sim-button,#table-button,#pause-button,#menu-button {border-radius:4px!important;background-color:#061329e6!important}
+#playerbar {border-left:3px solid #2479ff}
+#stamina {background:#3095ff}
+@media(max-width:1050px){
+ body.computer :is(#scoreboard,#tactic-chip,#wind-chip,#obj-chip,#playerbar){scale:.84;transform-origin:top left}
+ body.computer :is(#pause-button,#menu-button,#sim-button,#table-button){scale:.84;transform-origin:top right}
+ body.computer #playerbar {transform-origin:bottom left}
+ body.computer #obj-chip {bottom:108px!important}
+}
+/* Keep the tracking shot clear without covering the score or input prompts. */
+body.player-focus :is(#minimap,#obj-chip,#wind-chip,#tactic-chip,#momentum,#commentary) {visibility:hidden!important}
+body.player-focus #message {top:71%;font-size:clamp(16px,2vw,27px)}
+body.player-focus #submessage {top:77%;font-size:clamp(12px,1vw,16px)}

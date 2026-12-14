@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- The Blue Crab Gauge explainer (mock, 2026-10-31). Opened normally it plays by itself.
+     window.render(t) draws the frame at t seconds; the capture script uses it to make crab-gauge.mp4. -->
+<html><head><meta charset="utf-8"><title>Crab gauge video</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#000;overflow:hidden}svg{display:block;width:100vw;height:56.25vw;max-height:100vh}text{font-family:Nunito,sans-serif}</style>
+</head><body>
+<svg id="v" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="art.js"></script>
+<script>
+const A = ART, OR = "#e07020", NAVY = "#14304d";
+const LINES = [
+  "Ooh, you caught a blue crab! Nice! But wait... is it big enough to keep?",
+  "Keeping one that’s too small is against the rules. And guessing by eye? Tricky!",
+  "Say hello to the Blue Crab Gauge! It’s exactly five inches, point to point.",
+  "Just lay it across the crab’s back, and check the two long side spikes.",
+  "Do the spikes reach both points? Yes! It’s a keeper!",
+  "Too short? No problem. Back in the water it goes!",
+  "No sharp metal, no rust, and it hangs right on your bucket!",
+  "Pick your favourite colour, and Hardy prints it just for you!",
+];
+const DUR = [6.3, 5.7, 5.6, 5.3, 4.3, 4.9, 4.9, 6.1];          // voice line + about a second each
+const START = DUR.reduce((a, d, i) => (a.push(i ? a[i - 1] + DUR[i - 1] : 0), a), []);
+const TOTAL = DUR.reduce((a, b) => a + b, 0);
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ramp = (u, a, b) => cl((u - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const T = (x, y, s, txt, o = {}) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${o.w || 900}" fill="${o.c || NAVY}" text-anchor="${o.a || "middle"}" opacity="${o.op ?? 1}">${txt}</text>`;
+const pill = (x, y, w, h, fill, txt, c = "#fff", s = 30) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>${T(x, y + s * .35, s, txt, { c })}`;
+const defs = `<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0b2540" flood-opacity=".28"/></filter>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3f7"/><stop offset=".55" stop-color="#c4f0ff"/><stop offset=".55" stop-color="#1e88c8"/><stop offset="1" stop-color="#0d5d94"/></linearGradient>
+  <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2df"/><stop offset="1" stop-color="#ffd2a8"/></linearGradient>
+  <pattern id="wood" width="200" height="50" patternUnits="userSpaceOnUse"><rect width="200" height="50" fill="#b9814f"/><path d="M0,48 H200" stroke="#8a5a32" stroke-width="4"/><path d="M30,18 q40,-8 80,0" stroke="#a06c3e" stroke-width="3" fill="none"/></pattern></defs>`;
+const sea = (t) => `<rect width="1280" height="720" fill="url(#sea)"/><circle cx="1120" cy="110" r="60" fill="#ffd23f"/><circle cx="1120" cy="110" r="95" fill="#fff3b0" opacity=".35"/>
+  ${A.waves(1280, 400, "#2a9ad8", 10, 120, (t * 40) % 120)}${A.waves(1280, 440, "#1678b5", 9, 150, (t * 25) % 150)}`;
+const dock = (t) => `${sea(t)}<rect y="520" width="1280" height="200" fill="url(#wood)"/><rect y="512" width="1280" height="14" fill="#8a5a32"/>`;
+const qmark = (x, y, s, k) => `<g transform="translate(${x},${y}) scale(${back(k)})" opacity="${cl(k * 3)}"><circle r="${s}" fill="#fff" filter="url(#sh)"/>${T(0, s * .38, s * 1.1, "?", { c: OR })}</g>`;
+
+const scenes = [
+  (u) => { const bob = Math.abs(Math.sin(u * 5)) * 14;               // 1 · caught a crab, is it big enough?
+    return `${dock(u)}<g transform="translate(640,${470 - bob})">${A.crab(330, { pose: (Math.sin(u * 6) + 1) / 2 })}</g>
+      ${qmark(430, 250, 48, ramp(u, .8, 1.3))}${qmark(640, 170, 60, ramp(u, 1.4, 1.9))}${qmark(850, 250, 48, ramp(u, 2.0, 2.5))}`; },
+  (u) => { const k = back(ramp(u, .4, 1.0)), wob = Math.sin(u * 9) * 4;       // 2 · too small is against the rules
+    return `${dock(u)}<rect width="1280" height="720" fill="#14304d" opacity=".25"/>
+      <g transform="translate(360,450)">${A.crab(260, { pose: .5 })}</g>
+      <g transform="translate(860,300) scale(${k}) rotate(${wob})" filter="url(#sh)"><rect x="-260" y="-170" width="520" height="340" rx="36" fill="#fff"/>
+        <path d="M0,-130 L70,-10 L-70,-10 Z" fill="#e5483b" stroke="#e5483b" stroke-width="14" stroke-linejoin="round"/>${T(0, -28, 70, "!", { c: "#fff" })}
+        ${T(0, 60, 46, "Too small?")}${T(0, 120, 34, "It must go back.", { w: 800, c: "#d33b2c" })}</g>
+      <g transform="translate(360,240)" opacity="${ramp(u, 2, 2.4)}">${qmark(-70, 0, 34, ramp(u, 2, 2.4))}${qmark(70, -20, 34, ramp(u, 2.3, 2.7))}</g>`; },
+  (u) => { const k = back(ramp(u, .2, 1.1)), r = (1 - eo(ramp(u, .2, 1.3))) * -220, d = eo(ramp(u, 2.2, 3.0));   // 3 · meet the gauge
+    const w = 760, x0 = 640 - w / 2;
+    return `<rect width="1280" height="720" fill="url(#warm)"/><circle cx="1180" cy="80" r="220" fill="#ffd9a6" opacity=".6"/><circle cx="80" cy="700" r="240" fill="#bfe6ff" opacity=".6"/>
+      ${T(640, 110, 64, "Blue Crab Gauge", { op: ramp(u, .6, 1.2) })}
+      <g transform="translate(640,400) rotate(${r}) scale(${k}) translate(${-w / 2},${-A.GH * w / A.GW / 2}) scale(${w / A.GW})" filter="url(#sh)">${A.gauge(OR)}</g>
+      <g opacity="${d}"><path d="M${640 - d * w / 2},210 L${640 + d * w / 2},210" stroke="${NAVY}" stroke-width="6"/>
+        <path d="M${x0},190 v40 M${x0 + w},190 v40" stroke="${NAVY}" stroke-width="6" opacity="${ramp(u, 2.9, 3.1)}"/>
+        <g transform="translate(640,210) scale(${back(ramp(u, 2.8, 3.3))})">${pill(0, 0, 360, 66, NAVY, "5.00 in · 127 mm", "#fff", 32)}</g></g>`; },
+  (u) => { const drop = (1 - eo(ramp(u, .3, 1.5))) * -420, ring = ramp(u, 2.0, 2.5), pulse = 1 + Math.sin(u * 8) * .08 * ring;   // 4 · lay it on, look at the spikes
+    const W = 520;
+    return `${sea(u)}<g transform="translate(640,330)">${A.crab(W)}<g transform="translate(0,${drop})" filter="url(#sh)">${A.gaugeOn(W, OR, { marks: true })}</g>
+      ${[-1, 1].map((s) => `<circle cx="${s * W / 2}" cy="0" r="${52 * pulse}" fill="none" stroke="#e5483b" stroke-width="10" opacity="${ring}"/>`).join("")}</g>
+      ${T(640, 70, 50, "Look at the side spikes", { op: ramp(u, 2.0, 2.4), c: "#fff" })}`; },
+  (u) => { const k = back(ramp(u, .3, .8)), W = 520;                         // 5 · keeper!
+    const conf = Array.from({ length: 26 }, (_, i) => { const a = i * 2.39, sp = 260 + (i % 5) * 60, p = ramp(u, .4, 2.6);
+      return `<rect x="${640 + Math.cos(a) * sp * p}" y="${330 + Math.sin(a) * sp * p * .7 + p * p * 180}" width="16" height="10" rx="3" fill="${A.COLORS[i % 5].hex}" transform="rotate(${i * 40 + u * 200} ${640 + Math.cos(a) * sp * p} ${330 + Math.sin(a) * sp * p * .7 + p * p * 180})" opacity="${1 - ramp(u, 2.4, 3.2)}"/>`; }).join("");
+    return `${sea(u)}<rect width="1280" height="720" fill="#2ecc71" opacity=".18"/>
+      <g transform="translate(640,330)">${A.crab(W, { pose: (Math.sin(u * 7) + 1) / 2 })}${A.gaugeOn(W, OR, { marks: true })}</g>
+      ${conf}<g transform="translate(1090,250) scale(${k})">${A.check(0, 0, 70)}</g>${T(1090, 375, 60, "KEEPER!", { c: "#fff", op: ramp(u, .5, .9) })}`; },
+  (u) => { const W = 520, cw = 370, away = eo(ramp(u, 1.8, 3.3));         // 6 · too short, back in the water
+    return `${sea(u)}<rect width="1280" height="720" fill="#e5483b" opacity=".12"/>
+      <g transform="translate(${640 + away * 520},${330 + away * 160}) rotate(${away * 25})" opacity="${1 - ramp(u, 2.6, 3.3)}">${A.crab(cw)}</g>
+      <g transform="translate(640,${330 - away * 40})" filter="url(#sh)">${A.gaugeOn(W, OR, { marks: true })}
+        <path d="M${-W / 2},-30 L${-cw / 2},-30 M${cw / 2},-30 L${W / 2},-30" stroke="#d33b2c" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 16" opacity="${1 - away}"/></g>
+      <g transform="translate(1090,250) scale(${back(ramp(u, .3, .8))})">${A.cross(0, 0, 66)}</g>${T(1090, 375, 52, "Too short", { c: "#fff", op: ramp(u, .4, .8) })}`; },
+  (u) => { const items = [["No sharp metal", "safe for kids"], ["No rust", "rinse and go"], ["Hangs on your bucket", "always at hand"]];   // 7 · features
+    const sw = Math.sin(u * 3) * 8 * (1 - ramp(u, 0, 4));
+    return `<rect width="1280" height="720" fill="#14304d"/><circle cx="1220" cy="40" r="240" fill="#1e4a73"/><circle cx="40" cy="720" r="260" fill="#1e4a73"/>
+      <g transform="translate(980,330)"><path d="M-150,-60 L-120,230 Q0,262 120,230 L150,-60 Z" fill="#3b82d6"/><ellipse cy="-60" rx="150" ry="38" fill="#2b6cb0"/><ellipse cy="-60" rx="132" ry="28" fill="#123a63"/>
+        <path d="M-140,-50 Q0,-260 140,-50" stroke="#c9d6e2" stroke-width="9" fill="none"/>
+        <g transform="translate(-140,-50) rotate(${sw})"><path d="M0,0 L-20,60" stroke="#fff" stroke-width="5"/><g transform="translate(-20,60) rotate(111) scale(2.3) translate(-11,-54)" filter="url(#sh)">${A.gauge(OR)}</g></g></g>
+      ${items.map(([a, b], i) => { const k = eo(ramp(u, .3 + i * .9, .9 + i * .9));
+        return `<g transform="translate(${80 - (1 - k) * 80},${160 + i * 150})" opacity="${k}"><rect width="560" height="118" rx="30" fill="#fff"/>${A.check(62, 59, 38)}${T(122, 56, 38, a, { a: "start" })}${T(122, 94, 26, b, { a: "start", w: 700, c: "#5a6f84" })}</g>`; }).join("")}`; },
+  (u) => { const cs = A.COLORS, ci = Math.min(cs.length - 1, Math.floor(u / .42)), end = eo(ramp(u, 3.1, 3.8));   // 8 · pick your colour + end card
+    const c = cs[ci], gw = 600 - end * 180;
+    return `<rect width="1280" height="720" fill="url(#warm)"/><circle cx="640" cy="360" r="${300 + Math.sin(u * 3) * 10}" fill="${c.hex}" opacity=".18"/>
+      <g transform="translate(${640 - end * 300},${370 - end * 10}) rotate(${-6 + Math.sin(u * 2) * 4}) translate(${-gw / 2},${-A.GH * gw / A.GW / 2}) scale(${gw / A.GW})" filter="url(#sh)">${A.gauge(c.hex, { clear: c.clear })}</g>
+      ${cs.map((x, i) => `<circle cx="${640 + (i - 3) * 70 - end * 300}" cy="630" r="${i === ci ? 26 : 18}" fill="${x.hex}" stroke="#fff" stroke-width="5" opacity="${1 - end}"/>`).join("")}
+      <g opacity="${end}" transform="translate(${(1 - end) * 60},0)">${T(870, 250, 60, "Blue Crab Gauge", { a: "middle" })}${T(870, 345, 84, "$13.99", { c: OR })}
+        ${T(870, 400, 30, "Free US shipping", { w: 800, c: "#3b556f" })}${pill(870, 480, 400, 72, NAVY, "shop.hardywu.com", "#fff", 32)}${T(870, 560, 26, "Printed to order by Hardy", { w: 800, c: "#3b556f" })}</g>`; },
+];
+
+const svg = document.getElementById("v");
+const CAP = (txt, op) => {                               // one line, or two when it is long
+  let rows = [txt];
+  if (txt.length > 64) { const mid = txt.length / 2; let cut = -1;
+    for (let i = 0; i < txt.length; i++) if (txt[i] === " " && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+    rows = [txt.slice(0, cut), txt.slice(cut + 1)]; }
+  const w = Math.min(1180, Math.max(...rows.map((r) => r.length)) * 15.5 + 60), h = rows.length * 38 + 12, y = 702 - h;
+  return `<g opacity="${op}"><rect x="${640 - w / 2}" y="${y}" width="${w}" height="${h}" rx="25" fill="#0b2033" opacity=".78"/>${rows.map((r, k) => T(640, y + 35 + k * 38, 27, r, { c: "#fff", w: 800 })).join("")}</g>`; };
+window.TOTAL = TOTAL;
+window.render = (t) => {
+  t = cl(t, 0, TOTAL - .001);
+  let i = START.findIndex((s, k) => t >= s && t < s + DUR[k]); if (i < 0) i = scenes.length - 1;
+  const u = t - START[i], fade = ramp(u, 0, .3), out = i === scenes.length - 1 ? 1 - ramp(t, TOTAL - .5, TOTAL) : 1;
+  const capOp = ramp(u, .15, .45) * (1 - ramp(u, DUR[i] - .25, DUR[i]));
+  svg.innerHTML = `${defs}${scenes[i](u)}<rect width="1280" height="720" fill="#fff" opacity="${1 - fade}"/><rect width="1280" height="720" fill="#000" opacity="${1 - out}"/>
+    ${CAP(LINES[i], capOp)}`;
+};
+document.fonts.load("900 40px Nunito").then(() => document.fonts.load("800 40px Nunito")).finally(() => {
+  render(+new URLSearchParams(location.search).get("t") || 0); document.title = "ready";
+  if (!/capture/.test(location.search)) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop(); }
+});
+</script></body></html>

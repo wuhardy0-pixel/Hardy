@@ -20,3 +20,17 @@ __pycache__/
 
 # asset packs Hardy dropped next to the game (95 MB) stay on the Mac, out of git; art/ holds what the game uses
 company/products/games/elemental-latin/*.zip
+
+# workshop folders that stay on the Mac (2026-12-14)
+/.agents/
+/.claude/
+/3d printing/
+/BlockWild-previews/
+/Movies/
+/Videos/
+/fusion360-mcp-bridge/
+# Python environments anywhere, third-party STL downloads, scratch test output
+**/.venv/
+company/site/*_stls.zip
+company/products/idea-to-print/designs/*/test-*pct/
+company/products/games/elementum/t[0-9]*_*.png

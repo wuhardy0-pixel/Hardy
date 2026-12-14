@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- The seven Dual Ruler pictures (mock, 2026-10-31), rendered from the real print file (Downloads/Dual_Ruler.3mf).
+     shots.html?i=1..7 shows one picture at 1200×1200. The ruler is 290 × 32 × 3 mm, marks cut 0.35–0.7 mm deep into the top. -->
+<html><head><meta charset="utf-8"><title>Ruler pictures</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}#st{position:relative;width:1200px;height:1200px}canvas,svg{position:absolute;inset:0;width:1200px;height:1200px}text{font-family:Nunito,sans-serif}</style>
+</head><body><div id="st"><canvas id="out" width="1200" height="1200"></canvas><svg id="ov" viewBox="0 0 1200 1200"></svg></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, THREE, COLORS, NAMES, V } from "../studio/studio.js";
+const NAVY = "#14304d", OR = "#e07020";
+const T = (x, y, s, txt, o = {}) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${o.w || 900}" fill="${o.c || NAVY}" text-anchor="${o.a || "middle"}">${txt}</text>`;
+const pill = (x, y, w, h, fill, txt, c = "#fff", s = 30) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>${T(x, y + s * .35, s, txt, { c })}`;
+const check = (x, y, r) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="#1f9d55"/><path d="M${-r * .45},0 L${-r * .1},${r * .35} L${r * .5},${-r * .35}" stroke="#fff" stroke-width="${r * .22}" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const banner = (x, y, txt, s = 44) => { const w = txt.length * s * .6 + 90; return `<path d="M${x},${y} h${w} l-50,${s * 1.7} h${-w + 50} z" fill="#0b1630"/>${T(x + 30, y + s * 1.2, s, txt, { a: "start", c: "#fff" })}`; };
+
+const S = studio({ w: 1200, h: 1200 });
+const out = document.getElementById("out").getContext("2d");
+const snap = () => { S.render(); out.drawImage(S.renderer.domElement, 0, 0); };
+// render a close-up and draw it inside a circle (the Amazon zoom bubble)
+const bubble = (cx, cy, r) => { S.render(); out.save(); out.beginPath(); out.arc(cx, cy, r, 0, 7); out.clip(); out.drawImage(S.renderer.domElement, 300, 300, 600, 600, cx - r, cy - r, 2 * r, 2 * r); out.restore(); return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0b1630" stroke-width="7"/>`; };
+const ov = document.getElementById("ov");
+const groove = (x, y, z) => (z < 1.45 && z > -1.4) ? .42 : 1;     // the floor of each cut-in mark is in shadow
+const ruler = async (color, rough = .45) => mesh("parts/ruler", mat(COLORS[color], rough), 0, groove);
+const lift = (m) => { m.position.z = 1.5; return m; };      // the ruler's bottom sits on the floor
+const clear = () => { for (const o of [...S.scene.children]) if (o.userData.prop) S.scene.remove(o); };
+const add = (o) => { o.userData.prop = true; S.scene.add(o); return o; };
+
+const shots = [
+  // 1 · main picture: the ruler on white, corner to corner
+  async () => { const r = add(lift(await ruler("blue"))); r.rotation.z = .72;
+    S.orbit(V(0, 0, 0), 540, -90, 58, 30); snap(); return ""; },
+  // 2 · two scales, with zoom bubbles on each edge
+  async () => { add(lift(await ruler("blue"))); S.look(V(0, -40, 640), V(0, 0, 0), 30); snap();
+    const [, yTop] = S.project(V(0, 16, 1.5)), [, yBot] = S.project(V(0, -16, 1.5));
+    let svg = `${T(600, 130, 72, "Two rulers in one")}${T(600, 190, 34, "no more hunting for the right one", { w: 800, c: "#3b556f" })}`;
+    S.look(V(-95, -22, 92), V(-95, 8, 0), 30); svg += bubble(330, 760, 220);
+    S.look(V(58, -32, 92), V(58, -5, 0), 30); svg += bubble(870, 760, 220);
+    return svg + `${T(330, 1070, 40, "Centimetres")}${T(330, 1112, 28, "0 to 28 cm, every millimetre", { w: 700, c: "#5a6f84" })}
+      ${T(870, 1070, 40, "Inches")}${T(870, 1112, 28, "0 to 11 in, on the other edge", { w: 700, c: "#5a6f84" })}`; },
+  // 3 · close-up of the cut-in marks
+  async () => { add(lift(await ruler("orange", .5))); S.look(V(150, -95, 60), V(105, -2, 0), 26); snap();
+    return `<rect x="0" y="930" width="1200" height="270" fill="#fff" opacity=".92"/>${T(600, 1030, 64, "Marks that never rub off")}${T(600, 1095, 32, "every number is cut into the plastic, not printed on top", { w: 800, c: "#3b556f" })}`; },
+  // 4 · seven colours
+  async () => { const cs = Object.keys(COLORS);
+    for (let i = 0; i < cs.length; i++) { const r = add(await ruler(cs[i])); r.position.set(30, (3 - i) * 46, 1.5); }
+    S.look(V(30, -200, 700), V(30, 34, 0), 34); snap();
+    let s = `${T(600, 120, 72, "7 colours to choose")}${T(600, 180, 34, "bright ones are easy to find in a pencil case", { w: 800, c: "#3b556f" })}`;
+    cs.forEach((c, i) => { const [x, y] = S.project(V(-118, (3 - i) * 46, 1.5)); s += T(x - 18, y + 10, 30, NAMES[c], { a: "end", w: 800, c: "#3b556f" }); });
+    return s; },
+  // 5 · size
+  async () => { const r = add(lift(await ruler("red"))); S.look(V(-8, -330, 610), V(-8, 0, 0), 32); snap();
+    const [a, ay] = S.project(V(-145, 16, 1.5)), [b, by] = S.project(V(145, 16, 1.5));
+    const [c, cy] = S.project(V(-145, -16, 1.5)), [, dy] = S.project(V(-145, 16, 1.5));
+    return `${T(600, 120, 72, "Just the right size")}${T(600, 180, 34, "fits a binder, a pencil case and a backpack", { w: 800, c: "#3b556f" })}
+      <path d="M${a},${ay - 60} L${b},${by - 60}" stroke="${NAVY}" stroke-width="5"/><path d="M${a},${ay - 80} v40 M${b},${by - 80} v40" stroke="${NAVY}" stroke-width="5"/>
+      ${pill((a + b) / 2, (ay + by) / 2 - 60, 300, 64, NAVY, "29 cm long", "#fff", 32)}
+      <path d="M${c - 30},${cy} L${c - 30},${dy}" stroke="${NAVY}" stroke-width="5"/>${T(c - 44, (cy + dy) / 2 + 12, 32, "3.2 cm", { a: "end" })}
+      ${[["3 mm thick", "sturdy, lies flat"], ["23 grams", "light in a backpack"], ["0 to 28 cm", "and 0 to 11 in"]].map(([x, y2], i) => `<g transform="translate(${220 + i * 380},930)"><rect x="-170" y="-60" width="340" height="150" rx="30" fill="#f3f6f9"/>${T(0, 0, 44, x)}${T(0, 50, 28, y2, { w: 700, c: "#5a6f84" })}</g>`).join("")}`; },
+  // 6 · in use on homework
+  async () => { add(await paper()); const r = add(lift(await ruler("purple"))); r.position.set(0, 10, 1.5); r.rotation.z = .12;
+    const yEdge = (x) => 10 - 16.8 + x * Math.tan(.12);
+    add(line(-120, 55, .12, -6.8)); add(pencil(V(55, yEdge(55) - .6, .4), .12));
+    S.look(V(10, -250, 300), V(10, 0, 0), 36); snap();
+    return `${banner(0, 1040, "Homework", 50)}`; },
+  // 7 · why people love it
+  async () => { const r = add(lift(await ruler("orange"))); r.rotation.z = Math.PI / 2 - .12; r.position.set(150, -50, 1.5);
+    S.look(V(0, -260, 800), V(0, 0, 0), 30); snap();
+    const rows = [["Two rulers in one", "centimetres and inches"], ["Marks never rub off", "cut right into the plastic"], ["Sturdy 3 mm body", "lies flat for clean lines"], ["Bright colours", "easy to spot, easy to share"], ["Printed by Hardy", "one at a time, free US shipping"]];
+    return `<rect width="1200" height="300" fill="${NAVY}"/>${T(600, 130, 72, "Why people love it", { c: "#fff" })}${T(600, 200, 34, "a small tool you’ll use every day", { w: 800, c: "#bfe0ff" })}
+      ${rows.map(([a, b], i) => `<g transform="translate(60,${360 + i * 160})">${check(50, 50, 42)}${T(120, 46, 44, a, { a: "start" })}${T(120, 92, 30, b, { a: "start", w: 700, c: "#5a6f84" })}</g>`).join("")}`; },
+];
+
+// notebook paper with blue lines
+async function paper() {
+  const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 1024; const g = cv.getContext("2d");
+  g.fillStyle = "#fffdf7"; g.fillRect(0, 0, 1024, 1024); g.strokeStyle = "#9cc3e6"; g.lineWidth = 3;
+  for (let y = 60; y < 1024; y += 52) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
+  g.strokeStyle = "#f19a9a"; g.lineWidth = 4; g.beginPath(); g.moveTo(140, 0); g.lineTo(140, 1024); g.stroke();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(420, 420, 1), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 }));
+  m.position.set(0, 20, -0.5); m.rotation.z = .05; m.receiveShadow = true; m.castShadow = true; return m;
+}
+// a yellow pencil whose tip touches the paper at 'tip', leaning back 30° and pointing along the ruler
+function pencil(tip, rot) {
+  const g = new THREE.Group(), L = 150;
+  const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = true; g.add(o); };
+  part(new THREE.ConeGeometry(.9, 3, 12), mat("#333", .4), 1.5);
+  part(new THREE.CylinderGeometry(3.8, .9, 14, 6), mat("#e8c39e", .7), 3 + 7);
+  part(new THREE.CylinderGeometry(3.8, 3.8, L, 6), mat("#f4c20d", .45), 17 + L / 2);
+  part(new THREE.CylinderGeometry(4, 4, 9, 16), mat("#c9ccd1", .3, { metalness: .6 }), 17 + L + 4.5);
+  part(new THREE.CylinderGeometry(3.8, 3.8, 9, 16), mat("#f29aa5", .8), 17 + L + 13.5);
+  const t = 30 * Math.PI / 180, dir = new THREE.Vector3(Math.cos(rot) * Math.cos(t) * .55, -Math.sin(t) * 0 - .5, Math.sin(t)).normalize();
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.position.copy(tip); g.userData.prop = true; return g;
+}
+function line(x0, x1, rot, y) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.1), new THREE.MeshBasicMaterial({ color: "#3a3a3a" }));
+  m.position.set((x0 + x1) / 2, y + (x0 + x1) / 2 * Math.tan(rot), .15); m.rotation.z = rot; return m;
+}
+
+const i = +new URLSearchParams(location.search).get("i") || 1;
+await document.fonts.load("900 40px Nunito"); await document.fonts.load("700 40px Nunito");
+clear(); out.fillStyle = "#fff"; out.fillRect(0, 0, 1200, 1200); ov.innerHTML = await shots[i - 1](); document.title = "ready";
+</script></body></html>

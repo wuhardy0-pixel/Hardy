@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- Voice try-out (mock, 2026-11-01): the same crab-gauge line read by free voices from GitHub projects, to pick
+     a warmer, more human narrator for the product videos. Samples made with Kokoro (hexgrad/kokoro, Apache-2.0,
+     via kokoro-onnx), Piper (rhasspy/piper, public-domain voices only) and Chatterbox (resemble-ai/chatterbox, MIT). -->
+<html lang="en"><head><meta charset="utf-8"><title>Pick a voice for the videos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#14304d;--muted:#6b7f93;--or:#e07020;--cream:#fcf3e8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:"DM Sans",sans-serif;padding:36px 20px 80px}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-family:Nunito;font-weight:900;font-size:44px;margin:0 0 6px}
+  h2{font-family:Nunito;font-weight:900;font-size:26px;margin:38px 0 4px}
+  p.lead{font-size:18px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+  .line{background:#fff;border-radius:20px;padding:16px 20px;font-size:17px;box-shadow:0 6px 18px rgba(120,70,40,.08);margin:18px 0 6px}
+  .line b{color:var(--or)}
+  .sub{color:var(--muted);margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .card{background:#fff;border-radius:24px;padding:18px 18px 16px;box-shadow:0 8px 22px rgba(120,70,40,.10);border:3px solid #fff;display:flex;flex-direction:column;gap:8px;transition:border-color .2s}
+  .card.playing{border-color:var(--or)}
+  .card.top{background:linear-gradient(160deg,#fff 60%,#fff1e2)}
+  .row{display:flex;align-items:center;gap:12px}
+  .play{flex:none;width:58px;height:58px;border-radius:50%;border:0;background:var(--or);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:inset -3px -4px 0 rgba(160,85,0,.25),0 6px 14px rgba(224,112,32,.35)}
+  .play svg{width:26px;height:26px;fill:#fff}
+  .name{font-family:Nunito;font-weight:900;font-size:22px;line-height:1.1}
+  .meta{font-size:14px;color:var(--muted)}
+  .desc{font-size:15px;line-height:1.45}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;background:#eef4f9;color:#33506b}
+  .tag.ok{background:#e3f6ea;color:#1f7a44}.tag.no{background:#fde8e6;color:#b23a2e}.tag.pick{background:#fff0dc;color:#b55710}
+  .bar{height:6px;border-radius:9px;background:#f1e6da;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--or)}
+  .note{margin-top:40px;background:#fff;border-radius:20px;padding:18px 22px;font-size:15px;line-height:1.55;color:#3b556f}
+  .note h3{font-family:Nunito;font-weight:900;margin:0 0 6px;color:var(--ink)}
+</style></head><body><div class="wrap">
+<h1>Pick a voice for the videos</h1>
+<p class="lead">The same line, read by free voices made by open projects on GitHub. Press play and listen for the one that sounds warm and friendly, like someone talking to a kid.</p>
+<div class="line">What they all say: <b>“Caught a blue crab? Nice! But is it big enough to keep? Lay the gauge across its back, and look at the two long side spikes. If they reach both points, it’s a keeper!”</b></div>
+<div id="list"></div>
+<div class="note"><h3>Good to know</h3>
+Every voice on this page is allowed in videos that sell things. I left out voices whose rules say “not for selling”, and some that are built on one of those (for example Piper's Amy, Jenny and Lessac, and Coqui XTTS).<br>
+The voices run on this Mac, so they're free with no monthly bill. Once you pick one, I'll redo the crab, ruler, lunchbox and assembly videos with it.</div>
+</div>
+<script>
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+const GROUPS = [
+  { title: "Most likely to fit", sub: "These usually sound the warmest and most natural.", top: true, items: [
+    ["kokoro_af_heart", "Heart", "Kokoro · American woman", "Warm and gentle, the main voice of the Kokoro project.", ["Warm", "Clear"]],
+    ["chatterbox_warm", "Chatter, warm", "Chatterbox · American woman", "The most human-sounding project right now: it breathes and smiles between words.", ["Expressive", "Warm"]],
+    ["kokoro_bf_emma", "Emma", "Kokoro · British woman", "Soft British storyteller.", ["Warm", "British"]],
+    ["kokoro_af_bella", "Bella", "Kokoro · American woman", "Bright and cheerful.", ["Upbeat"]],
+  ]},
+  { title: "Chatterbox at three energy levels", sub: "Same voice, from calm to excited.", items: [
+    ["chatterbox_calm", "Chatter, calm", "Chatterbox · American woman", "Relaxed and easy.", ["Calm"]],
+    ["chatterbox_lively", "Chatter, lively", "Chatterbox · American woman", "Most excited, like a kids' show host.", ["Lively"]],
+  ]},
+  { title: "More women's voices", sub: "", items: [
+    ["kokoro_af_sarah", "Sarah", "Kokoro · American woman", "Friendly, a little grown-up.", []],
+    ["kokoro_af_aoede", "Aoede", "Kokoro · American woman", "Smooth and soft.", []],
+    ["kokoro_af_kore", "Kore", "Kokoro · American woman", "Clear and steady.", []],
+    ["kokoro_af_nicole", "Nicole", "Kokoro · American woman", "Very soft, almost a whisper (bedtime-story feel).", ["Whispery"]],
+    ["kokoro_bf_isabella", "Isabella", "Kokoro · British woman", "Crisp British.", ["British"]],
+    ["piper_en_US-kristin-medium", "Kristin", "Piper · American woman", "Audiobook reader; simpler, a bit robotic.", []],
+    ["piper_en_GB-cori-high", "Cori", "Piper · British woman", "Audiobook reader; simpler, a bit robotic.", ["British"]],
+    ["piper_en_US-ljspeech-high", "Linda", "Piper · American woman", "Classic reading voice; simpler.", []],
+  ]},
+  { title: "Men's voices", sub: "", items: [
+    ["kokoro_am_michael", "Michael", "Kokoro · American man", "Friendly dad voice.", ["Warm"]],
+    ["kokoro_am_puck", "Puck", "Kokoro · American man", "Playful and young.", ["Playful"]],
+    ["kokoro_bm_george", "George", "Kokoro · British man", "Calm British narrator.", ["British"]],
+    ["kokoro_bm_fable", "Fable", "Kokoro · British man", "Storybook narrator.", ["British"]],
+  ]},
+  { title: "What the videos use now", sub: "For comparison: the Mac's built-in Samantha.", items: [
+    ["mac_samantha", "Samantha (now)", "Built into the Mac", "The current voice: clear but flat.", ["Current"]],
+  ]},
+];
+const list = document.getElementById("list"); let cur = null;
+for (const g of GROUPS) {
+  list.insertAdjacentHTML("beforeend", `<h2>${g.title}</h2>${g.sub ? `<p class="sub">${g.sub}</p>` : ""}<div class="grid">${g.items.map(([f, n, m, d, t]) => `
+    <div class="card${g.top ? " top" : ""}" data-f="${f}"><div class="row"><button class="play" aria-label="Play ${n}">${PLAY}</button>
+      <div><div class="name">${n}</div><div class="meta">${m}</div></div></div>
+      <div class="desc">${d}</div><div class="bar"><i></i></div>
+      <div class="tags">${g.top ? '<span class="tag pick">Top pick</span>' : ""}${t.map((x) => `<span class="tag">${x}</span>`).join("")}<span class="tag ok">OK for selling</span><span class="tag">Free</span></div></div>`).join("")}</div>`);
+}
+for (const c of document.querySelectorAll(".card")) {
+  const a = new Audio("audio/" + c.dataset.f + ".mp3"), b = c.querySelector(".play"), bar = c.querySelector(".bar i");
+  a.preload = "auto";
+  a.ontimeupdate = () => bar.style.width = (a.currentTime / a.duration * 100 || 0) + "%";
+  a.onended = a.onpause = () => { b.innerHTML = PLAY; c.classList.remove("playing"); };
+  a.onplay = () => { b.innerHTML = PAUSE; c.classList.add("playing"); };
+  b.onclick = () => { if (!a.paused) return a.pause(); if (cur && cur !== a) cur.pause(); cur = a; a.currentTime = 0; a.play(); };
+}
+</script></body></html>

@@ -1,0 +1,201 @@
+<!doctype html>
+<!-- How Sophia's lunchbox goes together (mock, 2026-10-31), drawn from the real print files
+     (3d printing/Lunchbox/Sophia/Sophia full lunchbox.3mf). Opened normally it plays by itself;
+     window.render(t) draws the frame at t seconds for the capture script that makes lunchbox-assembly.mp4.
+     Hinge: box loops and lid tabs share one axis along the long back edge, x = -90.9 mm, z = 77.5 mm. -->
+<html><head><meta charset="utf-8"><title>Lunchbox assembly</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#fbeee0;overflow:hidden;font-family:Nunito,sans-serif}
+  #stage{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.8vh;margin:auto}
+  canvas,#bg,#fg{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+  .cap{position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);background:rgba(11,32,51,.8);color:#fff;font-weight:800;font-size:2.1vw;padding:.45em 1.1em;border-radius:1.2em;max-width:86%;width:max-content;text-align:center;line-height:1.3}
+  .step{position:absolute;left:3%;top:5%;display:flex;align-items:center;gap:.5em;background:#14304d;color:#fff;font-weight:900;font-size:1.9vw;padding:.35em .9em .35em .4em;border-radius:99px}
+  .step i{font-style:normal;background:#e07020;border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center}
+  .end{position:absolute;right:5%;top:30%;background:rgba(255,255,255,.85);padding:1.2em 1.6em;border-radius:1.2em;text-align:center;color:#14304d}
+  .end b{display:block;font-size:4.2vw;font-weight:900}.end span{display:block;font-size:2vw;font-weight:800;color:#7a4a17;margin-top:.3em}
+</style></head><body>
+<div id="stage"><svg id="bg" viewBox="0 0 1280 720"></svg><svg id="fg" viewBox="0 0 1280 720"></svg><div class="step" id="step"><i>1</i><span></span></div><div class="cap" id="cap"></div><div class="end" id="end"><b>Made for Sophia ♥</b><span>Your picture, your colours</span></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+import * as D from "../studio/scenes.js";
+const LINES = [
+  ["Fresh off the printer", "Here it is, fresh off Hardy’s printer!"],
+  ["Flip the lid", "Flip the lid over, so your picture faces up!"],
+  ["Line up the hinge", "Now the hinge tabs drop in, right between the loops on the box."],
+  ["Slide in the rod", "Then slide the hinge rod all the way through!"],
+  ["Add the handle", "Two little links join the handle to the box, with a pin through each end."],
+  ["Snap the clasp", "The clasp turns on a pin in the box, and snaps over a pin on the lid. Click!"],
+  ["Open and close", "Unsnap it, and the lid swings wide open!"],
+  ["All done!", "All done, and ready for lunch! Yum!"],
+];
+const DUR = window.DUR || [4.2, 4.6, 4.9, 4.4, 6.4, 5.7, 5.6, 5.7];
+const START = DUR.map((_, i) => DUR.slice(0, i).reduce((a, b) => a + b, 0));
+const TOTAL = DUR.reduce((a, b) => a + b, 0);
+window.TOTAL = TOTAL;
+
+const HX = -90.9, HZ = 77.5, LIDZ = 92.5;          // hinge axis and lid height, from the print files
+const PRINT = { lid: [0, 0], box: [205, 0], rod: [-150, 0], handle: [-125, 0] };   // where each part sat on the printer plate
+// Handle (like Barbara's example photo): on each side two flat links join a pin in the box bracket (y ±71, z 36–56)
+// to a pin in the handle's end slot. Link holes are 24.9 mm apart, so the handle sits about 18 mm out from the wall.
+const BR = { x: 88.5, y: 71 }, HP = { x: 109.1, y: 57 }, PZ = 46, HANDLE = { x: 111.6, z: 35 };
+const LINK = Math.atan2(HP.y - BR.y, HP.x - BR.x);   // link direction on the +y side
+// Clasp: it turns on a short pin through the two hooks on the box (y ±8–11, z 68–74) and its arm points up
+// to snap over a second short pin through the two posts under the lid's front edge (y ±8–14, z 77–90).
+const CLASP = { x: 91.5, z: 71.3 }, LIDPIN = { x: 91.5, z: 87.8 };
+const PLATE_SMALL = [["pinA", -175, -90], ["pinA", -189, -90], ["pinA", -203, -90], ["pinA", -175, -45], ["link", -175, 45], ["link", -189, 45], ["link", -203, 45], ["link", -175, 90], ["pinB", -189, 0], ["clasp", -189, 90]];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });   // see-through: a drawn kitchen sits behind
+renderer.setPixelRatio(1); renderer.setSize(1280, 720, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.getElementById("stage").insertBefore(renderer.domElement, document.getElementById("fg"));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 16 / 9, 10, 5000); cam.up.set(0, 0, 1);
+scene.add(new THREE.HemisphereLight("#ffffff", "#e9d3bd", 1.6));
+const sun = new THREE.DirectionalLight("#ffffff", 2.4); sun.position.set(-250, -350, 600); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -400, right: 400, top: 400, bottom: -400, near: 10, far: 2000 }); sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fill = new THREE.DirectionalLight("#ffe9d6", 0.8); fill.position.set(400, 300, 200); scene.add(fill);
+
+// floor and the printer plate
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ opacity: .24 })); floor.receiveShadow = true; scene.add(floor);
+const plate = new THREE.Mesh(new THREE.BoxGeometry(640, 330, 6), new THREE.MeshStandardMaterial({ color: "#454b54", roughness: .5, metalness: .25 }));
+plate.position.set(40, 0, -3); plate.receiveShadow = true; scene.add(plate);
+
+const mat = (c, r = .55) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
+async function part(name, material, zoff = 0) {
+  const [p, ix] = await Promise.all(["pos", "idx"].map((k) => fetch(`parts/${name}.${k}.bin`).then((r) => r.arrayBuffer())));
+  let g = new THREE.BufferGeometry(); const pos = new Float32Array(p);
+  if (zoff) for (let i = 2; i < pos.length; i += 3) pos[i] += zoff;
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(ix), 1));
+  g = g.toNonIndexed(); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material); m.castShadow = true; m.receiveShadow = true; return m;
+}
+const [box, lid, ap, ao, ab, rod] = await Promise.all([
+  part("box", mat("#8a5cc7", .5)), part("lid", mat("#f7f5f0", .5)),
+  part("art_purple", mat("#5b2e86", .45), -.06), part("art_orange", mat("#e07020", .45), -.06), part("art_black", mat("#1d1d1f", .4), -.06),
+  part("rod", mat("#e07020", .4)),
+]);
+const handle = await part("handle", mat("#8a5cc7", .5)); scene.add(handle);
+const PIN = mat("#f7f5f0", .4), LINKM = mat("#8a5cc7", .5);
+// four pins (vertical in use), four links, the clasp and its pin; each wrapped so it can be placed by its centre
+async function centred(name, m, c) { const g = new THREE.Group(), x = await part(name, m); x.position.set(-c[0], -c[1], -c[2]); g.add(x); scene.add(g); return g; }
+const pins = []; for (let k = 0; k < 4; k++) pins.push(await centred("pinA", PIN, [0, 0, 1.8]));
+const links = []; for (let k = 0; k < 4; k++) links.push(await centred("pinC", LINKM, [0, 0, 1.5]));
+const claspPin = await centred("pinB", PIN, [0, 0, 1.5]), lidPin = await centred("pinB", PIN, [0, 0, 1.5]);
+// clasp: barrel centre in its print file is (0, -6.8, 7.35); barrel axis = print z, arm along print +y
+const claspSwing = new THREE.Group(), claspTurn = new THREE.Group(), claspLay = new THREE.Group(), claspMesh = await part("pinD", mat("#8a5cc7", .5));
+claspMesh.position.set(0, 6.8, -7.35); claspLay.rotation.x = Math.PI / 2; claspTurn.rotation.z = 0;   // arm up, hook facing out (Barbara 2026-10-31)
+claspLay.add(claspMesh); claspTurn.add(claspLay); claspSwing.add(claspTurn);
+const claspHolder = new THREE.Group(); claspHolder.add(claspSwing, claspPin); scene.add(claspHolder);
+// lid group in print coordinates (face down); 'lidPivot' turns it about the hinge axis
+const lidG = new THREE.Group(); lidG.add(lid, ap, ao, ab);
+const lidPivot = new THREE.Group(); lidPivot.add(lidG); scene.add(lidPivot, box, rod);
+lidPivot.add(lidPin);   // the pin the clasp snaps over rides on the lid
+
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ramp = (u, a, b) => cl((u - a) / (b - a));
+const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const lerp = (a, b, k) => a + (b - a) * k;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// Lid pose: k = 0 lying on the plate face down, 1 assembled. Lift then flip about its long axis then lower.
+function placeLid(k, lift, open) {
+  // world pose of the lid group without the hinge: rotation about Y by flip, translation
+  const flip = Math.PI * ease(ramp(k, .15, .75));
+  const px = lerp(PRINT.lid[0], 0, ease(ramp(k, .1, .8))), py = lerp(PRINT.lid[1], 0, ease(ramp(k, .1, .8)));
+  const pz = lerp(0, LIDZ, ease(ramp(k, .15, .75))) + lift;
+  // pivot sits on the hinge axis; the group is offset so that at open = 0 we get the pose above
+  lidPivot.position.set(HX, 0, HZ); lidPivot.rotation.set(0, -open, 0);
+  lidG.rotation.set(0, flip, 0);
+  lidG.position.set(px - HX, py, pz - HZ);
+}
+function frameCam(pos, look, fov = 32) { cam.position.copy(pos); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(look); }
+function orbit(r, az, el, look) { const a = az * Math.PI / 180, e = el * Math.PI / 180; return V(look.x + r * Math.cos(e) * Math.cos(a), look.y + r * Math.cos(e) * Math.sin(a), look.z + r * Math.sin(e)); }
+
+const stepEl = document.getElementById("step"), capEl = document.getElementById("cap"), endEl = document.getElementById("end");
+window.render = (t) => {
+  t = cl(t, 0, TOTAL - .001);
+  let i = START.findIndex((s, k) => t >= s && t < s + DUR[k]); if (i < 0) i = LINES.length - 1;
+  const u = t - START[i], g = t;
+  stepEl.querySelector("i").textContent = i + 1; stepEl.querySelector("span").textContent = LINES[i][0];
+  capEl.textContent = LINES[i][1]; capEl.style.opacity = ramp(u, .1, .4) * (1 - ramp(u, DUR[i] - .25, DUR[i]));
+  stepEl.style.opacity = ramp(u, 0, .3);
+  endEl.style.opacity = i === 7 ? ramp(u, 1.2, 2) : 0;
+
+  // defaults: assembled, closed, clasp snapped
+  let lidK = 1, lift = 0, open = 0;
+  let boxX = 0, rodPos = V(HX, 0, HZ - 1.1), rodRot = 0, plateOp = 0;
+  let look = V(0, 0, 50), camPos;
+  let onPlate = false, partsZ = 0, hk = 1, lk = 1, pk = 1, ck = 1, lk2 = 1, swing = 0;
+  if (i === 0) {                       // on the printer plate
+    lidK = 0; boxX = PRINT.box[0]; rodPos = V(PRINT.rod[0], 0, 0); plateOp = 1; onPlate = true;
+    look = V(30, 0, 20); camPos = orbit(820, -70 + u * 6, 38, look);
+  } else if (i === 1) {                // box slides over, lid flips
+    const k = ease(ramp(u, .2, 2.0)); boxX = lerp(PRINT.box[0], 0, k);
+    lidK = ramp(u, .6, 4.2) * .999; lift = Math.sin(Math.PI * ramp(u, .6, 4.2)) * 120;
+    rodPos = V(PRINT.rod[0], 0, -(ramp(u, 2.5, 4.0)) * 400); plateOp = 1 - ramp(u, 2.5, 4.0); onPlate = true; partsZ = -ramp(u, 2.5, 4.0) * 400;
+    look = V(lerp(30, 0, k), 0, 50); camPos = orbit(lerp(820, 640, k), -70 + u * 8, lerp(38, 30, k), look);
+  } else if (i === 2) {                // lower the lid onto the hinge, close-up on the back edge
+    lift = (1 - ease(ramp(u, .3, 2.6))) * 40;
+    rodPos = V(HX - 60, 330, -900); hk = lk = pk = ck = lk2 = 0;
+    look = V(HX, 0, HZ - 5); camPos = orbit(lerp(640, 330, ease(ramp(u, 0, 2))), lerp(-60, -150, ease(ramp(u, 0, 2.5))), 22, look);
+  } else if (i === 3) {                // slide the rod through the loops
+    const k = ease(ramp(u, .5, 3.6)); hk = lk = pk = ck = lk2 = 0;
+    rodPos = V(HX, lerp(330, 0, k), HZ - 1.1); rodPos.x = lerp(HX - 60, HX, ease(ramp(u, 0, .6)));
+    look = V(HX, lerp(80, 0, k), HZ - 5); camPos = orbit(330, -150 + u * 4, 22, look);
+  } else if (i === 4) {                // handle in, then the links, then a pin through each end of each pair of links
+    hk = ease(ramp(u, .2, 1.8)); lk = ease(ramp(u, 1.8, 3.4)); pk = ease(ramp(u, 3.6, 5.6)); ck = lk2 = 0;
+    look = V(90, 30, 46); camPos = orbit(lerp(520, 340, ease(ramp(u, 0, 1.8))), lerp(-30, -5, u / DUR[4]), 26, look);
+  } else if (i === 5) {                // clasp pin through the lid posts, clasp swings down and snaps onto the hooks
+    lk2 = ease(ramp(u, .2, 1.2)); ck = ease(ramp(u, 1.2, 2.4)); swing = 2.0 * (1 - ease(ramp(u, 2.7, 3.7)));
+    look = V(92, 0, 76); camPos = orbit(lerp(400, 230, ease(ramp(u, 0, 1.5))), -12, 14, look);
+  } else if (i === 6) {                // unsnap, open and shut, snap again
+    swing = 2.0 * (ease(ramp(u, .2, .9)) - ease(ramp(u, 4.7, 5.3)));
+    open = Math.sin(Math.PI * ramp(u, 1.0, 4.6)) * 1.75;
+    look = V(0, 0, 70); camPos = orbit(lerp(330, 620, ease(ramp(u, 0, 1.2))), lerp(-20, -40, ease(ramp(u, 0, 1.6))), 30, look);
+  } else {                             // all done: turntable
+    look = V(0, 0, 45); camPos = orbit(560, -40 + u * 40, 28, look);
+  }
+  placeLid(lidK, lift, open);
+  box.position.set(boxX, 0, 0);
+  rod.position.copy(rodPos); rod.rotation.set(0, 0, rodRot);
+  const small = [...pins, ...links, claspPin];
+  if (onPlate) {                       // the small parts lie where they were printed
+    handle.rotation.set(0, 0, 0); handle.position.set(PRINT.handle[0], 0, partsZ); handle.visible = partsZ > -390;
+    const spots = PLATE_SMALL;
+    pins.forEach((o, k) => { o.rotation.set(0, 0, 0); o.position.set(spots[k][1], spots[k][2], 1.8 + partsZ); });
+    links.forEach((o, k) => { o.rotation.set(0, 0, 0); o.position.set(spots[4 + k][1], spots[4 + k][2], 1.5 + partsZ); });
+    claspHolder.visible = false; lidPin.visible = false; small.forEach((o) => { o.visible = partsZ > -390; if (o === claspPin) o.visible = false; });
+  } else {
+    handle.visible = hk > 0; handle.rotation.set(0, 0, Math.PI); handle.position.set(lerp(HANDLE.x + 200, HANDLE.x, hk), 0, HANDLE.z);
+    links.forEach((o, k) => { const side = k < 2 ? 1 : -1, top = k % 2;
+      o.visible = lk > 0; o.rotation.set(0, 0, side * LINK - Math.PI / 2 * side);
+      o.rotation.set(0, 0, Math.atan2(side * (HP.y - BR.y), HP.x - BR.x) - Math.PI / 2);
+      o.position.set((BR.x + HP.x) / 2 + (1 - lk) * 140, side * (BR.y + HP.y) / 2, top ? 58.5 + (1 - lk) * 30 : 33.5 - (1 - lk) * 30); });
+    pins.forEach((o, k) => { const side = k < 2 ? 1 : -1, atHandle = k % 2;
+      o.visible = pk > 0; o.rotation.set(Math.PI / 2, 0, 0);
+      o.position.set(atHandle ? HP.x : BR.x, side * (atHandle ? HP.y : BR.y), PZ + (1 - pk) * 90); });
+    claspHolder.visible = ck > 0; claspHolder.position.set(CLASP.x, 0, CLASP.z);
+    claspPin.visible = true; claspPin.rotation.set(0, 0, 0); claspPin.position.set(0, (1 - ck) * 70, 0);
+    claspSwing.position.set((1 - ck) * 40, 0, -(1 - ck) * 20); claspSwing.rotation.set(0, swing, 0);
+    lidPin.visible = lk2 > 0; lidPin.rotation.set(0, 0, 0); lidPin.position.set(LIDPIN.x - HX, (1 - lk2) * 70, LIDPIN.z - HZ);
+  }
+  plate.visible = plateOp > .01; plate.position.z = -3 - (1 - plateOp) * 400;
+  const shift = i === 7 ? ease(ramp(u, .6, 1.8)) * 230 : 0;
+  if (shift) cam.setViewOffset(1280, 720, shift, 0, 1280, 720); else cam.clearViewOffset();
+  frameCam(camPos, look);
+  renderer.render(scene, cam);
+  document.getElementById("bg").innerHTML = D.DEFS + D.kitchen(i === 0 || i === 1 ? 230 : i === 7 ? 260 : 200, { pan: t * 6 });
+  const [hx, hy] = (() => { const v = V(0, 0, 90).project(cam); return [(v.x + 1) * 640, (1 - v.y) * 360]; })();
+  document.getElementById("fg").innerHTML = D.DEFS + (i === 7 ? D.confetti(hx - shift * .5, hy - 60, u, .6, 3.2, 34) +
+    [[-260, -40, "#ff5d8f"], [230, -120, "#7c4dbc"], [-180, -180, "#e07020"]].map(([dx, dy, c], j) => `<g opacity="${D.ramp(u, 1 + j * .3, 1.4 + j * .3)}">${D.heart(hx - shift + dx, hy + dy - u * 8, 34, c, dx / 20)}</g>`).join("") : "");
+  const fade = Math.min(ramp(t, 0, .4), 1 - ramp(t, TOTAL - .5, TOTAL));
+  renderer.domElement.style.opacity = 1; document.getElementById("stage").style.filter = `brightness(${.15 + .85 * fade})`;
+};
+await document.fonts.load("900 40px Nunito");
+render(+new URLSearchParams(location.search).get("t") || 0); document.title = "ready";
+if (!/capture/.test(location.search)) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop(); }
+</script></body></html>

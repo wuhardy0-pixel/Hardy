@@ -1,0 +1,24 @@
+{"id":"PROTRACTOR-001","title":"Protractor","purpose":"Sample from a straight-on picture. Width, bar, notch and thickness come from the original; the inner arc is estimated from the picture.","master":"r",
+"picture":{"file":"picture.jpg","width":1300,"height":760},
+"sizes":[
+{"code":"r","name":"outer arc radius","source":"measured","value":60,"min":40,"max":80,"letter":"A","said":"120 all the way across, so r is half","at":[893,497],"tagAt":[955,470],"px":[[650,498.6],[893.9,498.6]],"reason":"Half of A"},
+{"code":"R2","name":"inner arc radius","source":"estimated","formula":"r*2/3","letter":"B","said":"not measured, read from the picture","at":[650,339],"tagAt":[650,405],"px":[[650,498.6],[650,336.3]],"reason":"Both arcs share one center; the picture gives 0.665 of r"},
+{"code":"H1","name":"bottom bar height","source":"measured","value":6,"letter":"C","said":"6","at":[560,485],"tagAt":[560,560]},
+{"code":"R3","name":"center notch radius","source":"measured","value":1.5,"letter":"D","said":"3 across, so the radius is half","at":[650,497],"tagAt":[700,560]},
+{"code":"T","name":"thickness","source":"measured","value":2.6,"letter":"E","said":"2.6","at":[440,498],"tagAt":[385,555]},
+{"code":"W","name":"whole width","source":"formula","formula":"2*r"},
+{"code":"B1","name":"arc band width","source":"formula","formula":"r - R2"}],
+"notes":["Engraved marks and numbers are not drawn.","Edges are square unless marked."],
+"checks":[{"name":"Band is wide enough for the numbers","left":"B1","right":"12","say":"The arc band is narrow."},{"name":"Bar is strong enough","left":"H1","right":"4","say":"The bar is thin."},{"name":"Thick enough to stay flat","left":"T","right":"2","say":"The part is thin."}],
+"solids":[{"body":"Protractor","op":"new","view":"front","n":0,"depth":"T"},{"body":"Protractor","op":"cut","view":"front","n":1,"depth":"T"}],
+"views":[
+{"place":"front","title":"Front view","shapes":[
+{"type":"path","style":"solid","d":[["M","-r",0],["A","r",0,0,"r",0],["L","R3",0],["A","R3",0,1,"-R3",0],["Z"]]},
+{"type":"path","style":"hole","d":[["M","-sqrt(R2*R2-H1*H1)","H1"],["A","R2",0,0,"sqrt(R2*R2-H1*H1)","H1"],["Z"]]},
+{"type":"line","style":"center","x1":0,"y1":"-r*0.08","x2":0,"y2":"r*1.08"}],
+"dims":[{"type":"h","x1":"-r","x2":"r","side":"bottom","row":1,"size":"W"},{"type":"v","y1":0,"y2":"H1","x1":"-r","x2":"-R2","side":"left","size":"H1"},
+{"type":"round","x":0,"y":0,"r":"r","angle":40,"mark":"R ","size":"r"},{"type":"point","x":"R2*cos(60)","y":"R2*sin(60)","dx":-70,"dy":70,"mark":"R ","size":"R2"},
+{"type":"point","x":"(r+R2)/2*cos(125)","y":"(r+R2)/2*sin(125)","dx":-110,"dy":-70,"size":"B1"}]},
+{"place":"right","title":"Side view","shapes":[{"type":"rect","style":"solid","x":0,"y":0,"w":"T","h":"r"}],"dims":[{"type":"h","x1":0,"x2":"T","y1":"r","side":"top","size":"T"}]},
+{"place":"detail","title":"Notch and bar","shapes":[{"type":"path","style":"solid","d":[["M",-14,0],["L","-R3",0],["A","R3",0,0,"R3",0],["L",14,0],["L",14,"H1"],["L",-14,"H1"],["Z"]]}],"dims":[{"type":"round","x":0,"y":0,"r":"R3","angle":55,"out":26,"mark":"R ","size":"R3"},{"type":"v","y1":0,"y2":"H1","x1":-14,"side":"left","size":"H1"}]},
+{"place":"detail","title":"Edge","shapes":[{"type":"rect","style":"cut","x":0,"y":0,"w":"B1","h":"T"}],"dims":[{"type":"h","x1":0,"x2":"B1","y1":"T","side":"top","size":"B1"},{"type":"v","y1":0,"y2":"T","x1":"B1","side":"right","size":"T"}]}]}

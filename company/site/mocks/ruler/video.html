@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- Dual Ruler explainer (mock, redrawn 2026-11-01 in the crab video's picture-book style): drawn classroom and desk
+     scenes with the real ruler (from the print file) in the middle. Plays by itself when opened;
+     window.render(t) draws the frame at t seconds for the capture script that makes dual-ruler.mp4. -->
+<html><head><meta charset="utf-8"><title>Dual Ruler video</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000;overflow:hidden}
+  #st{position:relative;width:1280px;height:720px;overflow:hidden}
+  #st>*{position:absolute;inset:0;width:1280px!important;height:720px!important}
+</style></head><body>
+<div id="st"><svg id="bg" viewBox="0 0 1280 720"></svg><svg id="fg" viewBox="0 0 1280 720"></svg></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, THREE, COLORS, V, ease, lerp } from "../studio/studio.js";
+import * as D from "../studio/scenes.js";
+const { cl, ramp, eo, back, T, OR, NAVY } = D;
+const LINES = [
+  "Ever need centimetres and inches at the same time? Me too!",
+  "Meet the Dual Ruler! Centimetres on one edge, and inches on the other!",
+  "Every mark is cut right into the plastic, so it never, ever rubs off!",
+  "It’s thick and sturdy, so your lines come out super straight!",
+  "Pick a bright colour, so you can always find it!",
+  "Just $3.50, printed just for you by Hardy!",
+];
+const DUR = [5.1, 6.0, 6.7, 4.6, 4.2, 5.9];
+const START = DUR.map((_, i) => DUR.slice(0, i).reduce((a, b) => a + b, 0));
+const TOTAL = DUR.reduce((a, b) => a + b, 0); window.TOTAL = TOTAL;
+
+const S = studio({ w: 1280, h: 720, bg: null, shadowOpacity: .22 });
+const st = document.getElementById("st"); st.insertBefore(S.renderer.domElement, document.getElementById("fg"));
+const groove = (x, y, z) => (z < 1.45 && z > -1.4) ? .42 : 1;
+const R = await mesh("parts/ruler", mat(COLORS.blue, .45), 0, groove); R.position.z = 1.5; S.scene.add(R);
+// homework sheet and pencil for the "straight lines" scene
+const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const g2 = cv.getContext("2d");
+g2.fillStyle = "#fffdf7"; g2.fillRect(0, 0, 1024, 1024); g2.strokeStyle = "#9cc3e6"; g2.lineWidth = 3;
+for (let y = 60; y < 1024; y += 52) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(1024, y); g2.stroke(); }
+g2.strokeStyle = "#f19a9a"; g2.lineWidth = 4; g2.beginPath(); g2.moveTo(140, 0); g2.lineTo(140, 1024); g2.stroke();
+const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+const sheet = new THREE.Mesh(new THREE.BoxGeometry(330, 300, 1), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 })); sheet.position.set(0, 10, -.5); sheet.receiveShadow = true; S.scene.add(sheet);
+const line = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.1), new THREE.MeshBasicMaterial({ color: "#333" })); S.scene.add(line);
+const pen = new THREE.Group(); S.scene.add(pen);
+{ const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = true; pen.add(o); };
+  part(new THREE.ConeGeometry(.9, 3, 12), mat("#333", .4), 1.5); part(new THREE.CylinderGeometry(3.8, .9, 14, 6), mat("#e8c39e", .7), 10);
+  part(new THREE.CylinderGeometry(3.8, 3.8, 150, 6), mat("#f4c20d", .45), 92); part(new THREE.CylinderGeometry(4, 4, 9, 16), mat("#c9ccd1", .3, { metalness: .6 }), 171.5);
+  part(new THREE.CylinderGeometry(3.8, 3.8, 9, 16), mat("#f29aa5", .8), 180.5);
+  pen.quaternion.setFromUnitVectors(V(0, 1, 0), V(.5, -.55, .67).normalize()); }
+
+const ORDER = ["blue", "orange", "red", "purple", "black", "white", "clear"];
+const bg = document.getElementById("bg"), fg = document.getElementById("fg");
+const P = (x, y, z = 3) => S.project(V(x, y, z));
+
+const scenes = [
+  (u) => {                // 1 · a classroom: centimetres or inches?
+    const x = lerp(-60, 10, u / DUR[0]);
+    S.cam.setViewOffset(1280, 720, 0, -150, 1280, 720); S.look(V(x, -78, 52), V(x, 2, 0), 24);
+    return [D.classroom(300, { pan: u * 12 }),
+      `${D.qmark(760, 130, 48, ramp(u, .6, 1.1))}${D.qmark(1150, 260, 40, ramp(u, 1.1, 1.6))}${D.qmark(80, 300, 40, ramp(u, 1.6, 2.1))}`];
+  },
+  (u) => {                // 2 · flat on the desk: cm on one edge, inches on the other
+    const k = ease(ramp(u, 0, 2.4));
+    S.orbit(V(0, 0, 0), lerp(300, 380, k), -90, lerp(70, 84, k), 32);
+    const [, yt] = P(0, 16), [, yb] = P(0, -16), a = eo(ramp(u, 2.0, 2.5)), b = eo(ramp(u, 2.8, 3.3));
+    return [D.desktop({ extra: D.paper(640, 360, 980, 330, -2, "url(#grid)") }),
+      `<g opacity="${a}" transform="translate(0,${(1 - a) * 20})">${D.pill(640, yt - 62, 400, 64, NAVY, "Centimetres · 0 to 28", "#fff", 32)}</g>
+       <g opacity="${b}" transform="translate(0,${(1 - b) * -20})">${D.pill(640, yb + 62, 320, 64, OR, "Inches · 0 to 11", "#fff", 32)}</g>`];
+  },
+  (u) => {                // 3 · rub as hard as you like: the marks are cut in
+    const x = lerp(40, 110, ease(ramp(u, 0, DUR[2])));
+    S.cam.setViewOffset(1280, 720, 0, -150, 1280, 720); S.look(V(x + 40, -110, 60), V(x, -2, 0), 26);
+    const [ex, ey] = P(x - 6, -6), rub = Math.sin(u * 22) * 46 * ramp(u, .5, .8) * (1 - ramp(u, 2.4, 2.6));
+    const gone = ramp(u, 2.4, 2.9), ok = ramp(u, 2.7, 3.2);
+    return [D.classroom(270, { pan: 40 + u * 10 }),
+      `<g opacity="${1 - gone}" transform="translate(0,${-gone * 80})">${D.eraser(ex + rub, ey - 30, -8, 1.25)}
+         <path d="M${ex - 120},${ey - 110} q20,-14 40,0 M${ex + 90},${ey - 110} q20,-14 40,0" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity="${ramp(u, .6, .9)}"/></g>
+       <g transform="translate(1080,170) scale(${back(ok)})" opacity="${cl(ok * 3)}">${D.check(0, 0, 66)}</g>${T(1080, 290, 44, "Still there!", { c: NAVY, op: ok })}`];
+  },
+  (u) => {                // 4 · a straight line on homework
+    sheet.visible = line.visible = pen.visible = true; R.material.color.set(COLORS.purple);
+    const k = ease(ramp(u, .4, 3.4)), x0 = -120, x1 = lerp(x0, 120, k), y = -17.3;
+    line.scale.x = Math.max(.01, x1 - x0); line.position.set((x0 + x1) / 2, y, .15); pen.position.set(x1, y - .6, .4);
+    S.look(V(lerp(-40, 20, k), -150, 330), V(lerp(-20, 30, k), 0, 0), 40);
+    const ok = ramp(u, 3.4, 3.8);
+    return [D.desktop(),
+      `<g transform="translate(1100,150) scale(${back(ok)})" opacity="${cl(ok * 3)}">${D.check(0, 0, 60)}</g>${T(1100, 260, 40, "Nice and straight", { op: ok })}`];
+  },
+  (u) => {                // 5 · colours
+    const ci = Math.min(ORDER.length - 1, Math.floor(u / (DUR[4] / ORDER.length)));
+    R.material.color.set(COLORS[ORDER[ci]]); R.rotation.z = -.35 + u * .2;
+    S.cam.setViewOffset(1280, 720, 0, 50, 1280, 720); S.orbit(V(0, 0, 0), 470, -90, 62, 32);
+    return [D.warm(COLORS[ORDER[ci]], 290 + Math.sin(u * 3) * 10) + D.sparkle(200, 150, 26, "#ffd23f", u * 40) + D.sparkle(1080, 520, 20, "#ff5d8f", -u * 40),
+      D.dots(ORDER.map((c) => COLORS[c]), ci, 590)];
+  },
+  (u) => {                // 6 · end card
+    R.rotation.z = .7 + u * .08; R.material.color.set(COLORS.orange);
+    S.cam.setViewOffset(1280, 720, 280 * ease(ramp(u, 0, 1)), 0, 1280, 720); S.orbit(V(0, 0, 0), 520, -90, 58, 32);
+    const k = eo(ramp(u, .4, 1.2));
+    return [D.warm(), `${D.endCard(900, 330, "Dual Ruler", "$3.50", "Free US shipping", "shop.hardywu.com", k)}
+      ${D.pencil(150, 640, -12, 260, "#2b6cb0")}${D.sparkle(1180, 90, 22, "#ffd23f", u * 30)}`];
+  },
+];
+
+window.render = (t) => {
+  t = cl(t, 0, TOTAL - .001);
+  let i = START.findIndex((s, k) => t >= s && t < s + DUR[k]); if (i < 0) i = scenes.length - 1;
+  const u = t - START[i];
+  S.cam.clearViewOffset(); R.rotation.set(0, 0, 0); R.position.set(0, 0, 1.5); R.material.color.set(COLORS.blue);
+  sheet.visible = line.visible = pen.visible = false;
+  const [back_, front] = scenes[i](u);
+  S.render();
+  const fade = ramp(u, 0, .3), out = 1 - ramp(t, TOTAL - .5, TOTAL);
+  const capOp = ramp(u, .15, .45) * (1 - ramp(u, DUR[i] - .25, DUR[i]));
+  bg.innerHTML = D.DEFS + back_;
+  fg.innerHTML = `${D.DEFS}${front}${D.caption(LINES[i], capOp)}<rect width="1280" height="720" fill="#fff" opacity="${(1 - fade) * (i ? 1 : 0)}"/><rect width="1280" height="720" fill="#000" opacity="${Math.max(1 - out, 1 - ramp(t, 0, .35))}"/>`;
+};
+await document.fonts.load("900 40px Nunito"); await document.fonts.load("800 40px Nunito");
+render(+new URLSearchParams(location.search).get("t") || 0); document.title = "ready";
+if (!/capture/.test(location.search)) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop(); }
+</script></body></html>

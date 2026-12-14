@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Pictures for Hardy's own fidgets (mock, 2026-10-31): shots.html?p=spinner|ball&i=1..7, 1200×1200.
+     Models come from scratchpad fidgets.py (original designs, not based on anyone else's files). -->
+<html><head><meta charset="utf-8"><title>Fidget pictures</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}#st{position:relative;width:1200px;height:1200px}canvas,svg{position:absolute;inset:0;width:1200px;height:1200px}text{font-family:Nunito,sans-serif}</style>
+</head><body><div id="st"><canvas id="out" width="1200" height="1200"></canvas><svg id="ov" viewBox="0 0 1200 1200"></svg></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, THREE, COLORS, NAMES, V } from "../studio/studio.js";
+const NAVY = "#14304d", OR = "#e07020", PINK = "#c53030", TEAL = "#f4f2ee";   // tongue = Red filament, hub = White (same as the eyes): 4 colours per print
+const T = (x, y, s, txt, o = {}) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${o.w || 900}" fill="${o.c || NAVY}" text-anchor="${o.a || "middle"}">${txt}</text>`;
+const pill = (x, y, w, h, fill, txt, c = "#fff", s = 30) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>${T(x, y + s * .35, s, txt, { c })}`;
+const check = (x, y, r) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="#1f9d55"/><path d="M${-r * .45},0 L${-r * .1},${r * .35} L${r * .5},${-r * .35}" stroke="#fff" stroke-width="${r * .22}" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const arrow = (d, c = OR) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" marker-end="url(#ah)"/>`;
+const DEFS = `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${OR}"/></marker></defs>`;
+
+const S = studio({ w: 1200, h: 1200 }); S.renderer.localClippingEnabled = true;
+const out = document.getElementById("out").getContext("2d"), ov = document.getElementById("ov");
+const snap = () => { S.render(); out.drawImage(S.renderer.domElement, 0, 0); };
+const shift = (dx, dy) => S.cam.setViewOffset(1200, 1200, dx, dy, 1200, 1200);
+const add = (o) => { S.scene.add(o); return o; };
+const P = new URLSearchParams(location.search).get("p") || "spinner";
+
+async function spinner(color = "orange", at = V(0, 0, 0), turn = 0, clip = null) {
+  const g = new THREE.Group(); g.position.copy(at); g.rotation.z = turn;
+  for (const [n, c] of [["spinner_body", COLORS[color]], ["spinner_hub", TEAL], ["spinner_eyes", "#fbfbf8"], ["spinner_pupils", "#1d1d1f"], ["spinner_tongue", PINK]]) {
+    const m = mat(c, .45); if (clip) { m.clippingPlanes = [clip]; m.side = THREE.DoubleSide; } g.add(await mesh("parts/" + n, m)); }
+  return add(g);
+}
+async function ball(color = "purple", at = V(0, 0, 0), turn = 0) {
+  const g = new THREE.Group(); g.position.copy(at); g.rotation.z = turn;
+  for (const [n, c] of [["ball_body", COLORS[color]], ["ball_eyes", "#fbfbf8"], ["ball_pupils", "#1d1d1f"], ["ball_tongue", PINK]]) g.add(await mesh("parts/" + n, mat(c, .45)));
+  return add(g);
+}
+const why = (title, sub, rows, draw) => async () => { await draw();
+  return `<rect width="1200" height="300" fill="${NAVY}"/>${T(600, 130, 70, title, { c: "#fff" })}${T(600, 200, 34, sub, { w: 800, c: "#bfe0ff" })}
+    ${rows.map(([a, b], i) => `<g transform="translate(50,${360 + i * 160})">${check(50, 50, 42)}${T(120, 46, 44, a, { a: "start" })}${T(120, 92, 30, b, { a: "start", w: 700, c: "#5a6f84" })}</g>`).join("")}`; };
+
+const SHOTS = {
+  spinner: [
+    async () => { await spinner("orange"); S.orbit(V(0, 8, 5), 250, -70, 42, 30); snap(); return ""; },
+    async () => { await spinner("orange"); S.orbit(V(0, 45, 8), 130, -55, 38, 30); snap();
+      return `<rect width="1200" height="250" fill="#fff" opacity=".9"/>${T(600, 120, 70, "Three cheeky faces")}${T(600, 185, 34, "googly eyes, and every one sticks its tongue out", { w: 800, c: "#3b556f" })}`; },
+    async () => { const cs = ["orange", "blue", "purple", "red", "black", "white"];
+      for (let k = 0; k < 6; k++) await spinner(cs[k], V((k % 3 - 1) * 125, (k < 3 ? 1 : -1) * 72 - 8, 0), k * .5);
+      S.look(V(0, -170, 640), V(0, 0, 0), 32); shift(0, -90); snap();
+      return `<rect width="1200" height="240" fill="#fff"/>${T(600, 120, 70, "Pick your colour")}${T(600, 182, 34, "eyes, hub and tongue stay the same", { w: 800, c: "#3b556f" })}`; },
+    async () => { await spinner("blue", V(0, 0, 0), 0, new THREE.Plane(V(0, 1, 0), 0)); S.ground.visible = false; S.orbit(V(0, 0, 4), 165, -90, 38, 30); snap();
+      return `<rect width="1200" height="250" fill="#fff" opacity=".92"/>${T(600, 120, 66, "No bearing needed")}${T(600, 185, 32, "the hub is printed inside the spinner, so it can never fall out", { w: 800, c: "#3b556f" })}
+        ${pill(600, 1080, 520, 74, NAVY, "Cut in half to show the inside", "#fff", 30)}`; },
+    async () => { await spinner("red"); S.look(V(0, 8, 520), V(0, 8, 0), 30); S.cam.up.set(0, 1, 0); S.look(V(0, 8, 520), V(0, 8, 0), 30); snap(); S.cam.up.set(0, 0, 1);
+      return `${T(600, 110, 66, "Fits right in your hand")}${T(600, 170, 32, "about 10 cm across and 1 cm thick", { w: 800, c: "#3b556f" })}
+        ${[["10 cm", "across"], ["1 cm", "thick"], ["No parts", "to lose"]].map(([a, b], i) => `<g transform="translate(${260 + i * 340},1080)"><rect x="-140" y="-60" width="280" height="130" rx="30" fill="#f3f6f9"/>${T(0, 4, 46, a)}${T(0, 48, 28, b, { w: 700, c: "#5a6f84" })}</g>`).join("")}`; },
+    async () => { await spinner("purple"); S.orbit(V(0, 0, 8), 90, -80, 55, 30); snap();
+      return `${DEFS}<rect width="1200" height="250" fill="#fff" opacity=".92"/>${T(600, 120, 70, "Click, click, click")}${T(600, 185, 32, "springy clickers tick over bumps on the hub as it spins", { w: 800, c: "#3b556f" })}
+        ${arrow("M300,880 A360,360 0 0 0 900,880")}`; },
+    why("Why kids love it", "a fidget with a sense of humour", [["Spins and clicks", "satisfying with every flick"], ["Three silly faces", "eyes, and tongues out"], ["No bearing", "the hub can’t fall out"], ["Your colour", "6 bright colours"], ["Printed by Hardy", "one at a time, free US shipping"]],
+      async () => { await spinner("orange", V(0, 0, 0), .4); S.orbit(V(0, 0, 5), 420, -70, 45, 30); shift(-330, -170); snap(); }),
+  ],
+  ball: [
+    async () => { await ball("purple"); S.orbit(V(0, 0, 30), 230, -25, 18, 30); snap(); return ""; },
+    async () => { await ball("purple"); S.orbit(V(0, 0, 30), 250, -10, 12, 30); shift(160, 40); snap();
+      return `${DEFS}${T(330, 150, 70, "Press to spin")}${T(330, 215, 32, "push down on his hat,", { w: 800, c: "#3b556f" })}${T(330, 255, 32, "and the twisty ribs spin him", { w: 800, c: "#3b556f" })}
+        ${arrow("M760,150 L760,300")}${arrow("M520,820 C560,980 960,980 1000,820")}`; },
+    async () => { const cs = ["purple", "blue", "orange", "red", "black", "white"];
+      for (let k = 0; k < 6; k++) await ball(cs[k], V(k < 3 ? -70 : 40, (k % 3 - 1) * 78 + (k < 3 ? 0 : 39) - 19, 0), 0);
+      S.orbit(V(0, 0, 25), 470, 0, 24, 34); shift(0, -50); snap();
+      return `<rect width="1200" height="240" fill="#fff"/>${T(600, 120, 70, "Pick your colour")}${T(600, 182, 34, "his eyes and tongue stay the same", { w: 800, c: "#3b556f" })}`; },
+    async () => { await ball("blue"); S.orbit(V(10, 0, 44), 150, 0, 10, 30); snap();
+      return `<rect x="0" y="930" width="1200" height="270" fill="#fff" opacity=".92"/>${T(600, 1030, 64, "Meet Blep")}${T(600, 1095, 32, "big eyes, and a tongue that’s always out", { w: 800, c: "#3b556f" })}`; },
+    async () => { await ball("orange"); S.orbit(V(0, 0, 31), 250, -20, 10, 30); snap();
+      return `${T(600, 110, 66, "Palm-sized fun")}${T(600, 170, 32, "about 5 cm wide and 6 cm tall", { w: 800, c: "#3b556f" })}
+        ${[["5 cm", "wide"], ["6 cm", "tall"], ["One piece", "nothing to lose"]].map(([a, b], i) => `<g transform="translate(${260 + i * 340},1080)"><rect x="-140" y="-60" width="280" height="130" rx="30" fill="#f3f6f9"/>${T(0, 4, 46, a)}${T(0, 48, 28, b, { w: 700, c: "#5a6f84" })}</g>`).join("")}`; },
+    async () => { await ball("red"); S.orbit(V(0, 0, 28), 120, -40, 20, 30); snap();
+      return `<rect x="0" y="930" width="1200" height="270" fill="#fff" opacity=".92"/>${T(600, 1030, 64, "10 twisty ribs")}${T(600, 1095, 32, "they bend as you squeeze, and that turns his head round", { w: 800, c: "#3b556f" })}`; },
+    why("Why kids love it", "squeeze it, spin it, again and again", [["Press to spin", "push down, watch him twirl"], ["A silly face", "big eyes, tongue out"], ["One solid piece", "no small parts"], ["Your colour", "6 bright colours"], ["Printed by Hardy", "one at a time, free US shipping"]],
+      async () => { await ball("purple", V(0, 0, 0), -.3); S.orbit(V(0, 0, 30), 300, -10, 15, 30); shift(-330, -170); snap(); }),
+  ],
+};
+const i = +new URLSearchParams(location.search).get("i") || 1;
+await document.fonts.load("900 40px Nunito"); await document.fonts.load("700 40px Nunito");
+out.fillStyle = "#fff"; out.fillRect(0, 0, 1200, 1200); ov.innerHTML = await SHOTS[P][i - 1](); document.title = "ready";
+</script></body></html>

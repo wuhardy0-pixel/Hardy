@@ -1821,7 +1821,12 @@ function stepBits(dt){for(let i=BITS.length-1;i>=0;i--){const b=BITS[i];b.t-=dt;
     if(solid(get(Math.floor(nx),Math.floor(ny),Math.floor(nz)))){b.v.multiplyScalar(.3);b.v.y=Math.abs(b.v.y)*.3;}else p.set(nx,ny,nz);b.m.scale.setScalar(Math.max(.2,Math.min(1,b.t*2)));
     if(b.t<=0){scene.remove(b.m);b.m.material.dispose();BITS.splice(i,1);}}}
 // what you hold: the block in your hand (or your arm), swinging when you dig or build
-const hand=new THREE.Group();cam.add(hand);hand.position.set(.62,-.52,-.95);const armM=new THREE.MeshBasicMaterial({vertexColors:true,depthTest:false,fog:false});
+const hand=new THREE.Group();cam.add(hand);hand.position.set(.62,-.52,-.95);const armM=new THREE.MeshBasicMaterial({vertexColors:true,fog:false});
+// Reserve a thin depth range for the hand so the cuff occludes correctly up against walls.
+armM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <project_vertex>",`
+  #include <project_vertex>
+  gl_Position.z=gl_Position.z*.04-gl_Position.w*.96;
+`);};
 const arm=new THREE.Mesh(new THREE.BufferGeometry(),armM);
 arm.position.set(.25,-.13,.50);arm.rotation.set(1.82,.31,0,"YXZ");arm.scale.setScalar(1.16);hand.add(arm);
 let held=null,heldShown=-1,swing=0;const heldMat=new THREE.MeshBasicMaterial({map:tex,alphaTest:.5,side:THREE.DoubleSide,depthTest:false});hand.renderOrder=10;
@@ -5450,6 +5455,11 @@ function lookSet(part,i){let v=myLook();if(part==="o")v=(v&~15)|i;else if(part==
 function lookApply(){
   const look=myLook(),model=makePerson(look,lookCols(look),"player",null);
   arm.geometry.dispose();arm.geometry=model.userData.arms[0].geometry.clone();
+  const {color,normal}=arm.geometry.attributes;
+  for(let i=0;i<color.count;i++){
+    const light=.8-.18*normal.getZ(i)+.15*normal.getX(i)-.11*normal.getY(i);
+    color.setXYZ(i,color.getX(i)*light,color.getY(i)*light,color.getZ(i)*light);
+  }
   removePerson(model);
 }
 function lookUI(){const v=myLook(),cv=$("#lookPv");if(cv)drawMe(cv);

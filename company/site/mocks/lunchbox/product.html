@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Mock of an Amazon-style product page (lunchbox) (2026-10-31), for Barbara's review.
+     Pictures: img/crab-gauge-1..8.webp (made by slides.html). Video: crab-gauge.mp4 (made from video.html). -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customizable Lunchbox · Hardy&#x27;s 3D (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#14304d;--ink:#1d2b3a;--soft:#5a6f84;--orange:#e07020;--line:#e3e8ee;--ok:#1f9d55}
+  *{box-sizing:border-box}body{margin:0;font-family:"DM Sans",sans-serif;color:var(--ink);background:#fff}
+  h1,h2,h3{font-family:Nunito,sans-serif;font-weight:900;color:var(--navy);margin:0}
+  .mock{background:#fff4e3;border-bottom:1px solid #f1d6b0;padding:10px 24px;font-size:14px;color:#7a4a17}
+  .wrap{max-width:1380px;margin:0 auto;padding:20px 24px}
+  .crumbs{font-size:13px;color:var(--soft);margin-bottom:14px}
+  .pdp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 290px;gap:32px;align-items:start}
+  .gallery{display:grid;grid-template-columns:64px 1fr;gap:12px;position:sticky;top:12px}
+  .thumbs{display:flex;flex-direction:column;gap:8px}
+  .thumbs button{width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;position:relative}
+  .thumbs button img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumbs button.sel{border:2px solid var(--orange);box-shadow:0 0 0 3px #ffe1c2}
+  .thumbs .vid span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,25,45,.35);color:#fff;font:900 11px Nunito;letter-spacing:.04em}
+  .thumbs .vid span::before{content:"";width:0;height:0;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-bottom:22px;position:absolute}
+  .main{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;position:relative;background:#fff;cursor:zoom-in}
+  .main img,.main video{width:100%;height:100%;object-fit:contain;display:block}
+  .main video{background:#000}
+  .main .lens{position:absolute;inset:0;background-repeat:no-repeat;background-size:220%;opacity:0;transition:opacity .15s}
+  .main:hover .lens{opacity:1}
+  .count{font-size:13px;color:var(--soft);text-align:center;margin-top:8px}
+  .info h1{font-size:30px;line-height:1.15}
+  .by{color:#0b6aa8;font-size:14px;margin:6px 0}
+  .stars{color:#f5a623;font-size:18px;letter-spacing:1px}.stars small{color:#0b6aa8;font-size:14px;margin-left:6px;letter-spacing:0}
+  .badge{display:inline-block;background:var(--navy);color:#fff;font:800 12px Nunito;padding:4px 10px;border-radius:6px;margin:8px 0}
+  hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .price{font-family:Nunito;font-weight:900;font-size:36px;color:var(--ink)}.price sup{font-size:16px;vertical-align:top;position:relative;top:8px}
+  .facts{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:15px;margin:10px 0}.facts b{font-weight:700}
+  .about h3{font-size:22px;margin:18px 0 8px}
+  .about ul{padding-left:20px;margin:0}.about li{margin:0 0 10px;line-height:1.5;font-size:15px}.about li b{font-weight:700}
+  .buy{border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:12px}
+  .buy .price{font-size:30px}
+  .ship{font-size:14px;margin:8px 0}.ship b{color:var(--ok)}
+  .stock{color:var(--ok);font:900 20px Nunito;margin:10px 0}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+  .swatches button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d3dc;cursor:pointer}
+  .swatches button.sel{box-shadow:0 0 0 3px var(--orange)}
+  .cname{font-size:14px;color:var(--soft)}
+  select{width:100%;padding:8px;border-radius:10px;border:1px solid #c9d3dc;margin:10px 0;font:inherit}
+  .btn{display:block;width:100%;border:0;border-radius:999px;padding:12px;font:800 16px Nunito;cursor:pointer;margin:8px 0}
+  .add{background:#ffd23f;color:#2b2100}.now{background:var(--orange);color:#fff}
+  .small{font-size:13px;color:var(--soft);line-height:1.6}
+  section.more{margin-top:46px}
+  section.more h2{font-size:28px;margin-bottom:14px}
+  .video-box{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:center}
+  .video-box video{width:100%;border-radius:14px;background:#000}
+  .video-box p{font-size:17px;line-height:1.6}
+  .aplus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .aplus img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+  .problem{background:#f3f8fc;border-radius:18px;padding:26px 30px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .problem h3{font-size:20px;margin-bottom:6px}.problem p{margin:0;line-height:1.55;color:#33475b}
+  .qa dt{font-weight:700;margin-top:14px}.qa dd{margin:4px 0 0;color:#33475b;line-height:1.55}
+  .qa dt::before{content:"Q: ";color:var(--orange)}.qa dd::before{content:"A: ";font-weight:700}
+  @media (max-width:1050px){.pdp{grid-template-columns:1fr}.gallery,.buy{position:static}.video-box,.problem,.aplus{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="mock"><b>Mock for Barbara’s review.</b> Nothing here is live.</div>
+<div class="wrap">
+  <div class="crumbs">Make your own › Lunchbox</div>
+  <div class="pdp">
+    <div><div class="gallery"><div class="thumbs" id="thumbs"></div>
+      <div><div class="main" id="main"></div><div class="count" id="count">Roll over the picture to zoom in</div></div></div></div>
+    <div class="info">
+      <h1>Customizable Lunchbox: Your Child’s Picture and Name Printed in Colour on the Lid, Real Hinge That Opens Wide, Pick the Box Colour</h1>
+      <div class="by">Made to order by Hardy Wu</div>
+      <div class="stars" style="color:#c9d3dc">★★★★★<small>New: be the first to review</small></div>
+      <span class="badge">Make your own · pay when you print</span>
+      <hr>
+      <div class="price"><sup>$</sup>35<sup>99</sup></div>
+      <div class="ship"><b>FREE shipping</b> in the US · arrives in 3 to 5 days after printing</div>
+      <div class="facts"><b>Size</b><span>22 × 19 × 9 cm (closed)</span><b>Lid</b><span>your picture and name in up to 4 colours</span><b>Box colours</b><span>6: purple, blue, red, orange, black, white</span><b>Hinge</b><span>loops and a rod along the back</span><b>Care</b><span>hand-wash only</span></div>
+      <hr>
+      <div class="about"><h3>About this item</h3><ul><li><b>THEIR PICTURE ON THE LID.</b> Send a drawing your child made or a favourite photo. Hardy prints it right into the lid in up to 4 colours.</li><li><b>THEIR NAME, TOO.</b> Add a name and it is printed in colour under the picture, so the box is easy to spot at school.</li><li><b>A REAL HINGE.</b> The lid swings on a rod that runs through a row of loops, so it opens wide and stays on.</li><li><b>ROOM FOR LUNCH.</b> About 22 × 19 cm and 9 cm tall, with space for a sandwich, fruit and a snack.</li><li><b>PICK THE COLOURS.</b> Up to 4 colours on the lid, and your choice of 6 box colours.</li><li><b>DESIGN IT FOR FREE.</b> Try your picture and colours on screen first. You pay only when you decide to print.</li><li><b>A GIFT ONLY THEY HAVE.</b> Every box is one of a kind and printed to order by Hardy. Free shipping in the US.</li></ul>
+        <p class="small">Hand-wash only. For food, we suggest a wrap or a container inside the box.</p></div>
+    </div>
+    <aside class="buy">
+      <div class="price"><sup>$</sup>35<sup>99</sup></div>
+      <div class="ship"><b>FREE delivery</b> in 3 to 5 days</div>
+      <div class="stock">Design it free</div>
+      <div class="cname">Box colour: <b id="cname">Purple</b></div>
+      <div class="swatches" id="sw"></div>
+      <button class="btn now">Make your own</button><div class="small">Add your picture and name, see it on screen, and pay only when you print.</div>
+    </aside>
+  </div>
+  <section class="more"><h2>Watch how it works</h2><div class="video-box"><video controls preload="auto" poster="img/video-poster.jpg" src="lunchbox-video.mp4"></video>
+    <div><h3 style="font-size:22px;margin-bottom:8px">30 seconds, sound on</h3><p>Why a lunchbox of their own matters, how the picture and name go on, the colours, and the hinge.</p></div></div></section><section class="more"><h2>How it goes together</h2><div class="video-box"><video controls preload="auto" poster="assembly-poster.jpg" src="lunchbox-assembly.mp4"></video>
+    <div><h3 style="font-size:22px;margin-bottom:8px">40 seconds, sound on</h3><p>From the printer to a finished box: the lid flips over, the hinge tabs drop in, the rod slides through, two links and pins hold the handle, the clasp snaps over a pin on the lid, and the lid swings.</p></div></div></section>
+  <section class="more"><h2>The problem it solves</h2><div class="problem"><div><h3>Every box looks the same</h3><p>Kids mix up lunchboxes all the time. A picture and a name on top end that.</p></div><div><h3>Stickers peel off</h3><p>The picture is printed into the lid itself, so there is nothing to peel or scratch away.</p></div><div><h3>Snap lids pop open</h3><p>A real hinge with a rod keeps the lid on, even in a busy backpack.</p></div></div></section>
+  <section class="more"><h2>From the maker</h2><div class="aplus"><img src="img/lunchbox-2.webp" alt=""><img src="img/lunchbox-3.webp" alt=""><img src="img/lunchbox-5.webp" alt=""><img src="img/lunchbox-6.webp" alt=""></div></section>
+  <section class="more"><h2>Questions and answers</h2><dl class="qa"><dt>What kind of picture works best?</dt><dd>A clear drawing or photo with bold shapes. Hardy turns it into a few printed colours, like the unicorn and violin on Sophia’s box.</dd><dt>Can I see it before I pay?</dt><dd>Yes. Design it free in Make your own. You pay only when you choose to print.</dd><dt>Is it dishwasher safe?</dt><dd>No, please hand-wash it in warm water. Hot dishwashers can bend printed plastic.</dd></dl></section>
+</div>
+<script>
+const items = [{"src": "img/lunchbox-1.webp"}, {"src": "img/lunchbox-2.webp"}, {"src": "img/lunchbox-3.webp"}, {"src": "img/lunchbox-4.webp"}, {"video": "lunchbox-video.mp4", "poster": "img/video-poster.jpg"}, {"video": "lunchbox-assembly.mp4", "poster": "assembly-poster.jpg"}, {"src": "img/lunchbox-5.webp"}, {"src": "img/lunchbox-6.webp"}, {"src": "img/lunchbox-7.webp"}];
+const thumbs = document.getElementById("thumbs"), main = document.getElementById("main"), count = document.getElementById("count");
+function show(i) {
+  const it = items[i]; [...thumbs.children].forEach((b, k) => b.classList.toggle("sel", k === i));
+  if (it.video) { main.style.cursor = "default"; main.innerHTML = `<video controls autoplay muted playsinline poster="${it.poster}" src="${it.video}"></video>`; count.textContent = "Video · press the speaker to hear it"; return; }
+  main.style.cursor = "zoom-in"; main.innerHTML = `<img src="${it.src}" alt=""><div class="lens" style="background-image:url(${it.src})"></div>`; count.textContent = "Roll over the picture to zoom in";
+  const lens = main.querySelector(".lens");
+  main.onmousemove = (e) => { const r = main.getBoundingClientRect(); lens.style.backgroundPosition = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; };
+}
+items.forEach((it, i) => { const b = document.createElement("button"); b.className = it.video ? "vid" : "";
+  b.innerHTML = it.video ? `<img src="${it.poster}" alt=""><span>VIDEO</span>` : `<img src="${it.src}" alt="">`;
+  b.onmouseenter = () => show(i); b.onclick = () => show(i); thumbs.appendChild(b); });
+show(0);
+const colors = [["Orange", "#e07020"], ["Red", "#c53030"], ["Purple", "#7c4dbc"], ["Blue", "#2b6cb0"], ["Black", "#2b2b2e"], ["White", "#f5f5f5"]], sw = document.getElementById("sw");
+colors.forEach(([n, h]) => { const b = document.createElement("button"); b.style.background = h; b.title = n; if (n === "Purple") b.className = "sel";
+  b.onclick = () => { [...sw.children].forEach((x) => x.classList.remove("sel")); b.classList.add("sel"); document.getElementById("cname").textContent = n; }; sw.appendChild(b); });
+</script>
+</body></html>

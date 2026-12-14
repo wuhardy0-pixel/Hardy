@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- Customizable Lunchbox explainer (mock, 2026-10-31; redrawn 2026-11-01 in the crab video's picture-book style:
+     drawn lunch room and craft-table scenes around the real lunchbox), rendered from Sophia's real print files.
+     Plays by itself when opened; window.render(t) draws the frame at t seconds for the capture script (lunchbox-video.mp4). -->
+<html><head><meta charset="utf-8"><title>Lunchbox video</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000;overflow:hidden;font-family:Nunito,sans-serif}
+  #st{position:relative;width:1280px;height:720px;overflow:hidden}
+  #st>*{position:absolute;inset:0;width:1280px!important;height:720px!important}
+  .cap{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(11,32,51,.8);color:#fff;font-weight:800;font-size:27px;padding:8px 26px;border-radius:99px;white-space:nowrap}
+  .end{position:absolute;right:60px;top:120px;text-align:center;color:#14304d;background:rgba(255,255,255,.92);padding:30px 40px;border-radius:30px;box-shadow:0 10px 30px rgba(11,37,64,.12)}
+  .end b{display:block;font-size:46px;font-weight:900}.end .p{font-size:80px;color:#e07020;font-weight:900;line-height:1.1}.end span{display:block;font-size:24px;font-weight:800;color:#3b556f}
+  .dots{position:absolute;left:0;right:0;top:585px;display:flex;justify-content:center;gap:16px}
+</style></head><body>
+<div id="st"><svg id="bg" viewBox="0 0 1280 720"></svg><svg id="fg" viewBox="0 0 1280 720"></svg></div>
+<script src="../lid-paths.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, THREE, COLORS, V, ease, lerp } from "../studio/studio.js";
+import * as D from "../studio/scenes.js";
+const { cl, ramp, eo, back, T, OR, NAVY } = D;
+const LINES = [
+  "At school, all the lunchboxes look the same. Which one is yours?",
+  "So let’s make one that’s only theirs!",
+  "Send us a drawing or a photo, and add their name!",
+  "Now pick the box colour they love!",
+  "A real hinge lets the lid open wide. Lunchtime!",
+  "Design it for free, and pay only when Hardy prints it!",
+];
+const DUR = [5.5, 3.8, 5.0, 4.4, 4.8, 6.2];
+const START = DUR.map((_, i) => DUR.slice(0, i).reduce((a, b) => a + b, 0));
+const TOTAL = DUR.reduce((a, b) => a + b, 0); window.TOTAL = TOTAL;
+
+const S = studio({ w: 1280, h: 720, bg: null, shadowOpacity: .22 });
+document.getElementById("st").insertBefore(S.renderer.domElement, document.getElementById("fg"));
+const HX = -90.9, HZ = 77.5, LIDZ = 92.5, GREY = "#b8bec7";
+async function lunchbox(withArt, at) {
+  const root = new THREE.Group(); root.position.copy(at); S.scene.add(root);
+  const boxMat = mat(GREY, .5); root.add(await mesh("parts/box", boxMat));
+  const rod = await mesh("parts/rod", mat("#f7f5f0", .4)); rod.position.set(HX, 0, HZ - 1.1); root.add(rod);
+  const lid = new THREE.Group(); lid.add(await mesh("parts/lid", mat("#f7f5f0", .5)));
+  const art = [];
+  if (withArt) for (const [n, c] of [["art_black", "#1d1d1f"], ["art_purple", "#5b2e86"], ["art_orange", "#e07020"]]) {
+    const m = mat(c, .45, { transparent: true }); art.push(m); lid.add(await mesh("parts/" + n, m, -.06)); }
+  lid.rotation.y = Math.PI; lid.position.set(-HX, 0, LIDZ - HZ);
+  const pivot = new THREE.Group(); pivot.position.set(HX, 0, HZ); pivot.add(lid); root.add(pivot);
+  return { root, boxMat, art, pivot };
+}
+const GAP = 300;
+const row = [];
+for (let k = -2; k <= 2; k++) row.push(await lunchbox(k === 0, V(0, k * GAP, 0)));
+const hero = row[2];
+const ORDER = ["purple", "blue", "red", "orange", "black", "white"];
+const bg = document.getElementById("bg"), fg = document.getElementById("fg");
+const P = (x, y, z) => S.project(V(x, y, z));
+// Sophia's drawing on a sheet of paper, from the same traced art as the lid
+const L = window.LID, INK = { black: "#1d1d1f", purple: "#5b2e86", orange: "#e07020" };
+const drawing = (x, y, rot, k) => D.paper(x, y, 300, 252, rot, "#fffdf6", `<g transform="translate(-150,-126) scale(${300 / L.W})">${["purple", "orange", "black"].map((c) =>
+  L[c].map((q) => `<path d="${q.d}" fill="${INK[c]}" fill-rule="evenodd"/>`).join("")).join("")}</g>`).replace("<g transform", `<g opacity="${k}" transform`);
+const setArt = (a) => hero.art.forEach((m, k) => { m.opacity = a[k]; m.visible = a[k] > .01; });
+
+window.render = (t) => {
+  t = cl(t, 0, TOTAL - .001);
+  let i = START.findIndex((s, k) => t >= s && t < s + DUR[k]); if (i < 0) i = LINES.length - 1;
+  const u = t - START[i];
+  S.cam.clearViewOffset(); S.cam.up.set(0, 0, 1); S.ground.visible = true;
+  row.forEach((b, k) => { b.root.visible = true; b.root.position.set(0, (k - 2) * GAP, 0); b.root.scale.setScalar(1); b.root.rotation.z = 0; b.pivot.rotation.y = 0; });
+  hero.boxMat.color.set(COLORS.purple); setArt([1, 1, 1]);
+  let back_ = "", front = "";
+  if (i === 0) {          // a lunch room, a row of plain boxes: which one is mine?
+    hero.boxMat.color.set(GREY); setArt([0, 0, 0]);
+    S.cam.setViewOffset(1280, 720, 0, -150, 1280, 720); S.orbit(V(0, lerp(-200, 200, u / DUR[0]), 40), 1150, -165, 24, 32);
+    back_ = D.lunchroom(330, { pan: u * 14 });
+    front = D.bubble(640, 250, 440, 92, "Which one is mine?", ramp(u, 1.2, 1.7));
+  } else if (i === 1) {   // one becomes theirs
+    const k = ease(ramp(u, .2, 1.6));
+    hero.boxMat.color.set(GREY).lerp(new THREE.Color(COLORS.purple), k); setArt([k, k, k]);
+    hero.root.position.z = Math.sin(Math.PI * ramp(u, .2, 1.2)) * 40;
+    row.forEach((b, j) => { if (j !== 2) b.root.position.y += Math.sign(j - 2) * 700 * ease(ramp(u, 1.0, 2.6)); });
+    S.cam.setViewOffset(1280, 720, 0, -150, 1280, 720); S.orbit(V(0, 0, 40), lerp(1150, 800, ease(ramp(u, .8, 3.4))), -165, lerp(24, 30, ease(ramp(u, .8, 3.4))), 32);
+    back_ = D.lunchroom(330, { pan: 56 });
+    const [cx, cy] = P(0, 0, 60), p = ramp(u, .6, 2.6);
+    front = Array.from({ length: 10 }, (_, j) => { const a = j * 0.628 + .3, r = 120 + p * 200 + (j % 3) * 30, x = cx + Math.cos(a) * r * 1.3, y = cy + Math.sin(a) * r * .8 - p * 60;
+      return `<g opacity="${(p > 0 ? 1 : 0) * (1 - ramp(u, 2.6, 3.4))}">${j % 2 ? D.heart(x, y, 34 + (j % 3) * 8, ["#ff5d8f", "#e07020", "#7c4dbc"][j % 3], (j - 5) * 8) : D.sparkle(x, y, 34, "#ffd23f", u * 60 + j * 20)}</g>`; }).join("");
+  } else if (i === 2) {   // her drawing goes onto the lid, one colour at a time
+    row.forEach((b, j) => { b.root.visible = j === 2; });
+    setArt([ease(ramp(u, 1.0, 1.9)), ease(ramp(u, 1.9, 2.8)), ease(ramp(u, 2.8, 3.7))]);
+    S.ground.visible = false; S.cam.up.set(1, 0, 0);
+    S.cam.setViewOffset(1280, 720, -190, 0, 1280, 720); S.look(V(lerp(-60, 0, ease(ramp(u, 0, 1))), 0, lerp(560, 600, u / DUR[2])), V(10, 0, LIDZ), 32);
+    const k = eo(ramp(u, .1, .7));
+    back_ = D.desktop({ items: false, extra: `${D.crayon(120, 640, -30, "#7c4dbc")}${D.crayon(250, 650, -10, "#e07020")}${D.crayon(70, 560, -60, "#2b2b2e")}${D.pencil(1180, 120, 120, 230, "#2b6cb0")}` });
+    front = `<g transform="translate(${(1 - k) * -400},0)">${drawing(250, 300, -7, 1)}${T(250, 480, 30, "Sophia’s drawing", { w: 800, c: "#fff" })}</g>
+      <path d="M420,250 Q520,170 610,230" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="4 18" opacity="${ramp(u, .7, 1.0)}"/>
+      <path d="M598,206 L616,236 L582,240" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${ramp(u, .7, 1.0)}"/>`;
+  } else if (i === 3) {   // box colours
+    row.forEach((b, j) => { b.root.visible = j === 2; });
+    const ci = Math.min(ORDER.length - 1, Math.floor(u / (DUR[3] / ORDER.length)));
+    hero.boxMat.color.set(COLORS[ORDER[ci]]); hero.root.rotation.z = u * .12;
+    S.cam.setViewOffset(1280, 720, 0, 30, 1280, 720); S.orbit(V(0, 0, 40), 760, -150, 30, 32);
+    back_ = D.warm(COLORS[ORDER[ci]], 300 + Math.sin(u * 3) * 10) + D.sparkle(190, 150, 26, "#ffd23f", u * 40) + D.sparkle(1090, 200, 20, "#ff5d8f", -u * 40);
+    front = D.dots(ORDER.map((c) => COLORS[c]), ci, 590);
+  } else if (i === 4) {   // open and shut, lunch inside
+    row.forEach((b, j) => { b.root.visible = j === 2; });
+    const open = Math.sin(Math.PI * ramp(u, .3, 4.1)); hero.pivot.rotation.y = -open * 1.8;
+    S.cam.setViewOffset(1280, 720, 0, -40, 1280, 720); S.orbit(V(0, 0, 90), 860, lerp(-60, -20, u / DUR[4]), 30, 32);
+    back_ = D.lunchroom(330, { pan: 120 + u * 10 });
+    const [cx, cy] = P(10, 0, 70), pop = ramp(open, .75, 1);
+    const food = [[D.sandwich, -330, -60, 1.2], [D.apple, -250, -200, .9], [D.carrot, 250, -210, 1.1, 20], [D.cookie, 330, -70, 1.1]];
+    front = food.map(([f, dx, dy, s, r], j) => { const k = back(cl(pop * 1.6 - j * .15)); return `<g opacity="${cl(pop * 3 - j * .3)}">${f(cx + dx * k, cy + dy * k, s * cl(k, 0, 1.2), r || 0)}</g>`; }).join("");
+  } else {                // end card
+    row.forEach((b, j) => { b.root.visible = j === 2; }); hero.root.rotation.z = u * .1;
+    S.cam.setViewOffset(1280, 720, 300 * ease(ramp(u, 0, 1)), 20, 1280, 720); S.orbit(V(0, 0, 40), 820, -150, 30, 32);
+    const k = eo(ramp(u, .4, 1.2));
+    back_ = D.warm() + D.sparkle(150, 120, 24, "#ffd23f", u * 30);
+    front = D.endCard(940, 320, "Customizable Lunchbox", "$35.99", "Your picture · your name · your colours", "shop.hardywu.com/make", k).replace('font-size="50"', 'font-size="40"').replace('font-size="28"', 'font-size="22"');
+  }
+  S.render();
+  const fade = ramp(u, 0, .3), out = 1 - ramp(t, TOTAL - .5, TOTAL);
+  const capOp = ramp(u, .15, .45) * (1 - ramp(u, DUR[i] - .25, DUR[i]));
+  bg.innerHTML = D.DEFS + back_;
+  fg.innerHTML = `${D.DEFS}${front}${D.caption(LINES[i], capOp)}<rect width="1280" height="720" fill="#fff" opacity="${(1 - fade) * (i ? 1 : 0)}"/><rect width="1280" height="720" fill="#000" opacity="${Math.max(1 - out, 1 - ramp(t, 0, .35))}"/>`;
+};
+await document.fonts.load("900 40px Nunito"); await document.fonts.load("800 40px Nunito");
+render(+new URLSearchParams(location.search).get("t") || 0); document.title = "ready";
+if (!/capture/.test(location.search)) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop(); }
+</script></body></html>

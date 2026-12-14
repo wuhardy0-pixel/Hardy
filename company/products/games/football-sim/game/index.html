@@ -320,9 +320,9 @@ window.hwMute={set,get off(){return off;}};})();</script>
   }
   .menu-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(229,57,53,.4); }
   .menu-btn.alt { background: linear-gradient(135deg, rgba(38,50,74,.95), rgba(21,28,44,.95)); }
-</style>
+</style><link rel="stylesheet" href="matchday.css">
 </head>
-<body>
+<body class="fixture">
 <div id="hud">
   <div id="scoreboard">
     <div class="team"><span class="swatch" id="sb-home-swatch" style="background:#e53935"></span><span id="sb-home-name">HFC</span></div>
@@ -467,13 +467,14 @@ window.hwMute={set,get off(){return off;}};})();</script>
 <div id="start-overlay">
   <h1 id="start-title">HARDY FC</h1>
   <p id="start-sub">Meridian League</p>
-  <p>Ratings · play styles · tactics · transfers — press M in game to manage your team</p>
+  <p>Press M during a match for tactics, transfers and squad management</p>
   <div class="menu-row">
-    <div class="menu-btn" id="btn-play">▶ &nbsp;PLAY MATCH</div>
-    <div class="menu-btn alt" id="btn-training">🏋 &nbsp;TRAINING</div>
-    <div class="menu-btn alt" id="btn-pens">⚽ &nbsp;PENALTIES</div>
+    <div class="menu-btn" id="btn-play">PLAY MATCH &nbsp; →</div>
+    <div class="menu-btn alt" id="btn-training">TRAINING</div>
+    <div class="menu-btn alt" id="btn-pens">PENALTIES</div>
   </div>
-  <p class="pulse">or press any key to kick off · V cycles cameras · gamepad supported</p>
+  <div class="preferences"><label class="quality">GROUND <select id="venue"><option>Meridian Park</option><option>Riverside</option></select></label> <label class="quality">CONDITIONS <select id="conditions"><option>Auto</option><option>Afternoon</option><option>Sunset</option><option>Night</option><option>Rain</option><option>Snow</option><option>Fog</option></select></label> <label class="quality">GRAPHICS <select id="graphics"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label></div>
+  <p class="pulse">Any key to kick off &nbsp; / &nbsp; V for cameras &nbsp; / &nbsp; Gamepad supported</p>
   <p><a href="/games" style="color:#7dd3fc;font-weight:700;text-decoration:none">← back to Hardy Wu</a></p>
 </div>
 

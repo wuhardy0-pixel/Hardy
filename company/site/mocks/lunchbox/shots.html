@@ -1,0 +1,141 @@
+<!doctype html>
+<!-- The seven Customizable Lunchbox pictures (mock, 2026-10-31), rendered from Sophia's real print files.
+     shots.html?i=1..7 shows one picture at 1200×1200. Box 224 × 188 × 80 mm; lid on top makes it about 9 cm tall.
+     The picture reads upright from the hinge side, so that side is the front in these pictures. -->
+<html><head><meta charset="utf-8"><title>Lunchbox pictures</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}#st{position:relative;width:1200px;height:1200px}canvas,svg{position:absolute;inset:0;width:1200px;height:1200px}text{font-family:Nunito,sans-serif}</style>
+</head><body><div id="st"><canvas id="out" width="1200" height="1200"></canvas><svg id="ov" viewBox="0 0 1200 1200"></svg></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, THREE, COLORS, NAMES, V } from "../studio/studio.js";
+const NAVY = "#14304d", OR = "#e07020";
+const T = (x, y, s, txt, o = {}) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${o.w || 900}" fill="${o.c || NAVY}" text-anchor="${o.a || "middle"}">${txt}</text>`;
+const pill = (x, y, w, h, fill, txt, c = "#fff", s = 30) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>${T(x, y + s * .35, s, txt, { c })}`;
+const check = (x, y, r) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="#1f9d55"/><path d="M${-r * .45},0 L${-r * .1},${r * .35} L${r * .5},${-r * .35}" stroke="#fff" stroke-width="${r * .22}" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+
+const S = studio({ w: 1200, h: 1200 });
+const out = document.getElementById("out").getContext("2d"), ov = document.getElementById("ov");
+const snap = () => { S.render(); out.drawImage(S.renderer.domElement, 0, 0); };
+const bubble = (cx, cy, r) => { S.render(); out.save(); out.beginPath(); out.arc(cx, cy, r, 0, 7); out.clip(); out.drawImage(S.renderer.domElement, 300, 300, 600, 600, cx - r, cy - r, 2 * r, 2 * r); out.restore(); return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0b1630" stroke-width="7"/>`; };
+const shift = (dx, dy) => S.cam.setViewOffset(1200, 1200, dx, dy, 1200, 1200);
+const add = (o) => { o.userData.prop = true; S.scene.add(o); return o; };
+
+const HX = -90.9, HZ = 77.5, LIDZ = 92.5;
+const LID = { white: "#f7f5f0", purple: "#5b2e86", orange: "#e07020", black: "#1d1d1f" };
+
+// Example lids (not real orders): flat art in up to three colours on the white lid, like the real print.
+// Drawn in lid millimetres: 224 wide (along the hinge) × 188 tall; the name is added with the shop font.
+const K = "#1d1d1f", ST = `stroke="${K}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`;
+const star = (x, y, r, c) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + q * Math.cos(a)).toFixed(1) + "," + (y + q * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${c}" ${ST}/>`; };
+const DESIGNS = {
+  dino: { name: "Leo", nameColor: "#2e9e4f", svg: () => { const G = "#2e9e4f", O = "#e07020";
+    const plates = [[52, 104], [66, 94], [81, 88], [96, 86], [111, 89], [125, 97]].map(([x, y]) => `<path d="M${x - 8},${y + 4} L${x},${y - 16} L${x + 8},${y + 4} Z" fill="${O}" ${ST}/>`).join("");
+    return `<path d="M150,98 L170,44 L186,44 L206,98 Z" fill="${O}" ${ST}/><path d="M170,44 Q178,30 186,44" fill="none" ${ST}/><path d="M172,30 q-6,-8 0,-14 M184,28 q6,-8 0,-14" fill="none" ${ST}/>
+      <path d="M12,152 Q112,142 212,152" fill="none" ${ST}/>${plates}
+      <path d="M44,128 C10,124 14,112 6,112 C18,122 30,134 52,134 Z" fill="${G}" ${ST}/><path d="M10,112 l2,-8 l4,7 M18,118 l3,-8 l4,8" fill="none" ${ST}/>
+      ${[[54, 128], [76, 128], [108, 128], [126, 126]].map(([x, y]) => `<rect x="${x}" y="${y}" width="12" height="20" rx="3" fill="${G}" ${ST}/>`).join("")}
+      <path d="M40,128 C42,100 70,84 98,86 C124,88 140,100 146,116 C150,128 146,134 138,134 L50,134 C42,134 40,132 40,128 Z" fill="${G}" ${ST}/>
+      <path d="M138,112 C148,102 162,98 172,104 C180,110 178,120 170,122 C160,125 150,124 142,122 Z" fill="${G}" ${ST}/>
+      <circle cx="165" cy="109" r="2" fill="${K}"/><path d="M160,117 q6,3 12,-1" fill="none" ${ST}/>
+      ${[[70, 112], [92, 104], [112, 116], [84, 122]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="${O}" ${ST}/>`).join("")}`; } },
+  rocket: { name: "Maya", nameColor: "#c53030", svg: () => { const R = "#c53030", B = "#2b6cb0";
+    return `<g transform="translate(78,96) rotate(38)"><path d="M-9,40 Q0,74 9,40 Z" fill="${R}" ${ST}/>
+      <path d="M-14,18 L-30,48 L-14,40 Z M14,18 L30,48 L14,40 Z" fill="${R}" ${ST}/>
+      <path d="M0,-62 C18,-42 20,10 14,42 L-14,42 C-20,10 -18,-42 0,-62 Z" fill="#f7f5f0" ${ST}/>
+      <path d="M0,-62 C10,-52 14,-42 15,-36 L-15,-36 C-14,-42 -10,-52 0,-62 Z" fill="${R}" ${ST}/>
+      <circle cx="0" cy="-8" r="9" fill="${B}" ${ST}/><circle cx="-3" cy="-11" r="2.5" fill="#f7f5f0"/></g>
+      <circle cx="170" cy="52" r="17" fill="${B}" ${ST}/><ellipse cx="170" cy="52" rx="30" ry="8" fill="none" ${ST} transform="rotate(-18 170 52)"/>
+      ${star(30, 30, 8, B)}${star(130, 30, 6, B)}${star(150, 112, 7, B)}${star(26, 150, 6, B)}${star(200, 100, 5, B)}`; } },
+  ball: { name: "Noah", nameColor: "#1d1d1f", svg: () => { const G = "#2e9e4f";
+    let net = ""; for (let x = 140; x <= 210; x += 10) net += `M${x},40 L${x},120 `; for (let y = 40; y <= 120; y += 10) net += `M140,${y} L210,${y} `;
+    const pent = (cx, cy, r, rot) => { let d = ""; for (let i = 0; i < 5; i++) { const a = rot + i * 2 * Math.PI / 5; d += (i ? "L" : "M") + (cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1); } return `<path d="${d}Z" fill="${K}"/>`; };
+    return `<path d="M10,150 Q112,138 214,150 L214,186 L10,186 Z" fill="${G}" ${ST}/>${[20, 40, 60, 160, 180, 200].map((x) => `<path d="M${x},150 l3,-9 l3,9" fill="none" ${ST}/>`).join("")}
+      <rect x="138" y="36" width="74" height="86" fill="none" stroke="${K}" stroke-width="3"/><path d="${net}" stroke="${K}" stroke-width=".8" fill="none"/>
+      <circle cx="78" cy="96" r="34" fill="#f7f5f0" ${ST}/>${pent(78, 96, 11, -Math.PI / 2)}
+      ${[0, 1, 2, 3, 4].map((i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return pent(78 + 28 * Math.cos(a), 96 + 28 * Math.sin(a), 8, a + Math.PI); }).join("")}
+      <circle cx="78" cy="96" r="34" fill="none" ${ST}/><path d="M24,80 h-14 M28,96 h-20 M24,112 h-14" ${ST} fill="none"/>`; } },
+  cat: { name: "Emma", nameColor: "#e07020", svg: () => { const O = "#e07020", B = "#2b6cb0";
+    return `<path d="M118,146 C150,150 160,120 146,104" fill="none" stroke="${O}" stroke-width="9" stroke-linecap="round"/><path d="M118,146 C150,150 160,120 146,104" fill="none" stroke="${K}" stroke-width="1.2"/>
+      <path d="M60,150 C52,110 66,84 92,84 C118,84 132,110 124,150 Z" fill="${O}" ${ST}/>
+      <path d="M66,52 L70,30 L84,44 Z M118,52 L114,30 L100,44 Z" fill="${O}" ${ST}/>
+      <circle cx="92" cy="62" r="28" fill="${O}" ${ST}/>
+      <path d="M72,98 q8,4 0,10 M112,98 q-8,4 0,10 M92,40 v8 M84,42 l2,7 M100,42 l-2,7" fill="none" ${ST}/>
+      <ellipse cx="82" cy="60" rx="3.5" ry="5" fill="${K}"/><ellipse cx="102" cy="60" rx="3.5" ry="5" fill="${K}"/>
+      <path d="M89,70 L95,70 L92,74 Z" fill="${K}"/><path d="M92,74 q-5,6 -10,2 M92,74 q5,6 10,2 M70,70 h-14 M70,74 l-13,4 M114,70 h14 M114,74 l13,4" fill="none" ${ST}/>
+      <path d="M154,58 C170,44 192,50 198,60 C192,70 170,76 154,62 Z" fill="${B}" ${ST}/><path d="M198,60 L212,50 L212,70 Z" fill="${B}" ${ST}/><circle cx="164" cy="58" r="2" fill="${K}"/>
+      <path d="M150,96 C164,86 182,90 186,98 C182,106 164,108 150,100 Z" fill="${B}" ${ST}/><path d="M186,98 L196,90 L196,106 Z" fill="${B}" ${ST}/>`; } },
+  butterfly: { name: "Ava", nameColor: "#7c4dbc", svg: () => { const P = "#7c4dbc", O = "#e07020";
+    const flower = (x, y) => `<path d="M${x},${y + 8} L${x},150" ${ST} fill="none"/>${[0, 1, 2, 3, 4, 5].map((i) => { const a = i * Math.PI / 3; return `<circle cx="${(x + 9 * Math.cos(a)).toFixed(1)}" cy="${(y + 9 * Math.sin(a)).toFixed(1)}" r="6" fill="${O}" ${ST}/>`; }).join("")}<circle cx="${x}" cy="${y}" r="5" fill="${P}" ${ST}/>`;
+    return `<path d="M10,150 Q112,142 214,150" fill="none" ${ST}/>${flower(150, 112)}${flower(184, 124)}${flower(40, 128)}
+      <g transform="translate(96,70) rotate(-12)"><path d="M0,0 C-30,-46 -64,-30 -54,-4 C-48,10 -20,12 0,4 Z" fill="${P}" ${ST}/><path d="M0,0 C30,-46 64,-30 54,-4 C48,10 20,12 0,4 Z" fill="${P}" ${ST}/>
+      <path d="M0,6 C-26,10 -42,30 -30,42 C-20,50 -6,34 0,12 Z" fill="${P}" ${ST}/><path d="M0,6 C26,10 42,30 30,42 C20,50 6,34 0,12 Z" fill="${P}" ${ST}/>
+      <circle cx="-30" cy="-14" r="7" fill="${O}" ${ST}/><circle cx="30" cy="-14" r="7" fill="${O}" ${ST}/><circle cx="-20" cy="30" r="5" fill="${O}" ${ST}/><circle cx="20" cy="30" r="5" fill="${O}" ${ST}/>
+      <ellipse cx="0" cy="8" rx="4" ry="22" fill="${K}"/><path d="M-2,-12 q-6,-14 -14,-16 M2,-12 q6,-14 14,-16" fill="none" ${ST}/></g>
+      <path d="M150,40 q8,-8 14,0 q-6,4 -14,0 M176,58 q6,-6 10,0 q-4,3 -10,0" fill="${P}" ${ST}/>`; } },
+};
+// draw one example lid onto a canvas texture (lid outline with rounded corners, white, art, name)
+async function lidTexture(key) {
+  const d = DESIGNS[key], W = 224, H = 188, k = 6, cv = document.createElement("canvas"); cv.width = W * k; cv.height = H * k;
+  const g = cv.getContext("2d"); g.scale(k, k);
+  g.fillStyle = LID.white; g.beginPath(); g.roundRect(0.5, 0.5, W - 1, H - 1, 12); g.fill();
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * k}" height="${H * k}">${d.svg()}</svg>`);
+  await img.decode(); g.drawImage(img, 0, 0, W, H);
+  g.fillStyle = d.nameColor; g.font = "900 26px Nunito"; g.textAlign = "right"; g.fillText(d.name, W - 14, H - 14);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return tex;
+}
+// one whole lunchbox: box colour, lid opening angle (radians), position and turn; 'design' swaps Sophia's lid for an example lid
+async function lunchbox(color = "purple", open = 0, at = V(0, 0, 0), turn = 0, rod = "#f7f5f0", design = null) {
+  const root = new THREE.Group(); root.position.copy(at); root.rotation.z = turn;
+  root.add(await mesh("parts/box", mat(COLORS[color], .5)));
+  const r = await mesh("parts/rod", mat(rod, .4)); r.position.set(HX, 0, HZ - 1.1); root.add(r);
+  const lid = new THREE.Group();
+  lid.add(await mesh("parts/lid", mat(LID.white, .5)));
+  if (!design) lid.add(await mesh("parts/art_purple", mat(LID.purple, .45), -.06), await mesh("parts/art_orange", mat(LID.orange, .45), -.06), await mesh("parts/art_black", mat(LID.black, .4), -.06));
+  else { // the example art lies on the lid top; picture "up" points to the clip side, like Sophia's
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(224, 187.8), new THREE.MeshStandardMaterial({ map: await lidTexture(design), roughness: .5, transparent: true }));
+    top.position.set(0, 0, LIDZ + .12); top.rotation.z = -Math.PI / 2; top.receiveShadow = true; root.add(top); }
+  lid.rotation.y = Math.PI; lid.position.set(-HX, 0, LIDZ - HZ);
+  const pivot = new THREE.Group(); pivot.position.set(HX, 0, HZ); pivot.rotation.y = -open; pivot.add(lid); root.add(pivot);
+  return add(root);
+}
+
+const shots = [
+  // 1 · main picture
+  async () => { await lunchbox("purple"); S.orbit(V(0, 0, 40), 760, -148, 30, 30); snap(); return ""; },
+  // 2 · your picture on the lid, from above, with a close-up of the name
+  async () => { await lunchbox("purple"); S.ground.visible = false; S.cam.up.set(1, 0, 0); S.look(V(0, 0, 720), V(10, 0, LIDZ), 30); snap();
+    let svg = `${T(600, 110, 70, "Your picture, in colour")}${T(600, 170, 34, "a drawing or a photo plus a name, up to 4 colours on the lid", { w: 800, c: "#3b556f" })}`;
+    S.look(V(-64, -26, 330), V(-64, -26, LIDZ), 30); svg += bubble(980, 960, 180);
+    S.cam.up.set(0, 0, 1);
+    return svg + pill(980, 1170, 300, 50, NAVY, "Their name, in colour", "#fff", 26); },
+  // 3 · open, with the size
+  async () => { await lunchbox("blue", 1.85); S.orbit(V(-20, 0, 120), 1050, -30, 30, 30); shift(0, -40); snap();
+    return `${T(600, 120, 70, "Opens wide, holds a lot")}${T(600, 180, 34, "a real hinge, a roomy box", { w: 800, c: "#3b556f" })}
+      ${[["22 cm", "long"], ["19 cm", "wide"], ["9 cm", "tall"]].map(([a, b], i) => `<g transform="translate(${260 + i * 340},1080)"><rect x="-140" y="-60" width="280" height="130" rx="30" fill="#f3f6f9"/>${T(0, 4, 50, a)}${T(0, 48, 28, b, { w: 700, c: "#5a6f84" })}</g>`).join("")}`; },
+  // 4 · box colours
+  async () => { const ex = [["white", "butterfly"], ["orange", "cat"], ["red", "ball"], ["purple", null], ["blue", "dino"], ["black", "rocket"]];
+    for (let k = 0; k < ex.length; k++) await lunchbox(ex[k][0], 0, V((k < 3 ? -1 : 1) * 150, (k % 3 - 1) * 270, 0), 0, "#f7f5f0", ex[k][1]);
+    S.orbit(V(0, 0, 0), 1650, -180, 46, 30); shift(0, -110); snap();
+    return `<rect width="1200" height="230" fill="#fff"/>${T(600, 115, 66, "Any picture, any name")}${T(600, 175, 32, "up to 4 colours on the lid, and you pick the box colour", { w: 800, c: "#3b556f" })}
+      ${pill(600, 268, 300, 62, "#e07020", "EXAMPLES", "#fff", 30)}${T(600, 1165, 28, "ideas only: your child’s own picture and name go on theirs", { w: 800, c: "#5a6f84" })}`; },
+  // 5 · how it works
+  async () => { await lunchbox("orange", 0, V(0, 0, 0), 0); S.orbit(V(0, 0, 40), 900, -150, 30, 30); shift(0, -250); snap();
+    const steps = [["Pick the colours", "box and lid"], ["Add a picture and a name", "upload a drawing or photo"], ["Hardy prints it", "you pay only when you print"]];
+    return `<rect width="1200" height="520" fill="#fff4e3"/>${T(600, 110, 70, "How it works")}${T(600, 168, 34, "design it free at shop.hardywu.com/make", { w: 800, c: "#3b556f" })}
+      ${steps.map(([a, b], i) => `<g transform="translate(${210 + i * 390},330)"><rect x="-175" y="-110" width="350" height="230" rx="34" fill="#fff"/><circle cx="0" cy="-110" r="40" fill="${OR}"/>${T(0, -94, 46, i + 1, { c: "#fff" })}${T(0, 10, 32, a)}${T(0, 60, 26, b, { w: 700, c: "#5a6f84" })}</g>`).join("")}`; },
+  // 6 · the hinge, close up
+  async () => { await lunchbox("purple", .5); S.orbit(V(HX, -40, 75), 300, -160, 22, 30); snap();
+    return `<rect x="0" y="930" width="1200" height="270" fill="#fff" opacity=".92"/>${T(600, 1030, 64, "A real hinge, not a snap")}${T(600, 1095, 32, "a rod runs through every loop, so the lid stays on", { w: 800, c: "#3b556f" })}`; },
+  // 7 · why kids love it
+  async () => { await lunchbox("purple", 0, V(0, 0, 0), 0); S.orbit(V(0, 0, 40), 1250, -150, 32, 30); shift(-330, -140); snap();
+    const rows = [["Only they have one", "their picture, their name"], ["Easy to spot at school", "no more mix-ups"], ["Opens wide", "a real hinge with a rod"], ["Your colours", "up to 4 on the lid, 6 for the box"], ["Printed by Hardy", "one at a time, free US shipping"]];
+    return `<rect width="1200" height="300" fill="${NAVY}"/>${T(600, 130, 70, "A lunchbox only they have", { c: "#fff" })}${T(600, 200, 34, "a gift they’ll carry every day", { w: 800, c: "#bfe0ff" })}
+      ${rows.map(([a, b], i) => `<g transform="translate(50,${360 + i * 160})">${check(50, 50, 42)}${T(120, 46, 44, a, { a: "start" })}${T(120, 92, 30, b, { a: "start", w: 700, c: "#5a6f84" })}</g>`).join("")}
+      ${T(1150, 1170, 22, "hand-wash only", { a: "end", w: 700, c: "#8a9aab" })}`; },
+];
+
+const i = +new URLSearchParams(location.search).get("i") || 1;
+await document.fonts.load("900 40px Nunito"); await document.fonts.load("700 40px Nunito");
+out.fillStyle = "#fff"; out.fillRect(0, 0, 1200, 1200); ov.innerHTML = await shots[i - 1](); document.title = "ready";
+</script></body></html>

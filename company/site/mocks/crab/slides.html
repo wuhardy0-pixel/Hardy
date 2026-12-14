@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- The eight product pictures for the Blue Crab Gauge (mock, 2026-10-31). slides.html?i=1..8 shows one at 1200×1200;
+     slides.html with no ?i shows them all. Pictures are drawn, not photographed: real photos from Hardy can replace any of them. -->
+<html><head><meta charset="utf-8"><title>Crab gauge pictures</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#fff;font-family:Nunito,sans-serif}
+  svg.slide{width:1200px;height:1200px;display:block}
+  body.all{display:grid;grid-template-columns:repeat(2,600px);gap:12px;padding:12px;background:#ddd}
+  body.all svg.slide{width:600px;height:600px}
+  text{font-family:Nunito,sans-serif}
+</style></head>
+<body>
+<script src="art.js"></script>
+<script>
+const A = ART, OR = "#e07020", NAVY = "#14304d";
+const T = (x, y, s, txt, o = {}) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${o.w || 900}" fill="${o.c || NAVY}" text-anchor="${o.a || "middle"}" ${o.ls ? `letter-spacing="${o.ls}"` : ""}>${txt}</text>`;
+const pill = (x, y, w, h, fill, txt, c = "#fff", s = 34) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>${T(x, y + s * .35, s, txt, { c })}`;
+const shadow = `<filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0b2540" flood-opacity=".28"/></filter>
+  <filter id="sh2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0b2540" flood-opacity=".25"/></filter>`;
+const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 1.6}" fill="#fff3b0" opacity=".5"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffd23f"/>`;
+const sparkle = (x, y, r, c = "#fff") => `<path d="M${x},${y - r} Q${x + r * .15},${y - r * .15} ${x + r},${y} Q${x + r * .15},${y + r * .15} ${x},${y + r} Q${x - r * .15},${y + r * .15} ${x - r},${y} Q${x - r * .15},${y - r * .15} ${x},${y - r}Z" fill="${c}"/>`;
+const G = (x, y, k, rot, color, o = {}) => `<g transform="translate(${x},${y}) rotate(${rot}) scale(${k}) translate(${-A.GW / 2},${-A.GH / 2})" filter="url(#sh)">${A.gauge(color, o)}</g>`;
+const slides = [];
+const IMG = (n) => "cut/" + n + ".png";
+const SZ = { front_0: [934, 262], front_2: [807, 544], front_9: [589, 482], back_0: [948, 261], front_6: [948, 261] };
+// the real 3D render of the gauge, coloured; w = width in px, centred at x,y
+const R = (frame, color, x, y, w, o = {}) => { const [iw, ih] = SZ[frame], h = w * ih / iw;
+  return `<image href="${IMG(frame + "_" + color)}" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" ${o.rot ? `transform="rotate(${o.rot} ${x} ${y})"` : ""} filter="${o.nosh ? "" : "url(#sh2)"}"/>`; };
+const floorShadow = (x, y, w) => `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="${w * .05}" fill="url(#fs)"/>`;
+const FS = `<radialGradient id="fs"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
+const banner = (x, y, txt, s = 46) => { const w = txt.length * s * .6 + 90; return `<path d="M${x},${y} h${w} l-50,${s * 1.7} h${-w + 50} z" fill="#0b1630"/>${T(x + 30, y + s * 1.2, s, txt, { a: "start", c: "#fff" })}`; };
+const zoom = (id, frame, color, fx, fy, k, cx, cy, r, w) => { const [iw, ih] = SZ[frame], W = w * k, H = W * ih / iw;
+  return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#${id})"><rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="#f4f6f8"/>
+    <image href="${IMG(frame + "_" + color)}" x="${cx - fx * W}" y="${cy - fy * H}" width="${W}" height="${H}"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0b1630" stroke-width="6"/>`; };
+
+// 1 · Main picture: the gauge on white, like every Amazon listing
+slides.push(() => `<defs>${shadow}${FS}</defs><rect width="1200" height="1200" fill="#fff"/>
+  ${floorShadow(600, 900, 1000)}${R("front_2", "orange", 600, 600, 1080, { nosh: true })}`);
+
+// 2 · Exact size, with zoom circles
+slides.push(() => `<defs>${shadow}${FS}<marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${NAVY}"/></marker></defs>
+  <rect width="1200" height="1200" fill="#fff"/>
+  ${T(600, 120, 70, "Exactly 5 inches")}${T(600, 180, 34, "point to point, the size many places check", { w: 700, c: "#3b556f" })}
+  ${R("front_0", "orange", 600, 440, 1080)}
+  <path d="M${600 - 1080 * .47},270 L${600 + 1080 * .47},270" stroke="${NAVY}" stroke-width="5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  ${pill(600, 270, 360, 66, NAVY, "5.00 in · 127 mm", "#fff", 32)}
+  ${zoom("z1", "front_0", "orange", .40, .64, 2.0, 300, 830, 200, 1080)}${zoom("z2", "front_0", "orange", .12, .62, 3.2, 900, 830, 200, 1080)}
+  ${T(300, 1090, 40, "Clear raised words")}${T(300, 1136, 28, "BLUE CRAB · over 5 in = KEEP", { w: 700, c: "#3b556f" })}
+  ${T(900, 1090, 40, "Hang hole")}${T(900, 1136, 28, "key ring, lanyard or bucket", { w: 700, c: "#3b556f" })}`);
+
+// 3 · Seven colours
+slides.push(() => { const cs = [["orange", "Orange"], ["red", "Red"], ["purple", "Purple"], ["blue", "Blue"], ["black", "Black"], ["white", "White"], ["clear", "Clear"]];
+  return `<defs>${shadow}${FS}</defs><rect width="1200" height="1200" fill="#fff"/>
+  ${T(600, 120, 70, "7 colours to choose")}${T(600, 180, 34, "bright ones are easy to spot on the boat", { w: 700, c: "#3b556f" })}
+  ${cs.map(([c, n], i) => { const col = i < 4 ? 0 : 1, row = i < 4 ? i : i - 4, x = col ? 870 : 330, y = (col ? 360 : 300) + row * 230;
+    return R("front_0", c, x, y, 500) + T(x, y + 105, 30, n, { w: 800, c: "#3b556f" }); }).join("")}`; });
+
+// 4 · Front and back
+slides.push(() => `<defs>${shadow}${FS}</defs><rect width="1200" height="1200" fill="#fff"/>
+  ${T(600, 120, 70, "Tough, light, smooth")}${T(600, 180, 34, "printed in one solid piece, only 22 grams", { w: 700, c: "#3b556f" })}
+  ${R("front_2", "blue", 420, 500, 760)}${R("back_0", "blue", 760, 920, 760)}
+  ${pill(1000, 380, 300, 64, NAVY, "Raised scale", "#fff", 30)}${pill(250, 1080, 340, 64, NAVY, "Smooth back", "#fff", 30)}
+  ${pill(1000, 1120, 360, 64, OR, "Rounded corners", "#fff", 30)}`);
+
+// 5 · How to use it in 3 steps
+slides.push(() => {
+  const panel = (x, n, title, body, art) => `<g transform="translate(${x},250)">
+    <rect width="360" height="760" rx="44" fill="#fff" filter="url(#sh2)"/>
+    <circle cx="70" cy="70" r="44" fill="${OR}"/>${T(70, 88, 52, n, { c: "#fff" })}
+    <g transform="translate(180,330)">${art}</g>
+    ${T(180, 600, 40, title)}${body.map((l, i) => T(180, 660 + i * 44, 30, l, { w: 700, c: "#3b556f" })).join("")}</g>`;
+  return `<defs>${shadow}</defs><rect width="1200" height="1200" fill="#fff4e3"/>
+  <circle cx="1100" cy="120" r="220" fill="#ffd9a6" opacity=".6"/><circle cx="80" cy="1150" r="240" fill="#bfe6ff" opacity=".7"/>
+  ${T(600, 150, 80, "How to use it")}${T(600, 212, 38, "Three steps, no tape measure, no guessing", { w: 800, c: "#3b556f" })}
+  ${panel(30, 1, "Lay it on", ["Set the gauge across", "the crab’s back."], `${A.crab(280)}${A.gaugeOn(280, OR, { lift: 10 })}`)}
+  ${panel(420, 2, "Check the spikes", ["Look at the long", "side spikes."], `${A.crab(280)}${A.gaugeOn(280, OR)}<circle cx="-140" cy="0" r="36" fill="none" stroke="#e5483b" stroke-width="8"/><circle cx="140" cy="0" r="36" fill="none" stroke="#e5483b" stroke-width="8"/>`)}
+  ${panel(810, 3, "Reach? Keep it!", ["Spikes reach both", "points: it’s a keeper."], `${A.crab(300)}${A.gaugeOn(280, OR)}${A.check(0, -150, 56)}`)}
+  ${T(600, 1110, 32, "Shown at 5 inches. Size rules change by state and season, so check yours.", { w: 700, c: "#6b7f93" })}`;
+});
+
+// 6 · Keeper vs too small
+slides.push(() => `<defs>${shadow}</defs>
+  <rect width="600" height="1200" fill="#d9f7e3"/><rect x="600" width="600" height="1200" fill="#ffe1dc"/>
+  ${T(300, 140, 76, "KEEPER", { c: "#1f9d55" })}${T(900, 140, 76, "TOO SMALL", { c: "#d33b2c" })}
+  ${T(300, 200, 34, "spikes reach the points", { w: 800, c: "#2c6b47" })}${T(900, 200, 34, "spikes fall short", { w: 800, c: "#8c2f25" })}
+  <g transform="translate(300,560)">${A.crab(470)}${A.gaugeOn(440, OR)}</g>
+  <g transform="translate(900,560)">${A.crab(330, { shell: "#6f9c88" })}${A.gaugeOn(440, OR)}
+    <path d="M-220,-20 L-165,-20 M165,-20 L220,-20" stroke="#d33b2c" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 14"/></g>
+  ${A.check(300, 900, 90)}${A.cross(900, 900, 90)}
+  ${T(300, 1070, 44, "Into the bucket!", { c: "#1f9d55" })}${T(900, 1070, 44, "Back in the water", { c: "#d33b2c" })}
+  <rect x="596" y="0" width="8" height="1200" fill="#fff"/>`);
+
+
+// 7 · Why crabbers love it
+slides.push(() => { const rows = [["Know in 1 second", "keeper or throw-back, no tape measure"], ["No sharp metal edges", "safe for kids’ crabbing trips"], ["Won’t rust", "rinse off the salt and hang it up"], ["Hangs where you crab", "bucket, key ring or lanyard"], ["Printed to order by Hardy", "one at a time, free US shipping"]];
+  return `<defs>${shadow}${FS}</defs><rect width="1200" height="1200" fill="#fff"/><rect width="1200" height="300" fill="#14304d"/>
+  ${T(600, 130, 70, "Why crabbers love it", { c: "#fff" })}${T(600, 200, 34, "a small tool that saves a big headache", { w: 700, c: "#bfe0ff" })}
+  ${rows.map(([a, b], i) => `<g transform="translate(70,${360 + i * 160})">${A.check(50, 50, 42)}${T(120, 46, 44, a, { a: "start" })}${T(120, 92, 30, b, { a: "start", w: 700, c: "#5a6f84" })}</g>`).join("")}
+  ${R("front_9", "orange", 990, 760, 360, { rot: -8 })}`; });
+
+const want = +new URLSearchParams(location.search).get("i");
+const list = want ? [want] : slides.map((_, i) => i + 1);
+if (!want) document.body.className = "all";
+const pre = ["front_2_orange","front_0_orange","front_0_red","front_0_purple","front_0_blue","front_0_black","front_0_white","front_0_clear","front_2_blue","back_0_blue","front_9_orange"].map((n) => { const im = new Image(); im.src = IMG(n); return im.decode().catch(() => {}); });
+Promise.all([document.fonts.load("900 40px Nunito"), document.fonts.load("700 40px Nunito"), ...pre]).finally(() => {
+  document.body.insertAdjacentHTML("beforeend", list.map((i) => `<svg class="slide" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">${slides[i - 1]()}</svg>`).join(""));
+  document.title = "ready";
+});
+</script>
+</body></html>

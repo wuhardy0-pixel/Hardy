@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Explainer videos for Hardy's own fidgets (mock, 2026-10-31): video.html?p=spinner|ball.
+     Plays by itself when opened; window.render(t) draws the frame at t seconds for the capture script. -->
+<html><head><meta charset="utf-8"><title>Fidget video</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#fff;overflow:hidden;font-family:Nunito,sans-serif}
+  #st{position:relative;width:1280px;height:720px}
+  canvas{position:absolute;inset:0;width:1280px!important;height:720px!important}
+  .cap{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(11,32,51,.8);color:#fff;font-weight:800;font-size:27px;padding:8px 26px;border-radius:99px;white-space:nowrap}
+  .end{position:absolute;right:70px;top:150px;text-align:center;color:#14304d;background:rgba(255,255,255,.92);padding:30px 44px;border-radius:30px;box-shadow:0 10px 30px rgba(11,37,64,.12)}
+  .end b{display:block;font-size:46px;font-weight:900}.end .p{font-size:80px;color:#e07020;font-weight:900;line-height:1.1}.end span{display:block;font-size:24px;font-weight:800;color:#3b556f}
+  .dots{position:absolute;left:0;right:0;top:585px;display:flex;justify-content:center;gap:16px}
+</style></head><body>
+<div id="st"><div id="ov"></div><div class="cap" id="cap"></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, THREE, COLORS, V, cl, ramp, ease, eo, lerp } from "../studio/studio.js";
+const P = new URLSearchParams(location.search).get("p") || "spinner";
+const CFG = {
+  spinner: { name: "Cheeky Click Spinner", price: "$13.99", DUR: [5.6, 5.2, 5.8, 4.2, 4.6], LINES: [
+    "Meet the Cheeky Click Spinner. Three silly faces, all sticking their tongues out.",
+    "Give it a flick, and it spins, with a click, click, click.",
+    "There’s no bearing. The hub is printed right inside, so it can never fall out.",
+    "Pick your colour, and Hardy prints it just for you.", ""] },
+  ball: { name: "Twisty Blep Ball", price: "$13.99", DUR: [4.0, 5.0, 4.2, 4.2, 4.6], LINES: [
+    "Meet Blep, the twisty fidget with his tongue out.",
+    "Press down on his hat, and the twisty ribs spin him round.",
+    "Let go, and he pops back up for another go.",
+    "Pick your colour, and Hardy prints it just for you.", ""] },
+}[P];
+const DUR = CFG.DUR, START = DUR.map((_, i) => DUR.slice(0, i).reduce((a, b) => a + b, 0)), TOTAL = DUR.reduce((a, b) => a + b, 0); window.TOTAL = TOTAL;
+const S = studio({ w: 1280, h: 720 }); S.renderer.localClippingEnabled = true;
+document.getElementById("st").prepend(S.renderer.domElement);
+const PINK = "#c53030", TEAL = "#f4f2ee", ORDER = ["orange", "blue", "purple", "red", "black", "white"];
+const clip = new THREE.Plane(V(0, 1, 0), 1e6);           // moved into place for the cutaway
+const mainMat = mat(COLORS[P === "spinner" ? "orange" : "purple"], .45);
+const root = new THREE.Group(), spinPart = new THREE.Group(); S.scene.add(root); root.add(spinPart);
+const parts = P === "spinner"
+  ? [["spinner_body", mainMat, true], ["spinner_hub", mat(TEAL, .45), false], ["spinner_eyes", mat("#fbfbf8", .45), true], ["spinner_pupils", mat("#1d1d1f", .45), true], ["spinner_tongue", mat(PINK, .45), true]]
+  : [["ball_body", mainMat, true], ["ball_eyes", mat("#fbfbf8", .45), true], ["ball_pupils", mat("#1d1d1f", .45), true], ["ball_tongue", mat(PINK, .45), true]];
+for (const [n, m, spins] of parts) { m.clippingPlanes = [clip]; m.side = THREE.DoubleSide; (spins ? spinPart : root).add(await mesh("parts/" + n, m)); }
+const ov = document.getElementById("ov"), cap = document.getElementById("cap");
+
+window.render = (t) => {
+  t = cl(t, 0, TOTAL - .001);
+  let i = START.findIndex((s, k) => t >= s && t < s + DUR[k]); if (i < 0) i = DUR.length - 1;
+  const u = t - START[i];
+  cap.textContent = CFG.LINES[i]; cap.style.display = CFG.LINES[i] ? "" : "none"; cap.style.opacity = ramp(u, .1, .4) * (1 - ramp(u, DUR[i] - .25, DUR[i]));
+  S.cam.clearViewOffset(); clip.constant = 1e6; S.ground.visible = true; mainMat.color.set(COLORS[P === "spinner" ? "orange" : "purple"]);
+  root.scale.set(1, 1, 1); spinPart.rotation.set(0, 0, 0); root.rotation.set(0, 0, 0);
+  let html = "";
+  if (P === "spinner") {
+    const look = V(0, 8, 5);
+    if (i === 0) S.orbit(look, lerp(170, 240, ease(u / DUR[0])), -70 + u * 6, 40, 30);
+    else if (i === 1) { const w = 9 * Math.exp(-Math.max(0, u - .6) * .35) * ramp(u, .4, .7); spinPart.rotation.z = (u > .4 ? 1 : 0) * (9 * (u - .4) - (9 - w) * 0); spinPart.rotation.z = 0.0 + ramp(u, .4, 5.2) * 26; S.orbit(look, 240, -70, 55, 30); }
+    else if (i === 2) { clip.constant = 0; S.ground.visible = false; root.rotation.z = u * .25; S.orbit(V(0, 0, 4), 170, -90 + u * 3, 36, 30); }
+    else if (i === 3) { const ci = Math.min(5, Math.floor(u / (DUR[3] / 6))); mainMat.color.set(COLORS[ORDER[ci]]); spinPart.rotation.z = u * 2.4; S.orbit(look, 250, -70, 50, 30);
+      html = `<div class="dots">${ORDER.map((c, k) => `<i style="width:${k === ci ? 40 : 28}px;height:${k === ci ? 40 : 28}px;border-radius:50%;background:${COLORS[c]};border:5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25)"></i>`).join("")}</div>`; }
+    else { spinPart.rotation.z = u * 1.2; S.cam.setViewOffset(1280, 720, 250 * ease(ramp(u, 0, 1)), 0, 1280, 720); S.orbit(look, 260, -70, 45, 30); }
+  } else {
+    const look = V(0, 0, 30);
+    const press = (x) => { const k = Math.sin(Math.PI * cl(x)); return k * k; };   // 0 → 1 → 0
+    if (i === 0) S.orbit(look, lerp(160, 230, ease(u / DUR[0])), -20 + u * 8, 14, 30);
+    else if (i === 1 || i === 2) { const n = i === 1 ? 2 : 2, per = DUR[i] / n, ph = (u % per) / per, k = press(ph * 1.3);
+      const done = Math.floor(u / per) + (i === 2 ? 2 : 0);
+      root.scale.set(1 + .05 * k, 1 + .05 * k, 1 - .14 * k); spinPart.rotation.z = (done + ease(cl(ph * 1.3))) * 1.1;
+      S.orbit(look, 210, -12, 14, 30);
+      html = `<svg style="position:absolute;left:0;top:0" width="1280" height="720"><path d="M640,${60 + 30 * k} l0,60" stroke="#e07020" stroke-width="14" stroke-linecap="round" opacity="${.3 + .7 * (1 - ph)}"/><path d="M618,${110 + 30 * k} l22,26 l22,-26" fill="none" stroke="#e07020" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="${.3 + .7 * (1 - ph)}"/></svg>`; }
+    else if (i === 3) { const ci = Math.min(5, Math.floor(u / (DUR[3] / 6))); mainMat.color.set(COLORS[ORDER[ci]]); root.rotation.z = u * .6; S.orbit(look, 230, -12, 14, 30);
+      html = `<div class="dots">${ORDER.map((c, k) => `<i style="width:${k === ci ? 40 : 28}px;height:${k === ci ? 40 : 28}px;border-radius:50%;background:${COLORS[c]};border:5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25)"></i>`).join("")}</div>`; }
+    else { root.rotation.z = -.3 + u * .2; S.cam.setViewOffset(1280, 720, 250 * ease(ramp(u, 0, 1)), 0, 1280, 720); S.orbit(look, 240, -12, 14, 30); }
+  }
+  if (i === DUR.length - 1) { const k = eo(ramp(u, .4, 1.2)); html += `<div class="end" style="opacity:${k};transform:translateX(${(1 - k) * 40}px)"><b>${CFG.name}</b><div class="p">${CFG.price}</div><span>Free US shipping</span><span style="margin-top:14px;color:#e07020">shop.hardywu.com</span></div>`; }
+  S.render(); ov.innerHTML = html;
+  const fade = Math.min(ramp(t, 0, .35), 1 - ramp(t, TOTAL - .5, TOTAL));
+  document.getElementById("st").style.filter = `brightness(${.1 + .9 * fade})`;
+};
+await document.fonts.load("900 40px Nunito");
+render(+new URLSearchParams(location.search).get("t") || 0); document.title = "ready";
+if (!/capture/.test(location.search)) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop(); }
+</script></body></html>

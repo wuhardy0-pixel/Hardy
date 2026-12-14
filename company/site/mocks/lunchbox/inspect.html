@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import { studio, mesh, mat, V } from "../studio/studio.js";
+const q = new URLSearchParams(location.search), S = studio({ w: 900, h: 900 });
+document.body.append(S.renderer.domElement);
+const part = q.get("p") || "box";
+const m = await mesh("parts/" + part, mat("#8a5cc7", .5)); S.scene.add(m);
+const g = m.geometry; g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(V(0,0,0)), r = b.getSize(V(0,0,0)).length();
+const az = +(q.get("az") || -60), el = +(q.get("el") || 30), zoom = +(q.get("z") || 1);
+const tx = q.get("tx") ? V(+q.get("tx"), +q.get("ty"), +q.get("tz")) : c;
+S.orbit(tx, r * 1.6 / zoom, az, el, 30); S.render(); document.title = "ready";
+</script></body></html>

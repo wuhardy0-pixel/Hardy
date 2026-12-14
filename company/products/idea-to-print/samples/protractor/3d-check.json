@@ -1,0 +1,60 @@
+{
+ "date": "2026-11-24",
+ "trial": true,
+ "good": true,
+ "loose": [
+  [],
+  []
+ ],
+ "skipped": [],
+ "doc": "Untitled",
+ "sketches_fully_set": [
+  true,
+  true
+ ],
+ "now": {
+  "Protractor": {
+   "volume": 9402.255817491214,
+   "size": [
+    120,
+    60,
+    2.6
+   ],
+   "solid": true
+  }
+ },
+ "min": {
+  "Protractor": {
+   "volume": 4446.021389251654,
+   "size": [
+    80,
+    40,
+    2.6
+   ],
+   "solid": true
+  }
+ },
+ "max": {
+  "Protractor": {
+   "volume": 16172.433524259095,
+   "size": [
+    160,
+    80,
+    2.6
+   ],
+   "solid": true
+  }
+ },
+ "back": {
+  "Protractor": {
+   "volume": 9402.255817491217,
+   "size": [
+    120,
+    60,
+    2.6
+   ],
+   "solid": true
+  }
+ },
+ "problems": []
+}
