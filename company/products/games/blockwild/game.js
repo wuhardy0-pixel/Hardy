@@ -4030,6 +4030,7 @@ function admRun(c,from){const who=from||"The host";if(c.k==="xp"&&Number.isFinit
   else if(c.k==="lock"){ME.noBuild=!!c.on;toast(c.on?`🔒 ${who} locked building — you can look around but not change blocks.`:`🔓 ${who} unlocked building.`,2600);}
   else if(c.k==="speed"&&c.v>0){ME.spdMul=Math.max(.25,Math.min(4,c.v));toast(`🏃 ${who} set your speed to ×${ME.spdMul}.`,1800);}
   else if(c.k==="spawn"&&Number.isFinite(c.x)){ME.spawn={x:c.x,y:c.y,z:c.z};toast(`📍 ${who} set where you wake up.`,1800);}
+  else if(c.k==="kill"){ME.why=`${who} used /kill on you.`;if(!ME.dead)die();}
   else if(c.k==="clear"){for(const i of ALLI)SL[i]=null;hud();toast(`🧹 ${who} emptied your bag.`,2000);}
   else if(c.k==="mods"&&c.m&&typeof c.m==="object"){META.mods={};for(const [k] of MODLIST)if(c.m[k])META.mods[k]=1;modsUI();lavaSync();riseSync();toast("🧩 The host changed the mods.",1500);}
   else if(c.k==="lavarise"){riseNet(c);}
@@ -4041,11 +4042,22 @@ function summon(kind,n){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let made=0
   addMob(kind,x,y,z);made++;}burstColor(P.x+fx*3,P.y+1,P.z+fz*3,0xc080ff,16);pop(500,.3,.3);return made;}
 function clearMobs(all){let n=0;for(const m of MOBS.slice()){if(m.tamed||m.keep||m.g.userData.segs)continue;if(!all&&!isMonster(m))continue;burstColor(m.g.position.x,m.g.position.y+.5,m.g.position.z,0xffffff,6);removeMob(m);n++;}return n;}
 const ADMHELP=[["/god [name|all] [on|off]","nothing can hurt them"],["/freeze <name|all> [on|off]","stop a player moving"],["/mute <name> · /unmute <name>","stop someone chatting"],["/lock on|off","friends can't build or break"],
-  ["/summon <creature> [how many]","make creatures appear (e.g. /summon pig 3)"],["/clearmobs [all]","remove monsters, dinosaurs and iron golems near you (all = animals too)"],["/setspawn [all]","wake up here after falling over"],["/speed [name|all] <0.5–4>","walking speed"],
+  ["/summon <creature> [how many]","make creatures appear (e.g. /summon pig 3)"],["/kill [me|name|monsters|animals|all|creature]","/kill alone knocks you out; a friend's name knocks them out (everyone = all players); monsters, animals or all clears creatures; a creature name (e.g. /kill fizzler) removes that kind"],["/clearmobs [all]","remove monsters, dinosaurs and iron golems near you (all = animals too)"],["/setspawn [all]","wake up here after falling over"],["/speed [name|all] <0.5–4>","walking speed"],
   ["/clear <name|me>","empty someone's bag"],["/mod <name> [on|off]","switch a mod (see /mods)"],["/mods","list the mods"],["/daykill [on|off]","every monster burns away whenever it is day"],["/building","build a two-floor house with an electric fence where you look"],["/xp <levels> [name|all]","give levels for enchanting (e.g. /xp 30)"]];
 // returns true when it handled the command
 function admCommand(c,a,say,send){const who1=w=>{if(w==="all")return "all";const p=netWho(w||"me");if(!p)say(`No player called "${esc(w)}". Type /players to see who's here.`,"err");return p;};
   const onOff=(s,cur)=>s==="on"?true:s==="off"?false:!cur;
+  // 2026-12-13 (Barbara: "there should be a kill command")
+  if(c==="kill"){const w=(a.join(" ")||"me").toLowerCase().trim();
+    if(w==="me"||w==="myself"||w===netName().toLowerCase()&&!/^(monsters?|animals?|all|mobs|creatures|everyone)$/.test(w)){ME.why="You used /kill.";if(!ME.dead)die();say("💀 You knocked yourself out.");return true;}
+    if(w==="everyone"||w==="players"){if(NET.on)send(0,{k:"kill"});ME.why="The host used /kill on everyone.";if(!ME.dead)die();say("💀 Everyone was knocked out.");return true;}
+    const rm=f=>{let n=0;for(const m of MOBS.slice()){if(m.tamed||m.keep||m.g.userData.segs||!f(m))continue;burstColor(m.g.position.x,m.g.position.y+.5,m.g.position.z,0xff4040,6);removeMob(m);n++;}return n;};
+    if(/^(monsters?|hostiles?)$/.test(w)){say(`💀 Removed ${rm(m=>isMonster(m))} monsters.`);return true;}
+    if(/^(animals?|friendly)$/.test(w)){say(`💀 Removed ${rm(m=>!isMonster(m))} animals.`);return true;}
+    if(/^(all|mobs|creatures|everything)$/.test(w)){say(`💀 Removed ${rm(()=>true)} creatures (pets are safe).`);return true;}
+    const kd=kindByName(w);if(kd){const n=rm(m=>m.kind===kd);say(`💀 Removed ${n} ${KINDS[kd].name.toLowerCase()}${n===1?"":"s"}.`);return true;}
+    const p=netWho(w);if(p){if(p.me){ME.why="You used /kill.";if(!ME.dead)die();}else send(p.id,{k:"kill"});say(`💀 ${esc(p.name)} was knocked out.`);return true;}
+    say(`No player or creature called "${esc(w)}". Try /kill, /kill monsters, /kill fizzler or a friend's name.`,"err");return true;}
   const toAll=(k,on,extra,mine)=>{if(mine)admRun(Object.assign({k,on},extra),netName());send(0,Object.assign({k,on},extra));};
   if(c==="god"){let w=a[0]||"me",o=(a[1]||"").toLowerCase();if(/^(on|off)$/i.test(w)){o=w.toLowerCase();w="me";}const p=who1(w);if(!p)return true;
     if(p==="all"){const on=o!=="off";ME.god=on;send(0,{k:"god",on});say(on?"🛡️ Everyone is unbeatable now.":"🛡️ God mode is off for everyone.");return true;}
