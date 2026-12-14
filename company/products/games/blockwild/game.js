@@ -1111,7 +1111,7 @@ function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=b
   const WALLS=desert?[ID.SANDSTONE,ID.WHITETERRACOTTA,ID.ORANGETERRACOTTA,ID.YELLOWTERRACOTTA]:[ID.BRICK,ID.WHITETERRACOTTA,ID.BIRCHPLANKS,ID.SPRUCEPLANKS,ID.MUDBRICKS,ID.YELLOWTERRACOTTA,ID.PLANKS,ID.CHERRYPLANKS];
   const ROOFS=desert?[ID.TERRACOTTA,ID.BROWNTERRACOTTA,ID.ORANGETERRACOTTA]:[ID.SPRUCEPLANKS,ID.BRICK,ID.NETHERBRICKS,ID.STONEBRICKS,ID.BROWNTERRACOTTA,ID.TERRACOTTA];
   const SOFAS=[ID.REDWOOL,ID.BLUEWOOL,ID.GREENWOOL,ID.PURPLEWOOL,ID.ORANGEWOOL,ID.PINKWOOL];
-  let bankBox=null,police=null;const cops=[];
+  let bankBox=null,police=null;const cops=[],homes=[],work={};const spot=(W,u,w,y,fu,fw,act)=>{const [x,z]=W(u,w),[a,b]=W(u+(fu||0),w+(fw==null?-1:fw));return {x,y,z,yaw:Math.atan2(-(a-x),-(b-z)),act};};
   lots.forEach((L,i)=>{const kind=i===0?"bank":i===1?"shop":i===2?"police":i===lots.length-1&&i>3?"park":i===lots.length-2&&i>3?"farm":"home";
     if(kind==="bank"){const W=mk(L,5,8,(Q,f,e)=>{
         for(let u=-5;u<=5;u++)for(let w=0;w<=7;w++){const eu=Math.abs(u)===5,ew=w===0||w===7;Q(u,w,f,ID.POLISHEDDIORITE);if(eu||ew)for(let y=f+1;y<=f+5;y++)Q(u,w,y,ID.QUARTZBLOCK);Q(u,w,f+6,ID.SMOOTHSTONE);}
@@ -1126,7 +1126,7 @@ function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=b
         for(const [u,w] of [[0,1],[-3,1],[3,1],[0,5]])Q(u,w,f+6,ID.LEDLIGHT);Q(-4,1,f+1,ID.FLOWERPOT);Q(4,1,f+1,ID.FLOWERPOT);
         Q(-5,0,f+7,ID.LASERTURRET);Q(5,0,f+7,ID.LASERTURRET);
         Q(-4,1,f+5,ID.SECURITYCAMERA);Q(4,1,f+5,ID.SECURITYCAMERA);Q(4,6,f+4,ID.SECURITYCAMERA);});
-      const [x,z]=W(0,2);spawns.unshift([x,L.f+1,z]);const a=W(-5,0),b=W(5,7);bankBox=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),L.f];
+      const [x,z]=W(0,2);spawns.unshift([x,L.f+1,z]);work.bank=[spot(W,-3,4,L.f+1,0,-1,'desk'),spot(W,3,4,L.f+1,0,-1,'desk'),spot(W,0,4,L.f+1,0,-1,'desk'),spot(W,-2,1,L.f+1,0,1,'stand')];const a=W(-5,0),b=W(5,7);bankBox=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),L.f];
       for(const u of [-1,1]){const [gx,gz]=W(u,-1);cops.push({x:gx,y:L.f+1,z:gz,guard:1,face:Math.atan2(L.qx,L.qz)});}return;}
     if(kind==="police"){const W=mk(L,4,7,(Q,f,e)=>{
         for(let u=-4;u<=4;u++)for(let w=0;w<=6;w++){const eu=Math.abs(u)===4,ew=w===0||w===6;Q(u,w,f,ID.POLISHEDANDESITE);if(eu||ew)for(let y=f+1;y<=f+4;y++)Q(u,w,y,eu&&ew?ID.LAPISBLOCK:y===f+4?ID.BLUEWOOL:ID.WHITETERRACOTTA);Q(u,w,f+5,ID.SMOOTHSTONE);}
@@ -1142,13 +1142,13 @@ function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=b
         for(let u=-4;u<=4;u++)Q(u,-1,f+4,(u&1)?ID.REDWOOL:ID.WHITEWOOL);                           // striped awning
         for(let w=1;w<=5;w++){Q(-3,w,f+1,w%2?ID.BARREL:ID.CHEST);Q(3,w,f+1,ID.BARREL);Q(-3,w,f+2,ID.BARREL);Q(3,w,f+2,w%2?ID.MELON:ID.PUMPKIN);}
         for(let u=-1;u<=1;u++)Q(u,4,f+1,ID.POLISHEDANDESITE);Q(0,3,f+5,ID.LEDLIGHT);Q(-2,5,f+1,ID.HAYBALE);});
-      const [x,z]=W(0,2);spawns.splice(Math.min(1,spawns.length),0,[x,L.f+1,z]);return;}
-    if(kind==="park"){mk(L,5,8,(Q,f)=>{for(let u=-5;u<=5;u++)for(let w=0;w<=7;w++){const edge=Math.abs(u)===5||w===0||w===7;Q(u,w,f,u===0&&w<4?ID.PATH:ID.GRASS);
+      const [x,z]=W(0,2);spawns.splice(Math.min(1,spawns.length),0,[x,L.f+1,z]);work.shop=[spot(W,0,5,L.f+1,0,-1,'desk'),spot(W,2,2,L.f+1,1,0,'work'),spot(W,-2,3,L.f+1,-1,0,'work')];return;}
+    if(kind==="park"){const W=mk(L,5,8,(Q,f)=>{for(let u=-5;u<=5;u++)for(let w=0;w<=7;w++){const edge=Math.abs(u)===5||w===0||w===7;Q(u,w,f,u===0&&w<4?ID.PATH:ID.GRASS);
           if(edge&&!(u===0&&w===0))Q(u,w,f+1,ID.HEDGE);else if(!(u===0&&w<4)&&h2(cx+u*7+i,cz+w*5)<.3)Q(u,w,f+1,FL[Math.floor(h2(u+i,w-i)*FL.length)]);}
         for(let y=f+1;y<=f+4;y++)Q(0,5,y,ID.LOG);for(let du=-2;du<=2;du++)for(let dw=-2;dw<=2;dw++)for(let y=f+4;y<=f+6;y++)if(Math.abs(du)+Math.abs(dw)+(y-f-4)<4&&!(du===0&&dw===0&&y<f+5))Q(du,5+dw,y,ID.LEAVES);
-        Q(-3,2,f+1,ID.PICNICBLANKET);Q(-3,3,f+1,ID.PICNICBLANKET);Q(3,2,f,ID.WATER);Q(3,3,f,ID.WATER);Q(2,2,f,ID.WATER);Q(3,2,f+1,ID.LILYPAD);});return;}
-    if(kind==="farm"){mk(L,4,6,(Q,f)=>{for(let u=-4;u<=4;u++)for(let w=0;w<=5;w++){const edge=Math.abs(u)===4||w===0||w===5;Q(u,w,f-1,ID.DIRT);
-          if(edge){Q(u,w,f,ID.GRASS);if(!(u===0&&w===0))Q(u,w,f+1,ID.OAKFENCE);}else if(w===3){Q(u,w,f,ID.WATER);}else{Q(u,w,f,ID.FARMLAND);Q(u,w,f+1,[ID.WHEAT,ID.CARROTPLANT,ID.POTATOPLANT,ID.BEETROOTPLANT][(Math.abs(u)+w)%4]);}}});return;}
+        Q(-3,2,f+1,ID.PICNICBLANKET);Q(-3,3,f+1,ID.PICNICBLANKET);Q(3,2,f,ID.WATER);Q(3,3,f,ID.WATER);Q(2,2,f,ID.WATER);Q(3,2,f+1,ID.LILYPAD);});work.park=[spot(W,-2,4,L.f+1,1,0,'work'),spot(W,2,6,L.f+1,0,-1,'work'),spot(W,-1,2,L.f+1,0,1,'work')];return;}
+    if(kind==="farm"){const W=mk(L,4,6,(Q,f)=>{for(let u=-4;u<=4;u++)for(let w=0;w<=5;w++){const edge=Math.abs(u)===4||w===0||w===5;Q(u,w,f-1,ID.DIRT);
+          if(edge){Q(u,w,f,ID.GRASS);if(!(u===0&&w===0))Q(u,w,f+1,ID.OAKFENCE);}else if(w===3){Q(u,w,f,ID.WATER);}else{Q(u,w,f,ID.FARMLAND);Q(u,w,f+1,[ID.WHEAT,ID.CARROTPLANT,ID.POTATOPLANT,ID.BEETROOTPLANT][(Math.abs(u)+w)%4]);}}});work.farm=[spot(W,-2,2,L.f+1,0,1,'farm'),spot(W,2,4,L.f+1,0,-1,'farm'),spot(W,1,1,L.f+1,1,0,'farm')];return;}
     // a home
     const wall=WALLS[Math.floor(R(400+i)*WALLS.length)],roof=ROOFS[Math.floor(R(420+i)*ROOFS.length)],sofa=SOFAS[Math.floor(R(440+i)*SOFAS.length)];
     const W=mk(L,4,7,(Q,f,e)=>{
@@ -1164,14 +1164,15 @@ function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=b
       Q(-3,5,f+5,ID.BED);Q(1,5,f+5,ID.BED);Q(-3,1,f+5,ID.CHEST);Q(-1,5,f+5,ID.BOOKSHELF);Q(3,1,f+5,ID.FLOWERPOT);Q(-3,3,f+5,sofa);Q(0,3,f+8,ID.LEDLIGHT);
       // a pointed roof with an overhang
       for(let k=0;k<=4;k++){const lo=-1+k,hi=7-k,y=f+8+k;for(let u=-5;u<=5;u++){Q(u,lo,y,roof);Q(u,hi,y,roof);}if(k)for(let w=lo+1;w<hi;w++){Q(-4,w,y,wall);Q(4,w,y,wall);}}});
+    {const f=L.f,q=[L.qx,L.qz],up=(u,w,y)=>{const [x,z]=W(u,w);return {x,y,z};};homes.push({f,q,in:spot(W,0,2,f+1,0,-1,'home'),live:[spot(W,1,3,f+1,1,-2,'home'),spot(W,0,4,f+1,1,-1,'home'),spot(W,-1,1,f+1,1,0,'home'),spot(W,1,1,f+1,1,0,'home')],beds:[up(-3,5,f+5),up(1,5,f+5),up(-3,3,f+5),up(2,5,f+1)]});}
     const [dx,dz]=W(0,0),[ox,oz]=W(0,-1);doors.push([dx,L.f+1,dz,Math.sign(ox-dx),Math.sign(oz-dz)]);spawns.push([ox,L.f+1,oz]);});
   // the streets: paved with a yellow middle line, street lamps along them
-  if(big)townBig({S,cx,cz,H0,R,desert,base,corner,signs,cars,FL});
+  if(big)townBig({S,cx,cz,H0,R,desert,base,corner,signs,cars,FL,work});
   S.push({x0:cx-TE-4,z0:cz-TE-4,x1:cx+TE+4,z1:cz+TE+4,path:true,b:p=>{for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1]])for(let t=7;t<=TE;t++){for(let q=-1;q<=1;q++)p(cx+ax*t-az*q,0,cz+az*t+ax*q,q===0&&t%3?ID.YELLOWTERRACOTTA:ID.POLISHEDANDESITE,"surface");
       if(big){for(const q of [-2,2])p(cx+ax*t-az*q,0,cz+az*t+ax*q,ID.SMOOTHSTONE,"surface");if(t===8||t===9||t===35||t===36||t===44||t===45)for(const q of [-1,1])p(cx+ax*t-az*q,0,cz+az*t+ax*q,ID.ROADPAINT,"surface");}
       if(t%8===2){const q=(t%16===2)?2:-2;p(cx+ax*t-az*q,0,cz+az*t+ax*q,ID.LAMP,"lamp");}}
     if(big)townRoads(p,cx,cz);}});
-  return {cx,cz,h:H0,S,n:Math.min(8,Math.max(2,doors.length)),doors,desert,spawns,town:true,bankBox,police,cops,big,signs,cars};}
+  return {cx,cz,h:H0,S,n:Math.min(8,Math.max(2,doors.length)),doors,desert,spawns,town:true,bankBox,police,cops,big,signs,cars,homes,work};}
 // ---- 2026-12-13 (Barbara: "make the towns bigger and parking spots and stuff") ----
 // New towns (not ones you had already built in) are much bigger: the four main streets run twice as far with more homes, a ring road
 // circles the middle with a parking lane, sidewalks, crosswalks, stop signs, traffic lights and street-name signs, benches and trash cans
@@ -1191,7 +1192,7 @@ function townRoads(p,cx,cz){const RG=TOWN_RING;
     {const [x,z]=at(RG-5,2);p(x,1,z,ID.IRONBARS,"deco");p(x,2,z,ID.STOPSIGN,"deco");}
     {const [x,z]=at(RG+5,-2);p(x,1,z,ID.IRONBARS,"deco");p(x,2,z,ID.STOPSIGN,"deco");}
     {const [x,z]=at(7,-2);p(x,1,z,ID.IRONBARS,"deco");p(x,2,z,ID.IRONBARS,"deco");p(x,3,z,ID.TRAFFICLIGHT,"deco");}}}
-function townBig(o){const {S,cx,cz,H0,R,desert,base,corner,signs,cars,FL}=o,RG=TOWN_RING;
+function townBig(o){const {S,cx,cz,H0,R,desert,base,corner,signs,cars,FL,work}=o,RG=TOWN_RING;
   const k0=Math.floor(R(600)*STREETN.length),nm=[0,1,2,3,4].map(i=>STREETN[(k0+i*3)%STREETN.length]);
   const SUF=["Street","Avenue","Road","Lane"],DIRS=[[1,0],[-1,0],[0,1],[0,-1]],main=DIRS.map((d,i)=>nm[i]+" "+SUF[i]),ring=nm[4]+" Ring";
   const fOf=(vx,vz)=>{const i=[[0,-1],[1,0],[0,1],[-1,0]].findIndex(v=>v[0]===vx&&v[1]===vz);return (i+2)%4;};   // sign facing that way
@@ -1212,6 +1213,10 @@ function townBig(o){const {S,cx,cz,H0,R,desert,base,corner,signs,cars,FL}=o,RG=T
   Qs.forEach(([sx,sz],qi)=>{const kind=kinds[qi],f=heightAt(cx+sx*24,cz+sz*24);if(f<=SEA||Math.abs(f-H0)>5)return;
     const XY=(u,w)=>[cx+sx*(13+u),cz+sz*(13+w)],a=XY(0,0),b=XY(22,22),cen=(u0,u1,w0,w1)=>{const p0=XY(u0,w0),p1=XY(u1,w1);return [(p0[0]+p1[0])/2+.5,(p0[1]+p1[1])/2+.5];};
     const front=fOf(0,sz),yaw0=Math.atan2(0,sz),su=kind==="parking"||kind==="fire"?1:11;
+    if(work){const sp=(u,w,fu,fw,act)=>{const [x,z]=XY(u,w),[a,b]=XY(u+fu,w+fw);return {x,y:f+1,z,yaw:Math.atan2(-(a-x),-(b-z)),act};};   // where people work and learn here
+      if(kind==="school"){work.school=[sp(11,5,0,1,'teach')];work.desks=[];for(let u=4;u<=18;u+=3)for(const w of [9,12,15])work.desks.push(sp(u,w,0,-1,'learn'));}
+      else if(kind==="fire")work.fire=[sp(10,12,0,1,'work'),sp(14,10,1,0,'work'),sp(7,8,0,1,'stand')];
+      else if(kind==="cafe")work.cafe=[sp(5,9,0,1,'desk'),sp(17,8,0,1,'stand'),sp(4,12,1,0,'work')];}
     S.push({x0:Math.min(a[0],b[0]),z0:Math.min(a[1],b[1]),x1:Math.max(a[0],b[0]),z1:Math.max(a[1],b[1]),b:p=>{const Q=(u,w,y,bb,m)=>{const [x,z]=XY(u,w);p(x,y,z,bb,m);};
       for(let u=0;u<=22;u++)for(let w=0;w<=22;w++){for(let y=f-1;y>f-7;y--)Q(u,w,y,base,1);for(let y=f+1;y<f+15;y++)Q(u,w,y,0);Q(u,w,f,ID.GRASS);}
       Q(su,22,f+1,ID.SIGN);
@@ -2001,22 +2006,143 @@ function groundAt(x,y,z){for(let k=0;k<10;k++){if(solid(get(x,Math.floor(y)-1,z)
 let villT=0;
 function stepVillagers(dt){if(DIM)return;villT-=dt;if(villT<=0){villT=1;const rx=Math.floor(P.x/REG),rz=Math.floor(P.z/REG);
     for(let a=rx-1;a<=rx+1;a++)for(let b=rz-1;b<=rz+1;b++){const v=villageIn(a,b);if(!v||v.people)continue;if(Math.hypot(v.cx-P.x,v.cz-P.z)>70)continue;v.people=[];
-      const dead=vilDead(v);for(let i=0;i<v.n+1;i++){if(dead.includes(i))continue;const g=villagerMesh(Math.floor(h2(v.cx+i,v.cz)*1000));const sp=v.spawns&&v.spawns[i],x=sp?sp[0]+.5:v.cx+(i%2?3.5:-2.5),z=sp?sp[2]+.5:v.cz+(i%3)-1+.5;g.position.set(x,sp?sp[1]:v.h+1,z);const o={g,v,i,hp:20,tx:x,tz:z,t:0,walk:0,seed:Math.floor(h2(v.cx+i,v.cz)*1000)};v.people.push(o);VILLAGERS.push(o);}
+      if(v.homes&&v.homes.length)lifeSpawn(v);else{const dead=vilDead(v);for(let i=0;i<v.n+1;i++){if(dead.includes(i))continue;const g=villagerMesh(Math.floor(h2(v.cx+i,v.cz)*1000));const sp=v.spawns&&v.spawns[i],x=sp?sp[0]+.5:v.cx+(i%2?3.5:-2.5),z=sp?sp[2]+.5:v.cz+(i%3)-1+.5;g.position.set(x,sp?sp[1]:v.h+1,z);const o={g,v,i,hp:20,tx:x,tz:z,t:0,walk:0,seed:Math.floor(h2(v.cx+i,v.cz)*1000)};v.people.push(o);VILLAGERS.push(o);}}
       copSpawn(v);townWake(v);
       if(!v.golem||!MOBS.includes(v.golem)){v.golem=addMob("golem",v.cx+5.5,v.h+1,v.cz+.5);v.golem.home=v;}}
     for(let i=VILLAGERS.length-1;i>=0;i--){const o=VILLAGERS[i];if(Math.hypot(o.v.cx-P.x,o.v.cz-P.z)>100){removePerson(o.g);VILLAGERS.splice(i,1);o.v.people=null;if(o.v.pcar){removeBoat(o.v.pcar);o.v.pcar=null;}townSleep(o.v);}}townCarTick();}
+  lifeRouteTick();
   for(const o of VILLAGERS){const g=o.g,p=g.position;o.t-=dt;const dP=Math.hypot(P.x-p.x,P.z-p.z);
     if(o.hurtT>0){o.hurtT-=dt;if(o.hurtT<=0)vilTint(o,false);}
     if(o.cop&&copStep(o,dt)){}
-    else if(o.flee>0){o.flee-=dt;const dx=p.x-P.x,dz=p.z-P.z,l=Math.hypot(dx,dz)||1,nx=p.x+dx/l*2.8*dt,nz=p.z+dz/l*2.8*dt,gy=groundAt(Math.floor(nx),p.y,Math.floor(nz));
+    else if(o.flee>0){o.flee-=dt;if(o.life){if(o.sleep)lifeBed(o,false);o.plan=null;}const dx=p.x-P.x,dz=p.z-P.z,l=Math.hypot(dx,dz)||1,nx=p.x+dx/l*2.8*dt,nz=p.z+dz/l*2.8*dt,gy=groundAt(Math.floor(nx),p.y,Math.floor(nz));
       if(gy!==null&&Math.abs(gy-p.y)<=1.01&&!BL[get(Math.floor(nx),gy-1,Math.floor(nz))].water){p.x=nx;p.z=nz;p.y+=(gy-p.y)*Math.min(1,dt*10);}g.rotation.y=Math.atan2(-dx,-dz);o.walk+=dt*12;}
+    else if(o.life)lifeStep(o,dt,dP);
     else if(dP<3.5){g.rotation.y=Math.atan2(-(P.x-p.x),-(P.z-p.z));o.walk=0;}
     else{if(o.t<=0||Math.hypot(o.tx-p.x,o.tz-p.z)<.4){const a=Math.random()*6.283,r=3+Math.random()*16;o.tx=o.v.cx+.5+Math.cos(a)*r;o.tz=o.v.cz+.5+Math.sin(a)*r;o.t=5+Math.random()*6;o.rest=Math.random()<.35?2+Math.random()*3:0;}
       if(o.rest>0){o.rest-=dt;o.walk=0;}else{const dx=o.tx-p.x,dz=o.tz-p.z,l=Math.hypot(dx,dz)||1,nx=p.x+dx/l*1.3*dt,nz=p.z+dz/l*1.3*dt;const gy=groundAt(Math.floor(nx),p.y,Math.floor(nz));
         if(gy===null||Math.abs(gy-p.y)>1.01||BL[get(Math.floor(nx),gy-1,Math.floor(nz))].water){o.t=0;o.walk=0;}else{p.x=nx;p.z=nz;p.y+=(gy-p.y)*Math.min(1,dt*10);g.rotation.y=Math.atan2(-dx,-dz);o.walk+=dt*7;}}}
-    animatePerson(o,dP,dt);
+    animatePerson(o,dP,dt);if(o.life)lifePost(o,dt);
     // you can't walk through them either
     if(dP<.65&&Math.abs(P.y-p.y)<1.6){const l=dP||1;P.x=p.x+(P.x-p.x)/l*.65;P.z=p.z+(P.z-p.z)/l*.65;}}}
+
+// ---- 2026-12-14 (Barbara: "make the villagers actually live their lives like go to work, talk to each other, have families and go home to sleep at night") ----
+// Every home in a town has a family (a surname, one or two grown-ups, up to two kids). On the clock:
+//   sunrise  — they get up and walk to work (bank, shop, farm, park, café, fire station, school) and the kids walk to school
+//   evening  — grown-ups meet a friend at the square or along the street and chat (speech bubbles); kids play tag round the fountain
+//   dusk     — everyone walks home for dinner, then goes upstairs to bed and sleeps till morning
+// The family, the job and what they're doing now show when you right-click someone. It all comes from the world seed and the shared clock,
+// so friends in multiplayer see the same families doing the same things.
+const LIFE_FIRST=["Ada","Ben","Cleo","Dev","Elsa","Finn","Gia","Hugo","Iris","Jay","Kai","Lena","Milo","Nia","Omar","Pia","Quinn","Rosa","Sami","Tess","Uma","Vic","Wren","Yuri","Zoe","Remy","Lola","Theo","Maya","Otto"];
+const LIFE_KIDS=["Pip","Bea","Ziggy","Lulu","Toby","Mimi","Rory","Dot","Ollie","Fern","Kit","Juno","Benny","Poppy","Leo","Sunny"];
+const LIFE_FAM=["Rivera","Brook","Okafor","Lindqvist","Moreau","Tanaka","Price","Novak","Haddad","Quill","Fenwick","Amari","Castillo","Holm","Bishop","Patel","Marsh","Delgado","Kovac","Sato"];
+const LIFE_JOB={bank:"works at the bank 🏦",shop:"runs the shop 🛒",farm:"works on the farm 🌾",park:"looks after the park 🌳",cafe:"works at the café ☕",fire:"is a firefighter 🚒",school:"is the teacher 🏫",square:"keeps the town tidy 🧹"};
+const LIFE_AT={bank:"the bank",shop:"the shop",farm:"the farm",park:"the park",cafe:"the café",fire:"the fire station",school:"school",square:"the square"};
+const LIFE_CHAT=[["How was work today, {b}?","Busy! {w} was packed."],["Did you see the laser show last night?","So pretty! 🌈"],["My kids want a pet llama 🦙","Ha! Ours want a dragon 🐉"],
+  ["Have you met the new neighbours?","Yes — they seem nice!"],["The bank paid me interest today 💎","Lucky you!"],["Watch out for monsters tonight 👾","I'll stay inside! 🏠"],
+  ["What's for dinner, {b}?","Pumpkin pie! 🥧"],["Lovely day today ☀️","Perfect for the park."],["Did you hear the police chase? 🚓","The whole town did!"],["I'm going to build a treehouse 🌳","Can I help?"],
+  ["Hello {b}! 👋","Hi {a}! Nice to see you."],["The café has new cakes 🍰","I'll get one tomorrow!"]];
+const LIFE_RAIN=[["What a lot of rain ☔","Good for the farm, though."],["I forgot my umbrella! ☔","Run home quick!"]];
+const LIFE_KIDTALK=["You're it! 🏃","Can't catch me!","Tag! 😆","Wheee!","Again! Again!"];
+function lifeTown(v){   // the families and the places in a town (worked out once per town)
+  if(v.life)return v.life;const H=v.homes||[],W=v.work||{},hh=(i,j)=>h2(v.cx*7+i*131,v.cz*3-j*71);
+  const jobs=["bank","shop","farm","park","cafe","fire","school","square"].filter(j=>j==="square"||(W[j]&&W[j].length));
+  const social=[];const S=(a,b,c,d)=>{const y=v.h+1;social.push({x:v.cx+a,y,z:v.cz+b,yaw:Math.atan2(-(c-a),-(d-b)),act:'chat'},{x:v.cx+c,y,z:v.cz+d,yaw:Math.atan2(-(a-c),-(b-d)),act:'chat'});};
+  S(-4,-1,-4,1);S(4,-1,4,1);S(-1,-4,1,-4);S(-1,4,1,4);
+  for(const t of [10,14,18,22,26])for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=v.big?2:1;S(ax*t-az*q,az*t+ax*q,ax*(t+1)-az*q,az*(t+1)+ax*q);}
+  const fams=[];let k=0,teacher=false;
+  H.slice(0,10).forEach((h,hi)=>{const n1=Math.floor(hh(hi,1)*LIFE_FAM.length),fam=LIFE_FAM[n1],adults=hh(hi,2)<.25?1:2,kids=Math.floor(hh(hi,3)*3);const F={home:h,name:fam,people:[]};
+    for(let m=0;m<adults+kids;m++){const kid=m>=adults,seed=Math.floor(hh(hi,10+m)*1000);let job=null;
+      if(!kid){if(hi===0&&m===0&&W.bank)job="bank";else if(hi===1&&m===0&&W.shop)job="shop";else if(!teacher&&W.school&&m===1){job="school";teacher=true;}
+        else{const pref=["farm","park","cafe","fire","bank","square"][seed%6];job=jobs.includes(pref)?pref:jobs[Math.floor(hh(hi,20+m)*jobs.length)];}}
+      const name=kid?LIFE_KIDS[Math.floor(hh(hi,30+m)*LIFE_KIDS.length)]:LIFE_FIRST[Math.floor(hh(hi,40+m)*LIFE_FIRST.length)];
+      F.people.push({i:300+hi*4+m,seed,kid,job,name,fam:F,bed:Math.min(m,3),off:(hh(hi,50+m)-.5)*.03,soc:kid?null:k++});}
+    fams.push(F);});
+  return v.life={fams,social};}
+// where someone should be right now
+function lifePlan(o){const L=o.L,v=o.v,c=(clock-L.off+1)%1,W=v.work||{},home=L.fam.home;
+  const at=(list,n)=>list&&list.length?list[n%list.length]:null;
+  const T=v.life;T.play=T.play||{x:v.cx,y:v.h+1,z:v.cz+4,yaw:0,act:'play'};
+  if(L.kid){if(c>=.03&&c<.33)return {k:"school",s:W.desks?at(W.desks,L.i*7+L.seed):at(W.park,L.i)||T.play};
+    if(c>=.33&&c<.46)return {k:"play",s:T.play};if(c>=.46&&c<.53)return {k:"home",s:home.live[L.bed%4]};return {k:"bed",s:home.in};}
+  if(c>=.02&&c<.36){if(L.job==="square")return {k:"work",s:L.sweep||(L.sweep={x:v.cx+(L.seed%2?5:-5),y:v.h+1,z:v.cz+(L.seed%3)-1,yaw:L.seed,act:'sweep'})};return {k:"work",s:at(W[L.job],L.i+L.seed)};}
+  if(c>=.36&&c<.46)return {k:"social",s:at(o.v.life.social,L.soc)};
+  if(c>=.46&&c<.56)return {k:"home",s:home.live[L.bed%4]};return {k:"bed",s:home.in};}
+function lifeDoing(o){const L=o.L;if(!L)return "";if(o.sleep)return "asleep in bed 💤";const p=o.plan||{};
+  if(o.route&&o.route.length)return p.k==="bed"||p.k==="home"?"walking home 🏠":p.k==="work"?`on the way to ${LIFE_AT[L.job]}`:p.k==="school"?"walking to school 🎒":"out for a walk";
+  return p.k==="work"?`working at ${LIFE_AT[L.job]}`:p.k==="school"?(o.v.work&&o.v.work.desks?"at school ✏️":"playing at the park 🌳"):p.k==="play"?"playing tag 🏃":p.k==="social"?(o.pal?`chatting with ${o.pal.L.name}`:"waiting for a friend"):p.k==="home"?"at home having dinner 🍲":"at home";}
+// ---- walking routes: a short search over the blocks of the town (doors count as open) ----
+const lifeDoor=b=>b&&BL[b]&&BL[b].shape==="door";
+const lifeOpen=b=>!solid(b)||lifeDoor(b);
+function lifeStand(x,y,z){for(const dy of [0,1,-1]){const ny=y+dy,f=get(x,ny-1,z);if(lifeOpen(get(x,ny,z))&&lifeOpen(get(x,ny+1,z))&&solid(f)&&!lifeDoor(f)&&!BL[get(x,ny,z)].water&&!BL[f].water)return ny;}return null;}
+function lifeRoute(sx,sy,sz,tx,ty,tz){if(sx===tx&&sz===tz)return [];const key=(x,z)=>(x-sx+512)*2048+(z-sz+512),H=(x,z)=>{const dx=Math.abs(x-tx),dz=Math.abs(z-tz);return Math.max(dx,dz)+.41*Math.min(dx,dz);};
+  const g=new Map(),from=new Map(),Y=new Map(),heap=[];const push=(f,k)=>{heap.push([f,k]);let i=heap.length-1;while(i){const j=(i-1)>>1;if(heap[j][0]<=heap[i][0])break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j;}};
+  const pop=()=>{const t=heap[0],e=heap.pop();if(heap.length){heap[0]=e;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[i],heap[m]]=[heap[m],heap[i]];i=m;}}return t;};
+  const k0=key(sx,sz);g.set(k0,0);Y.set(k0,sy);push(H(sx,sz),k0);let n=0;const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
+  while(heap.length&&n++<16000){const [,k]=pop(),x=Math.floor(k/2048)-512+sx,z=k%2048-512+sz,y=Y.get(k),gk=g.get(k);
+    if(x===tx&&z===tz&&Math.abs(y-ty)<=1){const out=[];let c=k;while(c!==k0){out.push([Math.floor(c/2048)-512+sx+.5,Y.get(c),c%2048-512+sz+.5]);c=from.get(c);}return out.reverse();}
+    for(const [dx,dz,w] of D){const nx=x+dx,nz=z+dz;if(Math.abs(nx-sx)>140||Math.abs(nz-sz)>140)continue;const ny=lifeStand(nx,y,nz);if(ny===null)continue;
+      if(dx&&dz&&(lifeStand(x+dx,y,z)!==y||lifeStand(x,y,z+dz)!==y||ny!==y))continue;   // no cutting corners
+      const nk=key(nx,nz),ng=gk+w+(ny!==y?.5:0);if(g.has(nk)&&g.get(nk)<=ng)continue;g.set(nk,ng);from.set(nk,k);Y.set(nk,ny);push(ng+H(nx,nz),nk);}}
+  return null;}
+function lifeFix(s){for(let r=0;r<=2;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;const y=lifeStand(s.x+dx,s.y,s.z+dz);if(y!==null)return [s.x+dx,y,s.z+dz];}return [s.x,s.y,s.z];}
+const LIFEQ=[];   // people waiting for a route (one is worked out per frame)
+// ---- speech bubbles ----
+function lifeSay(o,text,t){const g=o.g;let sp=o.bub;if(!sp){const c=document.createElement("canvas");c.width=512;c.height=96;sp=o.bub=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));sp.userData.cv=c;g.add(sp);}
+  const c=sp.userData.cv,x=c.getContext("2d");x.clearRect(0,0,512,96);x.font="bold 38px sans-serif";const w=Math.min(500,x.measureText(text).width+36);
+  x.fillStyle="rgba(255,255,255,.93)";x.beginPath();if(x.roundRect)x.roundRect((512-w)/2,6,w,72,22);else x.rect((512-w)/2,6,w,72);x.fill();x.beginPath();x.moveTo(246,77);x.lineTo(266,77);x.lineTo(256,92);x.fill();
+  x.fillStyle="#222";x.textAlign="center";x.fillText(text,256,56);sp.material.map.needsUpdate=true;sp.scale.set(3.2,.6,1);sp.position.set(0,(o.L&&o.L.kid?2.9:2.45)+(o.sleep?-1.4:0),0);if(o.sleep)sp.position.z=0;sp.visible=true;o.bubT=t||3;}
+// ---- people ----
+function lifeSpawn(v){const T=lifeTown(v),dead=vilDead(v);
+  for(const F of T.fams)for(const L of F.people){if(dead.includes(L.i))continue;const g=villagerMesh(L.seed);if(L.kid)g.scale.setScalar(.66);
+    const o={g,v,i:L.i,hp:L.kid?12:20,tx:0,tz:0,t:0,walk:0,seed:L.seed,L,life:true};o.plan=lifePlan(o);const s=o.plan.s;
+    if(o.plan.k==="bed")lifeBed(o,true);else{const f=lifeFix(s);o.goal=f;g.position.set(f[0]+.5,f[1],f[2]+.5);g.rotation.y=s.yaw;}
+    v.people.push(o);VILLAGERS.push(o);}}
+function lifeBed(o,on){const g=o.g,L=o.L,h=L.fam.home;g.rotation.order="YXZ";
+  const sc=L.kid?.66:1;if(on){const b=h.beds[L.bed],q=h.q,k=L.kid?.66:.8,back=.45-2.14*k,oy=1+.32*k;o.sleep=true;g.scale.setScalar(k);g.rotation.set(Math.PI/2,Math.atan2(q[0],q[1]),0);
+    g.position.set(b.x+.5+q[0]*back,b.y+oy,b.z+.5+q[1]*back);o.route=null;if(o.bub)o.bub.visible=false;
+    // tucked in: a blanket over them, hanging down past the end of the bed
+    if(!o.quilt){const col=[0xc0504d,0x4f81bd,0x9bbb59,0x8064a2,0xf79646,0x4bacc6][Math.floor(h2(L.fam.name.length*31,L.fam.name.charCodeAt(0))*6)],m=new THREE.MeshLambertMaterial({color:col});m.userData.c=new THREE.Color(col);g.userData.mats.push(m);
+      const over=(-.5-back)/k,drop=oy/k,a=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.45,.7),m),d=new THREE.Mesh(new THREE.BoxGeometry(1.05,over+.1,drop),m);a.position.set(0,.62,0);d.position.set(0,(over-.1)/2,drop/2);o.quilt=[a,d];g.add(a,d);}
+    o.quilt.forEach(m=>m.visible=true);}
+  else{o.sleep=false;g.scale.setScalar(sc);g.rotation.set(0,h.in.yaw,0);g.position.set(h.in.x+.5,h.in.y,h.in.z+.5);if(o.quilt)o.quilt.forEach(m=>m.visible=false);}}
+function lifeStep(o,dt,dP){const g=o.g,p=g.position,L=o.L,plan=lifePlan(o),s=plan.s;if(!s)return;
+  if(o.bubT>0){o.bubT-=dt;if(o.bubT<=0&&o.bub)o.bub.visible=false;}
+  if(o.sleep){if(plan.k!=="bed"){lifeBed(o,false);o.plan=null;return;}else{o.zT=(o.zT||0)-dt;if(o.zT<=0){o.zT=6+Math.random()*6;if(dP<14)lifeSay(o,"💤",2.5);}}o.walk=0;o.plan=plan;return;}
+  const changed=!o.plan||o.plan.s!==s;o.plan=plan;
+  if(changed){o.route=null;o.pal=null;o.stuck=0;o.arrived=false;o.goal=null;if(Math.hypot(s.x+.5-p.x,s.z+.5-p.z)>1.2&&!LIFEQ.includes(o))LIFEQ.push(o);else o.goal=[Math.floor(p.x),Math.round(p.y),Math.floor(p.z)];
+    if(plan.k==="work"&&L.kid===false&&Math.random()<.4)lifeSay(o,["Off to work! 👋","Morning! ☀️","See you later!"][Math.floor(Math.random()*3)],2.5);
+    if(plan.k==="home"&&L.bed===0&&L.fam.people.length>1)setTimeout(()=>{if(VILLAGERS.includes(o)&&!o.sleep)lifeSay(o,"Dinner's ready! 🍲",3);},9000);}
+  if(o.route&&o.route.length){const w=o.route[0],dx=w[0]-p.x,dz=w[2]-p.z,l=Math.hypot(dx,dz),sp=(L.kid?2.6:2.2)*dt;
+    if(l<=sp){p.x=w[0];p.z=w[2];o.route.shift();}else{p.x+=dx/l*sp;p.z+=dz/l*sp;}p.y+=(w[1]-p.y)*Math.min(1,dt*10);g.rotation.y=Math.atan2(-dx,-dz);o.walk+=dt*(L.kid?10:8);
+    // people who meet on the way say hello
+    if(!o.hiT||o.hiT<0){o.hiT=4;for(const q of VILLAGERS)if(q!==o&&q.L&&!q.sleep&&q.g.position.distanceTo(p)<2.2&&Math.random()<.3){lifeSay(o,L.kid?"Hi! 👋":`Hi ${q.L.name}! 👋`,2.2);break;}}else o.hiT-=dt;
+    return;}
+  if(o.route===null&&LIFEQ.includes(o)){o.walk=0;return;}   // still working out the way
+  const G=o.goal||[s.x,s.y,s.z],far=Math.hypot(G[0]+.5-p.x,G[2]+.5-p.z);
+  if(far>.8&&!(o.route&&o.route.length===0)){o.stuck=(o.stuck||0)+dt;   // no way through: slip there when you're not watching
+    if(o.stuck>3&&(dP>18||o.stuck>25)){p.set(G[0]+.5,G[1],G[2]+.5);o.stuck=0;o.route=[];}else if(o.stuck>3&&o.stuck%8<dt&&!LIFEQ.includes(o))LIFEQ.push(o);o.walk=0;return;}
+  // arrived
+  if(plan.k==="bed"){lifeBed(o,true);return;}
+  o.arrived=true;
+  o.walk=0;let yaw=s.yaw;const t=performance.now()*.001;
+  if(plan.k==="play"){const a=t*(.9+(L.i%3)*.1)+L.i*1.7,r=4.6;const nx=o.v.cx+.5+Math.cos(a)*r,nz=o.v.cz+.5+Math.sin(a)*r;yaw=Math.atan2(-(nx-p.x),-(nz-p.z));p.x=nx;p.z=nz;o.walk+=dt*11;
+    o.kT=(o.kT||Math.random()*6)-dt;if(o.kT<=0){o.kT=5+Math.random()*6;if(dP<20)lifeSay(o,LIFE_KIDTALK[Math.floor(Math.random()*LIFE_KIDTALK.length)],1.8);}}
+  if(plan.k==="social"){const pi=L.soc^1,pal=VILLAGERS.find(q=>q.L&&q.v===o.v&&q.L.soc===pi&&q.plan&&q.plan.k==="social"&&q.arrived&&!q.route);o.pal=pal||null;
+    if(pal){yaw=Math.atan2(-(pal.g.position.x-p.x),-(pal.g.position.z-p.z));if(L.soc<pi){o.cT=(o.cT??1+Math.random()*2)-dt;if(o.cT<=0){o.cT=7;
+      const set=RAIN.on?LIFE_RAIN:LIFE_CHAT,[a,b]=set[Math.floor(Math.random()*set.length)],f=x=>x.replace("{a}",L.name).replace("{b}",pal.L.name).replace("{w}",LIFE_AT[L.job]?LIFE_AT[L.job][0].toUpperCase()+LIFE_AT[L.job].slice(1):"Town");
+      if(dP<24){lifeSay(o,f(a),3);setTimeout(()=>{if(VILLAGERS.includes(pal)&&o.pal===pal)lifeSay(pal,f(b),3);},3200);}}}}}
+  if(dP<3.5&&plan.k!=="play")yaw=Math.atan2(-(P.x-p.x),-(P.z-p.z));g.rotation.y+=(Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y)))*Math.min(1,dt*6);}
+function lifeRouteTick(){const o=LIFEQ.shift();if(!o||!VILLAGERS.includes(o)||o.sleep)return;const s=o.plan&&o.plan.s;if(!s)return;const p=o.g.position;
+  const G=lifeFix(s);o.goal=G;const r=lifeRoute(Math.floor(p.x),Math.round(p.y),Math.floor(p.z),G[0],G[1],G[2]);o.route=r||false;}
+// after the usual animation: working arms, sleeping, kids
+function lifePost(o,dt){const U=o.g.userData;if(o.sleep){U.eyes.scale.y=.09;U.legs[0].rotation.x=U.legs[1].rotation.x=0;U.arms[0].rotation.x=U.arms[1].rotation.x=0;U.arms[0].rotation.z=U.arms[1].rotation.z=0;U.head.rotation.set(0,0,0);U.greeted=true;return;}
+  const s=o.plan&&o.plan.s;if(!s||o.route&&o.route.length||!o.arrived)return;const t=performance.now()*.001+U.phase;
+  if(s.act==="farm"||s.act==="sweep"){U.arms[0].rotation.x=U.arms[1].rotation.x=-.7+Math.sin(t*4)*.5;}
+  else if(s.act==="work"||s.act==="desk"){U.arms[1].rotation.x=-.9+Math.sin(t*5)*.25;}
+  else if(s.act==="teach"){U.arms[1].rotation.x=-1.6+Math.sin(t*1.5)*.3;}
+  else if(s.act==="learn"){U.head.rotation.x=.25+Math.sin(t*.7)*.1;}}
+function lifeInfo(o){const L=o.L;if(!L)return "";const others=L.fam.people.filter(x=>x!==L).map(x=>x.name+(x.kid?" (kid)":""));
+  return `<div class="lbl" style="font-weight:normal">👤 <b>${esc(L.name)} ${esc(L.fam.name)}</b> — ${L.kid?(o.v.work&&o.v.work.desks?"a kid who goes to school 🎒":"a kid (no school in this town, so the park all day! 🌳)"):LIFE_JOB[L.job]||""}${others.length?` · lives with ${esc(others.join(", "))}`:" · lives alone"} · right now: ${esc(lifeDoing(o))}</div>`;}
 
 // villagers can be hit (and killed) — but the village's iron golem sees it and comes after you
 let vgT=0;function villGolemTick(dt){vgT-=dt;if(vgT>0||DIM)return;vgT=1;for(const v of new Set(VILLAGERS.map(o=>o.v))){if(v.madT>0)v.madT--;if(v.golem&&MOBS.includes(v.golem))continue;
@@ -2984,7 +3110,7 @@ const JOBS=[
 function takeItems(id,n){if(MODE==="creative")return true;if(MOD("infinite"))return ammoCount(id)>=n;if(ammoCount(id)<n)return false;for(const i of ALLI){const st=SL[i];if(st&&st.id===id){const k=Math.min(n,st.n);st.n-=k;n-=k;if(!st.n)SL[i]=null;if(!n)break;}}while(n>0&&ammoTake(id))n--;hud();return true;}
 function doTrade(i){const v=WIN&&WIN.vil;if(!v)return;const [a,an,b,bn]=JOBS[v.seed%6].t[i];if(!takeItems(ID[a],heroCost(an))){toast(`You need ${an} ${BL[ID[a]].n.toLowerCase()}.`,1600);return;}
   if(MODE==="creative")addTo(SL,ALLI,{id:ID[b],n:bn});else{give(ID[b],bn);addXp(2,P.x,P.y+1,P.z);}tone(700,1100,.15,"triangle",.07);setTimeout(()=>tone(1000,1400,.12,"triangle",.06),120);}
-function tradeHtml(){const J=JOBS[WIN.vil.seed%6];return `<div class="lbl">${J.n} — click a trade</div><div class="trade">${J.t.map(([a,an,b,bn],i)=>{an=heroCost(an);const ok=MODE==="creative"||count(ID[a])>=an;
+function tradeHtml(){const J=JOBS[WIN.vil.seed%6];return `${lifeInfo(WIN.vil)}<div class="lbl">${J.n} — click a trade</div><div class="trade">${J.t.map(([a,an,b,bn],i)=>{an=heroCost(an);const ok=MODE==="creative"||count(ID[a])>=an;
     return `<div class="trow ${ok?"":"no"}" data-tr="${i}"><span><img src="${iconOf(ID[a])}"><b>${an}</b></span><span class="tarr">➜</span><span><img src="${iconOf(ID[b])}"><b>${bn>1?bn:""}</b></span><em>${BL[ID[b]].n}</em></div>`;}).join("")}</div>`;}
 function creatureUse(m){if(m.netp)return seatOn(m.netp);const id=heldId();if(v18Creature(m,id)||v19Creature(m,id))return true;if(id===ID.SHEARS&&shearUse(m))return true;if(m.kind==="newt"&&id===ID.WATERBUCKET){removeMob(m);swapHeld(ID.NEWTBUCKET);pop(900,.2,.3);toast("You scooped up a glimmer newt! 🦎 Right-click to pour it out anywhere.",2400);return true;}if(m.K&&m.K.animal&&!m.villager&&tryBreed(m,id))return true;
   if((m.boat||m.cart)&&id===ID.NAMETAG)return vehNameUse(m.boat||m.cart);if(m.boat){mount({b:m.boat});return true;}if(m.cart){mount({c:m.cart});return true;}
@@ -2994,7 +3120,7 @@ function creatureUse(m){if(m.netp)return seatOn(m.netp);const id=heldId();if(v18
       toast(m.K.strider?"This Lava strider is wild — feed it crimson wart to tame it.":m.K.camel?"This camel is wild — feed it cactus, sugar cane, apples or wheat to tame it.":"This horse is wild — feed it apples, sugar, wheat or bread to tame it.",2200);return true;}
     if(!m.saddled){if(id===ID.SADDLE){if(survival())takeHeld(1);m.saddled=true;m.g.userData.saddle.visible=true;pop(500,.15,.3);saveSoon();return true;}toast("Put a saddle on it first (right-click it holding a saddle).",2200);return true;}
     mount({m});return true;}
-  if(m.villager&&m.villager.cop){toast(COPTALK[(m.villager.guard?4:m.villager.seed%4)],1800);return true;}if(m.villager){openWin("trade",m.villager);tone(300,380,.2,"sine",.06);return true;}
+  if(m.villager&&m.villager.cop){toast(COPTALK[(m.villager.guard?4:m.villager.seed%4)],1800);return true;}if(m.villager&&m.villager.sleep){toast(`💤 ${m.villager.L.name} ${m.villager.L.fam.name} is fast asleep. Shh!`,1800);return true;}if(m.villager&&m.villager.L&&m.villager.L.kid){const o=m.villager;lifeSay(o,["Hi! I'm "+o.L.name+"! 👋","Wanna play tag?","I love school! ✏️","My mum makes the best pie 🥧"][Math.floor(Math.random()*4)],2.5);toast(`👧 ${o.L.name} ${o.L.fam.name} — ${lifeDoing(o)}`,2200);return true;}if(m.villager){openWin("trade",m.villager);tone(300,380,.2,"sine",.06);return true;}
   const K=m.K;
   if(K.wolf||K.pet){if(!m.tamed){if(K.wolf?id!==ID.BONE:!K.tame.some(n=>ID[n]===id))return false;if(survival())takeHeld(1);swing=1;const p=m.g.position;
       if(Math.random()<.34){m.tamed=true;m.angry=0;m.sit=false;m.hp=K.hp;if(m.g.userData.collar)m.g.userData.collar.visible=true;burstColor(p.x,p.y+1,p.z,0xff4060,14);tone(700,1100,.3,"triangle",.07);
@@ -5962,6 +6088,6 @@ function copTick(dt){if(!dt)return;
   // police car lights flash while someone is wanted
   const on=WANT.t>0,ph=Math.floor(performance.now()/250)%2;for(const b of BOATS){const s=b.town&&b.g.userData.siren;if(!s)continue;s[0].material.color.setHex(on&&ph?0xff2020:on?0x401010:0xa02020);s[1].material.color.setHex(on&&!ph?0x2050ff:on?0x101040:0x2040a0);}}
 const COPTALK=["👮 “Keep the town safe!”","👮 “Seen anything suspicious?”","👮 “The bank is under our protection.”","👮 “Drive carefully out there.”","💂 “No one gets near that vault on my watch.”"];
-window.__bw={get SL(){return SL;},get SEL(){return SEL;},set SEL(v){SEL=v;},netHeld,cam,RISE,riseTick,riseSync,LV,LAVAGROUND,lavaTick,onLavaAt,lavaTileIdx,AT_:()=>AT,villageIn,villageSite,townWake,get TOWNOLD(){return TOWNOLD;},REG,flowUpdate,flowRun,flowWake,FQW,FQL,LK,LQ,FLW,LH,sliceBlock,lzCutG,lzCutE,shockMe,lzBurnMe,get SLICES(){return SLICES;},LZCUT,copAlarm,arrest,copTick,copStep,get WANT(){return WANT;},get JAIL(){return JAIL;},STOLEN,bankBreak,policeCar,laserFire,laserTick,lzPairs,get LPAIRS(){return LPAIRS;},LZ,bankOpen,bankDo,bankGet,bankPut,bankTick,villageIn,makeVillage,creatureUse,vehName,vehNameUse,tagSprite,vehSync,vehGot,get VSENT(){return VSENT;},rideState,seatOn,seatStep,seatTargets,netVeh,fixOldFences,GDROPS,spawnDrop,dropHeld,dropTick,dropGot,pickGot,ammoCount,ammoTake,emberPieces,giveLevels,fizzCharge,ringOpen,buildBig,fenceTick,carStep,placeCar,techTick,techUse,techHeld,phoneOpen,phoneApp,phoneClose,standBoxes,standSync,standGot,netKey,myLook,lookSet,lookCols,armCodes,netArm,lookUI,bedTp,dayKillTick,isMonster,pvpHit,pvpGot,pvpTick,pvpTargets,pvpOn,formUse,formNext,get FORM(){return FORM;},set FORM(v){FORM=v;},set formCd(v){formCd=v;},demonSpawn,demonTick,dinoBrain,lanternUse,set lanternCd(v){lanternCd=v;},get demonMoon(){return demonMoon;},set demonMoon(v){demonMoon=v;},get dashT(){return dashT;},EBOLTS,blastUse,boltTick,elemSpawn,dinoSpawn,elemHit,boomArrow,setTarget:t=>{target=t;},MODLIST,MOD,modSet,modsUI,admCommand,admRun,summon,clearMobs,kindByName,luckyOpen,wandUse,axoTick,v47Gen,adminOpen,adminUI,get ME(){return ME;},genChunk,NET,netHost,netJoin,netLeave,netCommand,netGot,netApplyEdit,netSnap,chatOpen,chatSend,itemByName,get NETOUT(){return NETOUT;},get CKEEP(){return CKEEP;},cryingUse,mailUse,MAIL,gumChew,owlTick,v46Use,v46Held,vegPlant,vegGrow,vegTick,vegBreak,pocketOpen,hammockUse,sandcastleUse,v45Held,v45Use,v45Eat,STATS,GOT,BADGES,G,dailyNow,DAILY,pauseGame,get locked(){return locked;},get TOUCH(){return TOUCH;},AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
+window.__bw={LIFEQ,lifeBed,get VILLAGERS(){return VILLAGERS;},lifeTown,lifePlan,lifeDoing,lifeRoute,get clock(){return clock;},set clock(v){clock=v;},get SL(){return SL;},get SEL(){return SEL;},set SEL(v){SEL=v;},netHeld,cam,RISE,riseTick,riseSync,LV,LAVAGROUND,lavaTick,onLavaAt,lavaTileIdx,AT_:()=>AT,villageIn,villageSite,townWake,get TOWNOLD(){return TOWNOLD;},REG,flowUpdate,flowRun,flowWake,FQW,FQL,LK,LQ,FLW,LH,sliceBlock,lzCutG,lzCutE,shockMe,lzBurnMe,get SLICES(){return SLICES;},LZCUT,copAlarm,arrest,copTick,copStep,get WANT(){return WANT;},get JAIL(){return JAIL;},STOLEN,bankBreak,policeCar,laserFire,laserTick,lzPairs,get LPAIRS(){return LPAIRS;},LZ,bankOpen,bankDo,bankGet,bankPut,bankTick,villageIn,makeVillage,creatureUse,vehName,vehNameUse,tagSprite,vehSync,vehGot,get VSENT(){return VSENT;},rideState,seatOn,seatStep,seatTargets,netVeh,fixOldFences,GDROPS,spawnDrop,dropHeld,dropTick,dropGot,pickGot,ammoCount,ammoTake,emberPieces,giveLevels,fizzCharge,ringOpen,buildBig,fenceTick,carStep,placeCar,techTick,techUse,techHeld,phoneOpen,phoneApp,phoneClose,standBoxes,standSync,standGot,netKey,myLook,lookSet,lookCols,armCodes,netArm,lookUI,bedTp,dayKillTick,isMonster,pvpHit,pvpGot,pvpTick,pvpTargets,pvpOn,formUse,formNext,get FORM(){return FORM;},set FORM(v){FORM=v;},set formCd(v){formCd=v;},demonSpawn,demonTick,dinoBrain,lanternUse,set lanternCd(v){lanternCd=v;},get demonMoon(){return demonMoon;},set demonMoon(v){demonMoon=v;},get dashT(){return dashT;},EBOLTS,blastUse,boltTick,elemSpawn,dinoSpawn,elemHit,boomArrow,setTarget:t=>{target=t;},MODLIST,MOD,modSet,modsUI,admCommand,admRun,summon,clearMobs,kindByName,luckyOpen,wandUse,axoTick,v47Gen,adminOpen,adminUI,get ME(){return ME;},genChunk,NET,netHost,netJoin,netLeave,netCommand,netGot,netApplyEdit,netSnap,chatOpen,chatSend,itemByName,get NETOUT(){return NETOUT;},get CKEEP(){return CKEEP;},cryingUse,mailUse,MAIL,gumChew,owlTick,v46Use,v46Held,vegPlant,vegGrow,vegTick,vegBreak,pocketOpen,hammockUse,sandcastleUse,v45Held,v45Use,v45Eat,STATS,GOT,BADGES,G,dailyNow,DAILY,pauseGame,get locked(){return locked;},get TOUCH(){return TOUCH;},AT,TL,slingUse,slingTick,PEBS,treehouseUse,hedgeTick,hedgeHelp,hedgeFeed,hedgePrick,v43Held,v43Eat,gardenGen,h2,villGolemTick,hitVillager,VILLAGERS,angerGolems,stepVillagers,vilDead,attack,orbUse,blendUse,chalkUse,infestBreak,v42Gen,dsensorTick,dsensorUse,pinataBurst,umbrellaTick,onBlanket,concreteTick,v41Gen,SPORES,CPOW,wishUse,stripUse,v40Drop,v40Eat,cloverUse,v40Gen,v40Use,v40Held,getClock:()=>clock,setClock:v=>{clock=v;},giftSpawn,GIFTB,giftTick,bridgeUse,launcherUse,THROWN,v39Held,vaneUse,popperUse,bubbleTick,horseArmor,horseArmorUse,v38Held,tapUse,feederUse,feederTick,duneHit,v37Gen,blowerUse,sprinklerTick,planeThrow,PLANES,conduitTick,CONDS:()=>CONDS,cbookUse,v36Held,trapUse,globeUse,SNOWF,nearestVillage,villageText,pufferTick,inPowder,powderTick,ruinGen,powderGen,v35Held,magnify,chimeTick,CHIMES:()=>CHIMES,cannonUse,cannonTick,llamaTick,llamaFeed,SPITS,v34Held,balloonThrow,WBAL,splash,speedTick,whistleUse,bigShroom,v33Held,bottleOpen,bottleGen,ballThrow,BALLS,fountainUse,FOUNTS,turtleSpawn,turtleFeed,v32Held,boomThrow,BOOMS,seedThrow,SBOMBS,seedBloom,djTick,azaleaTree,v31Gen,v31Held,ropeLadder,mirrorUse,netUse,BUTTS,buttTick,kelpBreak,kelpGen,v30Held,SMELT,pogoLand,canUse,musicBox,spearLunge,spearTick,bushTick,BUSHES:()=>BUSHES,BUSHF,v29Gen,v29Held,v29Use,MBTUNES,jetThrust,warpUse,warpTick,targetHit,dripTick,DRIPQ,v28Gen,v28Use,v28Break,skating,ARROWS,detScan,detText,DET,brushUse,blowBubbles,BUBS,bubTick,lilyPlace,lilyGen,reefGen,v27Use,v27Held,heightAt,biome,SEA,aim,TREASURES,buildCabin,startSled,stopSled,sledVel,cloudUse,cloudBrain,hatchCheck,rainbowTick,RBQ,kiteTick,v26Use,v26Held,v26Place,v26Break,v26Tick,paintBoxes,potBoxes,ARM,KINDS,zipStep,get bagOpen(){return bagOpen();},zipStart,zipDraw,ZIPL,openMystery,useJar,RAIN,v25HeldText,nearGnome,starFall,STREAKS,v25Use,v25Break,v25Place,v25Tick,trophyBoxes,hitBoat,BOATS,addBoat,placeBalloon,balloonStep,growStalk,beanTick,BEANQ,thornGen,addPed,pedSpawn,doPed,v24Use,v24Creature,v24Tick,CHESTS,give,pk,shootHook,endHook,grapPull,boardOf,doBoard,gnomeIn,gnomeFound,v23Use,v23Break,get keys(){return keys;},travel,WAILF,wailFire,wailStep,deflectFire,wailBrain,wailerSpawn,frogHunt,hornStep,blowHorn,v22Use,v22Place,v22Break,v22Tick,candleBoxes,bannerBoxes,META,skyTravel,skyIsle,get DIM(){return DIM;},get RAID(){return RAID;},setRaid:r=>{RAID=r;},raidTick,raidSpawnWave,villageNear,goreBrain,starshellBrain,shellSpawn,skyHop,heroCost,v21Use,v21Tick,stepFx,v20Use,v20Place,v20Break,v20Tick,snuffBrain,FLIES,fliesTick,standBoxes,frameBoxes,rsSwitch,fallCheck,SEATEMPLES,seaTempleIn,seaTick,spineBrain,spongeSoak,leashStep,nameMob,v19Use,v19Creature,v19Tick,stillBrain,eat,furnTick,v18Tick,removeMob,petData,save,ringBell,vaultIn,WCAGES,wcageTick,openVault,windBurst,smash,shellBrain,wolfArmor,gustBrain,furnOut,furnOf,CT,v18Use,v18Creature,hitMob,die,skyClear,iconOf,CAPS,GRI,CUT,CUTS,cutStone,grindResult,grindTake,gloomBrain,gloomSpawn,lifeCharm,v17Tick,copperUse,composterUse,cauldronUse,shearUse,obsStep,COPPERS,HOP,hopperTick,contOf,BEACONS,BEAMS,beaconTick,beaconLevel,HUSH,hushTick,listenerBrain,get keys(){return keys;},DISP,GENDISP,dispense,dispOf,SMI,smithResult,smithTake,templeIn,iglooIn,striderSpawn,CAGES,dunIn,towerIn,wellIn,cageTick,loadCross,shootCross,ANV,anvilResult,anvilTake,brushStep,banditSpawn,randBook,get mouseR(){return mouseR;},GENCH,TREASURES,pyrIn,mineIn,shipIn,findTreasure,throwTrident,TRIDS,hexMe,stepMap,RS,META,WPOW,rsTick,get POWERED(){return POWERED;},playNote,WYRM,PILLARS,skyTravel,lightSky,skyTop,launchFirework,ROCKETS,CAMP,campUse,tryBreed,glideStep,get boost(){return boost;},addXp,ENT,BREW,doEnchant,offers,drink,blockedBy,setMouseR:v=>{mouseR=v;},SIGNS,signDone,editSign,strike,RODS,enchNames,brewTick,THROWN,throwIt,buildGolem,tpNear,get DIM(){return DIM;},travel,lightPortal,PORTALS,CARTS,addCart,placeCart,MBTUNES,JUKE,useJukebox,stopMusic,FIRE,fortIn,genUnder,railConn,underSpawn,inPortal,BOATS,addBoat,mount,dismount,fishUse,reel,get BOB(){return BOB;},placeBoat,JOBS,doTrade,creatureUse,get KEEP(){return KEEP;},biome,get START(){return START;},RAIN,LIT,boom,lightTNT,shootBow,useBucket,farmUse,placeDoor,boxesOf,aabbHit,orient,DOORV,STAIRV,CROPS,setYaw:y=>{P.yaw=y;},setPitch:x=>{P.pitch=x;},SL,ARM,CRAFT,openWin,closeWin,slotClick,craftResult,renderWin,FURN,bookFill,get WIN(){return WIN;},get CUR(){return CUR;},MOBS,ARROWS,KINDS,addMob,ME,hurtMe,attack,mobAim,eat,CHESTS,useBlock,useHeld,isNight,setClock:c=>{clock=c;},GROW,growTick,digTime,RECIPES,P,get,set,heightAt,biome,villageIn,CHUNKS,start,aim,ID,BL,VILLAGERS,BITS,crack,get MODE(){return MODE;},get SEL(){return SEL;},breakIt,place,count,
   digAt:(t,s)=>{target=t;mouseL=true;setTimeout(()=>{mouseL=false;},s*1000);},setTarget:t=>{target=t;}};
 })();
