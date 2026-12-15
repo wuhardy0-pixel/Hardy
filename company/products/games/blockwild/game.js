@@ -2221,7 +2221,10 @@ function gardenGen(X0,Z0,put,chest){for(let x=X0;x<X0+CS;x++)for(let z=Z0;z<Z0+C
     const q=Q[(dx>0?1:0)+(dz>0?2:0)];if(ax===4&&az===4){put(x,h+1,z,ID.FLOWERINGAZALEA);continue;}put(x,h+1,z,q[(ax+az)%2]);}
   put(cx,h+2,cz,0);chest(cx-5,h+1,cz-3,"garden");put(cx+3,h+1,cz+5,ID.WATERCAULDRON);}
 // ---------------- you ----------------
-const P={x:.5,y:60,z:.5,vx:0,vy:0,vz:0,yaw:0,pitch:0,ground:false,fly:false,inWater:false},HW=.3,PH=1.8,EYE=1.62;
+const P={x:.5,y:60,z:.5,vx:0,vy:0,vz:0,yaw:0,pitch:0,ground:false,fly:false,inWater:false},HW=.3;let PH=1.8,EYE=1.62;
+// 2026-12-14 crouch: hold C (phones: 🧎) to be under one block tall and squeeze through one-block gaps; you stand back up only where there's room
+function crouchStep(dt){const want=keys.KeyC&&!P.fly&&!P.ladder&&!P.inWater&&!P.glide;if(want)P.crouch=true;else if(P.crouch&&!aabbHit(P.x-HW,P.y,P.z-HW,P.x+HW,P.y+1.8-.001,P.z+HW))P.crouch=false;
+  PH=P.crouch?.9:1.8;const e=P.crouch?.78:1.62;EYE+=(e-EYE)*Math.min(1,dt*14);if(Math.abs(e-EYE)<.002)EYE=e;}
 let MODE="survival",SEL=0,START={x:0,z:0};
 const keys={};let locked=false,playing=false,clock=.3,lastSpace=0;
 // does a box bump into the world? Whole blocks fill their cell; shaped blocks (slabs, stairs, doors, fences …) only their little boxes
@@ -2235,8 +2238,8 @@ function spawn(){let x=.5,z=.5;
   let best=null;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const v=villageIn(a,b);if(v&&(!best||Math.hypot(v.cx,v.cz)<Math.hypot(best.cx,best.cz)))best=v;}
   if(best){x=best.cx+.5;z=best.cz-5.5;}else for(let k=0;k<200;k++){const h=heightAt(Math.floor(x),Math.floor(z));if(h>SEA+1)break;x+=17;z+=11;}
   P.x=x;P.z=z;P.y=heightAt(Math.floor(x),Math.floor(z))+1.01;while(boxHit(P.x,P.y,P.z))P.y++;P.vx=P.vy=P.vz=0;P.yaw=best?Math.PI:0;}
-function step(dt){if(P.ride){rideStep(dt);return;}if(ME.zip){zipStep(dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
-  const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(ME.fx&&ME.fx.shock>0?.6:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(under===ID.HONEYBLOCK&&!P.fly?.4:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(skating(under)?2.1:1)*powderSlow()*(ME.speedT>0&&!P.fly?2:1)*(P.inWater&&!P.fly?.55:1)*(keys.KeyC&&!P.fly?.35:1)*(MOD("speed")?1.8:1)*(ME.spdMul||1)*(ME.frozen?0:1);
+function step(dt){if(P.ride){rideStep(dt);return;}if(ME.zip){zipStep(dt);return;}crouchStep(dt);const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const under=get(Math.floor(P.x),Math.floor(P.y-.1),Math.floor(P.z));const web=get(Math.floor(P.x),Math.floor(P.y+.2),Math.floor(P.z))===ID.COBWEB||get(Math.floor(P.x),Math.floor(P.y+1.2),Math.floor(P.z))===ID.COBWEB;if(web)P.vy=Math.max(-1,Math.min(1,P.vy));
+  const sp=(web?.15:1)*(ME.fx&&ME.fx.slow>0?.55:1)*(ME.fx&&ME.fx.shock>0?.6:1)*(under===ID.SOULSAND&&!P.fly?.45:1)*(under===ID.HONEYBLOCK&&!P.fly?.4:1)*(blocking()?.4:1)*(ME.fx&&ME.fx.swift>0?1.4:1)*(P.fly?11:keys.ShiftLeft||keys.ShiftRight?5.6:4.3)*(skating(under)?2.1:1)*powderSlow()*(ME.speedT>0&&!P.fly?2:1)*(P.inWater&&!P.fly?.55:1)*((keys.KeyC||P.crouch)&&!P.fly?.35:1)*(MOD("speed")?1.8:1)*(ME.spdMul||1)*(ME.frozen?0:1);
   const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=(-sx*fw+cz*st),mz=(-cz*fw-sx*st);const l=Math.hypot(mx,mz)||1;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);
   if(ME.sled)sledVel(dt,fw);else{const k=(P.ground||P.fly?1:.35)*(skating(under)?.3:MOD("slippery")&&P.ground?.12:1);P.vx+=(mx+FLW[0]-P.vx)*Math.min(1,dt*10*k);P.vz+=(mz+FLW[1]-P.vz)*Math.min(1,dt*10*k);}
   const head=get(Math.floor(P.x),Math.floor(P.y+EYE),Math.floor(P.z)),feet=get(Math.floor(P.x),Math.floor(P.y+.3),Math.floor(P.z));P.inWater=BL[feet].water||BL[head].water;
@@ -5321,6 +5324,7 @@ body.bwT .tc{display:flex}
 .tb.on{background:rgba(255,210,74,.55)}
 #tDig{right:16px;bottom:178px;width:76px;height:76px;font-size:32px}#tUse{right:100px;bottom:122px}#tJump{right:16px;bottom:96px;height:70px}
 #tDown{right:104px;bottom:198px;width:50px;height:50px;font-size:20px}
+#tCrouch{right:160px;bottom:198px;width:50px;height:50px;font-size:22px}
 #tBag,#tPause{right:14px;width:44px;height:44px;font-size:20px;border-radius:12px}#tPause{top:112px}#tBag{top:162px}
 #tStick{left:16px;bottom:96px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25)}
 #tKnob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
@@ -5330,7 +5334,7 @@ body.bwBag #tBag{display:flex;z-index:30}
  #pos{display:none}#bagIn{zoom:.82}#toast{top:30%;font-size:14px}#goal{font-size:13px;top:36px}#mode{font-size:14px}h1{font-size:34px}}
 @media (max-width:600px) and (pointer:coarse){#held{bottom:250px}}
 body.bwTouch #pos{display:none}
-@media (max-height:500px){#tJump{bottom:20px}#tDig{bottom:100px}#tUse{bottom:40px}#tDown{bottom:132px}#tStick{bottom:20px}#tPause,#tBag{top:8px}#tBag{right:64px}#held{bottom:96px}}`;document.head.appendChild(st);}
+@media (max-height:500px){#tJump{bottom:20px}#tDig{bottom:100px}#tUse{bottom:40px}#tDown{bottom:132px}#tCrouch{bottom:132px}#tStick{bottom:20px}#tPause,#tBag{top:8px}#tBag{right:64px}#held{bottom:96px}}`;document.head.appendChild(st);}
 {const g=document.createElement("div");g.id="goal";g.className="hidden";$("#fx").before(g);}
 // ---- the phone controls ----
 if(TOUCH){document.body.classList.add("bwTouch");
@@ -5345,6 +5349,7 @@ if(TOUCH){document.body.classList.add("bwTouch");
   hold(mk("tUse","✋"),()=>{if(ok())pressR();},()=>releaseBtn(2));
   hold(mk("tJump","⬆"),()=>key("Space",true),()=>key("Space",false));
   hold(mk("tDown","⬇"),()=>key("ShiftLeft",true),()=>key("ShiftLeft",false));
+  {const cb=mk("tCrouch","🧎");cb.title="Crouch (tap to crouch, tap again to stand)";cb.addEventListener("touchstart",e=>{e.preventDefault();const on=!keys.KeyC;key("KeyC",on);cb.classList.toggle("on",on);},{passive:false});}
   hold(mk("tBag","🎒"),()=>{if(playing&&!ME.dead){key("KeyE",true);key("KeyE",false);}},()=>{});
   hold(mk("tPause","⏸"),()=>pauseGame(),()=>{});
   const stick=mk("tStick",'<div id="tKnob"></div>',"x"),knob=stick.firstChild;let sid=null,ox=0,oy=0;
