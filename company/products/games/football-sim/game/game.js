@@ -11613,7 +11613,8 @@ function netMsg(m) {
     else if (m.t === 'vp') { NET.hostVp = [m.w, m.h]; netFitView(); }
     else if (m.t === 'roster') { NET.roster = m.list; NET.mode = m.mode; NET.hostPick = m.host; NET.guestPick = m.guest; netUi(); }
     else if (m.t === 'info') netUi(m.text);
-    else if (m.t === 'kick') { NET.msg = ''; toggleNetPanel(false); var tp = document.getElementById('net-tap'); if (tp && NET.played) tp.remove(); }
+    else if (m.t === 'kick') { NET.msg = ''; toggleNetPanel(false); var tp = document.getElementById('net-tap'); if (tp && NET.played) tp.remove(); if (m.intro) netShowIntro(m.intro, 'guest'); }
+    else if (m.t === 'introEnd') { NET.intro = 0; var ni = document.getElementById('net-intro'); if (ni) ni.remove(); }
   }
 }
 function netDropGuest() {
@@ -11651,7 +11652,66 @@ function netKickOff() {
   toggleNetPanel(false);
   startNextMatch();
   netGuestSetup();
-  netSend({ t: 'kick' });
+  var pn = function (id) { var p = pById(home, id); return p ? p.name : ''; };
+  var info = { mode: NET.mode, home: netClubInfo(home), away: netClubInfo(away), hp: pn(NET.hostPick), gp: pn(NET.guestPick) };
+  netSend({ t: 'kick', intro: info });
+  netShowIntro(info, 'host');
+}
+// ---- 2026-12-14 the matchup screen (both badges, VS) that both players see before an online match
+function netClubInfo(t) { return { name: t.name, short: t.short || t.def.short, color: t.def.color }; }
+var NET_INTRO_SECS = 6;
+function netShowIntro(info, side) {
+  if (!document.getElementById('net-intro-css')) {
+    var st = document.createElement('style'); st.id = 'net-intro-css';
+    st.textContent = '#net-intro{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2.6vh;padding:16px 6vw;box-sizing:border-box;color:#fff;text-align:left;cursor:pointer;' +
+      'background:linear-gradient(92deg,#030913 0%,#060f20fa 30%,#041125f2 55%,#051125e0);font-family:system-ui,sans-serif}' +
+      '#net-intro .ni-top{color:#ffda83;font:900 12px system-ui;letter-spacing:.32em;border-bottom:2px solid #268bff;padding-bottom:8px}' +
+      '#net-intro .ni-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:min(760px,88vw);font:italic 950 clamp(20px,3.4vw,52px)/1.02 system-ui;letter-spacing:-.04em;text-align:center}' +
+      '#net-intro .ni-club{display:grid;justify-items:center;gap:2vh;text-wrap:balance}' +
+      '#net-intro .ni-club img{width:clamp(70px,min(19vh,20vw),160px);filter:drop-shadow(0 6px 7px #020b1a70);animation:niPop .6s ease-out both}' +
+      '#net-intro .ni-club:last-child img{animation-delay:.25s}' +
+      '#net-intro .ni-vs{font:italic 900 clamp(18px,2.2vw,32px) system-ui;color:#ffc967;margin:0 3vw}' +
+      '#net-intro .ni-sub{font:750 clamp(13px,1.3vw,18px) system-ui;max-width:min(760px,88vw)}' +
+      '#net-intro .ni-who{font:500 clamp(12px,1.15vw,17px) system-ui;color:#b2c4d9;max-width:min(760px,88vw);line-height:1.6}' +
+      '#net-intro .ni-who b{color:#fff}#net-intro .ni-who .y{color:#ffd54f}#net-intro .ni-who .bl{color:#64b5f6}' +
+      '#net-intro .ni-go{font:850 15px system-ui;letter-spacing:.05em;background:#1264ed;padding:12px 22px;border-radius:5px}' +
+      '@keyframes niPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}' +
+      '@media(max-aspect-ratio:4/5){#net-intro{align-items:center;text-align:center}}';
+    document.head.appendChild(st);
+  }
+  var old = document.getElementById('net-intro'); if (old) old.remove();
+  var so = el.startOverlay; if (so && so.style.display !== 'none') { so.style.display = 'none'; document.body.classList.remove('fixture'); }
+  var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var club = function (c) {
+    var url = ''; try { url = clubArt({ name: c.name, short: c.short, color: c.color }).url; } catch (e) {}
+    return '<div class="ni-club"><img alt="' + esc(c.short) + '" src="' + url + '"><span>' + esc(String(c.name).toUpperCase()) + '</span></div>';
+  };
+  var friend = esc(NET.peer || 'Your friend'), mine = side === 'host' ? info.home : info.away, theirs = side === 'host' ? info.away : info.home;
+  var who = info.mode === 'vs'
+    ? '<span class="y">●</span> You play for <b>' + esc(mine.name) + '</b> &nbsp;·&nbsp; <span class="bl">●</span> ' + friend + ' plays for <b>' + esc(theirs.name) + '</b>'
+    : '<span class="y">●</span> You are <b>' + esc(side === 'host' ? info.hp || 'your player' : info.gp || 'your player') + '</b> &nbsp;·&nbsp; <span class="bl">●</span> ' + friend + ' is <b>' +
+      esc(side === 'host' ? info.gp || 'their player' : info.hp || 'their player') + '</b><br>Together for <b>' + esc(info.home.name) + '</b> — the computer plays the rest of the team';
+  var d = document.createElement('div'); d.id = 'net-intro';
+  d.innerHTML = '<div class="ni-top">ONLINE FRIENDLY &nbsp; / &nbsp; ' + (info.mode === 'vs' ? 'VERSUS' : 'SAME TEAM') + '</div>' +
+    '<div class="ni-row">' + club(info.home) + '<span class="ni-vs">VS</span>' + club(info.away) + '</div>' +
+    '<div class="ni-sub">Online friendly — it doesn\'t count in your season · press 🎤 Mic on to talk</div>' +
+    '<div class="ni-who">' + who + '</div>' +
+    '<div class="ni-go">KICK-OFF IN <span id="ni-count">' + NET_INTRO_SECS + '</span></div>';
+  document.body.appendChild(d);
+  NET.intro = NET_INTRO_SECS;
+  if (side === 'host') d.addEventListener('click', function () { NET.intro = 0.01; });   // the host can skip it
+}
+function netIntroTick(dt) {           // returns true while the matchup screen holds the match
+  if (!(NET.intro > 0)) return false;
+  NET.intro -= dt;
+  var c = document.getElementById('ni-count'); if (c) c.textContent = Math.max(1, Math.ceil(NET.intro));
+  if (NET.intro <= 0 || !NET.on) {
+    NET.intro = 0;
+    var d = document.getElementById('net-intro'); if (d) d.remove();
+    if (NET.role === 'host') { whistle(1); netSend({ t: 'introEnd' }); }
+    return false;
+  }
+  return true;
 }
 function netFixture() {
   if (NET.mode === 'vs' && NET.guestClub) {
@@ -11938,7 +11998,7 @@ document.addEventListener('keydown', function (e) {
     else if (why) { toggleNetPanel(true); netUi(why); }
   }, 400);
 })();
-if (window.__fsDebug) window.__fsDebug.net = { fakeGuest: function (mode) { Object.assign(NET, { on: true, role: 'host', mode: mode, peer: 'Tester', live: true }); GUEST = newGuest(); netGuestSetup(); }, NET: NET, get GUEST() { return GUEST; }, withGuest: withGuest, netKickOff: netKickOff, netFixture: netFixture, hostLockP: hostLockP, guestLockP: guestLockP, humanTake: humanTake };
+if (window.__fsDebug) window.__fsDebug.net = { fakeGuest: function (mode) { Object.assign(NET, { on: true, role: 'host', mode: mode, peer: 'Tester', live: true }); GUEST = newGuest(); netGuestSetup(); }, NET: NET, get GUEST() { return GUEST; }, withGuest: withGuest, netKickOff: netKickOff, netFixture: netFixture, hostLockP: hostLockP, guestLockP: guestLockP, humanTake: humanTake, netShowIntro: netShowIntro };
 
 // ---------- Main loop ----------
 var last = performance.now();
@@ -11999,9 +12059,10 @@ function frame(now) {
   last = now;
   dt = slowmoStep(dt);   // v2.32 slow-mo finishes
   perf = now / 1000;
-  if (NET.view) { netViewTick(); justPressed = {}; return; }    // v2.37 watching (and playing) a friend's match
+  if (NET.view) { netIntroTick(dt); netViewTick(); justPressed = {}; return; }    // v2.37 watching (and playing) a friend's match
 
   pollGamepad();
+  if (NET.on && netIntroTick(dt)) { netHostTick(dt); justPressed = {}; return; }   // the online matchup screen holds kick-off
   if(el.startOverlay.style.display!=='none' && !NET.on && !menuOpen){
     renderFixture(dt);
     justPressed={};
