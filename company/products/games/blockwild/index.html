@@ -132,7 +132,7 @@ body:has(#menu:not(.hidden)) :is(#chatLog,#bars,#hot,#cross,#held,#mode,#pos,#xp
 </style><style>
 #pv,#lookPv{cursor:grab;touch-action:none;image-rendering:auto}
 #lookPv{width:172px;height:272px;align-self:center;border:1px solid #74a09c;border-radius:16px}
-#lkStyle button{width:auto;padding:4px 8px;font-size:12px;background:#28505a}
+#lkStyle button{width:auto;padding:4px 8px;font-size:12px;background:#28505a}#lkFam button{width:auto;padding:4px 8px;font-size:12px;background:#5a3a6a}
 #looks .box{background:linear-gradient(145deg,#142e3a,#0e1d30)}
 #looks h2{margin:0 0 16px;color:#dcffe9}
 @media(max-width:580px){#lookPv{width:130px;height:184px}.lkWrap{flex-direction:column;gap:8px}#looks .box{padding:14px}}
@@ -163,7 +163,7 @@ body:has(#menu:not(.hidden)) :is(#chatLog,#bars,#hot,#cross,#held,#mode,#pos,#xp
   <p id="fMsg" class="tip"></p>
   <button id="fLeave" class="hidden"></button>
   <button id="fBack">◀ Back</button></div></div>
-<div id="looks" class="panel hidden"><div class="box"><h2>👕 My look</h2><div class="lkWrap"><canvas id="lookPv" width="104" height="134"></canvas><div><div class="lkRow" id="lkOutfit"></div><div class="lkRow" id="lkSkin"></div><div class="lkRow" id="lkHair"></div><div class="lkRow" id="lkStyle"></div></div></div><p class="tip">Drag to turn your character. Friends see your outfit and armour.</p><button id="lookBack">◀ Back</button></div></div>
+<div id="looks" class="panel hidden"><div class="box"><h2>👕 My look</h2><div class="lkWrap"><canvas id="lookPv" width="104" height="134"></canvas><div><div class="lkRow" id="lkFam"></div><div class="lkRow" id="lkOutfit"></div><div class="lkRow" id="lkSkin"></div><div class="lkRow" id="lkHair"></div><div class="lkRow" id="lkStyle"></div></div></div><p class="tip">Drag to turn your character. Friends see your outfit and armour.</p><button id="lookBack">◀ Back</button></div></div>
 <div id="bank" class="hidden"><div class="bkBody"><div id="bankScr"></div><button id="bankX">✕ Leave the bank</button></div></div>
 <div id="phone" class="hidden"><div class="phBody"><div id="phoneScr"></div><button id="phoneX">✕ Put the phone away</button></div></div>
 <div id="mods" class="panel hidden"><div class="box"><h2>🧩 Mods</h2><p class="tip" id="modNote"></p><div id="modList"></div><button id="modBack">◀ Back</button></div></div>

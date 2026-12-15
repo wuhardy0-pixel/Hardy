@@ -1963,6 +1963,27 @@ function makePerson(seed,look,role,parent=scene){
       case 4:H(0,.043,-.119,.414,.103,.25,hair);for(const s of [-1,1])H(s*.193,.09,-.128,.072,.156,.228,hair);break;
     }
   }
+  if(role==="player"&&look.char){
+    const [extra,X]=part(head,0,0,0),c=look.char;
+    if(c===1){ // Dad Ron: curly hair, bushy moustache, red tie
+      for(let j=0;j<6;j++)X((j%3-1)*.16,.5+(j>2?.03:0),(j>2?.1:-.08),.15,.09,.15,shade(hair,j%2?.85:1.1));
+      X(0,.118,-.258,.21,.05,.03,hair);X(-.09,.1,-.258,.05,.05,.03,hair);X(.09,.1,-.258,.05,.05,.03,hair);
+      B(0,1.36,-.158,.1,.07,.03,trim);B(0,1.17,-.16,.075,.34,.025,trim);B(0,.99,-.16,.1,.07,.025,shade(trim,.8));
+    }else if(c===2){ // Mom Rosa: big round bun, gold earrings, long dress
+      X(0,.6,.05,.36,.26,.34,hair);X(0,.74,.05,.24,.1,.24,shade(hair,1.15));X(.13,.62,-.13,.07,.07,.03,trim);
+      for(const sd of [-1,1])X(sd*.27,.08,-.02,.04,.07,.04,gold);
+      B(0,.62,0,.62,.42,.38,coat);B(0,.42,0,.66,.05,.42,shade(coat,.75));B(0,1.3,-.16,.2,.05,.02,0xf4f0e8);
+    }else if(c===3){ // Max: backwards cap, hood on his back
+      X(0,.5,0,.5,.12,.5,trim);X(0,.47,.3,.4,.035,.2,trim);X(0,.57,0,.1,.04,.1,shade(trim,.7));
+      B(0,1.38,.2,.4,.16,.12,shade(coat,.85));B(0,1.0,-.155,.28,.14,.025,shade(coat,.8));
+      for(const sd of [-1,1])B(sd*.07,1.3,-.16,.02,.16,.02,0xf0f0f0);
+    }else if(c===4){ // Pip: pigtails with pink bobbles, overall bib and a music-note badge
+      for(const sd of [-1,1]){X(sd*.31,.3,0,.12,.12,.12,trim);X(sd*.38,.16,0,.12,.26,.12,hair);}
+      B(0,1.08,-.152,.3,.32,.025,look.pants);for(const sd of [-1,1])B(sd*.11,1.3,-.152,.05,.22,.025,look.pants);
+      B(0,1.12,-.17,.06,.06,.02,gold);B(.025,1.19,-.17,.015,.13,.02,gold);
+    }
+    if(c>2)g.scale.setScalar(.86);
+  }
   for(const {geo,p,n,rgb} of parts){
     for(const [key,arr] of [['position',p],['normal',n],['color',rgb]])geo.setAttribute(key,new THREE.Float32BufferAttribute(arr,3));
   }
@@ -5576,8 +5597,12 @@ const ARMPAL=[null,"#8a5a32","#d0d4da","#5ad8e0","#4a2e34","#e08a20","#c8744a"];
 function armCode(s){if(!s||!BL[s.id]||!BL[s.id].armor)return 0;if(/^Copper /.test(BL[s.id].n))return 6;return {1:1,2:2,3:3,4:4,9:5}[BL[s.id].armor.tier]||0;}
 function armCodes(){return armCode(ARM[0])|armCode(ARM[1])<<4|armCode(ARM[2])<<8|armCode(ARM[3])<<12;}
 function myLook(){let v=0;try{v=+localStorage.getItem("blockwild.look")||0;}catch(e){}return v;}
-function lookCols(v){v=+v||0;const o=OUTFITS[(v&15)%OUTFITS.length],sk=SKINS[((v>>4)&15)%SKINS.length]||SKINS[1],hr=HAIRS[((v>>8)&15)%HAIRS.length]||HAIRS[0];return {style:(v>>12)&3,shirt:o[1],pants:o[2],shoes:o[3],acc:o[4],skin:sk,hair:hr,name:o[0]};}
-function lookSet(part,i){let v=myLook();if(part==="o")v=(v&~15)|i;else if(part==="s")v=(v&~(15<<4))|(i<<4);else if(part==="style")v=(v&~(3<<12))|(i<<12);else v=(v&~(15<<8))|(i<<8);try{localStorage.setItem("blockwild.look",String(v));}catch(e){}lookApply();lookUI();}
+// 2026-12-14 (Barbara: built-in character skins): 👪 the Puddington family — our own cartoon family, ready-made in My look.
+// Stored in bits 14-16 of the look number, so friends see them too; picking any outfit/skin/hair afterwards goes back to your own look.
+const FAMILY=[["Dad Ron","🧔","#3a8a5a","#b89a6a","#5a3a22","#d02a2a","#e0b48a","#5a3418",0],["Mom Rosa","👩","#1a9a9a","#1a9a9a","#7a2a4a","#ffd060","#c08a5a","#c8502a",0],
+  ["Max","🛹","#6a3ac0","#22222a","#f0f0f0","#ff7a1a","#f6d8b8","#1a1410",0],["Pip","🎵","#f08ab0","#6ad0a0","#f0f0f0","#ff5a9a","#8a5a3a","#3a2414",0]];
+function lookCols(v){v=+v||0;const ch=(v>>14)&7;if(ch&&FAMILY[ch-1]){const f=FAMILY[ch-1];return {style:f[8],shirt:f[2],pants:f[3],shoes:f[4],acc:f[5],skin:f[6],hair:f[7],name:f[0],char:ch};}const o=OUTFITS[(v&15)%OUTFITS.length],sk=SKINS[((v>>4)&15)%SKINS.length]||SKINS[1],hr=HAIRS[((v>>8)&15)%HAIRS.length]||HAIRS[0];return {style:(v>>12)&3,shirt:o[1],pants:o[2],shoes:o[3],acc:o[4],skin:sk,hair:hr,name:o[0]};}
+function lookSet(part,i){let v=myLook();if(part==="c")v=(v&~(7<<14))|(i<<14);else v&=~(7<<14);if(part==="c");else if(part==="o")v=(v&~15)|i;else if(part==="s")v=(v&~(15<<4))|(i<<4);else if(part==="style")v=(v&~(3<<12))|(i<<12);else v=(v&~(15<<8))|(i<<8);try{localStorage.setItem("blockwild.look",String(v));}catch(e){}lookApply();lookUI();}
 function lookApply(){
   const look=myLook(),model=makePerson(look,lookCols(look),"player",null);
   arm.geometry.dispose();arm.geometry=model.userData.arms[0].geometry.clone();
@@ -5590,7 +5615,8 @@ function lookApply(){
 }
 function lookUI(){const v=myLook(),cv=$("#lookPv");if(cv)drawMe(cv);
   const row=(id,list,part,cur,lab)=>{const el=$(id);if(!el)return;el.innerHTML=`<b>${lab}</b>`+list.map((c,i)=>`<button data-p="${part}" data-i="${i}" class="${i===cur?"on":""}" title="${Array.isArray(c)?c[0]:""}" style="background:${Array.isArray(c)?`linear-gradient(${c[1]} 55%,${c[2]} 55%)`:c}">${Array.isArray(c)?`<span>${c[0]}</span>`:""}</button>`).join("");};
-  row("#lkOutfit",OUTFITS,"o",v&15,"Outfit");row("#lkSkin",SKINS,"s",(v>>4)&15,"Skin");row("#lkHair",HAIRS,"h",(v>>8)&15,"Hair");
+  const own=!((v>>14)&7);row("#lkOutfit",OUTFITS,"o",own?v&15:-1,"Outfit");row("#lkSkin",SKINS,"s",own?(v>>4)&15:-1,"Skin");row("#lkHair",HAIRS,"h",own?(v>>8)&15:-1,"Hair");
+  const ch=(v>>14)&7,fe=$("#lkFam");if(fe)fe.innerHTML="<b>Family</b>"+[["Me","🙂"],...FAMILY].map((f,i)=>`<button data-p="c" data-i="${i}" class="fam ${i===ch?"on":""}" title="${f[0]}">${f[1]} ${f[0]}</button>`).join("");
   $("#lkStyle").innerHTML="<b>Hair style</b>"+["Tousled","Ponytail","Flower","Beanie"].map((name,i)=>`<button data-p="style" data-i="${i}" class="${i===((v>>12)&3)?"on":""}">${name}</button>`).join("");
   document.querySelectorAll("#looks button[data-p]").forEach(b=>b.onclick=()=>lookSet(b.dataset.p,+b.dataset.i));}
 $("#lookB").onclick=()=>{$("#looks").classList.remove("hidden");$("#pause").classList.add("hidden");lookUI();};
