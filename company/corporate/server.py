@@ -3829,11 +3829,19 @@ def bw_tick(code):
         now = _time.time()
         s = x.get("s")
         if isinstance(s, list) and len(s) >= 8: me["s"] = [round(_sr_num(v, 1e7), 2) for v in s[:14]]   # 9 = look, 10 = armour, 11-13 = what you ride (2026-12-12)
-        pe = x.get("pets")   # 2026-12-14: your tamed / named creatures, so friends see them: [kind, name, x, y, z, yaw, sitting]
+        pe = x.get("pets")   # 2026-12-14: the animals near you + your tamed / named ones, so friends see them: [kind, name, x, y, z, yaw, flags, id]
         if isinstance(pe, list):
             me["pets"] = [[re.sub(r"[^a-z0-9_]", "", str(d[0]))[:16], re.sub(r"[\x00-\x1f<>]", "", str(d[1] or ""))[:20]] +
-                          [round(_sr_num(v, 1e7), 2) for v in d[2:6]] + [1 if d[6:7] == [1] else 0]
-                          for d in pe[:12] if isinstance(d, list) and len(d) >= 6]
+                          [round(_sr_num(v, 1e7), 2) for v in d[2:6]] + [int(_sr_num(d[6], 7)) if len(d) > 6 else 0] +
+                          [re.sub(r"[^a-z0-9]", "", str(d[7]))[:12] if len(d) > 7 else ""]
+                          for d in pe[:40] if isinstance(d, list) and len(d) >= 6]
+        mh = x.get("mhit")   # 2026-12-14: hitting a friend's animal — passed on to the game that runs that animal
+        if isinstance(mh, list):
+            live = {p["id"] for p in r["players"] if not p["left"] and p["id"] != me["id"]}
+            for h in mh[:10]:
+                if not isinstance(h, dict) or h.get("to") not in live: continue
+                _bw_event(r, "mhit", by=me["id"], to=h["to"], uid=re.sub(r"[^a-z0-9]", "", str(h.get("uid") or ""))[:12],
+                          d=max(1, min(20, int(_sr_num(h.get("d"), 20) or 1))), kx=round(_sr_num(h.get("kx"), 60), 2), kz=round(_sr_num(h.get("kz"), 60), 2))
         new = _bw_edits(x.get("edits"), me["id"])
         if new:
             r["log"].extend(new); r["seq"] += len(new)
