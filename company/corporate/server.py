@@ -3746,7 +3746,7 @@ def _bw_player(r, x, host=False):
     p = {"id": pid, "name": name, "token": _secrets.token_urlsafe(12), "seen": _time.time(), "s": None, "left": False, "host": host}
     r["players"].append(p); return p
 def _bw_players(r):
-    return [{"id": p["id"], "name": p["name"], "host": p["host"], "s": p["s"], "pets": p.get("pets") or []} for p in _bw_live(r)]
+    return [{"id": p["id"], "name": p["name"], "host": p["host"], "s": p["s"], "pets": p.get("pets") or [], "vil": p.get("vil") or []} for p in _bw_live(r)]
 def _bw_auth(code, x):
     r = BW_ROOMS.get((code or "").upper()[:6])
     if not r or r.get("closed"): return None, None, (jsonify(error="That world isn't open any more."), 410)
@@ -3835,6 +3835,16 @@ def bw_tick(code):
                           [round(_sr_num(v, 1e7), 2) for v in d[2:6]] + [int(_sr_num(d[6], 7)) if len(d) > 6 else 0] +
                           [re.sub(r"[^a-z0-9]", "", str(d[7]))[:12] if len(d) > 7 else ""]
                           for d in pe[:40] if isinstance(d, list) and len(d) >= 6]
+        vl = x.get("vil")   # 2026-12-15: villagers this player's game steers, so friends see them in the same places: [key, x, y, z, yaw, flags]
+        if isinstance(vl, list):
+            me["vil"] = [[re.sub(r"[^0-9,:-]", "", str(d[0]))[:24]] + [round(_sr_num(v, 1e7), 2) for v in d[1:5]] + [int(_sr_num(d[5], 7))]
+                         for d in vl[:60] if isinstance(d, list) and len(d) >= 6]
+        fx = x.get("fx")   # 2026-12-15: explosions and fireworks, shown on every screen
+        if isinstance(fx, list):
+            for f in fx[:10]:
+                if not isinstance(f, dict) or f.get("k") not in ("boom", "fw"): continue
+                _bw_event(r, "fx", by=me["id"], fk=f["k"], x=round(_sr_num(f.get("x"), 1e7), 2), y=round(_sr_num(f.get("y"), 1e4), 2),
+                          z=round(_sr_num(f.get("z"), 1e7), 2), rad=round(_sr_num(f.get("r"), 8), 1), dim=int(_sr_num(f.get("dim"), 9)))
         mh = x.get("mhit")   # 2026-12-14: hitting a friend's animal — passed on to the game that runs that animal
         if isinstance(mh, list):
             live = {p["id"] for p in r["players"] if not p["left"] and p["id"] != me["id"]}
