@@ -4979,7 +4979,9 @@ def _decide_init():
     CREATE TABLE IF NOT EXISTS decision_reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, decision_id TEXT NOT NULL, at TEXT NOT NULL, real TEXT,
       marks TEXT NOT NULL DEFAULT '[]', again TEXT, lesson TEXT, ai TEXT);
     CREATE INDEX IF NOT EXISTS decision_reviews_d ON decision_reviews(decision_id);
-    """)
+    CREATE TABLE IF NOT EXISTS decision_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, decision_id TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS decision_notes_d ON decision_notes(decision_id);
+    """)   # decision_notes: dated notes added any time after deciding (Barbara, 2026-12-15)
     # the old Stock Tracker entries become decisions once ("Buy COIN stock"), so nothing anyone wrote is lost
     for r in con.execute("SELECT * FROM stock_entries").fetchall():
         if con.execute("SELECT 1 FROM decisions WHERE source=?", ("stock:" + r["id"],)).fetchone(): continue
@@ -5017,6 +5019,7 @@ def _decide_out(con, r):
     d = dict(r)
     for k in ("reasons", "benefits", "costs"): d[k] = json.loads(d[k] or "[]")
     d["reviews"] = [dict(x, marks=json.loads(x["marks"] or "[]")) for x in con.execute("SELECT * FROM decision_reviews WHERE decision_id=? ORDER BY at", (d["id"],))]
+    d["log"] = [dict(x) for x in con.execute("SELECT id, at, text FROM decision_notes WHERE decision_id=? ORDER BY at, id", (d["id"],))]
     today = _decide_today()
     d["status"] = "due" if d["review_on"] and d["review_on"] <= today else ("waiting" if d["review_on"] else "reviewed")
     for k in ("user_key", "email", "reminded_for", "source"): d.pop(k, None)
@@ -5111,13 +5114,30 @@ def decisions_review_ai(did, rid):
     if line:
         con = db(); con.execute("UPDATE decision_reviews SET ai=? WHERE id=?", (line, rid)); con.commit(); con.close()
     return jsonify(ok=True, line=line)
+@app.post("/api/decisions/<did>/note")
+def decisions_note(did):
+    """Add a dated note to a decision whenever you like (Barbara, 2026-12-15); {"delete": id} removes one."""
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    b = request.get_json(silent=True) or {}
+    con = db()
+    if not _decide_row(con, u, did): con.close(); return jsonify(error="That decision wasn't found."), 404
+    if str(b.get("delete") or "").isdigit():
+        con.execute("DELETE FROM decision_notes WHERE id=? AND decision_id=?", (int(b["delete"]), did))
+    else:
+        text = str(b.get("text") or "").strip()[:5000]
+        if not text: con.close(); return jsonify(error="Write your note first."), 400
+        con.execute("INSERT INTO decision_notes(decision_id,at,text) VALUES(?,?,?)", (did, now_local(), text))
+    con.execute("UPDATE decisions SET updated_at=? WHERE id=?", (now_local(), did))
+    con.commit(); out = _decide_out(con, _decide_row(con, u, did)); con.close()
+    return jsonify(ok=True, decision=out)
 @app.post("/api/decisions/<did>/delete")
 def decisions_delete(did):
     u = decide_user()
     if not u: return jsonify(error="Please sign in."), 401
     con = db()
     if _decide_row(con, u, did):
-        con.execute("DELETE FROM decision_reviews WHERE decision_id=?", (did,)); con.execute("UPDATE decisions SET parent_id=NULL WHERE parent_id=? AND user_key=?", (did, u))
+        con.execute("DELETE FROM decision_reviews WHERE decision_id=?", (did,)); con.execute("DELETE FROM decision_notes WHERE decision_id=?", (did,)); con.execute("UPDATE decisions SET parent_id=NULL WHERE parent_id=? AND user_key=?", (did, u))
         con.execute("DELETE FROM decisions WHERE id=?", (did,)); con.commit()
     con.close(); return jsonify(ok=True)
 @app.post("/api/decisions/tidy")

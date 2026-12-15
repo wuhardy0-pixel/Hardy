@@ -133,7 +133,7 @@ function home(){const f=document.createElement("div");
   f.appendChild(ch);const list=document.createElement("div");f.appendChild(list);
   const draw=()=>{list.innerHTML="";const q=S.q.trim().toLowerCase();
     let L=S.list.filter(d=>S.filt==="all"||(S.filt==="reviewed"?d.reviews.length>0:d.status===S.filt));
-    if(q){const parts=q.split(/\s+/);L=L.filter(d=>{const t=[d.title,d.choice,d.options,d.tags,d.notes,...d.reasons,...d.benefits,...d.costs,...d.reviews.map(r=>[r.real,r.lesson].join(" "))].join(" ").toLowerCase();return parts.every(p=>t.includes(p));});
+    if(q){const parts=q.split(/\s+/);L=L.filter(d=>{const t=[d.title,d.choice,d.options,d.tags,d.notes,...d.reasons,...d.benefits,...d.costs,...d.reviews.map(r=>[r.real,r.lesson].join(" ")),...(d.log||[]).map(n=>n.text)].join(" ").toLowerCase();return parts.every(p=>t.includes(p));});
       const sim=similar(S.q,new Set(L.map(d=>d.id)),3);
       if(!L.length)list.innerHTML=`<div class="empty">Nothing matches “${esc(S.q)}”.</div>`;
       L.forEach(d=>list.appendChild(card(d)));
@@ -204,6 +204,12 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
     ${d.costs.length?`<h3>What could go wrong / what I gave up</h3>${ul(d.costs)}`:""}
     ${d.notes?`<h3>Notes</h3><div style="white-space:pre-wrap">${esc(d.notes)}</div>`:""}
    </div>
+   <div class="panel" id="logBox"><h3 style="margin-top:0">📓 Notes along the way</h3>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Add a note any time — what happened, how you feel about it now, anything you want to remember for the look-back.</div>
+    <textarea id="nText" maxlength="5000" style="width:100%;min-height:70px;box-sizing:border-box" placeholder="e.g. Week 2: the new computer is much faster for homework."></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn primary" id="nAdd">➕ Add note</button><span class="msg" id="nMsg"></span></div>
+    ${[...(d.log||[])].reverse().map(n=>`<div class="rv"><small>${day(n.at)} — ${ago(n.at)} <button class="btn" data-del="${n.id}" style="padding:2px 8px;font-size:12px;margin-left:6px" aria-label="Delete this note">🗑</button></small><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")}
+   </div>
    ${d.reviews.length?`<div class="panel"><h3 style="margin-top:0">Looking back</h3>${[...d.reviews].reverse().map(r=>`<div class="rv"><small>${day(r.at)} — ${ago(r.at)}, ${Math.max(0,Math.round((new Date(r.at.slice(0,10))-new Date(d.decided_on))/(864e5*30.4)))} months after deciding</small>
       ${score(r)?`<div class="score">${esc(score(r))}</div>`:""}${r.ai?`<div class="ai">${esc(r.ai)}</div>`:""}
       ${r.real?`<div><b>What really happened:</b> <span style="white-space:pre-wrap">${esc(r.real)}</span></div>`:""}
@@ -213,6 +219,9 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
    <div class="row" style="margin:6px 0 10px">${d.status!=="due"?'<button class="btn primary" data-a="review">🔍 Look back now</button>':""}<button class="btn" data-a="edit">✏️ Change</button><button class="btn" data-a="again">↻ Decide this again</button><button class="btn" data-a="del">🗑 Delete</button></div>
    <div class="msg" id="dMsg"></div>`;
   f.querySelector(".back").onclick=()=>go("#");
+  const note=async(body)=>{const m=f.querySelector("#nMsg");m.textContent="Saving…";try{const j=await api(`/${d.id}/note`,body);put(j.decision);route();}catch(e){m.textContent=e.message;}};
+  f.querySelector("#nAdd").onclick=()=>{const t=f.querySelector("#nText").value.trim();if(!t){f.querySelector("#nMsg").textContent="Write your note first.";return;}note({text:t});};
+  f.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this note?"))note({delete:b.dataset.del});});
   f.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
     if(a==="review")return go("#review="+d.id);if(a==="edit"){S.draft=null;return go("#edit="+d.id);}if(a==="again"){S.draft=null;return go("#again="+d.id);}
     if(a==="del"){if(!confirm("Delete this decision and its look-backs? This can't be undone."))return;try{await api(`/${d.id}/delete`,{});S.list=S.list.filter(x=>x.id!==d.id);S.list.forEach(x=>{if(x.parent_id===d.id)x.parent_id=null;});go("#");}catch(e){f.querySelector("#dMsg").textContent=e.message;}}});
@@ -226,7 +235,8 @@ function review(d){const f=document.createElement("div");const marks=d.benefits.
   f.innerHTML=`<button class="back">← Back</button><h2>🔍 Looking back: ${esc(d.title)}</h2>
    <div class="cols"><div class="then"><h3 style="margin-top:0">Back then — ${day(d.decided_on)}</h3>
      <div><b>You decided:</b> ${esc(d.choice||"—")}</div>${d.sure?`<div style="font-size:14px;color:var(--muted)">How sure you were: ${"●".repeat(d.sure)}${"○".repeat(5-d.sure)}</div>`:""}
-     <h3>Your reasons</h3>${ul(d.reasons)}<h3>What you expected</h3>${ul(d.benefits)}${d.costs.length?`<h3>What you worried about</h3>${ul(d.costs)}`:""}</div>
+     <h3>Your reasons</h3>${ul(d.reasons)}<h3>What you expected</h3>${ul(d.benefits)}${d.costs.length?`<h3>What you worried about</h3>${ul(d.costs)}`:""}
+     ${(d.log||[]).length?`<h3>Your notes along the way</h3>${d.log.map(n=>`<div style="margin-bottom:6px"><small style="color:var(--muted)">${day(n.at)}</small><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")}`:""}</div>
     <div class="now"><h3 style="margin-top:0">Now — ${day(S.today)}</h3>
      <label style="display:grid;gap:4px"><b>What really happened? The real benefits (and problems)</b><textarea id="rReal" placeholder="e.g. Homework is faster, but the new computer was more money than I thought…"></textarea></label>
      ${d.benefits.length?`<div><b>Did what you expected come true?</b>${d.benefits.map((b,i)=>`<div class="brow">${esc(b)}<div class="chips" data-i="${i}">${["yes","partly","no"].map(k=>`<button class="chip" data-k="${k}">${MK[k]}</button>`).join("")}</div></div>`).join("")}</div>`:""}
