@@ -117,3 +117,4 @@
 - 2026-12-14 Family skins (bw104, headless): picked Dad Ron, Mom Rosa, Max and Pip in My look; each preview showed the right model and look number (16384/32768/49152/65536); clicking an outfit afterwards cleared the family pick (look 2). No game errors.
 - 2026-12-14 More looks (bw105, headless): clicked all 16 hair styles with several new hair colours; each preview drew the right style (grid picture checked), look numbers saved, an old Beanie look still reads as Beanie. No game errors.
 - 2026-12-14 Coordinates (bw106, headless): box showed on a new world; tap C hid it and saved "0", tap again showed it; holding C crouched without toggling the box. No game errors.
+- 2026-12-14 Pets in multiplayer (bw107, two headless browsers through the real game server after restart + /api/health ok): Hosty named a glimmer newt "Glimmer"; Buddy saw newt "Glimmer" at the same spot (77.5, 31, -59.5); removing it on Hosty removed Buddy's copy. No game errors.

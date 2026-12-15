@@ -5475,8 +5475,8 @@ function netLeave(why){if(!NET.on)return;const wasGuest=NET.guest;try{navigator.
 function netGone(why){if(!NET.on)return;netLeave(why);}
 let netLast=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.25,(n-netLast)/1000);netLast=n;if(playing)netTick(dt);},50);   // its own timer: keeps going while a chest or the bag is open
 addEventListener("pagehide",()=>{if(NET.on&&!NET.host){try{navigator.sendBeacon("/api/blocks/"+NET.code+"/leave",new Blob([JSON.stringify({player:NET.me,token:NET.token})],{type:"application/json"}));}catch(e){}}});
-function netTick(dt){if(!NET.on)return;netDraw(dt);NET.t-=dt;if(NET.t>0||NET.busy)return;NET.t=.16;NET.busy=true;
-  const body={player:NET.me,token:NET.token,since:NET.since,ev:NET.ev,s:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2),+P.pitch.toFixed(2),heldId()||0,swing>0?1:0,DIM,MODE==="creative"?1:0,myLook(),armCodes(),...rideState()],edits:NETOUT.splice(0,800)};
+function netTick(dt){if(!NET.on)return;netDraw(dt);petsDraw(dt);NET.t-=dt;if(NET.t>0||NET.busy)return;NET.t=.16;NET.busy=true;
+  const body={player:NET.me,token:NET.token,since:NET.since,ev:NET.ev,s:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2),+P.pitch.toFixed(2),heldId()||0,swing>0?1:0,DIM,MODE==="creative"?1:0,myLook(),armCodes(),...rideState()],edits:NETOUT.splice(0,800),pets:petsOut()};
   if(NET.host){body.clock=+clock.toFixed(5);body.rain=RAIN.on?(RAIN.storm?2:1):0;}
   if(NET.chat.length)body.chat=NET.chat.shift();if(NET.cmds.length)body.cmd=NET.cmds.shift();if(NET.hits&&NET.hits.length)body.hit=NET.hits.splice(0,8);if(NET.dropOut&&NET.dropOut.length)body.drops=NET.dropOut.splice(0,20);if(NET.pickOut&&NET.pickOut.length)body.pick=NET.pickOut.splice(0,20);vehSync();if(NET.vehOut&&NET.vehOut.length)body.veh=NET.vehOut.splice(0,30);
   if(NET.standOut&&NET.standOut.length&&!(WIN&&WIN.type==="chest"))body.chest=NET.standOut.shift();else if(WIN&&WIN.type==="chest"&&Array.isArray(CHESTS[WIN.key])&&!/^ring/.test(WIN.key)){const j=JSON.stringify(CHESTS[WIN.key]);if(j!==NET.chestSent[WIN.key]){NET.chestSent[WIN.key]=j;body.chest=[WIN.key,CHESTS[WIN.key]];}}
@@ -5512,13 +5512,27 @@ function netSee(p){let o=NET.P[p.id];if(!p.s||p.s[7]!==DIM){if(o)o.g.visible=fal
   const lk=p.s[9]!=null?p.s[9]:null;if(!o||o.name!==p.name||o.look!==lk){const old=o&&o.g.position.clone();if(o)netDrop(p.id);o=NET.P[p.id]={g:netPMesh(p.id,p.name,lk),name:p.name,s:p.s,host:p.host,look:lk,arm:-1};if(old)o.g.position.copy(old);else o.g.position.set(p.s[0],p.s[1],p.s[2]);}
   if((p.s[10]||0)!==o.arm)netArm(o,p.s[10]||0);
   if((p.s[5]||0)!==o.held)netHeld(o,p.s[5]||0);
-  o.s=p.s;o.host=p.host;o.g.visible=true;}
+  o.s=p.s;o.host=p.host;o.g.visible=true;petsSee(o,p.id,p.pets);}
 // what a friend is holding shows in their right hand
 const netHeldMat=new THREE.MeshBasicMaterial({map:tex,alphaTest:.5,side:THREE.DoubleSide});netHeldMat.userData.c=new THREE.Color(0xffffff);
 function netHeld(o,id){const U=o.g.userData;o.held=id;if(U.heldM){U.heldM.parent.remove(U.heldM);U.heldM.geometry.dispose();U.heldM=null;}
   const B=BL[id];if(!id||!B||!B.t)return;if(!U.mats.includes(netHeldMat))U.mats.push(netHeldMat);
   const m=new THREE.Mesh(heldGeo(B),netHeldMat),flat=m.geometry.type==="PlaneGeometry";m.scale.setScalar(flat?2:.9);m.position.set(0,flat?-.78:-.7,flat?-.3:-.16);m.rotation.set(flat?-.7:0,flat?.75:.6,flat?0:.2);U.arms[1].add(m);U.heldM=m;}
-function netDrop(id){const o=NET.P[id];if(!o)return;if(o.veh){scene.remove(o.veh);o.veh=null;}removePerson(o.g);delete NET.P[id];}
+function netDrop(id){const o=NET.P[id];if(!o)return;if(o.veh){scene.remove(o.veh);o.veh=null;}petsDrop(id);removePerson(o.g);delete NET.P[id];}
+// 2026-12-14 (Barbara: "make other animals visible to multiplayer — my glimmer newt named Glimmer, my friend can't see it"):
+// each player's own creatures (tamed or given a name tag) travel with their position; friends see a copy that follows them, name tag included.
+function petsOut(){const out=[];for(const m of MOBS){if(!(m.tamed||m.name)||m.netp||m.K.boss||m.g.userData.segs)continue;const p=m.g.position;
+  if(Math.hypot(p.x-P.x,p.z-P.z)>96)continue;out.push([m.kind,m.name||"",+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2),+(m.yaw||0).toFixed(2),m.sit?1:0]);if(out.length>=12)break;}return out;}
+function petsSee(o,pid,list){o.pets=o.pets||{};const keep={};(Array.isArray(list)?list:[]).forEach((d,i)=>{if(!Array.isArray(d)||!KINDS[d[0]])return;const key=i+":"+d[0]+":"+d[1];keep[key]=1;let q=o.pets[key];
+    if(!q){q=o.pets[key]={g:mobMesh(d[0]),kind:d[0],name:String(d[1]||"").slice(0,20),walk:0};q.g.position.set(d[2],d[3],d[4]);nameSprite(q);}
+    q.to=[d[2],d[3],d[4]];q.yaw=d[5];q.sit=d[6];});
+  for(const k in o.pets)if(!keep[k])petGone(o.pets[k]),delete o.pets[k];}
+function petGone(q){scene.remove(q.g);q.g.traverse(x=>{if(x.isMesh)x.geometry.dispose();});for(const m of q.g.userData.mats||[])m.dispose();}
+function petsDrop(id){const o=NET.P[id];if(!o||!o.pets)return;for(const k in o.pets)petGone(o.pets[k]);o.pets={};}
+function petsDraw(dt){for(const id in NET.P){const o=NET.P[id];if(!o.pets)continue;for(const k in o.pets){const q=o.pets[k],p=q.g.position;q.g.visible=o.g.visible;if(!q.to)continue;
+  const dx=q.to[0]-p.x,dy=q.to[1]-p.y,dz=q.to[2]-p.z,d=Math.hypot(dx,dz);if(d>20)p.set(...q.to);else{const f=Math.min(1,dt*8);p.x+=dx*f;p.y+=dy*f;p.z+=dz*f;}
+  let r=(q.yaw||0)-q.g.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));q.g.rotation.y+=r*Math.min(1,dt*8);
+  const legs=q.g.userData.legs||[];q.walk+=Math.min(d,1)*dt*12;const sw=Math.sin(q.walk)*.6*Math.min(1,d*3);legs.forEach((lg,j)=>lg.rotation.x=j%2?sw:-sw);}}}
 function netDraw(dt){const L=DIM?(DIM===2?.9:.8):.1+.9*dayLight()**2;
   for(const id in NET.P){const o=NET.P[id],g=o.g,s=o.s;if(!g.visible||!s)continue;const k=Math.min(1,dt*10),ox=g.position.x,oz=g.position.z;
     g.position.x+=(s[0]-ox)*k;g.position.y+=(s[1]-g.position.y)*k;g.position.z+=(s[2]-oz)*k;let dy=s[3]-g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));g.rotation.y+=dy*k;

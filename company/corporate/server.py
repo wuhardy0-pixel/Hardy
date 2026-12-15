@@ -3746,7 +3746,7 @@ def _bw_player(r, x, host=False):
     p = {"id": pid, "name": name, "token": _secrets.token_urlsafe(12), "seen": _time.time(), "s": None, "left": False, "host": host}
     r["players"].append(p); return p
 def _bw_players(r):
-    return [{"id": p["id"], "name": p["name"], "host": p["host"], "s": p["s"]} for p in _bw_live(r)]
+    return [{"id": p["id"], "name": p["name"], "host": p["host"], "s": p["s"], "pets": p.get("pets") or []} for p in _bw_live(r)]
 def _bw_auth(code, x):
     r = BW_ROOMS.get((code or "").upper()[:6])
     if not r or r.get("closed"): return None, None, (jsonify(error="That world isn't open any more."), 410)
@@ -3829,6 +3829,11 @@ def bw_tick(code):
         now = _time.time()
         s = x.get("s")
         if isinstance(s, list) and len(s) >= 8: me["s"] = [round(_sr_num(v, 1e7), 2) for v in s[:14]]   # 9 = look, 10 = armour, 11-13 = what you ride (2026-12-12)
+        pe = x.get("pets")   # 2026-12-14: your tamed / named creatures, so friends see them: [kind, name, x, y, z, yaw, sitting]
+        if isinstance(pe, list):
+            me["pets"] = [[re.sub(r"[^a-z0-9_]", "", str(d[0]))[:16], re.sub(r"[\x00-\x1f<>]", "", str(d[1] or ""))[:20]] +
+                          [round(_sr_num(v, 1e7), 2) for v in d[2:6]] + [1 if d[6:7] == [1] else 0]
+                          for d in pe[:12] if isinstance(d, list) and len(d) >= 6]
         new = _bw_edits(x.get("edits"), me["id"])
         if new:
             r["log"].extend(new); r["seq"] += len(new)
