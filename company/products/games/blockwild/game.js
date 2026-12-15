@@ -1937,6 +1937,32 @@ function makePerson(seed,look,role,parent=scene){
       case 3:
         F(0,.489,0,.532,.14,.53,coat);F(0,.431,0,.552,.061,.55,trim);
         F(-.112,.588,.049,.132,.106,.13,trim);break;
+      // 2026-12-14 (Barbara: "add more options for looks like more different hair style"): 12 more hair styles
+      case 4: // Mohawk
+        F(0,.6,.03,.11,.2,.5,hair);for(let i=0;i<4;i++)F(0,.71,-.17+i*.13,.08,.06,.08,shade(hair,1.15));break;
+      case 5: // Afro
+        F(0,.47,.03,.68,.42,.64,hair);for(const sd of [-1,1])F(sd*.3,.24,.04,.12,.3,.5,hair);F(0,.34,.31,.6,.4,.12,shade(hair,.9));break;
+      case 6: // Long hair
+        F(0,.04,.22,.5,.62,.1,hair);for(const sd of [-1,1])F(sd*.25,.1,.04,.06,.5,.36,hair);F(0,-.25,.22,.44,.06,.1,shade(hair,.85));break;
+      case 7: // Bob
+        for(const sd of [-1,1])F(sd*.255,.18,-.03,.07,.3,.44,hair);F(0,.18,.225,.53,.3,.08,hair);F(0,.5,-.07,.5,.05,.36,shade(hair,1.12));break;
+      case 8: // Space buns
+        for(const sd of [-1,1]){F(sd*.17,.57,.03,.18,.16,.18,hair);F(sd*.17,.5,.03,.2,.03,.2,trim);}break;
+      case 9: // Braid
+        for(let i=0;i<5;i++)F(0,.22-i*.12,.27+(i?.02:0),.12-i*.008,.1,.1,i%2?shade(hair,.85):hair);F(0,-.38,.29,.09,.06,.08,trim);break;
+      case 10: // Spiky
+        for(let i=0;i<3;i++)for(let j=0;j<3;j++)F((i-1)*.15,.54+((i+j)%2)*.04,(j-1)*.15,.09,.14+((i*j)%2)*.06,.09,shade(hair,(i+j)%2?.9:1.12));break;
+      case 11: // Top bun
+        F(0,.56,.06,.22,.18,.22,hair);F(0,.51,.06,.24,.04,.24,trim);break;
+      case 12: // Cowboy hat
+        F(0,.5,0,.76,.04,.76,leather);F(0,.6,0,.46,.18,.46,shade(leather,1.15));F(0,.54,0,.47,.04,.47,trim);for(const sd of [-1,1])F(sd*.36,.53,0,.06,.04,.76,leather);break;
+      case 13: // Headband
+        F(0,.4,0,.5,.06,.5,trim);F(.2,.44,-.26,.1,.1,.04,trim);F(.2,.44,-.28,.04,.04,.02,gold);break;
+      case 14: // Curly
+        for(let i=0;i<4;i++)for(let j=0;j<4;j++)F(-.18+i*.12,.5+((i+j)%2)*.03,-.18+j*.12,.11,.08,.11,shade(hair,(i+j)%2?.86:1.12));
+        for(const sd of [-1,1])for(let k=0;k<3;k++)F(sd*.25,.35-k*.1,.05,.06,.08,.3,shade(hair,k%2?.9:1.08));break;
+      case 15: // Bandana
+        F(0,.49,0,.52,.1,.52,trim);F(0,.43,.27,.1,.1,.06,trim);F(.05,.33,.3,.08,.14,.03,shade(trim,.85));for(let i=0;i<3;i++)F(-.15+i*.15,.49,-.265,.04,.04,.01,0xffffff);break;
       default:
         F(-.072,.501,-.06,.277,.072,.31,hair);F(.117,.478,-.168,.133,.089,.136,shade(hair,1.18));
     }
@@ -5592,7 +5618,7 @@ function bedTp(){if(ME.dead)return;if(DIM){chatLine("🛏️ Beds only work in t
 const OUTFITS=[["Explorer","#f08a20","#2f4a8a","#dddddd","#ffb050"],["Ocean","#2a8ad8","#1e2e4a","#f0f0f0","#7ac8ff"],["Forest","#3a9a4a","#5a3e22","#3a2a1a","#a0e070"],["Berry","#c03a8a","#3a2a5a","#ffffff","#ff90d0"],
   ["Sunny","#f0d030","#3a5ab0","#e04040","#ffffff"],["Ninja","#24242c","#1a1a20","#24242c","#d02020"],["Knight","#b02a2a","#6a6a72","#4a4a50","#f0c040"],["Snowy","#eef4ff","#7aa0d0","#5a7ab0","#a0d8ff"],
   ["Royal","#6a3ac0","#d0a020","#3a2060","#ffe070"],["Lava","#ff5a10","#3a1a10","#1a0a08","#ffd040"],["Astronaut","#e8e8f0","#c8c8d4","#5a5a66","#3a8ad8"],["Pirate","#f4f0e0","#3a2a1a","#1a1410","#c02020"]];
-const SKINS=["#f6d8b8","#e0b48a","#c08a5a","#8a5a3a","#5a3a22","#7ad07a"],HAIRS=["#6a3a1a","#1a1410","#e0c050","#b04a1a","#e8e8e8","#3a6ae0","#ff7ac0","#40c060"];
+const SKINS=["#f6d8b8","#e0b48a","#c08a5a","#8a5a3a","#5a3a22","#7ad07a","#f0c098","#a8704a","#8ab8f0","#b08ad8"],HAIRS=["#6a3a1a","#1a1410","#e0c050","#b04a1a","#e8e8e8","#3a6ae0","#ff7ac0","#40c060","#8a3ad0","#20b0b0","#d02030","#f4e8b0","#ff8a20","#707078"];
 const ARMPAL=[null,"#8a5a32","#d0d4da","#5ad8e0","#4a2e34","#e08a20","#c8744a"];
 function armCode(s){if(!s||!BL[s.id]||!BL[s.id].armor)return 0;if(/^Copper /.test(BL[s.id].n))return 6;return {1:1,2:2,3:3,4:4,9:5}[BL[s.id].armor.tier]||0;}
 function armCodes(){return armCode(ARM[0])|armCode(ARM[1])<<4|armCode(ARM[2])<<8|armCode(ARM[3])<<12;}
@@ -5601,8 +5627,9 @@ function myLook(){let v=0;try{v=+localStorage.getItem("blockwild.look")||0;}catc
 // Stored in bits 14-16 of the look number, so friends see them too; picking any outfit/skin/hair afterwards goes back to your own look.
 const FAMILY=[["Dad Ron","🧔","#3a8a5a","#b89a6a","#5a3a22","#d02a2a","#e0b48a","#5a3418",0],["Mom Rosa","👩","#1a9a9a","#1a9a9a","#7a2a4a","#ffd060","#c08a5a","#c8502a",0],
   ["Max","🛹","#6a3ac0","#22222a","#f0f0f0","#ff7a1a","#f6d8b8","#1a1410",0],["Pip","🎵","#f08ab0","#6ad0a0","#f0f0f0","#ff5a9a","#8a5a3a","#3a2414",0]];
-function lookCols(v){v=+v||0;const ch=(v>>14)&7;if(ch&&FAMILY[ch-1]){const f=FAMILY[ch-1];return {style:f[8],shirt:f[2],pants:f[3],shoes:f[4],acc:f[5],skin:f[6],hair:f[7],name:f[0],char:ch};}const o=OUTFITS[(v&15)%OUTFITS.length],sk=SKINS[((v>>4)&15)%SKINS.length]||SKINS[1],hr=HAIRS[((v>>8)&15)%HAIRS.length]||HAIRS[0];return {style:(v>>12)&3,shirt:o[1],pants:o[2],shoes:o[3],acc:o[4],skin:sk,hair:hr,name:o[0]};}
-function lookSet(part,i){let v=myLook();if(part==="c")v=(v&~(7<<14))|(i<<14);else v&=~(7<<14);if(part==="c");else if(part==="o")v=(v&~15)|i;else if(part==="s")v=(v&~(15<<4))|(i<<4);else if(part==="style")v=(v&~(3<<12))|(i<<12);else v=(v&~(15<<8))|(i<<8);try{localStorage.setItem("blockwild.look",String(v));}catch(e){}lookApply();lookUI();}
+const HSTYLES=["Tousled","Ponytail","Flower","Beanie","Mohawk","Afro","Long","Bob","Space buns","Braid","Spiky","Top bun","Cowboy hat","Headband","Curly","Bandana"];
+function lookCols(v){v=+v||0;const ch=(v>>14)&7;if(ch&&FAMILY[ch-1]){const f=FAMILY[ch-1];return {style:f[8],shirt:f[2],pants:f[3],shoes:f[4],acc:f[5],skin:f[6],hair:f[7],name:f[0],char:ch};}const o=OUTFITS[(v&15)%OUTFITS.length],sk=SKINS[((v>>4)&15)%SKINS.length]||SKINS[1],hr=HAIRS[((v>>8)&15)%HAIRS.length]||HAIRS[0];return {style:((v>>12)&3)|(((v>>17)&3)<<2),shirt:o[1],pants:o[2],shoes:o[3],acc:o[4],skin:sk,hair:hr,name:o[0]};}
+function lookSet(part,i){let v=myLook();if(part==="c")v=(v&~(7<<14))|(i<<14);else v&=~(7<<14);if(part==="c");else if(part==="o")v=(v&~15)|i;else if(part==="s")v=(v&~(15<<4))|(i<<4);else if(part==="style")v=(v&~(3<<12)&~(3<<17))|((i&3)<<12)|((i>>2&3)<<17);else v=(v&~(15<<8))|(i<<8);try{localStorage.setItem("blockwild.look",String(v));}catch(e){}lookApply();lookUI();}
 function lookApply(){
   const look=myLook(),model=makePerson(look,lookCols(look),"player",null);
   arm.geometry.dispose();arm.geometry=model.userData.arms[0].geometry.clone();
@@ -5617,7 +5644,7 @@ function lookUI(){const v=myLook(),cv=$("#lookPv");if(cv)drawMe(cv);
   const row=(id,list,part,cur,lab)=>{const el=$(id);if(!el)return;el.innerHTML=`<b>${lab}</b>`+list.map((c,i)=>`<button data-p="${part}" data-i="${i}" class="${i===cur?"on":""}" title="${Array.isArray(c)?c[0]:""}" style="background:${Array.isArray(c)?`linear-gradient(${c[1]} 55%,${c[2]} 55%)`:c}">${Array.isArray(c)?`<span>${c[0]}</span>`:""}</button>`).join("");};
   const own=!((v>>14)&7);row("#lkOutfit",OUTFITS,"o",own?v&15:-1,"Outfit");row("#lkSkin",SKINS,"s",own?(v>>4)&15:-1,"Skin");row("#lkHair",HAIRS,"h",own?(v>>8)&15:-1,"Hair");
   const ch=(v>>14)&7,fe=$("#lkFam");if(fe)fe.innerHTML="<b>Family</b>"+[["Me","🙂"],...FAMILY].map((f,i)=>`<button data-p="c" data-i="${i}" class="fam ${i===ch?"on":""}" title="${f[0]}">${f[1]} ${f[0]}</button>`).join("");
-  $("#lkStyle").innerHTML="<b>Hair style</b>"+["Tousled","Ponytail","Flower","Beanie"].map((name,i)=>`<button data-p="style" data-i="${i}" class="${i===((v>>12)&3)?"on":""}">${name}</button>`).join("");
+  $("#lkStyle").innerHTML="<b>Hair style</b>"+HSTYLES.map((name,i)=>`<button data-p="style" data-i="${i}" class="${i===(((v>>12)&3)|(((v>>17)&3)<<2))?"on":""}">${name}</button>`).join("");
   document.querySelectorAll("#looks button[data-p]").forEach(b=>b.onclick=()=>lookSet(b.dataset.p,+b.dataset.i));}
 $("#lookB").onclick=()=>{$("#looks").classList.remove("hidden");$("#pause").classList.add("hidden");lookUI();};
 $("#lookBack").onclick=()=>{$("#looks").classList.add("hidden");if(playing&&!TOUCH)lock();else if(playing)$("#pause").classList.remove("hidden");};
