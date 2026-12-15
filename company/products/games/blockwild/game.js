@@ -5203,6 +5203,13 @@ addEventListener("keydown",e=>{if(e.target&&e.target.id==="signTxt"){if((e.code=
   if(e.code==="Space"&&(MODE==="creative"||ME.canFly)&&!e.repeat&&!P.ride){const t=performance.now();if(t-lastSpace<300){P.fly=!P.fly;P.vy=0;ME.peak=null;}lastSpace=t;}
   if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();});
 addEventListener("keyup",e=>{keys[e.code]=false;});
+// 2026-12-14 (Barbara: "add like a coordinate you can hide with c and open with c"): 📍 X/Y/Z box in the top corner.
+// A quick tap of C hides or shows it (remembered); holding C still crouches / goes down as before.
+let posOn=true,cTap=0;try{posOn=localStorage.getItem("blockwild.coords")!=="0";}catch(e){}
+function posShow(){const el=$("#pos");if(el)el.classList.toggle("off",!posOn);}posShow();
+addEventListener("keydown",e=>{if(e.code==="KeyC"&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||""))cTap=performance.now();});
+addEventListener("keyup",e=>{if(e.code!=="KeyC"||!cTap)return;const quick=performance.now()-cTap<250;cTap=0;if(!quick||!playing)return;
+  posOn=!posOn;try{localStorage.setItem("blockwild.coords",posOn?"1":"0");}catch(e){}posShow();toast(posOn?"📍 Coordinates on (tap C to hide)":"📍 Coordinates hidden (tap C to show)",1200);});
 $("#resume").onclick=()=>lock();
 
 // ---------------- saving (on this device) ----------------
@@ -5287,7 +5294,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   {const hid=playing&&heldId();if(hid&&(hid===ID.GNOMEFINDER||hid===ID.HOMESTONECOMPASS||hid===ID.TREASUREDETECTOR||hid===ID.VILLAGEFINDER)){const t=v25HeldText(hid);if($("#held").textContent!==t)$("#held").textContent=t;}else if(hid===ID.COMPASS||hid===ID.CLOCK){let t;if(DIM){t=hid===ID.COMPASS?"🧭 The needle spins and spins…":"🕐 The clock hands whirl — no sun down here!";}else if(hid===ID.COMPASS){const g=ME.spawn||START;const dx=g.x+.5-P.x,dz=g.z+.5-P.z,d=Math.hypot(dx,dz);
       let rel=Math.atan2(-dx,-dz)-P.yaw;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const k=((Math.round(-rel/(Math.PI/4))%8)+8)%8;t=d<3?`🧭 You're here — ${ME.spawn?"your bed":"where you started"}`:`🧭 ${"↑↗→↘↓↙←↖"[k]} ${Math.round(d)} blocks to ${ME.spawn?"your bed":"where you started"}`;}
     else{const c=clock;t=`🕐 ${c<.05||c>.95?"Sunrise soon":c<.2?"Morning":c<.3?"Midday":c<.45?"Afternoon":c<.55?"Sunset":"Night — monsters are out"}`;}if($("#held").textContent!==t)$("#held").textContent=t;}}
-  $("#pos").textContent=`${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)}`;
+  if(posOn)$("#pos").innerHTML=`📍 <b>X</b> ${Math.floor(P.x)} &nbsp;<b>Y</b> ${Math.floor(P.y)} &nbsp;<b>Z</b> ${Math.floor(P.z)}`;
   paintPortrait(now);wilderness(now,day,under,sunA);R.render(scene,cam);}
 requestAnimationFrame(frame);
 function monLabel(){const t=`👾 Monsters at night: ${MONSTERS?"On":"Off"}`;["#monA","#monB"].forEach(q=>{const b=$(q);if(b)b.textContent=t;});}
