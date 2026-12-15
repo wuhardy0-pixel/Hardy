@@ -2232,6 +2232,12 @@ function aabbHit(x0,y0,z0,x1,y1,z1){for(let bx=Math.floor(x0);bx<=Math.floor(x1)
     if(!BL[b].shape){if(by>=Math.floor(y0))return true;continue;}
     for(const q of boxesOf(b,bx,by,bz,true))if(bx+q[0]<x1&&bx+q[3]>x0&&by+q[1]<y1&&by+q[4]>y0&&bz+q[2]<z1&&bz+q[5]>z0)return true;}return false;}
 const boxHit=(x,y,z)=>aabbHit(x-HW,y,z-HW,x+HW,y+PH-.001,z+HW);
+// 2026-12-14 (Barbara: "players can't go into blocks on teleport"): after any teleport (/tp, bring a friend, Shadow pearl, bed, warp pad)
+// lift the player to the first open space above; if the ground there hasn't loaded yet, hold them still until it has, then check again.
+function tpUnstick(){if(!boxHit(P.x,P.y,P.z))return;let y=Math.floor(P.y)+1;while(y<CH-2&&boxHit(P.x,y,P.z))y++;P.y=y;P.vy=0;ME.peak=null;}
+function tpSafe(){ME.tpFix=2.5;if(CHUNKS.has(ck(Math.floor(P.x/CS),Math.floor(P.z/CS))))tpUnstick();}
+function tpTick(dt){if(!(ME.tpFix>0)||ME.dead)return;if(!CHUNKS.has(ck(Math.floor(P.x/CS),Math.floor(P.z/CS)))){ME.tpFix=Math.max(ME.tpFix,1);ME.tpY=ME.tpY??P.y;P.y=ME.tpY;P.vx=P.vy=P.vz=0;return;}
+  ME.tpY=null;ME.tpFix-=dt;tpUnstick();}
 const onLadder=()=>{for(const dy of [.1,1]){const B_=BL[get(Math.floor(P.x),Math.floor(P.y+dy),Math.floor(P.z))],s=B_.shape;if(s==="ladder"||B_.climb)return 1;if(s==="scaffold")return 2;}return 0;};
 function spawn(){let x=.5,z=.5;
   // start next to a village when there is one nearby
@@ -2632,7 +2638,7 @@ function stepThrown(dt){for(let i=THROWN.length-1;i>=0;i--){const T2=THROWN[i],p
     if(hit){end=true;if(T2.kind==="snow")hitMob(hit,(hit.K.gloop||hit.K.imp||hit.kind==="hopper")?3:0,T2.v.x,T2.v.z);}
     if(solid(get(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z))))end=true;
     if(end){if(/wind/.test(T2.kind))windBurst(p.x-T2.v.x*.02,p.y-T2.v.y*.02,p.z-T2.v.z*.02,T2.by,T2.kind==="wind");burstColor(p.x,p.y,p.z,T2.kind==="snow"?0xffffff:T2.kind==="hex"?0x8a3ac0:0xa040ff,8);if(T2.kind==="hex")pop(3500,.2,.2);if(T2.kind==="pearl"&&!ME.dead){let x=p.x,y=p.y,z=p.z;const b=T2.v.clone().normalize();for(let k=0;k<20&&boxHit(x,y,z);k++){x-=b.x*.2;y+=.2;z-=b.z*.2;}
-        if(P.ride)dismount();P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;ME.peak=null;ME.iframe=0;hurtMe(2,undefined,undefined,"A Shadow pearl landing hurt a bit.");pop(1200,.4,.3);}
+        if(P.ride)dismount();P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;ME.peak=null;tpSafe();ME.iframe=0;hurtMe(2,undefined,undefined,"A Shadow pearl landing hurt a bit.");pop(1200,.4,.3);}
       scene.remove(T2.m);THROWN.splice(i,1);}}}
 function throwHeld(kind){const d=new THREE.Vector3(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch)+.08,-Math.cos(P.yaw)*Math.cos(P.pitch));throwIt(kind,new THREE.Vector3(P.x,P.y+EYE-.1,P.z).addScaledVector(d,.5),null,d,null);takeHeld(1);swing=1;}
 // golems: a pumpkin on top of two snow blocks makes a snow golem; on a T of four iron blocks, an iron golem
@@ -3622,7 +3628,7 @@ function starshellBrain(m,dt,dx,dz,dist){const U=m.g.userData;m.oT=(m.oT||0)-dt;
   if(U.head)U.head.position.y+=((m.open?.95:.75)-U.head.position.y)*Math.min(1,dt*8);m.vx=m.vz=0;
   if(m.open&&m.cool<=0&&dist<16&&!ME.dead&&!K_off()){const p=m.g.position,from=new THREE.Vector3(p.x,p.y+.7,p.z),me=new THREE.Vector3(P.x,P.y+1,P.z);if(canSee(from,me)){m.cool=2.5;throwIt("lift",from,me,null,m);}}return [0,0];}
 function skyHop(){const ox=P.x,oy=P.y,oz=P.z;for(let k=0;k<20;k++){const x=Math.floor(P.x+(Math.random()-.5)*16),z=Math.floor(P.z+(Math.random()-.5)*16);for(let y=Math.floor(P.y)+8;y>Math.floor(P.y)-8;y--)if(solid(get(x,y-1,z))&&!solid(get(x,y,z))&&!solid(get(x,y+1,z))&&!BL[get(x,y,z)].water){
-      if(P.ride)dismount();burstColor(ox,oy+1,oz,0xb070d0,12);P.x=x+.5;P.y=y;P.z=z+.5;P.vx=P.vy=P.vz=0;ME.peak=null;burstColor(P.x,P.y+1,P.z,0xb070d0,12);pop(1200,.4,.2);return true;}}return false;}
+      if(P.ride)dismount();burstColor(ox,oy+1,oz,0xb070d0,12);P.x=x+.5;P.y=y;P.z=z+.5;P.vx=P.vy=P.vz=0;ME.peak=null;tpSafe();burstColor(P.x,P.y+1,P.z,0xb070d0,12);pop(1200,.4,.2);return true;}}return false;}
 function v21Use(t,k){const id=heldId();if(t.b===ID.PUMPKIN&&id===ID.SHEARS){set(t.x,t.y,t.z,ID.CARVEDPUMPKIN);give(ID.SEEDS,1);wearHeld();swing=1;pop(1800,.1,.25);burst(t.x,t.y,t.z,ID.PUMPKIN,true);toast("You carved the pumpkin! Wear it on your head and Shadow walkers won't mind you looking at them.",3000);return true;}return false;}
 function v21Tick(dt){if(!dt)return;raidTick(dt);let el=document.getElementById("pumpkinV");const on=ARM[0]&&ARM[0].id===ID.CARVEDPUMPKIN&&!WIN;
   if(on&&!el){el=document.createElement("div");el.id="pumpkinV";el.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 42% 30% at 30% 45%,transparent 60%,rgba(0,0,0,0) 61%),radial-gradient(ellipse 42% 30% at 70% 45%,transparent 60%,rgba(0,0,0,0) 61%),radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(120,50,0,.55) 75%,rgba(60,20,0,.85) 100%)";document.body.appendChild(el);}
@@ -5271,7 +5277,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(!playing){titleView(now);return;}
   const active=playing&&!ME.dead&&!bagOpen()&&(locked||window.__bwFree);
   if(playing){const y0=P.y;if(!bagOpen()&&!ME.dead&&(locked||window.__bwFree)){const px=P.x,pz=P.z;step(dt);fallCheck();needs(active?dt:0,Math.hypot(P.x-px,P.z-pz)>.001,keys.ShiftLeft||keys.ShiftRight);}
-    loadChunks();stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);furnTick(dt);stepLit(active?dt:0);stepRain(dt);stepBoats(active?dt:0);stepFishing(dt);stepCarts(active?dt:0);stepFire(active?dt:0);stepThrown(active?dt:0);stepOrbs(dt);brewTick(dt);stepRockets(dt);if(playing)rsTick(dt);stepTrids(active?dt:0);stepMap();stepCamps(active?dt:0);cageTick(active?dt:0);hushTick(active?dt:0);v17Tick(active?dt:0);v18Tick(active?dt:0);v19Tick(active?dt:0);v20Tick(active?dt:0);v21Tick(active?dt:0);v22Tick(active?dt:0);hopperTick(dt);beaconTick(dt);brushStep(active?dt:0);if(active)stepFx(dt);stepSigns(dt);stepStorm(dt);stepMusic();pvpTick(active?dt:0);dropTick(dt);techTick(active?dt:0);dayKillTick(active?dt:0);
+    loadChunks();tpTick(dt);stepVillagers(dt);stepMobs(dt,active);stepBits(dt);clock=(clock+dt/600)%1;ME.atkCool=Math.max(0,ME.atkCool-dt);furnTick(dt);stepLit(active?dt:0);stepRain(dt);stepBoats(active?dt:0);stepFishing(dt);stepCarts(active?dt:0);stepFire(active?dt:0);stepThrown(active?dt:0);stepOrbs(dt);brewTick(dt);stepRockets(dt);if(playing)rsTick(dt);stepTrids(active?dt:0);stepMap();stepCamps(active?dt:0);cageTick(active?dt:0);hushTick(active?dt:0);v17Tick(active?dt:0);v18Tick(active?dt:0);v19Tick(active?dt:0);v20Tick(active?dt:0);v21Tick(active?dt:0);v22Tick(active?dt:0);hopperTick(dt);beaconTick(dt);brushStep(active?dt:0);if(active)stepFx(dt);stepSigns(dt);stepStorm(dt);stepMusic();pvpTick(active?dt:0);dropTick(dt);techTick(active?dt:0);dayKillTick(active?dt:0);
     if(!ME.dead&&inPortal()){if(!P.portalLock){P.portalT=(P.portalT||0)+dt;if(P.portalT>(MODE==="creative"?.6:2.2)){P.portalT=0;if(portalHere()===ID.SKYPORTAL)skyTravel();else if(DIM!==2)travel();}}}else{P.portalT=0;P.portalLock=false;}growT-=dt;if(growT<=0){growT=1;growTick();}
     target=(locked||window.__bwFree)?aim():null;outline.visible=!!target;if(target)outline.position.set(target.x+.5,target.y+.5,target.z+.5);
     if(mouseL&&target&&MODE==="survival"){const k=target.x+","+target.y+","+target.z;if(dig.at!==k){dig.at=k;dig.t=0;}dig.t+=dt;const need=Math.max(.05,digTime(target.b));
@@ -5562,10 +5568,10 @@ function netCommand(t){chatLine(`<i>${esc(t)}</i>`,"me");if(/^\/(bed|home)\b/i.t
     const who=a[1]||"me";if(who==="all"){netSetMode(m);send(0,{k:"mode",m});say(`🎮 Everyone is in ${m} now.`);return;}const p=netWho(who);if(!p){say(`No player called "${esc(who)}".`,"err");return;}if(p.me)netSetMode(m);else send(p.id,{k:"mode",m});say(`🎮 ${esc(p.name)} is in ${m} now.`);return;}
   if(c==="give"){let who=a[0],nm=a.slice(1),n=1;if(nm.length&&/^\d+$/.test(nm[nm.length-1]))n=Math.min(640,+nm.pop());const id=itemByName(nm.join(" "));if(!id){say(`I don't know the item "${esc(nm.join(" "))}".`,"err");return;}
     const giveMe=()=>{give(id,n);hud();};if(who==="all"){giveMe();send(0,{k:"give",id,n});say(`🎁 Everyone got ${n} ${esc(BL[id].n)}.`);return;}const p=netWho(who||"me");if(!p){say(`No player called "${esc(who)}".`,"err");return;}if(p.me)giveMe();else send(p.id,{k:"give",id,n});say(`🎁 ${esc(p.name)} got ${n} ${esc(BL[id].n)}.`);return;}
-  if(c==="tp"){if(a.length>=3&&a.slice(0,3).every(v=>/^-?\d+(\.\d+)?$/.test(v))){P.x=+a[0]+.5;P.y=Math.max(1,Math.min(CH-2,+a[1]));P.z=+a[2]+.5;P.vx=P.vy=P.vz=0;ME.peak=null;say(`🌀 Jumped to ${a[0]}, ${a[1]}, ${a[2]}.`);return;}
+  if(c==="tp"){if(a.length>=3&&a.slice(0,3).every(v=>/^-?\d+(\.\d+)?$/.test(v))){P.x=+a[0]+.5;P.y=Math.max(1,Math.min(CH-2,+a[1]));P.z=+a[2]+.5;P.vx=P.vy=P.vz=0;ME.peak=null;tpSafe();say(`🌀 Jumped to ${a[0]}, ${a[1]}, ${a[2]}.`);return;}
     const p=netWho(a[0]);if(!p||p.me){say("Who? Try /tp Sam, /tp Sam here, or /tp 100 40 -20.","err");return;}
     if((a[1]||"").toLowerCase()==="here"){if(DIM){say("Go back to the overworld first.","err");return;}send(p.id,{k:"tp",x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2)});say(`🌀 Bringing ${esc(p.name)} to you.`);return;}
-    if(!p.s||p.s[7]!==DIM){say(`${esc(p.name)} isn't in this world right now.`,"err");return;}P.x=p.s[0]+.8;P.y=p.s[1]+.2;P.z=p.s[2];P.vx=P.vy=P.vz=0;ME.peak=null;say(`🌀 You went to ${esc(p.name)}.`);return;}
+    if(!p.s||p.s[7]!==DIM){say(`${esc(p.name)} isn't in this world right now.`,"err");return;}P.x=p.s[0]+.8;P.y=p.s[1]+.2;P.z=p.s[2];P.vx=P.vy=P.vz=0;ME.peak=null;tpSafe();say(`🌀 You went to ${esc(p.name)}.`);return;}
   if(c==="fly"){let who=a[0]||"me",o=(a[1]||"").toLowerCase();if(/^(on|off)$/.test(who.toLowerCase())){o=who.toLowerCase();who="me";}
     if(who==="all"){const on=o!=="off";netFly(on);send(0,{k:"fly",on});say(on?"🕊️ Everyone can fly now — double-tap Space.":"🕊️ Flying is off for everyone.");return;}
     const p=netWho(who);if(!p){say(`No player called "${esc(who)}".`,"err");return;}const on=o?o==="on":(p.me?!ME.canFly:true);if(p.me)netFly(on);else send(p.id,{k:"fly",on});say(on?`🕊️ ${esc(p.name)} can fly now.`:`🕊️ ${esc(p.name)} can't fly any more.`);return;}
@@ -5578,7 +5584,7 @@ function netFly(on){ME.canFly=!!on;if(!on&&MODE!=="creative"&&P.fly){P.fly=false
 function netHeal(){ME.hp=20;ME.food=20;ME.air=10;bars();burstColor(P.x,P.y+1.2,P.z,0xff6080,12);}
 function netRunCmd(c,from){if(admRun(c,from))return;if(c.k==="mode"&&(c.m==="creative"||c.m==="survival")){netSetMode(c.m);toast(`🎮 ${from||"The host"} switched you to ${c.m}.`,2200);}
   else if(c.k==="give"&&BL[c.id]&&c.n>0){give(c.id,Math.min(640,c.n));hud();toast(`🎁 ${from||"The host"} gave you ${c.n} ${BL[c.id].n}.`,2200);}
-  else if(c.k==="tp"&&Number.isFinite(c.x)){if(DIM){toast("The host wants you — go back to the overworld.",2000);return;}P.x=c.x+.8;P.y=c.y+.2;P.z=c.z;P.vx=P.vy=P.vz=0;ME.peak=null;toast(`🌀 ${from||"The host"} brought you over.`,1800);}
+  else if(c.k==="tp"&&Number.isFinite(c.x)){if(DIM){toast("The host wants you — go back to the overworld.",2000);return;}P.x=c.x+.8;P.y=c.y+.2;P.z=c.z;P.vx=P.vy=P.vz=0;ME.peak=null;tpSafe();toast(`🌀 ${from||"The host"} brought you over.`,1800);}
   else if(c.k==="fly"){netFly(c.on);toast(c.on?`🕊️ ${from||"The host"} let you fly! ${TOUCH?"Tap ⬆ twice":"Double-tap Space"} to take off.`:`🕊️ ${from||"The host"} turned your flying off.`,2600);}
   else if(c.k==="heal"){netHeal();toast(`❤️ ${from||"The host"} healed you.`,1600);}
   else if(c.k==="say"&&c.text){toast(`📣 ${from}: ${String(c.text).slice(0,120)}`,4000);}
@@ -5637,7 +5643,7 @@ function dayKillTick(dt){if(!dt||!MOD("daykill")||DIM||isNight())return;dkT-=dt;
 // 2026-12-12 (Barbara: "add command to tp to your bed"): /bed or /home takes you to the bed you last slept in (or set with a right-click)
 function bedTp(){if(ME.dead)return;if(DIM){chatLine("🛏️ Beds only work in the overworld — go back through the portal first.","err");return;}
   const s=ME.spawn;if(!s){chatLine("🛏️ You don't have a bed yet — right-click a bed to make it yours.","err");return;}
-  if(P.ride)dismount();burstColor(P.x,P.y+1,P.z,0xa040ff,12);P.x=s.x+.5;P.z=s.z+.5;P.y=s.y+1;while(boxHit(P.x,P.y,P.z)&&P.y<CH-2)P.y++;P.vx=P.vy=P.vz=0;ME.peak=null;
+  if(P.ride)dismount();burstColor(P.x,P.y+1,P.z,0xa040ff,12);P.x=s.x+.5;P.z=s.z+.5;P.y=s.y+1;while(boxHit(P.x,P.y,P.z)&&P.y<CH-2)P.y++;tpSafe();P.vx=P.vy=P.vz=0;ME.peak=null;
   burstColor(P.x,P.y+1,P.z,0xa040ff,16);tone(300,900,.35,"sine",.06);const b=get(s.x,s.y,s.z);chatLine(b===ID.BED?"🛏️ Back at your bed.":"🛏️ Back where you wake up (your bed isn't there any more).","sys");}
 // 2026-12-12 (Barbara: "add different character looks and also make armor show on the players"): 👕 My look in the pause menu —
 // pick an outfit, skin and hair; friends see your look, and whatever armour you wear shows on you (helmet, chestplate, leggings, boots).

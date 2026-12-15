@@ -118,3 +118,4 @@
 - 2026-12-14 More looks (bw105, headless): clicked all 16 hair styles with several new hair colours; each preview drew the right style (grid picture checked), look numbers saved, an old Beanie look still reads as Beanie. No game errors.
 - 2026-12-14 Coordinates (bw106, headless): box showed on a new world; tap C hid it and saved "0", tap again showed it; holding C crouched without toggling the box. No game errors.
 - 2026-12-14 Pets in multiplayer (bw107, two headless browsers through the real game server after restart + /api/health ok): Hosty named a glimmer newt "Glimmer"; Buddy saw newt "Glimmer" at the same spot (77.5, 31, -59.5); removing it on Hosty removed Buddy's copy. No game errors.
+- 2026-12-14 Safe teleports (bw108, headless): /tp 8 blocks into the ground nearby → landed on open space (air at feet and head, ground below); /tp 600 blocks away at y 5 (ground not loaded) → held until loaded, then in open space with ground below. No game errors.
