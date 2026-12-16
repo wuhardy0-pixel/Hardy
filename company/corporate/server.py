@@ -3852,7 +3852,7 @@ def bw_tick(code):
         fx = x.get("fx")   # 2026-12-15: explosions and fireworks, shown on every screen
         if isinstance(fx, list):
             for f in fx[:10]:
-                if not isinstance(f, dict) or f.get("k") not in ("boom", "fw", "push"): continue
+                if not isinstance(f, dict) or f.get("k") not in ("boom", "fw", "push", "beam", "slam", "dark"): continue
                 _bw_event(r, "fx", by=me["id"], fk=f["k"], x=round(_sr_num(f.get("x"), 1e7), 2), y=round(_sr_num(f.get("y"), 1e4), 2),
                           z=round(_sr_num(f.get("z"), 1e7), 2), rad=round(_sr_num(f.get("r"), 8), 1), dim=int(_sr_num(f.get("dim"), 9)))
         mh = x.get("mhit")   # 2026-12-14: hitting a friend's animal — passed on to the game that runs that animal
