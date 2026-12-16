@@ -3768,6 +3768,16 @@ def _bw_since(r, since, cap=6000):
     log = r["log"]; first = r["seq"] - len(log)          # log[i] has seq first+i+1
     i = max(0, int(since) - first) if isinstance(since, (int, float)) else 0
     return [[first + j + 1] + log[j] for j in range(i, min(len(log), i + cap))]
+def _bw_since_for(r, since, me_id, cap=1500, scan=20000):
+    # 2026-12-16 (Barbara: a friend saw her frozen in place): a tick gets only OTHER players' block changes, at most `cap`
+    # of them, and the seq it got up to, so a big build arrives in pieces without skipping any and without echoing your own
+    log = r["log"]; first = r["seq"] - len(log)
+    i = min(len(log), max(0, int(since) - first)) if isinstance(since, (int, float)) else 0
+    out, j, end = [], i, min(len(log), i + scan)
+    while j < end and len(out) < cap:
+        if log[j][5] != me_id: out.append([first + j + 1] + log[j])
+        j += 1
+    return out, first + j
 @app.post("/api/blocks/create")
 def bw_create():
     if (request.content_length or 0) > BW_SNAP_MAX: return jsonify(error="This world is too big to share right now."), 413
@@ -3928,7 +3938,8 @@ def bw_tick(code):
         if not me["host"] and (not host or host["left"] or now - host["seen"] > 60):
             r["closed"] = True; return jsonify(error="🏠 The host closed their world, so you went home."), 410
         ev = x.get("ev") if isinstance(x.get("ev"), int) else 0
-        return jsonify(ok=True, edits=_bw_since(r, x.get("since", 0)), seq=r["seq"], events=[e for e in r["events"] if e["n"] > ev],
+        eds, upto = _bw_since_for(r, x.get("since", 0), me["id"])
+        return jsonify(ok=True, edits=eds, seq=upto, events=[e for e in r["events"] if e["n"] > ev],
                        players=_bw_players(r), clock=r["clock"], age=round(now - r["clock_t"], 2), rain=r["rain"],
                        need_snap=bool(me["host"] and r.get("need_snap")))
 @app.post("/api/blocks/<code>/leave")
