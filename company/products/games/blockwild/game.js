@@ -6330,12 +6330,18 @@ function petsDraw(dt){for(const id in NET.P){const o=NET.P[id];if(!o.pets)contin
   let r=(q.yaw||0)-q.g.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));q.g.rotation.y+=r*Math.min(1,dt*8);
   const legs=q.g.userData.legs||[];q.walk+=Math.min(d,1)*dt*12;const sw=Math.sin(q.walk)*.6*Math.min(1,d*3);legs.forEach((lg,j)=>lg.rotation.x=j%2?sw:-sw);}}}
 // friends' poses: crouching (lower and bent), flying (legs trail, arms out), swimming (lying forward, arms stroking)
-function netPose(o,f,dt){const g=o.g,U=g.userData,cr=!!(f&2),fl=!!(f&4)&&!(f&8),sw=!!(f&8);const tx=sw?-1.25:cr?-.38:fl?-.18:0;
-  U.torso.rotation.x+=(tx*(sw?0:1)-U.torso.rotation.x)*Math.min(1,dt*10);g.rotation.x+=((sw?tx:0)-g.rotation.x)*Math.min(1,dt*8);
-  g.rotation.order="YXZ";g.scale.y+=((cr?.84:1)-g.scale.y)*Math.min(1,dt*10);
+// 2026-12-16 (Barbara: "make the crouch better, in multiplayer it looks ugly"): a crouching friend now leans forward from the HIPS into a low
+// sneak — head, arms and legs stay joined to the body, nothing is squashed, and they are under one block tall so they fit the tunnels they crawl through
+function netPose(o,f,dt){const g=o.g,U=g.userData,cr=!!(f&2)&&!(f&8),fl=!!(f&4)&&!(f&8),sw=!!(f&8);const tx=sw?-1.25:fl?-.18:0;
+  U.cr=(U.cr||0)+((cr?1:0)-(U.cr||0))*Math.min(1,dt*10);const c=U.cr<.002?0:U.cr;
+  const a=1.12*c,ca=Math.cos(a),sa=Math.sin(a),oz=.42*c,hipT=.78-.36*c,ty=hipT-.78*ca,tz=.78*sa+oz;
+  U.torso.rotation.x=sw?0:(c>0?-a:U.torso.rotation.x+(tx-U.torso.rotation.x)*Math.min(1,dt*10));U.torso.position.set(0,c>0?ty:0,c>0?tz:0);
+  U.head.position.set(0,ty+1.47*ca,tz-1.47*sa);for(let j=0;j<2;j++){const sd=j?1:-1;U.arms[j].position.set(sd*.335,ty+1.41*ca,tz-1.41*sa);U.legs[j].position.set(sd*.114,.75-.33*c,oz);
+    U.legs[j].rotation.x=U.legs[j].rotation.x*(1-.65*c)-1.02*c;if(c>0&&!(j===1&&(f&1)))U.arms[j].rotation.x*=1-.5*c;}
+  g.rotation.x+=((sw?tx:0)-g.rotation.x)*Math.min(1,dt*8);g.rotation.order="YXZ";g.scale.y=1;
   if(fl){U.legs[0].rotation.x=U.legs[1].rotation.x=.35;U.arms[0].rotation.z=.5;if(!(f&1))U.arms[1].rotation.z=-.5;}else{U.arms[0].rotation.z=0;U.arms[1].rotation.z=0;}
   if(sw){const t=performance.now()/260;U.arms[0].rotation.x=Math.sin(t)*1.4-1.4;if(!(f&1))U.arms[1].rotation.x=-Math.sin(t)*1.4-1.4;U.legs[0].rotation.x=Math.sin(t*2)*.4;U.legs[1].rotation.x=-Math.sin(t*2)*.4;}
-  if(cr)U.head.rotation.x+=.3;}
+}
 function netDraw(dt){const L=DIM?(DIM===2?.9:.8):.1+.9*dayLight()**2;
   for(const id in NET.P){const o=NET.P[id],g=o.g,s=o.s;if(!g.visible||!s)continue;const k=Math.min(1,dt*10),ox=g.position.x,oz=g.position.z;
     g.position.x+=(s[0]-ox)*k;g.position.y+=(s[1]-g.position.y)*k;g.position.z+=(s[2]-oz)*k;let dy=s[3]-g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));g.rotation.y+=dy*k;
