@@ -2704,6 +2704,7 @@ function showAgentPreview(plan){
     pendingAgentPlan=null;
     pendingEvidenceTexts=[];
     pendingEvidenceSource="typed";
+    pendingReceiptImage=null;
     $("#agentPreview").classList.add("hidden");
     addAgentBubble("Okay — I did not save anything (and no evidence was recorded). I lowered the score of those guesses so the local agent can improve.");
   };
@@ -2772,6 +2773,11 @@ function confirmAgentPlan(){
   }
   pendingEvidenceTexts=[];
   pendingEvidenceSource="typed";
+  if(pendingReceiptImage&&window.__currentTranscriptId){
+    const rc={id:makeId("R"),transcriptId:window.__currentTranscriptId,person:users[activeUserId]?.name||"User",dateTime:new Date().toISOString(),signatureData:"",imageData:pendingReceiptImage};
+    db.receipts.push(rc);backendSaveReceipt(rc).catch(err=>console.warn("Backend evidence save failed:",err));
+  }
+  pendingReceiptImage=null;
 
   // 1) Create requested accounts first.
   for(const a of pendingAgentPlan.actions){
@@ -3162,6 +3168,37 @@ $("#agentInput").addEventListener("input",()=>{
 });
 
 $("#agentSend").onclick=runAgent;
+
+// ---- Receipt photos (Barbara, 2026-12-15): snap a receipt → the server reads every item and price, checks they add up
+// to the printed total, and proposes one expense per category. Nothing is saved until "Save all"; the photo is kept as evidence.
+let pendingReceiptImage=null;
+$("#receiptBtn").onclick=()=>{$("#receiptFile").value="";$("#receiptFile").click();};
+$("#receiptFile").onchange=async()=>{
+  const file=$("#receiptFile").files[0];if(!file)return;
+  if(!hasAgent()){addAgentBubble("🔒 Reading receipts is part of the Standard plan ($10/month) — this profile is on Free. Upgrade in Settings → Plan.");return;}
+  const base=backendBase();
+  if(!base){addAgentBubble("⚠️ Set the Backend URL in Settings first — the receipt reader runs on the server.");return;}
+  const btn=$("#receiptBtn");btn.disabled=true;btn.textContent="Reading…";
+  try{
+    let img=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);});
+    img=await shrinkImageDataUrl(img,1800,0.85);          // big enough to read small print
+    const bub=document.createElement("div");bub.className="bubble user";bub.textContent="📷 Receipt photo";
+    const im=document.createElement("img");im.className="receiptThumb";im.src=img;im.alt="Receipt photo";bub.appendChild(im);
+    $("#agentChat").appendChild(bub);$("#agentChat").scrollTop=$("#agentChat").scrollHeight;
+    addAgentBubble("Reading the receipt… (about 10–20 seconds)");
+    const res=await fetch(base+"/api/receipt/read",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:img,context:bookkeepingContext()})});
+    let j={};try{j=await res.json();}catch{}
+    if(!res.ok)throw new Error(j.error||`The receipt reader returned ${res.status}.`);
+    if(j.needs_clarification){addAgentBubble("❓ "+(j.question||"I couldn't read that receipt."));return;}
+    const checked=validateAgentPlan(normalizeApiPlan(j));
+    if(!checked.ok){addAgentBubble(`⚠️ I did not prepare this entry because validation caught a problem: ${checked.error}`);return;}
+    pendingEvidenceTexts=[(j.summary||"Receipt photo").replace(/^🧾 /,"Receipt photo — ")];pendingEvidenceSource="photo";
+    pendingReceiptImage=img;
+    addAgentBubble(`${checked.plan.summary} Please check the entries below — tap “Edit entries” to change anything — then “Save all”.`);
+    showAgentPreview(checked.plan);
+  }catch(err){addAgentBubble("⚠️ "+(err.message||err));}
+  finally{btn.disabled=false;btn.textContent="📷 Receipt";}
+};
 $("#agentInput").addEventListener("keydown",e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==="Enter") runAgent();
 });

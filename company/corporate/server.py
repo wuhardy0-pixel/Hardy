@@ -6283,6 +6283,125 @@ def agent():
                        summary="", total=0, actions=[])
     return jsonify(plan)
 
+# ---- Receipt photos (Barbara, 2026-12-15): "take pictures of receipts and then it logs a transaction based on the items and logs the price correctly".
+# Gemini reads the photo (store, date, every line with its price, discounts, tax, tip, total, how it was paid). The SERVER does the arithmetic:
+# items − discounts + tax + tip must equal the printed total; the items are grouped by account category and the tax is shared out
+# over the groups so the entries add up to the printed total to the cent. The app shows the usual "Ready to save" preview first.
+RECEIPT_CATEGORIES = ["Supplies", "Supplies Expense", "Equipment", "Cost of Goods Sold", "R&D Expense", "Meals Expense",
+                      "Utilities Expense", "Rent Expense", "Travel Expense", "Other Expense"]
+RECEIPT_PROMPT = ("You read a photo of a shopping receipt for a small 3D-printing business's books. Copy what is PRINTED — never guess or invent. "
+    "Return JSON: {\"readable\": true|false, \"store\": str, \"date\": \"YYYY-MM-DD\" or \"\", \"items\": [{\"name\": short plain name, \"qty\": number, "
+    "\"price\": the LINE TOTAL in dollars as printed for that line (after any per-item discount shown right under it), \"category\": one of "
+    + json.dumps(RECEIPT_CATEGORIES) + "}], \"discount\": total of whole-receipt discounts/coupons not already taken off a line (positive number, 0 if none), "
+    "\"tax\": number (0 if none), \"tip\": number (0 if none), \"total\": the final TOTAL / amount paid as printed, \"paid_with\": \"cash\"|\"card\"|\"other\"|\"\"}. "
+    "Categories: filament, resin, spools, raw materials to make products later = Supplies; small things used up right away (tape, glue, pens, cleaning) = "
+    "Supplies Expense; tools, printers, machines lasting over a year = Equipment; food and drinks = Meals Expense; gas, parking, hotel = Travel Expense; "
+    "anything else = Other Expense. Dates: two-digit years are 20XX. Prices are numbers without $ signs. "
+    "If the picture is not a receipt or the total cannot be read, set readable=false and items=[].")
+
+def _receipt_num(v):
+    try:
+        x = float(str(v).replace("$", "").replace(",", "").strip())
+        return x if x == x and abs(x) < 1e7 else 0.0
+    except Exception:
+        return 0.0
+
+def receipt_plan(r, today, accounts):
+    """The AI's reading → a BookKeep plan (one expense per category) whose amounts add up to the printed total exactly."""
+    items = []
+    for it in (r.get("items") or [])[:80]:
+        if not isinstance(it, dict): continue
+        price = round(_receipt_num(it.get("price")), 2)
+        if price == 0: continue
+        cat = it.get("category") if it.get("category") in RECEIPT_CATEGORIES else "Other Expense"
+        qty = _receipt_num(it.get("qty")) or 1
+        items.append({"name": str(it.get("name") or "item").strip()[:60], "qty": qty, "price": price, "category": cat})
+    disc, tax, tip = (round(abs(_receipt_num(r.get(k))), 2) for k in ("discount", "tax", "tip"))
+    total = round(_receipt_num(r.get("total")), 2)
+    items_sum = round(sum(i["price"] for i in items), 2)
+    computed = round(items_sum - disc + tax + tip, 2)
+    if total <= 0: total = computed
+    if total <= 0 or not items:
+        return None, "I couldn't read the items and total on that receipt. Try a sharper, flatter photo in good light."
+    check = "matches" if abs(computed - total) < 0.015 else "differs"
+    # group the items by category, then share (total − items) out over the groups in proportion, to the cent
+    groups = {}
+    for i in items: groups.setdefault(i["category"], []).append(i)
+    base = {c: round(sum(i["price"] for i in L), 2) for c, L in groups.items()}
+    pos = sum(v for v in base.values() if v > 0) or 1
+    cents = {c: round(v * 100) for c, v in base.items()}
+    extra = round(total * 100) - sum(cents.values())          # tax + tip − discount (+ any reading difference), in cents
+    shares = {c: (extra * max(v, 0) / pos) for c, v in base.items()}
+    for c in cents: cents[c] += int(shares[c])
+    left = round(total * 100) - sum(cents.values())
+    for c in sorted(cents, key=lambda c: -base[c]):            # the leftover cents go to the biggest groups
+        if left == 0: break
+        step = 1 if left > 0 else -1; cents[c] += step; left -= step
+    date = str(r.get("date") or "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or date > today or date < f"{int(today[:4]) - 1}-01-01": date = today
+    accts = [(a, "") if isinstance(a, str) else (str(a.get("name") or ""), str(a.get("type") or "")) for a in accounts if isinstance(a, (str, dict))][:50]
+    names = [n for n, _ in accts if n]
+    cash = next((n for n, t in accts if n and re.search(r"cash", n + " " + t, re.I)), None)
+    card = next((n for n, t in accts if n and re.search(r"card|credit|debit|checking|bank", n + " " + t, re.I)), None)
+    paid = r.get("paid_with")
+    account = (cash or "Cash") if paid == "cash" else (card or cash or (names[0] if names else "Cash"))
+    store = str(r.get("store") or "").strip()[:50] or "a store"
+    actions = []
+    if not any(a.lower() == account.lower() for a in names):
+        actions.append({"kind": "create_account", "name": account, "type": "Cash" if account == "Cash" else "Bank", "entry": None})
+    for c, L in sorted(groups.items(), key=lambda kv: -base[kv[0]]):
+        amt = round(cents[c] / 100, 2)
+        if amt <= 0: continue
+        what = ", ".join(f"{i['name']}{' ×' + format(i['qty'], 'g') if i['qty'] != 1 else ''} ${i['price']:.2f}" for i in L)
+        actions.append({"kind": "transaction", "name": None, "type": None, "entry": {
+            "date": date, "type": "expense", "accountName": account, "toAccountName": None, "category": c, "amount": amt,
+            "note": f"{store}: {what}"[:300], "ticker": None, "shares": None}})
+    extras = " + ".join(x for x in [f"tax ${tax:.2f}" if tax else "", f"tip ${tip:.2f}" if tip else ""] if x) + (f" − discount ${disc:.2f}" if disc else "")
+    summary = (f"🧾 Receipt from {store}, {date}: {len(items)} item{'s' if len(items) != 1 else ''} ${items_sum:.2f}" + (f" {extras}" if extras else "")
+               + f" = ${total:.2f}." + ("" if check == "matches" else f" ⚠️ The items and tax add up to ${computed:.2f}, not the printed ${total:.2f} — I used the printed total; please check the photo."))
+    plan = {"needs_clarification": False, "question": "", "summary": summary, "total": 0, "actions": actions}
+    return plan, None
+
+@app.post("/api/receipt/read")
+def receipt_read():
+    x = request.get_json(silent=True) or {}
+    m = re.match(r"^data:(image/(?:jpeg|png|webp|heic|heif));base64,([A-Za-z0-9+/=]+)$", str(x.get("image") or ""))
+    if not m: return jsonify(error="Please choose a photo of the receipt."), 400
+    if len(m.group(2)) > 8_000_000: return jsonify(error="That photo is too big — try again (the app shrinks it first)."), 400
+    today = str((x.get("context") or {}).get("today") or "")[:10]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today): today = datetime.date.today().isoformat()
+    body = {"contents": [{"role": "user", "parts": [{"inlineData": {"mimeType": m.group(1), "data": m.group(2)}}, {"text": RECEIPT_PROMPT}]}],
+            "generationConfig": {"temperature": 0, "maxOutputTokens": 8192, "responseMimeType": "application/json"}}
+    r, errs = None, []
+    for model in STOCK_GEMINI_MODELS:
+        try:
+            url = f"https://aiplatform.googleapis.com/v1/projects/hardywu-site-758a/locations/global/publishers/google/models/{model}:generateContent"
+            req = _sk_ur.Request(url, json.dumps(body).encode(), {"Authorization": "Bearer " + _stock_gtoken(), "Content-Type": "application/json"})
+            d = json.loads(_sk_ur.urlopen(req, timeout=120).read())
+            c = (d.get("candidates") or [{}])[0]
+            txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []) if not p.get("thought")).strip())
+            r = json.loads(txt) if txt else None
+            if isinstance(r, dict): break
+            errs.append(f"{model}: empty")
+        except Exception as e:                                              # noqa: BLE001
+            if getattr(e, "code", None) == 401: _stock_state["tok_exp"] = 0
+            errs.append(f"{model}: {getattr(e, 'code', '') or type(e).__name__}")
+    if not isinstance(r, dict):
+        print("[receipt] ai failed:", "; ".join(errs), flush=True)
+        if errs and all(e.endswith(": 400") for e in errs):   # Google refused the picture itself (broken or not an image)
+            return jsonify(needs_clarification=True, question="I couldn't open that photo. Try taking the picture again.", summary="", total=0, actions=[])
+        return jsonify(error="The receipt reader is busy right now — please try again in a minute."), 502
+    if r.get("readable") is False:
+        return jsonify(needs_clarification=True, question="I couldn't read a receipt in that photo. Try a sharper, flatter photo in good light.", summary="", total=0, actions=[])
+    plan, problem = receipt_plan(r, today, (x.get("context") or {}).get("accounts") or [])
+    if problem:
+        return jsonify(needs_clarification=True, question=problem, summary="", total=0, actions=[])
+    bad = validate_agent_plan(plan)
+    if bad:
+        return jsonify(needs_clarification=True, question=f"I couldn't prepare a safe entry from that receipt ({bad}).", summary="", total=0, actions=[])
+    plan["receipt"] = {"store": r.get("store") or "", "items": len(r.get("items") or [])}
+    return jsonify(plan)
+
 def rebuild_transcript_obj(r):
     return {"id":r["id"],"userId":r["user_id"],"userName":r["user_name"],
             "dateTime":r["date_time"],"date":r["date"],"speaker":r["speaker"],

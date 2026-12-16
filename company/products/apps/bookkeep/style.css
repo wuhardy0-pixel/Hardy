@@ -109,6 +109,8 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 
 .composerButtons{display:grid;gap:8px;align-content:stretch}
 .micBtn{background:#fff3cd;border-color:#f5c451;color:#5b4300}
+.receiptBtn{background:#e3f2fd;border-color:#7fb6e8;color:#0d3d66}
+.bubble img.receiptThumb{display:block;max-width:180px;max-height:220px;border-radius:8px;margin-top:6px}
 .micStatus{margin-top:6px;font-size:13px}
 .journalCard,.evidenceCard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
 .journalLine{display:grid;grid-template-columns:1fr 120px 120px;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -119,7 +121,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .modalCard label{display:grid;gap:6px;margin:10px 0}
 .modalCard input{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:9px}
 #signatureCanvas{width:100%;height:180px;background:white;border:1px solid var(--line);border-radius:8px;touch-action:none}
-@media(max-width:700px){.journalLine{grid-template-columns:1fr 90px 90px}.composerButtons{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.journalLine{grid-template-columns:1fr 90px 90px}.composerButtons{grid-template-columns:1fr 1fr 1fr}}
 
 #backendStatus{margin-top:8px}
 

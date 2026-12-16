@@ -764,3 +764,4 @@ sweep).
 ## 2026-09-16
 - Barbara: bosses need a cooldown and fewer bullets. Big bosses (Warden, Spike Lord, Overlord) now rest for ~1.4s after every attack ("RECHARGING"), spread shots 5→3 (wounded 7→5) and slower, rapid fire half as long and slower, frost ring 8→6 shots with a 3-shot gap, starfall slower, spike fields 4→3 (fury 7→5), 2 escorts instead of 3. Mini-bosses: Pyro has a quiet part in each cycle and a 3-shot fan, Cryo spins in bursts with 3 arms, Summoner calls 3 escorts less often.
 
+- 2026-12-15 Barbara: 📷 Receipt button on the Agent tab — snap or choose a receipt photo; the server (Gemini) reads store, date, every item and price, discounts, tax, tip, total and how it was paid, checks they add up to the printed total, groups items by category (Supplies, Supplies Expense, Equipment, Meals, …) and shares tax/discount out so the entries equal the printed total to the cent; usual Ready to save preview; the photo is kept as evidence. Standard plan and up.

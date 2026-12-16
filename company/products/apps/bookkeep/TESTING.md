@@ -330,3 +330,4 @@ yesterday / last-next weekday / August 12 / 8/12/2026 / 2026-08-12.
 Revenue), A/R invoice case, edit-a-transaction ($→ ledger+statements
 update, history kept), balance-sheet ✓ equation, evidence signature,
 no-"Unknown" sweep.
+- 2026-12-15 Receipt photos: made-up readings → 47.63 / 10.01 / 3.22 exact to the cent (tax, tip, discount, three $0.99 groups); a real receipt picture (MAKER SUPPLY CO., 4 items, -3.00 discount, 5.43 tax) read by Gemini → Supplies 41.23 + Equipment 25.77 + Supplies Expense 13.38 = 80.38, the printed total; broken picture → 'couldn't open that photo'. Browser (local copy, writes blocked): 📷 Receipt → preview with the 3 entries, Save all → 3 transactions + the photo as evidence. No errors.

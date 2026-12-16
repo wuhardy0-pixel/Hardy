@@ -68,7 +68,8 @@
           <div id="agentChat" class="agentChat">
             <div class="bubble bot">
               Try: <b>Sold computer for $100 and put it in Cash.</b><br>
-              Or: <b>Paid $45 for office supplies from Cash.</b>
+              Or: <b>Paid $45 for office supplies from Cash.</b><br>
+              Or tap <b>📷 Receipt</b> and take a photo of a receipt — I'll read every item and price.
             </div>
           </div>
 
@@ -78,6 +79,8 @@
             <textarea id="agentInput" rows="3" placeholder="Example: Sold computer for $100. Put it in Cash."></textarea>
             <div class="composerButtons">
               <button id="micBtn" type="button" class="micBtn">🎤 Speak</button>
+              <button id="receiptBtn" type="button" class="receiptBtn" title="Take or choose a photo of a receipt">📷 Receipt</button>
+              <input id="receiptFile" type="file" accept="image/*" hidden>
               <button id="agentSend" class="primary">Ask Agent</button>
             </div>
           </div>
@@ -445,6 +448,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20260830c"></script>
+  <script src="app.js?v=20261215r"></script>
 </body>
 </html>
