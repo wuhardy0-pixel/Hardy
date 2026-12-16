@@ -3953,6 +3953,76 @@ def bw_leave(code):
         else: _bw_event(r, "info", text=f"🚪 {me['name']} went home.")
         return jsonify(ok=True)
 
+# 2026-12-16 Barbara: "make an item that you type in a description into it and then it makes a brand new item that is not in the game
+# and it brings it to life". The Invention table sends the player's words here; Gemini designs the item inside what the game can
+# really do (a kind + one power + a 16x16 picture), with an original name. 25 inventions per player per day.
+BW_INV_USE, _bw_inv_lock = {}, threading.Lock()
+BW_INV_POWERS = {"block": ["glow", "bounce", "speed", "heal", "plain"],
+                 "food": ["heal", "speed", "jump", "float", "nightvision", "fireproof", "invisible", "plain"],
+                 "weapon": ["fire", "ice", "zap", "knockback", "lifesteal", "plain"],
+                 "wand": ["fire", "ice", "zap", "blast", "teleport", "heal", "grow", "launch"],
+                 "throw": ["fire", "ice", "zap", "blast", "heal", "teleport"],
+                 "creature": ["fire", "ice", "shove", "zap", "none"]}
+BW_INV_BODIES = ["wolf", "fox", "cat", "rabbit", "panda", "polarbear", "pig", "cow", "sheep", "goat", "parrot", "owl", "chicken"]
+@app.post("/api/blocks/invent")
+def bw_invent():
+    x = request.get_json(silent=True) or {}
+    text = re.sub(r"[\x00-\x1f<>]", " ", str(x.get("text") or "")).strip()[:300]
+    if len(text) < 3: return jsonify(error="Describe your invention in a few words first."), 400
+    who, day = (str(session.get("v_name") or ""), str(request.remote_addr or "?")), time.strftime("%Y-%m-%d")
+    with _bw_inv_lock:
+        for k in [k for k in BW_INV_USE if k[1] != day]: del BW_INV_USE[k]
+        if BW_INV_USE.get((who, day), 0) >= 25: return jsonify(error="That's 25 inventions today — the machine needs a rest! Come back tomorrow."), 429
+    kinds = "; ".join(f"{k}: powers {', '.join(v)}" for k, v in BW_INV_POWERS.items())
+    prompt = ("You design one new item for a friendly block-building game played by children. A child typed this idea:\n\"\"\"\n" + text + "\n\"\"\"\n"
+              "Turn it into ONE item the game can do. Pick the kind and ONE power from this list (nothing else is possible):\n" + kinds + "\n"
+              "block = a block you place (glow lights up, bounce launches you up when you step on it, speed makes you run fast on it, heal heals you while you stand on it). "
+              "food = something you eat. weapon = something you hit monsters with. wand = right-click to use a power. throw = something you throw. "
+              "creature = an egg that hatches a new pet animal friend; pick its body from: " + ", ".join(BW_INV_BODIES) + " and say if it fights monsters.\n"
+              "Rules: keep it kind and fun for children. Never real guns or real-world weapons: make a fantasy version instead (a bubble blaster, a sparkle sword). "
+              "Never use names of brands, games, films or famous characters: invent an original name (max 22 letters). If the idea is not OK for children, set ok to false.\n"
+              "Draw a 16x16 picture of it: 16 strings of exactly 16 characters each, '.' = see-through, '0'-'5' = colours from your palette. "
+              "A block's picture fills all 16x16 with no '.'; other items are drawn in the middle with a dark outline, like a game icon.\n"
+              "Reply with JSON only: {\"ok\":true,\"name\":\"...\",\"say\":\"one short sentence for the child saying what it does\",\"kind\":\"...\",\"power\":\"...\","
+              "\"strength\":1-3,\"body\":\"(creature only)\",\"fights\":true/false,\"colors\":[\"#rrggbb\", up to 6],\"pixels\":[16 strings]}")
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.9, "maxOutputTokens": 1500, "responseMimeType": "application/json"},
+            "safetySettings": [{"category": c, "threshold": "BLOCK_LOW_AND_ABOVE"} for c in
+                               ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT")]}
+    import urllib.request
+    url = f"https://aiplatform.googleapis.com/v1/projects/hardywu-site-758a/locations/global/publishers/google/models/{ELEM_LIB_MODEL}:generateContent"
+    try:
+        req = urllib.request.Request(url, json.dumps(body).encode(), {"Authorization": "Bearer " + _gcloud_token(), "Content-Type": "application/json"})
+        d = json.load(urllib.request.urlopen(req, timeout=40))
+        c = (d.get("candidates") or [{}])[0]
+        txt = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", [])).strip()
+        m = re.search(r"\{.*\}", txt, re.S)
+        j = json.loads(m.group(0)) if m else {}
+    except Exception as e:
+        print("blocks invent:", repr(e)[:200])
+        return jsonify(error="The Invention table is thinking too hard — try again in a moment."), 502
+    if not isinstance(j, dict) or not j.get("ok"):
+        return jsonify(error="The Invention table can't make that one. Try a different idea!"), 200
+    kind = j.get("kind") if j.get("kind") in BW_INV_POWERS else "wand"
+    power = j.get("power") if j.get("power") in BW_INV_POWERS[kind] else BW_INV_POWERS[kind][0]
+    name = re.sub(r"[^A-Za-z0-9 '\-]", "", str(j.get("name") or "")).strip()[:22] or "Mystery thing"
+    cols = [c for c in (j.get("colors") or []) if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)][:6] or ["#ffcc33", "#333333"]
+    pix = []
+    for row in (j.get("pixels") or [])[:16]:
+        row = re.sub(r"[^.0-5]", ".", str(row))[:16].ljust(16, ".")
+        pix.append("".join(ch if ch == "." or int(ch) < len(cols) else "0" for ch in row))
+    while len(pix) < 16: pix.append("." * 16)
+    try: strength = max(1, min(3, int(j.get("strength") or 2)))
+    except (TypeError, ValueError): strength = 2
+    out = {"name": name, "say": re.sub(r"[\x00-\x1f<>]", "", str(j.get("say") or ""))[:140], "kind": kind, "power": power, "strength": strength,
+           "colors": cols, "pixels": pix}
+    if kind == "creature":
+        out["body"] = j.get("body") if j.get("body") in BW_INV_BODIES else "wolf"
+        out["fights"] = bool(j.get("fights"))
+    with _bw_inv_lock:
+        BW_INV_USE[(who, day)] = BW_INV_USE.get((who, day), 0) + 1
+    return jsonify(ok=True, item=out)
+
 # ============================ Football Sim online (2026-12-11) =================
 # Two browsers find each other here (room code + the WebRTC offer/answer), then talk directly:
 # the host's game runs the match and streams it; the friend's buttons and both microphones go
