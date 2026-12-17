@@ -3960,8 +3960,8 @@ def bw_leave(code):
 # per hit then it will do that"): the item carries its own list of abilities with the child's exact numbers (damage, range, cooldown,
 # seconds) and a creature has its own body, size, health, speed, wings and flying.
 BW_INV_USE, _bw_inv_lock = {}, threading.Lock()
-BW_INV_KINDS = ["block", "food", "weapon", "wand", "throw", "creature"]
-BW_INV_WHEN = {"block": ["step"], "food": ["eat"], "weapon": ["hit", "use"], "wand": ["use"], "throw": ["use"], "creature": ["auto"]}
+BW_INV_KINDS = ["block", "food", "weapon", "wand", "throw", "creature", "ride"]
+BW_INV_WHEN = {"block": ["step"], "food": ["eat"], "weapon": ["hit", "use"], "wand": ["use"], "throw": ["use"], "creature": ["auto"], "ride": ["use"]}
 BW_INV_WHAT = ["beam", "shoot", "blast", "melee", "heal", "teleport", "launch", "grow", "buff", "bounce", "push", "glow"]
 BW_INV_EL = ["fire", "ice", "zap", "poison", "water", "light", "none"]
 BW_INV_BUFF = ["speed", "jump", "float", "nightvision", "fireproof", "invisible", "regen", "strength"]
@@ -3982,22 +3982,25 @@ def bw_invent():
     prompt = ("You design one new item for a friendly block-building game played by children. A child typed this idea:\n\"\"\"\n" + text + "\n\"\"\"\n"
               "Make it exactly what they asked for, using only what the game can do:\n"
               "kind: block (you place it), food (you eat it), weapon (you hit monsters with it), wand (right-click to use), throw (you throw it), "
-              "creature (an egg that hatches a pet that follows you and is brought to life).\n"
+              "creature (an egg that hatches a pet that follows you and is brought to life), "
+              "ride (something you get on and ride or fly: a flying sword, a magic carpet, a hoverboard, a rocket, a car, a broom — NOT an animal; a rideable animal is a creature with ridable true).\n"
               "abilities: a list of 1-4 abilities, each {when, what, element, damage, range, cooldown, buff, seconds, amount}.\n"
-              " when: block -> step (standing on it); food -> eat; weapon -> hit (when it hits a monster) or use (right-click); wand/throw -> use; creature -> auto (the pet uses it on monsters by itself).\n"
+              " when: block -> step (standing on it); food -> eat; weapon -> hit (when it hits a monster) or use (right-click); wand/throw -> use; creature -> auto (the pet uses it on monsters by itself); ride -> use (right-click while riding it).\n"
               " what: beam (an instant laser/ray/breath line), shoot (a flying ball/bullet/fireball), blast (an explosion where it lands or around the target), melee (a bite/punch/slash), "
               "heal (heals you), teleport, launch (throws you up into the air), grow (flowers grow around you), buff (gives you a power for some seconds), bounce (block only), push (knocks monsters far away), glow (block only: it lights up).\n"
               " element: fire, ice, zap, poison, water, light or none.  buff: speed, jump, float, nightvision, fireproof, invisible, regen, strength.\n"
               " damage = damage per hit (monsters have 10-260 health; a sword does 6). range = blocks. cooldown = seconds between uses. seconds = how long a buff lasts. amount = hearts healed or how high you bounce.\n"
               "USE EXACTLY THE NUMBERS THE CHILD GIVES (if they say 200 damage per hit, damage is 200; if they say it can fly, it flies). If they give no number, choose a fair one.\n"
               "For a creature also give creature: {body, size, health, speed, flies, wings, fights}. body is the closest of: " + ", ".join(BW_INV_BODIES) +
-              " (any dragon, drake or wyvern -> dragon, flies true). size 0.3-4 (1 = normal), health, speed 0.5-4, fights = true if it attacks monsters.\n"
+              " (any dragon, drake or wyvern -> dragon, flies true). size 0.3-4 (1 = normal), health, speed 0.5-4, fights = true if it attacks monsters, ridable = true if you can ride it.\n"
+              "For a ride also give ride: {pose, flies, speed, size}. pose = flat (you stand on it: swords, carpets, boards, brooms) or upright (you sit in it: cars, rockets, karts). "
+              "speed = blocks per second (walking is 4, fast is 20, super fast 40). size = length in blocks (1-6). For a ride draw the picture from ABOVE with its front at the TOP for flat, or from the SIDE with its front pointing RIGHT for upright.\n"
               "Rules: keep it kind and fun for children. Never real guns or real-world weapons: make a fantasy version instead (a bubble blaster, a sparkle laser). "
               "Never use names of brands, games, films or famous characters: invent an original name (max 22 letters). If the idea is not OK for children, set ok to false.\n"
               "Draw a 16x16 picture of it: 16 strings of exactly 16 characters each, '.' = see-through, '0'-'5' = colours from your palette. "
               "A block's picture fills all 16x16 with no '.'; other items are drawn in the middle with a dark outline, like a game icon.\n"
               "Reply with JSON only: {\"ok\":true,\"name\":\"...\",\"say\":\"one short sentence for the child saying what it does, with its numbers\",\"kind\":\"...\","
-              "\"abilities\":[...],\"creature\":{...} or null,\"colors\":[\"#rrggbb\", up to 6],\"pixels\":[16 strings]}")
+              "\"abilities\":[...],\"creature\":{...} or null,\"ride\":{...} or null,\"colors\":[\"#rrggbb\", up to 6],\"pixels\":[16 strings]}")
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2000, "responseMimeType": "application/json"},
             "safetySettings": [{"category": c, "threshold": "BLOCK_LOW_AND_ABOVE"} for c in
@@ -4017,6 +4020,19 @@ def bw_invent():
     if not isinstance(j, dict) or not j.get("ok"):
         return jsonify(error="The Invention table can't make that one. Try a different idea!"), 200
     kind = j.get("kind") if j.get("kind") in BW_INV_KINDS else "wand"
+    # a rideable ANIMAL is a creature you can ride (on its real body), not a solid picture
+    if kind == "ride":
+        words = (text + " " + str(j.get("name") or "")).lower()
+        for pat, bd in ((r"drag|drake|wyvern|wyrm", "dragon"), (r"horse|unicorn|pegasus|pony", "horse"), (r"wolf|dog|pup", "wolf"), (r"cat|lion|tiger", "cat"),
+                        (r"bird|phoenix|eagle|griffin|gryphon|owl|parrot", "parrot"), (r"bear", "polarbear"), (r"dino|rex|raptor", "rex"), (r"camel", "camel"), (r"llama", "llama")):
+            if re.search(pat, words):
+                rd = j.get("ride") if isinstance(j.get("ride"), dict) else {}
+                kind = "creature"
+                j["creature"] = {"body": bd, "size": max(1.2, min(4, _bw_num(rd.get("size"), 2, 6, 2) / 1.6)), "health": 80, "speed": max(1, min(4, _bw_num(rd.get("speed"), 2, 60, 12) / 5)),
+                                 "flies": bool(rd.get("flies")) or bd in ("dragon", "parrot"), "wings": bd in ("dragon", "horse") and bool(rd.get("flies")), "fights": True, "ridable": True}
+                for ab in j.get("abilities") or []:
+                    if isinstance(ab, dict): ab["when"] = "auto"
+                break
     name = re.sub(r"[^A-Za-z0-9 '\-]", "", str(j.get("name") or "")).strip()[:22] or "Mystery thing"
     cols = [c for c in (j.get("colors") or []) if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)][:6] or ["#ffcc33", "#333333"]
     pix = []
@@ -4038,7 +4054,11 @@ def bw_invent():
         cr = j.get("creature") if isinstance(j.get("creature"), dict) else {}
         out["creature"] = {"body": cr.get("body") if cr.get("body") in BW_INV_BODIES else "wolf", "size": round(_bw_num(cr.get("size"), 0.3, 4, 1), 2),
                            "hp": round(_bw_num(cr.get("health"), 1, 1000, 20)), "speed": round(_bw_num(cr.get("speed"), 0.5, 4, 1.4), 2),
-                           "flies": bool(cr.get("flies")), "wings": bool(cr.get("wings")), "fights": bool(cr.get("fights", True))}
+                           "flies": bool(cr.get("flies")), "wings": bool(cr.get("wings")), "fights": bool(cr.get("fights", True)), "ridable": bool(cr.get("ridable"))}
+    if kind == "ride":
+        rd = j.get("ride") if isinstance(j.get("ride"), dict) else {}
+        out["ride"] = {"pose": rd.get("pose") if rd.get("pose") in ("flat", "upright") else "flat", "flies": bool(rd.get("flies", True)),
+                       "speed": round(_bw_num(rd.get("speed"), 2, 60, 12), 1), "size": round(_bw_num(rd.get("size"), 1, 6, 3), 1)}
     with _bw_inv_lock:
         BW_INV_USE[(who, day)] = BW_INV_USE.get((who, day), 0) + 1
     return jsonify(ok=True, item=out)

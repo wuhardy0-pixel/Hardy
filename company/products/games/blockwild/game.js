@@ -3080,12 +3080,12 @@ function invDress(g,K,tint){const U=g.userData,c=K.coat||[0xffffff];if(!U.invWin
   if(K.wings&&K.like!=="dragon"){const mt=new THREE.MeshBasicMaterial({color:c[2]||c[0],side:THREE.DoubleSide});mt.userData.c=mt.color.clone();(U.mats=U.mats||[]).push(mt);const base=KINDS[K.like]||K,h=base.h||1;
     U.invWings=[-1,1].map(sd=>{const w=new THREE.Group();w.position.set(sd*(base.hw||.4)*.6,h*.72,.05);g.add(w);const a=new THREE.Mesh(new THREE.BoxGeometry(h*.9,.05,h*.45),mt);a.position.x=sd*h*.45;w.add(a);return w;});}
   if(K.size&&K.size!==1)g.scale.setScalar(K.size);return g;}
-function mobMesh(kind){{const IK=KINDS[kind];if(IK&&IK.like&&IK.like!=="dragon"&&!forestCoats[IK.like]&&!["owl","chicken","parrot"].includes(IK.like))return invDress(mobMesh(IK.like),IK,true);}const g=new THREE.Group();const mats=[];const M=c=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.c=new THREE.Color(c);mats.push(m);return m;};
+function mobMesh(kind){{const IK=KINDS[kind];if(IK&&IK.like&&IK.like!=="dragon"&&IK.like!=="voxel"&&!forestCoats[IK.like]&&!["owl","chicken","parrot"].includes(IK.like))return invDress(mobMesh(IK.like),IK,true);}const g=new THREE.Group();const mats=[];const M=c=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.c=new THREE.Color(c);mats.push(m);return m;};
   const box=(par,w,h,d,c,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="number"?M(c):c);b.position.set(x,y,z);par.add(b);return b;};
   const limb=(w,h,d,c,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);g.add(p);box(p,w,h,d,c,0,-h/2,0);return p;};
   const legs=[],arms=[];
   const LKD=KINDS[kind]&&KINDS[kind].like;
-  if(LKD){PETCOAT=KINDS[kind].coat;try{if(LKD==="dragon")dragonBody(g,box,legs,arms,PETCOAT);else if(forestCoats[LKD])forestPet(LKD,g,box,legs);else smallBird(LKD,g,box,legs,arms);}finally{PETCOAT=null;}}
+  if(LKD){PETCOAT=KINDS[kind].coat;try{if(LKD==="voxel")voxelBody(g,box,KINDS[kind]);else if(LKD==="dragon")dragonBody(g,box,legs,arms,PETCOAT);else if(forestCoats[LKD])forestPet(LKD,g,box,legs);else smallBird(LKD,g,box,legs,arms);}finally{PETCOAT=null;}}
   else if(kind==="dragon")dragonBody(g,box,legs,arms,null);
   else if(forestCoats[kind])forestPet(kind,g,box,legs);
   else if(kind==="owl"||kind==="chicken"||kind==="parrot")smallBird(kind,g,box,legs,arms);
@@ -3375,7 +3375,7 @@ function stepMobs(dt,active){spawnT-=dt;if(spawnT<=0&&active){spawnT=1;spawnTick
     let wx=0,wz=0;m.cool-=dt;m.t-=dt;m.sayT-=dt;if(m.sayT<=0){m.sayT=8+Math.random()*20;if(dist<16)K.say();}
     const hunt=!K.boss&&!K.animal&&!K.neutral&&!ME.dead&&!(ME.fx&&ME.fx.invis>0&&dist>2.5)&&survival()&&dist<(m.kind==="spider"?16:22)&&Math.abs(P.y-p.y)<8&&(dist<6||!day||m.kind!=="spider");
     if(m.baby>0){m.baby-=dt;if(m.baby<=0){m.g.scale.setScalar(1);m.hp=K.hp;}}
-    const sp=friendChase(m,dt,dist)||loveStep(m,dt)||leashStep(m)||hornStep(m,dt)||frogHunt(m,dt)||raidStep(m,dist)||(K.dinoB?dinoBrain(m,dt,dx,dz,dist):K.demon?demonBrain(m,dt,dx,dz,dist):K.cloud?cloudBrain(m,dt,dx,dz,dist):K.wailer?wailBrain(m,dt,dx,dz,dist):K.gore?goreBrain(m,dt,dx,dz,dist):K.starshell?starshellBrain(m,dt,dx,dz,dist):K.snuffler?snuffBrain(m,dt,dx,dz,dist):K.spine?spineBrain(m,dt,dx,dz,dist):K.still?stillBrain(m,dt,dx,dz,dist):K.gust?gustBrain(m,dt,dx,dz,dist):K.shellback?shellBrain(m,dt,dx,dz,dist):K.gloom?gloomBrain(m,dt,dx,dz,dist):K.listener?listenerBrain(m,dt,dx,dz,dist):K.strider?striderBrain(m,dt):K.imp?impBrain(m,dt,dx,dz,dist):(K.wolf||K.pet)?wolfBrain(m,dt,dx,dz,dist):K.witch?witchBrain(m,dt,dx,dz,dist):K.neutral?neutralBrain(m,dt,dx,dz,dist):K.bat?batBrain(m,dt):m.kind==="dolphin"?dolphinBrain(m,dt,dx,dz,dist):K.swim?fishBrain(m,dt):null);
+    const sp=(K.invRide?(m.vx*=.9,m.vz*=.9,m.wy=0,[0,0]):null)||friendChase(m,dt,dist)||loveStep(m,dt)||leashStep(m)||hornStep(m,dt)||frogHunt(m,dt)||raidStep(m,dist)||(K.dinoB?dinoBrain(m,dt,dx,dz,dist):K.demon?demonBrain(m,dt,dx,dz,dist):K.cloud?cloudBrain(m,dt,dx,dz,dist):K.wailer?wailBrain(m,dt,dx,dz,dist):K.gore?goreBrain(m,dt,dx,dz,dist):K.starshell?starshellBrain(m,dt,dx,dz,dist):K.snuffler?snuffBrain(m,dt,dx,dz,dist):K.spine?spineBrain(m,dt,dx,dz,dist):K.still?stillBrain(m,dt,dx,dz,dist):K.gust?gustBrain(m,dt,dx,dz,dist):K.shellback?shellBrain(m,dt,dx,dz,dist):K.gloom?gloomBrain(m,dt,dx,dz,dist):K.listener?listenerBrain(m,dt,dx,dz,dist):K.strider?striderBrain(m,dt):K.imp?impBrain(m,dt,dx,dz,dist):(K.wolf||K.pet)?wolfBrain(m,dt,dx,dz,dist):K.witch?witchBrain(m,dt,dx,dz,dist):K.neutral?neutralBrain(m,dt,dx,dz,dist):K.bat?batBrain(m,dt):m.kind==="dolphin"?dolphinBrain(m,dt,dx,dz,dist):K.swim?fishBrain(m,dt):null);
     if(!MOBS.includes(m))continue;
     if(m.kind==="soggy"&&m.trident&&!ME.dead&&survival()&&dist>4&&dist<14&&m.cool<=0){const from=new THREE.Vector3(p.x,p.y+1.6,p.z),me=new THREE.Vector3(P.x,P.y+1.2,P.z);if(canSee(from,me)){m.cool=3.5;throwIt("strid",from,me,null,m);}}
     if(K.fly&&!K.imp&&!K.bat&&!K.gloom&&!K.gust&&!(m.angry>0)){const flap=Math.sin(performance.now()/(m.tamed&&m.sit?400:60))*.8;m.g.userData.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*flap);
@@ -3848,7 +3848,7 @@ function mount(r){if(ME.dead)return;{const v=r.b||r.c;if(v&&v.netRider){const o=
 function dismount(){const r=P.ride;if(!r)return;if(r.pass){P.ride=null;P.y+=.6;P.x+=Math.cos(P.yaw)*1.2;P.z-=Math.sin(P.yaw)*1.2;P.vx=P.vy=P.vz=0;ME.peak=null;toast("You hopped out.",1200);return;}P.ride=null;if(r.b){r.b.v=0;r.b.vy=0;}if(r.c)r.c.v=0;const q=(r.m?r.m.g:r.b?r.b.g:r.c.g).position;const tries=[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3],[0,0]];
   for(const [a,c] of tries){const x=q.x+a,z=q.z+c;for(let y=Math.floor(q.y)+(a||c?0:1);y<q.y+3;y++)if(!boxHit(x,y,z)){P.x=x;P.y=y;P.z=z;P.vx=P.vy=P.vz=0;ME.peak=null;return;}}P.y=q.y+1.8;}
 function rideStep(dt){const r=P.ride;if(r.pass){seatStep(dt);return;}
-  if(r.m){const m=r.m;if(!MOBS.includes(m)){P.ride=null;return;}if(m.K.cloud){cloudRide(m,dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;const l=Math.hypot(mx,mz)||1;
+  if(r.m){const m=r.m;if(!MOBS.includes(m)){P.ride=null;return;}if(invRideKind(m.K)){invRideStep(m,dt);return;}if(m.K.cloud){cloudRide(m,dt);return;}const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;const l=Math.hypot(mx,mz)||1;
     const sp=m.K.strider?5:m.K.camel?7.5:10;mx=mx/l*sp*(fw||st?1:0);mz=mz/l*sp*(fw||st?1:0);if(keys.Space&&m.ground){m.vy=m.K.camel?9:11;m.ground=false;}mobMove(m,dt,mx,mz);
     const p=m.g.position;P.x=p.x;P.z=p.z;P.y=p.y+(m.K.strider?1.6:m.K.camel?1.55:.95);}
   else if(r.c){if(!CARTS.includes(r.c)){P.ride=null;return;}const p=r.c.g.position;P.x=p.x;P.z=p.z;P.y=p.y-.05;}
@@ -6061,7 +6061,7 @@ function start(saved,mode){closeVista();wildTerrain=!saved||!!saved.wildTerrain;
     for(const k in saved.beacons||{}){const b=saved.beacons[k];if(Array.isArray(b)&&b.length===3)BEACONS[k]=b.map(Number);}
     for(const k in saved.disp||{}){const b=saved.disp[k];if(b&&Array.isArray(b.s))DISP[k]={s:b.s.slice(0,9).map(okSt)};}
     if(saved.dim===1||saved.dim===2){CHUNKS.clear();DIM=saved.dim;}
-    if(Array.isArray(saved.pets))saved.pets.forEach(addPet);if(Array.isArray(saved.carts))saved.carts.forEach(loadCart);
+    invSync();if(Array.isArray(saved.pets))saved.pets.forEach(addPet);if(Array.isArray(saved.carts))saved.carts.forEach(loadCart);
     if(Array.isArray(saved.horses))saved.horses.forEach(w=>{if(!Number.isFinite(w.x))return;const m=addMob("horse",w.x,w.y+.05,w.z);m.tamed=true;m.saddled=!!w.saddled;m.g.userData.saddle.visible=m.saddled;m.hp=Math.max(1,+w.hp||20);});
     if(Array.isArray(saved.wolves))saved.wolves.forEach(w=>{if(!Number.isFinite(w.x))return;const m=addMob("wolf",w.x,w.y+.05,w.z);m.tamed=true;m.sit=!!w.sit;m.hp=Math.max(1,+w.hp||16);m.g.userData.collar.visible=true;});}
   else{SEED=1+Math.floor(Math.random()*1e9);MODE=mode;clock=.3;P.fly=false;if(mode==="creative")[ID.GRASS,ID.STONEBRICKS,ID.PLANKS,ID.LOG,ID.GLASS,ID.BRICK,ID.CRAFTINGTABLE,ID.TORCH,ID.DIAMONDSWORD].forEach((id,i)=>SL[i]={id,n:1});P.pitch=0;spawn();START={x:Math.floor(P.x),z:Math.floor(P.z)};}
@@ -7343,7 +7343,7 @@ function portalTick(dt){portSay-=dt;if(ME.dead||P.ride)return;if(ME.portCool>0){
 const INVN=48,INVID=[];BL.forEach((b,i)=>{if(b.invSlot!==undefined)INVID[b.invSlot]=i;});
 const INVBASE=INVID.map(i=>({...BL[i]})),INVDONE={},INVP=[];let invCd=0,invT=0,invBusy=false,invHealT=0;
 function invValid(sp){return sp&&typeof sp==="object"&&typeof sp.name==="string"&&Array.isArray(sp.pixels)&&Array.isArray(sp.colors)&&sp.colors.length&&
-  ["block","food","weapon","wand","throw","creature"].includes(sp.kind);}
+  ["block","food","weapon","wand","throw","creature","ride"].includes(sp.kind);}
 function invPaint(slot,sp){const i=TL["inv"+slot],ox=(i%AC_)*T,oy=Math.floor(i/AC_)*T;ax.clearRect(ox,oy,T,T);
   const col=k=>/^#[0-9a-f]{6}$/i.test(sp.colors[k]||"")?sp.colors[k]:sp.colors[0];
   for(let y=0;y<16;y++){const row=String(sp.pixels[y]||"");for(let x=0;x<16;x++){const ch=row[x];if(ch&&ch!=="."&&/[0-5]/.test(ch)){ax.fillStyle=col(+ch);ax.fillRect(ox+x,oy+y,1,1);}
@@ -7358,16 +7358,17 @@ function invApply(slot,sp){const id=INVID[slot];if(id===undefined)return;const B
   else if(sp.kind==="food"){B.food=2+s*2;B.stack=16;}
   else if(sp.kind==="weapon"){B.tool="sword";B.tier=[0,2,3,4][s];B.dur=800;B.stack=1;}
   else if(sp.kind==="throw"||sp.kind==="creature")B.stack=16;else B.stack=1;
+  if(sp.kind==="ride"){const RD=sp.ride||{},flat=RD.pose!=="upright",rs=Math.max(1,Math.min(6,n0(RD.size,3)));KINDS["iv"+slot]={name:B.n,like:"voxel",invSp:sp,invRide:true,pose:flat?"flat":"upright",rsize:rs,fly:RD.flies!==false,rideSpeed:Math.max(2,Math.min(60,n0(RD.speed,12))),hw:Math.min(1.4,flat?rs*.32:rs*.28),h:flat?.45:Math.min(3,rs*.9),seatY:flat?.5:Math.min(2.2,rs*.55),hp:60,speed:0,animal:true,tame:[],drop:[],say:()=>pop(600,.1,.1)};}
   B.t=[TL["inv"+slot],TL["inv"+slot],TL["inv"+slot]];invPaint(slot,isDragonSpec(sp)?dragonIconSpec(sp):sp);
   if(sp.kind==="creature"){const C=sp.creature||{body:sp.body,fights:sp.fights},bd=isDragonSpec(sp)?"dragon":C.body,body=KINDS[bd]&&INVBODIES.includes(bd)?bd:"wolf",L=KINDS[body],c=sp.colors.map(h=>parseInt(String(h).slice(1),16)||0);
     while(c.length<4)c.push(c[c.length-1]||0xffffff);const sz=Math.max(.3,Math.min(4,n0(C.size,1))),fights=C.fights!==undefined?!!C.fights:!!sp.fights;
     const K=KINDS["iv"+slot]={name:B.n,like:body,coat:c.slice(0,4),size:sz,hp:Math.max(1,Math.min(1000,n0(C.hp,10+s*8))),hw:L.hw*Math.min(sz,2),h:L.h*sz,speed:Math.max(.5,Math.min(4,n0(C.speed,(L.speed||1)+.3))),
       animal:true,pet:true,fly:!!(C.flies||L.fly),wings:!!(C.wings||C.flies&&!L.fly),fighter:fights,invSp:sp,tame:[],drop:[],tameMsg:`${B.n} is your friend!`,say:L.say};
-    K.reach=invPetReach(K);PETICON["iv"+slot]="✨";}
+    K.ridable=!!C.ridable;K.reach=invPetReach(K);PETICON["iv"+slot]="✨";}
   delete icon[id];if(heldId()===id)heldShown=-1;if(typeof hud==="function"&&playing)hud();}
 function invSync(){const M=META.inv||{};for(let s=0;s<INVN;s++){const sp=M[s],js=sp?JSON.stringify(sp):"";if(INVDONE[s]!==js){INVDONE[s]=js;invApply(s,sp);}}}
 function invGive(id,n){if(MODE==="creative"){addTo(SL,ALLI,{id,n});hud();}else give(id,n);}
-function invCount(sp){return {block:16,food:4,throw:8,creature:1}[sp.kind]||1;}
+function invCount(sp){return {block:16,food:4,throw:8,creature:1,ride:1}[sp.kind]||1;}
 function invNet(slot){if(!NET.on||!META.inv||!META.inv[slot])return;NET.standOut=NET.standOut||[];NET.standOut=NET.standOut.filter(q=>q[0]!=="iv:"+slot);NET.standOut.push(["iv:"+slot,[META.inv[slot]]]);}
 function invGot(key,a){const s=+key.slice(3);if(!(s>=0&&s<INVN))return;const sp=a&&a[0];if(!invValid(sp))return;META.inv=Object.assign({},META.inv||{});
   const had=META.inv[s];META.inv[s]=sp;invSync();if(!had||had.name!==sp.name)chatLine(`💡 ${esc(sp.by||"A friend")} invented <b>${esc(BL[INVID[s]].n)}</b>: ${esc(sp.say||"")}`,"sys");if(!NET.guest)saveSoon();}
@@ -7465,8 +7466,10 @@ function invDo(ab,slot,m){const what=ab.what,eye=new THREE.Vector3(P.x,P.y+EYE-.
     toast(`${INVFXN[ab.buff]} for ${Math.round(t)} s!`,1600);fxHud();return;}}
 function invFood(sp){const slot=INVID.findIndex(i=>BL[i].inv===sp);for(const ab of invAbs(sp))if(ab.when==="eat")invDo(ab,slot);}
 const INVCD={};function invReady(slot,j,ab){const k=slot+":"+j,now=performance.now()/1000;if((INVCD[k]||0)>now)return false;INVCD[k]=now+Math.max(.1,n0(ab.cd,.7));return true;}
-function invHeld(){const id=heldId(),B=BL[id];if(!B||!B.inv)return false;const sp=B.inv,slot=B.invSlot,A=invAbs(sp);
+function invHeld(){if(P.ride&&P.ride.m&&P.ride.m.K.invSp){const K=P.ride.m.K,sl=+P.ride.m.kind.slice(2);let did=false;invAbs(K.invSp).forEach((ab,j)=>{if((ab.when==="use"||ab.when==="auto")&&ab.what!=="melee"&&invReady(sl,j,ab)){invDo(ab,sl);did=true;}});if(did)return true;}
+  const id=heldId(),B=BL[id];if(!B||!B.inv)return false;const sp=B.inv,slot=B.invSlot,A=invAbs(sp);
   if(sp.kind==="food"){if(survival())return false;invFood(sp);swing=1;pop(500,.15,.2);return true;}
+  if(sp.kind==="ride")return invRidePlace(B,sp,slot);
   if(sp.kind==="creature"){if(!KINDS["iv"+slot])return true;let x=P.x-Math.sin(P.yaw)*2,y=P.y+.2,z=P.z-Math.cos(P.yaw)*2;if(target&&target.n&&target.n[1]>0&&Math.hypot(target.x+.5-P.x,target.z+.5-P.z)<6){x=target.x+.5;y=target.y+1.05;z=target.z+.5;}
     const m=addMob("iv"+slot,x,y,z);if(!m)return true;m.tamed=true;m.sit=false;m.hp=m.K.hp;if(m.g.userData.collar)m.g.userData.collar.visible=true;takeHeld(1);swing=1;burstColor(x,y+.6,z,0xffd257,20);burstColor(x,y+.6,z,0xff80e0,12);
     tone(500,1100,.4,"triangle",.07);toast(`✨ ${B.n} came to life! ${m.K.fighter?"It fights monsters near you. ":""}Right-click it to sit/stand.`,3500);saveSoon();return true;}
@@ -7500,6 +7503,31 @@ function invTick(dt){invCd-=dt;invT-=dt;if(invT<=0){invT=1;invSync();for(const o
 {const _a=attack;attack=function(m){const was=ME.atkCool;const r=_a(m);if(!(was>0)){invHit(m);if(ME.fx&&ME.fx.strong>0&&m&&MOBS.includes(m)&&!m.tamed)hitMob(m,ME.strongDmg||4,0,0,true);}return r;};}
 {const _e=eat;eat=function(id){const ok=_e(id);if(ok!==false&&BL[id]&&BL[id].inv)invFood(BL[id].inv);return ok;};}
 {const _ub=useBlock;useBlock=function(t){if(t&&t.b===ID.INVENTIONTABLE&&!(keys.ShiftLeft||keys.ShiftRight)){invOpen();return true;}return _ub(t);};}
+// 2026-12-16 (Barbara: "for ridable stuff a sword became a bird, it was a flying sword"): rides — an invention of kind "ride" is a thing you
+// place, get on (right-click) and fly or drive (W A S D, Space up / jump, C down, Shift to get off; Shift + right-click picks it back up).
+// It looks like its own picture made solid in 3D: lying flat (swords, carpets, boards) or standing up (cars, rockets). Invented creatures
+// with "ridable" can be ridden the same way (Shift + right-click makes them sit). Friends see the ride move and you on it.
+function voxelBody(g,box,K){const sp=K.invSp,px=K.rsize/16,flat=K.pose!=="upright",th=flat?px*2.2:px*5,C=sp.colors||["#ffffff"];
+  const col=i=>parseInt(String(C[i]||C[0]).slice(1),16)||0xffffff;
+  for(let r=0;r<16;r++){const row=String(sp.pixels[r]||"");let x=0;while(x<16){const ch=row[x];if(!ch||ch==="."||!/[0-5]/.test(ch)){x++;continue;}let e=x;while(e+1<16&&row[e+1]===ch)e++;const n=e-x+1,cx=(x+n/2-8)*px;
+      if(flat)box(g,n*px,th,px,col(+ch),cx,.25,(r+.5-8)*px);else box(g,th,px,n*px,col(+ch),0,(15.5-r)*px,-cx);x=e+1;}}}
+function invRideKind(K){return !!(K&&(K.invRide||K.invSp&&K.ridable));}
+function invRideStep(m,dt){const K=m.K,fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0),sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);let mx=-sx*fw+cz*st,mz=-cz*fw-sx*st;const l=Math.hypot(mx,mz)||1;
+  const sp=K.invRide?K.rideSpeed:Math.max(5,(K.speed||1.4)*5),go=fw||st?1:0;mx=mx/l*sp*go;mz=mz/l*sp*go;const p=m.g.position;
+  if(K.fly){let up=keys.Space?1:keys.KeyC?-1:0;if(!up&&fw>0&&Math.abs(P.pitch)>.25)up=Math.sign(P.pitch)*Math.min(1,Math.abs(P.pitch));m.wy=up*Math.max(5,sp*.6);if(p.y>CH-6&&m.wy>0)m.wy=0;}
+  else if(keys.Space&&m.ground){m.vy=10;m.ground=false;}
+  m.vx+=(mx-m.vx)*Math.min(1,dt*4);m.vz+=(mz-m.vz)*Math.min(1,dt*4);mobMove(m,dt,mx,mz);if(!MOBS.includes(m)){P.ride=null;return;}
+  m.yaw=P.yaw;m.g.rotation.y=P.yaw;if(K.fly&&K.invRide&&K.pose!=="upright")m.g.rotation.x=(m.g.rotation.x||0)+((-m.vy/40)-(m.g.rotation.x||0))*Math.min(1,dt*4);
+  if(go&&Math.random()<dt*10)burstColor(p.x-m.vx*.05,p.y+.2,p.z-m.vz*.05,0xffffff,1);
+  P.x=p.x;P.z=p.z;P.y=p.y+(Number.isFinite(K.seatY)?K.seatY:K.h*.72);P.vx=P.vy=P.vz=0;P.ground=true;P.inWater=false;ME.peak=null;}
+function invRidePlace(B,sp,slot){const K=KINDS["iv"+slot];if(!K)return true;let x=P.x-Math.sin(P.yaw)*2.5,y=P.y+.3,z=P.z-Math.cos(P.yaw)*2.5;
+  if(target&&target.n&&target.n[1]>0&&Math.hypot(target.x+.5-P.x,target.z+.5-P.z)<7){x=target.x+.5;y=target.y+1.05;z=target.z+.5;}
+  const m=addMob("iv"+slot,x,y,z);if(!m)return true;m.tamed=true;m.sit=true;m.yaw=P.yaw;m.g.rotation.y=P.yaw;takeHeld(1);swing=1;burstColor(x,y+.4,z,0xffd257,16);pop(700,.2,.2);
+  toast(`✨ ${B.n} is ready! Right-click it to get on. ${K.fly?"Space up, C down":"Space jumps"}, Shift gets off. (Shift + right-click picks it up.)`,4200);saveSoon();return true;}
+{const _cu=creatureUse;creatureUse=function(m){if(m&&m.K&&invRideKind(m.K)&&!m.ghost&&!m.netp){const sh=keys.ShiftLeft||keys.ShiftRight;
+    if(m.K.invRide&&sh){const s=+m.kind.slice(2);removeMob(m);invGive(INVID[s],1);toast(`You picked up ${m.K.name}.`,1400);saveSoon();return true;}
+    if(!sh&&!P.ride){mount({m});toast(`🛫 Riding ${m.K.name}! W A S D to go${m.K.fly?", Space up, C down (or look up/down while going forward)":", Space jumps"}, Shift gets off.`,3200);return true;}}
+  return _cu(m);};}
 // ---- 2026-12-16 (Barbara: "for the listener make it have like the laser attack ... and more attacks to make it harder to defeat"): our own Listener
 // attacks on top of its punch — 🔊 echo beam (charges 1.6 s with a glowing chest, then a sound blast that goes through walls: the aim locks just
 // before it fires, so a quick sidestep dodges it), 💥 ground slam (a shockwave ring; jump over it), 🌑 darkness pulse (the screen edges go dark),
