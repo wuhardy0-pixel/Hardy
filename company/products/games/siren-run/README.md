@@ -1,5 +1,21 @@
 # Siren Run
 
+## City adventures · December 16, 2026
+
+Pick a solo mode above **Drive**. Classic jobs remain the default. Free Roam leaves the clock off. Endless Chase pays every 30 seconds. Getaway Challenge and Scooter Madness give you 100 seconds for five gates. In Treasure Hunt, collect the five markers on foot. Vehicle Survival starts with a damaged car and restores health at each gate. Stunt Master alternates jumps and drifts. City Explorer guides you to the 16 types of gold rings. Reload to return to the mode selector.
+
+Pink markers signal temporary street events. Purple minimap dots mark owned properties. Walk behind the entry point on the left in garages or residences and press **E** at the property desk. Apartments cost $300 and garages cost $450. A furniture and lighting package costs $85. A personal garage displays one selected car from the collection. Swapping cars also changes the car parked outside. Progress is stored in the current browser profile.
+
+Walk up to mint floor markers and press **E** or tap the prompt. In timing games, hit the center bars. **Esc** cancels the current choice or exits the room. Try the hotel lift, Nova food court, Orbit office terminals, Metro express, or the loose panel in Freight. Press **Space** to jump onto the glowing terrace pads. Metro travel leaves your car at the departure station.
+
+## Walk-in interiors · December 15, 2026
+
+In solo play, stop and press **Enter** to get out. Look for a teal strip at the doorway or a teal dot on the minimap. Walk up and press **E** or tap the entry prompt. Dismount scooters first.
+
+Rooms open in first person. Walk with WASD or the arrows, drag to look around, or hold Q and R to turn left and right respectively. V switches to an over-the-shoulder camera that moves to eye level in tight spaces. On phones, use the movement buttons and swipe the scene to look around.
+
+Collect the gold ring for $50 once per location type. There are 16 types, and multiple doors can share one type. The outdoor simulation pauses while you explore. Walk through the glowing EXIT, use the Exit button or press Esc to return to the same street.
+
 ## Night Shift · December 14, 2026
 
 Choose **90s Pursuit** for a rolling start with a passenger and police already in pursuit. Survive until the hideout opens, then follow the green arrow to collect the job payout and a $500 bonus. **Drive** starts at the garage with regular jobs and free exploration.
