@@ -3025,17 +3025,68 @@ function finishMob(kind,g,mats,legs,arms){
   }
 }
 
-const INVBODIES=["wolf","fox","cat","rabbit","panda","polarbear","pig","cow","sheep","goat","parrot","owl","chicken","horse","camel","frog","turtle","axolotl","raptor","rex","trike","bronto","bee","hedgehog","llama","ptero"];
-function invDress(g,K,tint){const U=g.userData,c=K.coat||[0xffffff];if(tint)for(const m of U.mats||[]){const o=m.userData.c||m.color,l=.299*o.r+.587*o.g+.114*o.b,t=new THREE.Color(l<.25?c[2]:l>.7?c[1]:c[0]);const n=o.clone().lerp(t,.72);m.color.copy(n);m.userData.c=n.clone();}
-  if(K.wings){const mt=new THREE.MeshBasicMaterial({color:c[2]||c[0],side:THREE.DoubleSide});mt.userData.c=mt.color.clone();(U.mats=U.mats||[]).push(mt);const base=KINDS[K.like]||K,h=base.h||1;
+// 2026-12-16 (Barbara: "for dragons make the pictures better"): a real dragon body for invented dragons — horned head with a long snout,
+// glowing eyes, a long neck, spikes down the back and tail, a spade tail tip, four clawed legs, a pale belly and big bat wings with
+// finger bones that flap. Colours: coat[0] scales, coat[1] belly + horns, coat[2] wing skin, coat[3] eyes + spikes.
+function dragonBody(g,box,legs,arms,coat){const c=coat||[0x3c8f4a,0xe9d27a,0x2a5f36,0xffd23a],S=c[0],B=c[1],W=c[2],E=c[3],dk=new THREE.Color(S).multiplyScalar(.6).getHex(),ink=0x1a1420;
+  const grp=(p,x,y,z)=>{const a=new THREE.Group();a.position.set(x,y,z);p.add(a);return a;};
+  // body and belly, a few darker scales
+  box(g,.72,.6,1.15,S,0,.92,0);box(g,.6,.16,1.0,B,0,.62,-.02);box(g,.74,.14,.3,dk,0,1.0,.25);box(g,.74,.14,.25,dk,0,1.0,-.3);
+  // neck (two pieces leaning up and forward) and head
+  const n1=box(g,.38,.42,.42,S,0,1.2,-.62);n1.rotation.x=.5;const n2=box(g,.32,.4,.36,S,0,1.48,-.8);n2.rotation.x=.35;box(g,.3,.12,.34,B,0,1.32,-.74).rotation.x=.5;
+  const head=grp(g,0,1.72,-.92);g.userData.head=head;
+  box(head,.46,.38,.48,S,0,0,0);box(head,.34,.24,.42,S,0,-.05,-.4);box(head,.3,.08,.38,B,0,-.17,-.38);
+  for(const s of [-1,1]){box(head,.05,.05,.05,ink,s*.09,.02,-.6);                       // nostrils
+    box(head,.07,.12,.12,E,s*.235,.06,-.08);box(head,.075,.07,.06,ink,s*.24,.06,-.12);    // eyes
+    box(head,.1,.06,.2,dk,s*.16,.17,-.1);                                                 // brows
+    const h=box(head,.08,.08,.4,B,s*.15,.24,.22);h.rotation.x=.55;const h2=box(head,.06,.06,.2,B,s*.15,.38,.42);h2.rotation.x=.9;   // horns
+    for(let i=0;i<3;i++)box(head,.03,.06,.03,0xffffff,s*.12,-.13,-.5+i*.1);}                // teeth
+  // spikes along the back
+  for(let i=0;i<5;i++)box(g,.08,.16-i*.015,.12,E,0,1.29,-.42+i*.22).rotation.x=-.4;
+  // tail: segments going back and down, spikes, spade tip
+  let tp=g;const segs=[[.46,.4,.5,0,.86,.78],[.36,.32,.5,0,-.06,.48],[.27,.24,.5,0,-.06,.48],[.2,.18,.5,0,-.05,.46]];const tail=[];
+  segs.forEach(([w,h,d,x,y,z],i)=>{const t=grp(tp,x,y,z);box(t,w,h,d,S,0,0,d/2-.05);box(t,.06,.1,.1,E,0,h/2+.04,d/2-.05).rotation.x=-.4;t.rotation.x=.12;tail.push(t);tp=t;});
+  const sp=box(tp,.34,.05,.34,E,0,0,.62);sp.rotation.y=Math.PI/4;g.userData.tail=tail[0];
+  // legs with claws
+  for(const [x,z] of [[-.3,-.36],[.3,-.36],[-.3,.38],[.3,.38]]){const L=grp(g,x,.72,z);box(L,.2,.6,.24,S,0,-.3,0);box(L,.24,.1,.3,dk,0,-.66,-.03);for(const cx of [-.07,0,.07])box(L,.04,.04,.08,B,cx,-.69,-.2);legs.push(L);}
+  // wings: arm bone out to the side, three finger bones, skin between them
+  const wings=[-1,1].map(sd=>{const w=grp(g,sd*.34,1.2,-.12);box(w,1.35,.09,.09,S,sd*.66,0,0);box(w,.12,.12,.12,E,sd*1.36,.03,0);
+    for(const [k,len] of [[.45,.75],[.9,.95],[1.32,1.05]]){const f=box(w,.05,.05,len,dk,sd*k,0,len/2);}
+    box(w,1.3,.03,.78,W,sd*.68,-.02,.44);box(w,.9,.03,.32,W,sd*.95,-.02,.96);box(w,.45,.03,.25,W,sd*.4,-.02,.9);return w;});
+  g.userData.invWings=wings;g.userData.wings=wings;}
+// a proper picture for dragon eggs/items: a dragon head looking left, in the dragon's colours
+const DRAGONICON=[
+"................",
+"..........2..2..",
+"..........2..2..",
+".........022022.",
+"........01111110",
+"......0011111110",
+"....001113411110",
+"..00111113311110",
+".011111111111110",
+"0411111111111110",
+"02222111111110..",
+".0525252111110..",
+"..00002221110...",
+"......0011110...",
+".......0000.....",
+"................"];
+function dragonIconSpec(sp){const C=sp.colors||[];return Object.assign({},sp,{colors:["#1a1420",C[0]||"#3c8f4a",C[1]||"#e9d27a",C[3]||C[2]||"#ffd23a","#0b0810","#ffffff"],pixels:DRAGONICON.map(r=>r.slice(0,16).padEnd(16,"."))});}
+const isDragonSpec=sp=>sp&&sp.kind==="creature"&&sp.creature&&(sp.creature.body==="dragon"||(/drag|drake|wyvern|wyrm/i.test(sp.name+" "+(sp.say||"")+" "+(sp.idea||""))&&["rex","raptor","ptero"].includes(sp.creature.body)));
+KINDS.dragon={name:"Dragon",hp:60,hw:.45,h:1.9,speed:1.4,animal:true,fly:true,neutral:true,drop:[],say:()=>{tone(160,90,.5,"sawtooth",.08);tone(320,180,.4,"square",.03);}};
+const INVBODIES=["dragon","wolf","fox","cat","rabbit","panda","polarbear","pig","cow","sheep","goat","parrot","owl","chicken","horse","camel","frog","turtle","axolotl","raptor","rex","trike","bronto","bee","hedgehog","llama","ptero"];
+function invDress(g,K,tint){const U=g.userData,c=K.coat||[0xffffff];if(!U.invWings&&U.wings&&K.like==="dragon")U.invWings=U.wings;if(tint)for(const m of U.mats||[]){const o=m.userData.c||m.color,l=.299*o.r+.587*o.g+.114*o.b,t=new THREE.Color(l<.25?c[2]:l>.7?c[1]:c[0]);const n=o.clone().lerp(t,.72);m.color.copy(n);m.userData.c=n.clone();}
+  if(K.wings&&K.like!=="dragon"){const mt=new THREE.MeshBasicMaterial({color:c[2]||c[0],side:THREE.DoubleSide});mt.userData.c=mt.color.clone();(U.mats=U.mats||[]).push(mt);const base=KINDS[K.like]||K,h=base.h||1;
     U.invWings=[-1,1].map(sd=>{const w=new THREE.Group();w.position.set(sd*(base.hw||.4)*.6,h*.72,.05);g.add(w);const a=new THREE.Mesh(new THREE.BoxGeometry(h*.9,.05,h*.45),mt);a.position.x=sd*h*.45;w.add(a);return w;});}
   if(K.size&&K.size!==1)g.scale.setScalar(K.size);return g;}
-function mobMesh(kind){{const IK=KINDS[kind];if(IK&&IK.like&&!forestCoats[IK.like]&&!["owl","chicken","parrot"].includes(IK.like))return invDress(mobMesh(IK.like),IK,true);}const g=new THREE.Group();const mats=[];const M=c=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.c=new THREE.Color(c);mats.push(m);return m;};
+function mobMesh(kind){{const IK=KINDS[kind];if(IK&&IK.like&&IK.like!=="dragon"&&!forestCoats[IK.like]&&!["owl","chicken","parrot"].includes(IK.like))return invDress(mobMesh(IK.like),IK,true);}const g=new THREE.Group();const mats=[];const M=c=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.c=new THREE.Color(c);mats.push(m);return m;};
   const box=(par,w,h,d,c,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="number"?M(c):c);b.position.set(x,y,z);par.add(b);return b;};
   const limb=(w,h,d,c,x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);g.add(p);box(p,w,h,d,c,0,-h/2,0);return p;};
   const legs=[],arms=[];
   const LKD=KINDS[kind]&&KINDS[kind].like;
-  if(LKD){PETCOAT=KINDS[kind].coat;try{if(forestCoats[LKD])forestPet(LKD,g,box,legs);else smallBird(LKD,g,box,legs,arms);}finally{PETCOAT=null;}}
+  if(LKD){PETCOAT=KINDS[kind].coat;try{if(LKD==="dragon")dragonBody(g,box,legs,arms,PETCOAT);else if(forestCoats[LKD])forestPet(LKD,g,box,legs);else smallBird(LKD,g,box,legs,arms);}finally{PETCOAT=null;}}
+  else if(kind==="dragon")dragonBody(g,box,legs,arms,null);
   else if(forestCoats[kind])forestPet(kind,g,box,legs);
   else if(kind==="owl"||kind==="chicken"||kind==="parrot")smallBird(kind,g,box,legs,arms);
   else if(kind==="llama"){ /* Long neck, panniers and feet are assembled together below. */ }
@@ -7307,8 +7358,8 @@ function invApply(slot,sp){const id=INVID[slot];if(id===undefined)return;const B
   else if(sp.kind==="food"){B.food=2+s*2;B.stack=16;}
   else if(sp.kind==="weapon"){B.tool="sword";B.tier=[0,2,3,4][s];B.dur=800;B.stack=1;}
   else if(sp.kind==="throw"||sp.kind==="creature")B.stack=16;else B.stack=1;
-  B.t=[TL["inv"+slot],TL["inv"+slot],TL["inv"+slot]];invPaint(slot,sp);
-  if(sp.kind==="creature"){const C=sp.creature||{body:sp.body,fights:sp.fights},bd=C.body,body=KINDS[bd]&&INVBODIES.includes(bd)?bd:"wolf",L=KINDS[body],c=sp.colors.map(h=>parseInt(String(h).slice(1),16)||0);
+  B.t=[TL["inv"+slot],TL["inv"+slot],TL["inv"+slot]];invPaint(slot,isDragonSpec(sp)?dragonIconSpec(sp):sp);
+  if(sp.kind==="creature"){const C=sp.creature||{body:sp.body,fights:sp.fights},bd=isDragonSpec(sp)?"dragon":C.body,body=KINDS[bd]&&INVBODIES.includes(bd)?bd:"wolf",L=KINDS[body],c=sp.colors.map(h=>parseInt(String(h).slice(1),16)||0);
     while(c.length<4)c.push(c[c.length-1]||0xffffff);const sz=Math.max(.3,Math.min(4,n0(C.size,1))),fights=C.fights!==undefined?!!C.fights:!!sp.fights;
     const K=KINDS["iv"+slot]={name:B.n,like:body,coat:c.slice(0,4),size:sz,hp:Math.max(1,Math.min(1000,n0(C.hp,10+s*8))),hw:L.hw*Math.min(sz,2),h:L.h*sz,speed:Math.max(.5,Math.min(4,n0(C.speed,(L.speed||1)+.3))),
       animal:true,pet:true,fly:!!(C.flies||L.fly),wings:!!(C.wings||C.flies&&!L.fly),fighter:fights,invSp:sp,tame:[],drop:[],tameMsg:`${B.n} is your friend!`,say:L.say};

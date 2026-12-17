@@ -3965,7 +3965,7 @@ BW_INV_WHEN = {"block": ["step"], "food": ["eat"], "weapon": ["hit", "use"], "wa
 BW_INV_WHAT = ["beam", "shoot", "blast", "melee", "heal", "teleport", "launch", "grow", "buff", "bounce", "push", "glow"]
 BW_INV_EL = ["fire", "ice", "zap", "poison", "water", "light", "none"]
 BW_INV_BUFF = ["speed", "jump", "float", "nightvision", "fireproof", "invisible", "regen", "strength"]
-BW_INV_BODIES = ["wolf", "fox", "cat", "rabbit", "panda", "polarbear", "pig", "cow", "sheep", "goat", "parrot", "owl", "chicken",
+BW_INV_BODIES = ["dragon", "wolf", "fox", "cat", "rabbit", "panda", "polarbear", "pig", "cow", "sheep", "goat", "parrot", "owl", "chicken",
                  "horse", "camel", "frog", "turtle", "axolotl", "raptor", "rex", "trike", "bronto", "bee", "hedgehog", "llama", "ptero"]
 def _bw_num(v, lo, hi, d):
     try: return max(lo, min(hi, float(v)))
@@ -3991,7 +3991,7 @@ def bw_invent():
               " damage = damage per hit (monsters have 10-260 health; a sword does 6). range = blocks. cooldown = seconds between uses. seconds = how long a buff lasts. amount = hearts healed or how high you bounce.\n"
               "USE EXACTLY THE NUMBERS THE CHILD GIVES (if they say 200 damage per hit, damage is 200; if they say it can fly, it flies). If they give no number, choose a fair one.\n"
               "For a creature also give creature: {body, size, health, speed, flies, wings, fights}. body is the closest of: " + ", ".join(BW_INV_BODIES) +
-              " (a dragon -> rex or raptor with wings and flies true). size 0.3-4 (1 = normal), health, speed 0.5-4, fights = true if it attacks monsters.\n"
+              " (any dragon, drake or wyvern -> dragon, flies true). size 0.3-4 (1 = normal), health, speed 0.5-4, fights = true if it attacks monsters.\n"
               "Rules: keep it kind and fun for children. Never real guns or real-world weapons: make a fantasy version instead (a bubble blaster, a sparkle laser). "
               "Never use names of brands, games, films or famous characters: invent an original name (max 22 letters). If the idea is not OK for children, set ok to false.\n"
               "Draw a 16x16 picture of it: 16 strings of exactly 16 characters each, '.' = see-through, '0'-'5' = colours from your palette. "
