@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Decisions">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<style>
+<style>[hidden]{display:none!important}
 :root{--bg:#f6f3ec;--panel:#fffdf8;--ink:#1c1a16;--muted:#6a645a;--line:#e3ddd0;--accent:#1f5f8b;--accent-soft:#dde9f2;--good:#1d6f42;--good-soft:#dcefe3;--warn-soft:#fff1c9;--warn:#5a4300;--bad:#c8102e;--bad-soft:#fbdada;--bad-ink:#7a0f1d;--due:#e0533a;--due-soft:#fde6df}
 @media (prefers-color-scheme:dark){:root{--bg:#14120f;--panel:#1d1a16;--ink:#f1ece3;--muted:#a59e92;--line:#332e27;--accent:#7cb8e4;--accent-soft:#18293a;--good:#7bd3a0;--good-soft:#15301f;--warn-soft:#3a3110;--warn:#f4dc8a;--bad:#ff6b7d;--bad-soft:#3d1519;--bad-ink:#f6b3bb;--due:#ff8a6b;--due-soft:#3a1c14}}
 *{box-sizing:border-box}
@@ -208,7 +208,13 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
     <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Add a note any time — what happened, how you feel about it now, anything you want to remember for the look-back.</div>
     <textarea id="nText" maxlength="5000" style="width:100%;min-height:70px;box-sizing:border-box" placeholder="e.g. Week 2: the new computer is much faster for homework."></textarea>
     <div class="row" style="margin-top:6px"><button class="btn primary" id="nAdd">➕ Add note</button><span class="msg" id="nMsg"></span></div>
-    ${[...(d.log||[])].reverse().map(n=>`<div class="rv"><small>${day(n.at)} — ${ago(n.at)} <button class="btn" data-del="${n.id}" style="padding:2px 8px;font-size:12px;margin-left:6px" aria-label="Delete this note">🗑</button></small><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")}
+    ${[...(d.log||[])].reverse().map(n=>`<div class="rv" data-note="${n.id}"><small>${day(n.at)} — ${ago(n.at)}</small>
+      <div data-show style="white-space:pre-wrap">${esc(n.text)}</div>
+      <div data-edit hidden><textarea data-etext maxlength="5000" style="width:100%;min-height:70px;box-sizing:border-box">${esc(n.text)}</textarea>
+       <div class="row" style="margin-top:6px"><button class="btn primary" data-nsave>💾 Save</button><button class="btn" data-ncancel>Cancel</button></div></div>
+      <div data-ask hidden class="row" style="margin-top:6px"><b>Delete this note?</b><button class="btn" data-delyes style="background:#c0392b;color:#fff;border-color:#c0392b">Yes, delete</button><button class="btn" data-delno>Keep it</button></div>
+      <div data-tools class="row" style="margin-top:6px"><button class="btn" data-nedit>✏️ Edit</button><button class="btn" data-del aria-label="Delete this note">🗑 Delete</button></div>
+      <div class="msg" data-nmsg></div></div>`).join("")}
    </div>
    ${d.reviews.length?`<div class="panel"><h3 style="margin-top:0">Looking back</h3>${[...d.reviews].reverse().map(r=>`<div class="rv"><small>${day(r.at)} — ${ago(r.at)}, ${Math.max(0,Math.round((new Date(r.at.slice(0,10))-new Date(d.decided_on))/(864e5*30.4)))} months after deciding</small>
       ${score(r)?`<div class="score">${esc(score(r))}</div>`:""}${r.ai?`<div class="ai">${esc(r.ai)}</div>`:""}
@@ -221,10 +227,16 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
   f.querySelector(".back").onclick=()=>go("#");
   const note=async(body)=>{const m=f.querySelector("#nMsg");m.textContent="Saving…";try{const j=await api(`/${d.id}/note`,body);put(j.decision);route();}catch(e){m.textContent=e.message;}};
   f.querySelector("#nAdd").onclick=()=>{const t=f.querySelector("#nText").value.trim();if(!t){f.querySelector("#nMsg").textContent="Write your note first.";return;}note({text:t});};
-  f.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this note?"))note({delete:b.dataset.del});});
+  // Edit / delete right on the page — no pop-up, because phones and home-screen apps can hide confirm() (Barbara, 2026-12-17)
+  f.querySelectorAll("[data-note]").forEach(box=>{const id=box.dataset.note,q=s=>box.querySelector(s),show=(k)=>{q("[data-show]").hidden=k==="edit";q("[data-edit]").hidden=k!=="edit";q("[data-ask]").hidden=k!=="ask";q("[data-tools]").hidden=k!=="";q("[data-nmsg]").textContent="";};
+    const send=async(body)=>{q("[data-nmsg]").textContent="Saving…";try{const j=await api(`/${d.id}/note`,body);put(j.decision);route();}catch(e){q("[data-nmsg]").textContent=e.message;}};
+    q("[data-nedit]").onclick=()=>{show("edit");const t=q("[data-etext]");t.focus();t.setSelectionRange(t.value.length,t.value.length);};
+    q("[data-ncancel]").onclick=()=>{q("[data-etext]").value=(d.log.find(n=>String(n.id)===id)||{}).text||"";show("");};
+    q("[data-nsave]").onclick=()=>{const t=q("[data-etext]").value.trim();if(!t){q("[data-nmsg]").textContent="Write your note first, or delete it.";return;}send({edit:id,text:t});};
+    q("[data-del]").onclick=()=>show("ask");q("[data-delno]").onclick=()=>show("");q("[data-delyes]").onclick=()=>send({delete:id});});
   f.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
     if(a==="review")return go("#review="+d.id);if(a==="edit"){S.draft=null;return go("#edit="+d.id);}if(a==="again"){S.draft=null;return go("#again="+d.id);}
-    if(a==="del"){if(!confirm("Delete this decision and its look-backs? This can't be undone."))return;try{await api(`/${d.id}/delete`,{});S.list=S.list.filter(x=>x.id!==d.id);S.list.forEach(x=>{if(x.parent_id===d.id)x.parent_id=null;});go("#");}catch(e){f.querySelector("#dMsg").textContent=e.message;}}});
+    if(a==="del"){const m=f.querySelector("#dMsg");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="🗑 Yes, delete it all";b.style.cssText="background:#c0392b;color:#fff;border-color:#c0392b";m.textContent="This deletes the decision, its notes and look-backs for good. Tap the red button again to delete.";return;}try{await api(`/${d.id}/delete`,{});S.list=S.list.filter(x=>x.id!==d.id);S.list.forEach(x=>{if(x.parent_id===d.id)x.parent_id=null;});go("#");}catch(e){f.querySelector("#dMsg").textContent=e.message;}}});
   const ch=chain(d);
   if(ch.length>1){const w=document.createElement("div");w.className="panel";w.innerHTML=`<h3 style="margin-top:0">↻ Every time you made this decision</h3><div class="tl">${ch.map(x=>{const l=x.reviews[x.reviews.length-1];return`<div class="${x.id===d.id?"me":""}">${day(x.decided_on)}: ${esc(x.choice||x.title)}${l?` — <span style="color:var(--muted)">${esc(score(l)||"looked back")}${l.lesson?`; lesson: ${esc(l.lesson)}`:""}</span>`:""}${x.id!==d.id?` <a href="#d=${x.id}">open</a>`:""}</div>`;}).join("")}</div>`;f.querySelector("#chainBox").appendChild(w);}
   const sim=similar(keyText(d),new Set(ch.map(x=>x.id)),3);

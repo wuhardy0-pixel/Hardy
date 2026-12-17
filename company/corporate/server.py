@@ -5245,6 +5245,10 @@ def decisions_note(did):
     if not _decide_row(con, u, did): con.close(); return jsonify(error="That decision wasn't found."), 404
     if str(b.get("delete") or "").isdigit():
         con.execute("DELETE FROM decision_notes WHERE id=? AND decision_id=?", (int(b["delete"]), did))
+    elif str(b.get("edit") or "").isdigit():   # change a note's words, keeping its date (Barbara, 2026-12-17)
+        text = str(b.get("text") or "").strip()[:5000]
+        if not text: con.close(); return jsonify(error="Write your note first, or delete it."), 400
+        con.execute("UPDATE decision_notes SET text=? WHERE id=? AND decision_id=?", (text, int(b["edit"]), did))
     else:
         text = str(b.get("text") or "").strip()[:5000]
         if not text: con.close(); return jsonify(error="Write your note first."), 400
