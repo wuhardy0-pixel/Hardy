@@ -1,0 +1,47 @@
+Football Sim player credits
+============================
+
+Head geometry, color and normal map
+
+Infinite, 3D Head Scan by Lee Perry-Smith
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+Based on work at www.triplegangers.com. Source distributed by Three.js r158
+https://github.com/mrdoob/three.js/tree/r158/examples/models/gltf/LeePerrySmith
+https://raw.githubusercontent.com/mrdoob/three.js/r158/examples/models/gltf/LeePerrySmith/LeePerrySmith_License.txt
+
+The game uses Map-COL.jpg and Infinite-Level_02_Tangent_SmoothUV.jpg.
+The upper body scan in LeePerrySmith.glb was cropped, reshaped, skinned
+and joined to three existing athletic rigs to create striker-scan.glb,
+pivot-scan.glb and winger-scan.glb. The game adds hair, iris and eyelid
+shading, changes to color and facial proportions, and animated expressions.
+The footballers are fictional. No endorsement is implied.
+
+Body, kits and base animations
+
+See LICENSE-meridian-athletes.txt and the Quaternius notices alongside it
+for the MakeHuman and Quaternius CC0 assets used in these rigs.
+
+Motion capture
+
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+Carnegie Mellon University Graphics Lab Motion Capture Database
+https://mocap.cs.cmu.edu/
+https://mocap.cs.cmu.edu/subjects/09/09_01.c3d
+
+The database permits inclusion in commercial products. Direct resale of
+the motion data, including converted data, is prohibited.
+movement.js contains retargeted tracks from the running trial 09_01.
+
+Football dribbling
+
+Scissors soccer.theora.ogv by Shiratama008, released into the public domain.
+https://commons.wikimedia.org/wiki/File:Scissors_soccer.theora.ogv
+The dribble.js motion data comes from video frames 200 through 296.
+The game uses supervised optical flow to track the hips, ankles and ball.
+It estimates depth and foot clearance, blends the steps into the stride
+and simulates ball physics. The original footage is not distributed.
+
+The game generates the individual hair strands, cuts, facial hair and
+face shape variations on the licensed scan. All portraits use that base.
