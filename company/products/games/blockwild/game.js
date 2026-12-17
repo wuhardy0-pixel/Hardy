@@ -7401,6 +7401,7 @@ async function invMake(text){text=String(text||"").trim();if(invBusy)return;if(t
   try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);
     const r=await fetch("/api/blocks/invent",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({text}),signal:ac.signal});clearTimeout(tm);
     const j=await r.json().catch(()=>({error:"The Invention table didn't answer."}));clearInterval(tk);
+    if(j.ok&&j.item&&!invValid(j.item)){invMsg("🔄 This needs the newest game — reload the page, then invent it again!");return;}
     if(!j.ok||!invValid(j.item)){invMsg(j.error||"The Invention table can't make that one. Try a different idea!");return;}
     const s2=META.inv&&META.inv[slot]?invFree():slot;if(s2===undefined){invMsg("This world is full of inventions!");return;}
     const sp=Object.assign(j.item,{by:netName(),t:Date.now(),idea:text.slice(0,120)});META.inv=Object.assign({},META.inv||{});META.inv[s2]=sp;invSync();invNet(s2);saveSoon();
