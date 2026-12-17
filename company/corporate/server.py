@@ -3852,7 +3852,7 @@ def bw_tick(code):
         fx = x.get("fx")   # 2026-12-15: explosions and fireworks, shown on every screen
         if isinstance(fx, list):
             for f in fx[:10]:
-                if not isinstance(f, dict) or f.get("k") not in ("boom", "fw", "push", "beam", "slam", "dark"): continue
+                if not isinstance(f, dict) or f.get("k") not in ("boom", "fw", "push", "beam", "slam", "dark", "ibeam", "iblast"): continue
                 _bw_event(r, "fx", by=me["id"], fk=f["k"], x=round(_sr_num(f.get("x"), 1e7), 2), y=round(_sr_num(f.get("y"), 1e4), 2),
                           z=round(_sr_num(f.get("z"), 1e7), 2), rad=round(_sr_num(f.get("r"), 8), 1), dim=int(_sr_num(f.get("dim"), 9)))
         mh = x.get("mhit")   # 2026-12-14: hitting a friend's animal — passed on to the game that runs that animal
@@ -3861,7 +3861,7 @@ def bw_tick(code):
             for h in mh[:10]:
                 if not isinstance(h, dict) or h.get("to") not in live: continue
                 _bw_event(r, "mhit", by=me["id"], to=h["to"], uid=re.sub(r"[^a-z0-9]", "", str(h.get("uid") or ""))[:12],
-                          d=max(1, min(20, int(_sr_num(h.get("d"), 20) or 1))), kx=round(_sr_num(h.get("kx"), 60), 2), kz=round(_sr_num(h.get("kz"), 60), 2))
+                          d=max(1, min(1000, int(_sr_num(h.get("d"), 1000) or 1))), kx=round(_sr_num(h.get("kx"), 60), 2), kz=round(_sr_num(h.get("kz"), 60), 2))
         new = _bw_edits(x.get("edits"), me["id"])
         if new:
             r["log"].extend(new); r["seq"] += len(new)
@@ -3955,15 +3955,21 @@ def bw_leave(code):
 
 # 2026-12-16 Barbara: "make an item that you type in a description into it and then it makes a brand new item that is not in the game
 # and it brings it to life". The Invention table sends the player's words here; Gemini designs the item inside what the game can
-# really do (a kind + one power + a 16x16 picture), with an original name. 25 inventions per player per day.
+# really do, with an original name and a 16x16 picture. 25 inventions per player per day.
+# Later the same day (Barbara: "abilities should be made into the thing, so if I type dragon that shoots laser beam that does 200 damage
+# per hit then it will do that"): the item carries its own list of abilities with the child's exact numbers (damage, range, cooldown,
+# seconds) and a creature has its own body, size, health, speed, wings and flying.
 BW_INV_USE, _bw_inv_lock = {}, threading.Lock()
-BW_INV_POWERS = {"block": ["glow", "bounce", "speed", "heal", "plain"],
-                 "food": ["heal", "speed", "jump", "float", "nightvision", "fireproof", "invisible", "plain"],
-                 "weapon": ["fire", "ice", "zap", "knockback", "lifesteal", "plain"],
-                 "wand": ["fire", "ice", "zap", "blast", "teleport", "heal", "grow", "launch"],
-                 "throw": ["fire", "ice", "zap", "blast", "heal", "teleport"],
-                 "creature": ["fire", "ice", "shove", "zap", "none"]}
-BW_INV_BODIES = ["wolf", "fox", "cat", "rabbit", "panda", "polarbear", "pig", "cow", "sheep", "goat", "parrot", "owl", "chicken"]
+BW_INV_KINDS = ["block", "food", "weapon", "wand", "throw", "creature"]
+BW_INV_WHEN = {"block": ["step"], "food": ["eat"], "weapon": ["hit", "use"], "wand": ["use"], "throw": ["use"], "creature": ["auto"]}
+BW_INV_WHAT = ["beam", "shoot", "blast", "melee", "heal", "teleport", "launch", "grow", "buff", "bounce", "push", "glow"]
+BW_INV_EL = ["fire", "ice", "zap", "poison", "water", "light", "none"]
+BW_INV_BUFF = ["speed", "jump", "float", "nightvision", "fireproof", "invisible", "regen", "strength"]
+BW_INV_BODIES = ["wolf", "fox", "cat", "rabbit", "panda", "polarbear", "pig", "cow", "sheep", "goat", "parrot", "owl", "chicken",
+                 "horse", "camel", "frog", "turtle", "axolotl", "raptor", "rex", "trike", "bronto", "bee", "hedgehog", "llama", "ptero"]
+def _bw_num(v, lo, hi, d):
+    try: return max(lo, min(hi, float(v)))
+    except (TypeError, ValueError): return d
 @app.post("/api/blocks/invent")
 def bw_invent():
     x = request.get_json(silent=True) or {}
@@ -3973,20 +3979,27 @@ def bw_invent():
     with _bw_inv_lock:
         for k in [k for k in BW_INV_USE if k[1] != day]: del BW_INV_USE[k]
         if BW_INV_USE.get((who, day), 0) >= 25: return jsonify(error="That's 25 inventions today — the machine needs a rest! Come back tomorrow."), 429
-    kinds = "; ".join(f"{k}: powers {', '.join(v)}" for k, v in BW_INV_POWERS.items())
     prompt = ("You design one new item for a friendly block-building game played by children. A child typed this idea:\n\"\"\"\n" + text + "\n\"\"\"\n"
-              "Turn it into ONE item the game can do. Pick the kind and ONE power from this list (nothing else is possible):\n" + kinds + "\n"
-              "block = a block you place (glow lights up, bounce launches you up when you step on it, speed makes you run fast on it, heal heals you while you stand on it). "
-              "food = something you eat. weapon = something you hit monsters with. wand = right-click to use a power. throw = something you throw. "
-              "creature = an egg that hatches a new pet animal friend; pick its body from: " + ", ".join(BW_INV_BODIES) + " and say if it fights monsters.\n"
-              "Rules: keep it kind and fun for children. Never real guns or real-world weapons: make a fantasy version instead (a bubble blaster, a sparkle sword). "
+              "Make it exactly what they asked for, using only what the game can do:\n"
+              "kind: block (you place it), food (you eat it), weapon (you hit monsters with it), wand (right-click to use), throw (you throw it), "
+              "creature (an egg that hatches a pet that follows you and is brought to life).\n"
+              "abilities: a list of 1-4 abilities, each {when, what, element, damage, range, cooldown, buff, seconds, amount}.\n"
+              " when: block -> step (standing on it); food -> eat; weapon -> hit (when it hits a monster) or use (right-click); wand/throw -> use; creature -> auto (the pet uses it on monsters by itself).\n"
+              " what: beam (an instant laser/ray/breath line), shoot (a flying ball/bullet/fireball), blast (an explosion where it lands or around the target), melee (a bite/punch/slash), "
+              "heal (heals you), teleport, launch (throws you up into the air), grow (flowers grow around you), buff (gives you a power for some seconds), bounce (block only), push (knocks monsters far away), glow (block only: it lights up).\n"
+              " element: fire, ice, zap, poison, water, light or none.  buff: speed, jump, float, nightvision, fireproof, invisible, regen, strength.\n"
+              " damage = damage per hit (monsters have 10-260 health; a sword does 6). range = blocks. cooldown = seconds between uses. seconds = how long a buff lasts. amount = hearts healed or how high you bounce.\n"
+              "USE EXACTLY THE NUMBERS THE CHILD GIVES (if they say 200 damage per hit, damage is 200; if they say it can fly, it flies). If they give no number, choose a fair one.\n"
+              "For a creature also give creature: {body, size, health, speed, flies, wings, fights}. body is the closest of: " + ", ".join(BW_INV_BODIES) +
+              " (a dragon -> rex or raptor with wings and flies true). size 0.3-4 (1 = normal), health, speed 0.5-4, fights = true if it attacks monsters.\n"
+              "Rules: keep it kind and fun for children. Never real guns or real-world weapons: make a fantasy version instead (a bubble blaster, a sparkle laser). "
               "Never use names of brands, games, films or famous characters: invent an original name (max 22 letters). If the idea is not OK for children, set ok to false.\n"
               "Draw a 16x16 picture of it: 16 strings of exactly 16 characters each, '.' = see-through, '0'-'5' = colours from your palette. "
               "A block's picture fills all 16x16 with no '.'; other items are drawn in the middle with a dark outline, like a game icon.\n"
-              "Reply with JSON only: {\"ok\":true,\"name\":\"...\",\"say\":\"one short sentence for the child saying what it does\",\"kind\":\"...\",\"power\":\"...\","
-              "\"strength\":1-3,\"body\":\"(creature only)\",\"fights\":true/false,\"colors\":[\"#rrggbb\", up to 6],\"pixels\":[16 strings]}")
+              "Reply with JSON only: {\"ok\":true,\"name\":\"...\",\"say\":\"one short sentence for the child saying what it does, with its numbers\",\"kind\":\"...\","
+              "\"abilities\":[...],\"creature\":{...} or null,\"colors\":[\"#rrggbb\", up to 6],\"pixels\":[16 strings]}")
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.9, "maxOutputTokens": 1500, "responseMimeType": "application/json"},
+            "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2000, "responseMimeType": "application/json"},
             "safetySettings": [{"category": c, "threshold": "BLOCK_LOW_AND_ABOVE"} for c in
                                ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT")]}
     import urllib.request
@@ -4003,8 +4016,7 @@ def bw_invent():
         return jsonify(error="The Invention table is thinking too hard — try again in a moment."), 502
     if not isinstance(j, dict) or not j.get("ok"):
         return jsonify(error="The Invention table can't make that one. Try a different idea!"), 200
-    kind = j.get("kind") if j.get("kind") in BW_INV_POWERS else "wand"
-    power = j.get("power") if j.get("power") in BW_INV_POWERS[kind] else BW_INV_POWERS[kind][0]
+    kind = j.get("kind") if j.get("kind") in BW_INV_KINDS else "wand"
     name = re.sub(r"[^A-Za-z0-9 '\-]", "", str(j.get("name") or "")).strip()[:22] or "Mystery thing"
     cols = [c for c in (j.get("colors") or []) if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)][:6] or ["#ffcc33", "#333333"]
     pix = []
@@ -4012,13 +4024,21 @@ def bw_invent():
         row = re.sub(r"[^.0-5]", ".", str(row))[:16].ljust(16, ".")
         pix.append("".join(ch if ch == "." or int(ch) < len(cols) else "0" for ch in row))
     while len(pix) < 16: pix.append("." * 16)
-    try: strength = max(1, min(3, int(j.get("strength") or 2)))
-    except (TypeError, ValueError): strength = 2
-    out = {"name": name, "say": re.sub(r"[\x00-\x1f<>]", "", str(j.get("say") or ""))[:140], "kind": kind, "power": power, "strength": strength,
-           "colors": cols, "pixels": pix}
+    abs_ = []
+    for a in (j.get("abilities") or [])[:4]:
+        if not isinstance(a, dict) or a.get("what") not in BW_INV_WHAT: continue
+        when = a.get("when") if a.get("when") in BW_INV_WHEN[kind] else BW_INV_WHEN[kind][0]
+        abs_.append({"when": when, "what": a["what"], "el": a.get("element") if a.get("element") in BW_INV_EL else "none",
+                     "dmg": round(_bw_num(a.get("damage"), 0, 1000, 0), 1), "range": round(_bw_num(a.get("range"), 1, 60, 20), 1),
+                     "cd": round(_bw_num(a.get("cooldown"), 0.1, 30, 1), 2), "buff": a.get("buff") if a.get("buff") in BW_INV_BUFF else "",
+                     "secs": round(_bw_num(a.get("seconds"), 1, 300, 15)), "amount": round(_bw_num(a.get("amount"), 0, 100, 4), 1)})
+    out = {"v": 2, "name": name, "say": re.sub(r"[\x00-\x1f<>]", "", str(j.get("say") or ""))[:160], "kind": kind,
+           "abilities": abs_, "colors": cols, "pixels": pix, "strength": 2}
     if kind == "creature":
-        out["body"] = j.get("body") if j.get("body") in BW_INV_BODIES else "wolf"
-        out["fights"] = bool(j.get("fights"))
+        cr = j.get("creature") if isinstance(j.get("creature"), dict) else {}
+        out["creature"] = {"body": cr.get("body") if cr.get("body") in BW_INV_BODIES else "wolf", "size": round(_bw_num(cr.get("size"), 0.3, 4, 1), 2),
+                           "hp": round(_bw_num(cr.get("health"), 1, 1000, 20)), "speed": round(_bw_num(cr.get("speed"), 0.5, 4, 1.4), 2),
+                           "flies": bool(cr.get("flies")), "wings": bool(cr.get("wings")), "fights": bool(cr.get("fights", True))}
     with _bw_inv_lock:
         BW_INV_USE[(who, day)] = BW_INV_USE.get((who, day), 0) + 1
     return jsonify(ok=True, item=out)
