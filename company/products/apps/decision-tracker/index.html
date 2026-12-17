@@ -142,7 +142,29 @@ function home(){const f=document.createElement("div");
     if(!L.length)list.innerHTML='<div class="empty">None here yet.</div>';L.forEach(d=>list.appendChild(card(d)));};
   sr.querySelector("input").oninput=e=>{S.q=e.target.value;draw();};draw();return f;}
 // ---------- log / edit / decide again ----------
-function form(d,again){const isNew=!d||again;const f=document.createElement("div");
+// ---------- log a decision: ONE box (Barbara, 2026-12-17). The server's AI sorts the words; ✏️ Change keeps the detailed boxes ----------
+function quick(d,again){const f=document.createElement("div");const last=again?d.reviews[d.reviews.length-1]:null;
+  const v=(S.draft&&S.draft._k===location.hash&&S.draft)||{story:"",_k:location.hash};S.draft=v;
+  f.innerHTML=`<button class="back">← All decisions</button>
+   <h2>${again?"↻ Decide this again":"📝 Log a decision"}</h2>
+   ${again?`<div class="sim" style="margin-bottom:12px"><b>Last time — ${day(d.decided_on)} (${ago(d.decided_on)})</b><br>You decided: ${esc(d.choice||"—")}${last?`<br>${esc(score(last))}${last.again?` · ${esc(AGAIN[last.again])}`:""}${last.lesson?`<br>Your lesson: <i>${esc(last.lesson)}</i>`:""}`:"<br>You haven't looked back at it yet."}</div>`:""}
+   <div class="form">
+    <label><b>Tell me about your decision</b> — what you're deciding, what you chose, why, and what good you hope comes of it. Write it any way you like.
+     <textarea id="qStory" maxlength="5000" style="min-height:200px;font-size:17px" placeholder="e.g. I have two old phones in a drawer. I decided to trade them in for $180 off a new computer, because my old one is too slow for school. I hope homework gets faster and there's less clutter. The risk: no spare phone if mine breaks.">${esc(v.story)}</textarea></label>
+    <div id="simBox"></div>
+    <div style="font-size:14px;color:var(--muted)">Look back in 6 months · 📧 email reminder on. You can change anything after saving with ✏️ Change.</div>
+    <div class="row"><button class="btn primary" id="qSave" style="font-size:17px;padding:13px 22px">💾 Save</button><button class="btn" id="qCancel">Cancel</button></div>
+    <div class="msg" id="qMsg"></div></div>`;
+  const q=s=>f.querySelector(s),leave=()=>{S.draft=null;go("#");};q(".back").onclick=leave;q("#qCancel").onclick=leave;
+  const simDraw=()=>{const box=q("#simBox");box.innerHTML="";if(again)return;const s=similar(q("#qStory").value.slice(0,300),new Set(),3);if(!s.length)return;
+    const w=document.createElement("div");w.className="sim";w.innerHTML=`<b>🔎 You decided something like this before:</b>`;s.forEach(x=>{const c=card(x);c.onclick=()=>go("#d="+x.id);w.appendChild(c);});box.appendChild(w);};
+  let tm;q("#qStory").oninput=()=>{v.story=q("#qStory").value;clearTimeout(tm);tm=setTimeout(simDraw,300);};
+  q("#qSave").onclick=async()=>{const t=q("#qStory").value.trim();if(t.length<10){q("#qMsg").textContent="Write a few more words about your decision.";return;}
+    q("#qSave").disabled=true;q("#qMsg").textContent="Saving and sorting your words… (about 15 seconds)";
+    try{const j=await api("",{story:t,parent_id:again?d.id:"",months:6,email_ok:true});put(j.decision);S.draft=null;S.msg="";go("#d="+j.decision.id);}
+    catch(e){q("#qSave").disabled=false;q("#qMsg").textContent=e.message;}};
+  setTimeout(()=>q("#qStory").focus(),50);return f;}
+function form(d,again){const isNew=!d||again;if(isNew)return quick(d,again);const f=document.createElement("div");
   const v=(S.draft&&S.draft._k===location.hash&&S.draft)||(d?{title:d.title,options:d.options||"",choice:again?"":(d.choice||""),reasons:(again?d.reasons:d.reasons).join("\n"),benefits:d.benefits.join("\n"),costs:d.costs.join("\n"),tags:d.tags||"",
      sure:again?"":d.sure||"",decided_on:again?S.today:d.decided_on,months:6,review_on:again?"":d.review_on||"",notes:again?"":d.notes||"",email_ok:d.email_ok!==0,parent_id:again?d.id:d.parent_id||""}
     :{title:"",options:"",choice:"",reasons:"",benefits:"",costs:"",tags:"",sure:"",decided_on:S.today,months:6,review_on:"",notes:"",email_ok:true,parent_id:""});
@@ -202,7 +224,7 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
     <h3>My reasons back then</h3>${ul(d.reasons)}
     <h3>What I expected to get out of it</h3>${d.benefits.length?`<ul class="l">${d.benefits.map(b=>`<li>${esc(b)}${marks[b]!=null&&last?` <span class="mk">${MK[marks[b]]||""}</span>`:""}</li>`).join("")}</ul>`:ul([])}
     ${d.costs.length?`<h3>What could go wrong / what I gave up</h3>${ul(d.costs)}`:""}
-    ${d.notes?`<h3>Notes</h3><div style="white-space:pre-wrap">${esc(d.notes)}</div>`:""}
+    ${d.notes?`<h3>In my own words</h3><div style="white-space:pre-wrap">${esc(d.notes)}</div>`:""}
    </div>
    <div class="panel" id="logBox"><h3 style="margin-top:0">📓 Notes along the way</h3>
     <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Add a note any time — what happened, how you feel about it now, anything you want to remember for the look-back.</div>

@@ -3,3 +3,4 @@
 - Reminder selection checked in a rolled-back sqlite transaction (due + emailed rows picked once, none after reminded_for set) — no real email sent.
 - Playwright, iPhone 13 size: iOS home-screen tip shows, search, similar-while-typing, save, look-back page, chain timeline + similar box, decide-again prefill; no page errors. Test decisions deleted.
 - 2026-12-17: throwaway server on :5099 (temp data dir) + Playwright: add 2 notes, edit one (text changed, date kept), delete with on-page Yes, decision delete needs two taps; no page errors. Temp data removed.
+- 2026-12-17: iPhone 13 Playwright on a throwaway :5099 server: new + decide-again show 1 box, Change shows all boxes; real Gemini sort of the phones story gave correct title/choice/reasons/benefits/costs, notes = words. Temp data removed.

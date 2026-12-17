@@ -5170,6 +5170,23 @@ def decisions_save():
     u = decide_user()
     if not u: return jsonify(error="Please sign in."), 401
     b = request.get_json(silent=True) or {}
+    story = str(b.get("story") or "").strip()[:5000]
+    if story and not b.get("id"):   # one box (Barbara, 2026-12-17): the AI sorts their words; the words themselves are kept in notes
+        if len(story) < 10: return jsonify(error="Write a few more words about your decision."), 400
+        j = {}
+        try:
+            j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": the decision as a short question, \"choice\": what they decided "
+                          "(empty if not said), \"options\": the options they mention, one line, empty if none, \"reasons\": [why they chose it], "
+                          "\"benefits\": [what good they expect to happen], \"costs\": [what they give up or risk], \"tags\": up to 3 one-word topics, comma separated}. "
+                          "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice.", story, 1200)
+        except Exception:                                                 # noqa: BLE001
+            pass   # AI down: still save, titled from their first sentence
+        for k in ("options", "tags", "choice", "title"):
+            if isinstance(j.get(k), list): j[k] = (" · " if k == "options" else ", ").join(str(x) for x in j[k])
+        first = re.split(r"(?<=[.?!])\s|\n", story)[0].strip()
+        b.update(title=str(j.get("title") or "").strip() or (first[:117] + "…" if len(first) > 120 else first),
+                 choice=j.get("choice") or "", options=j.get("options") or "", reasons=j.get("reasons") or [], benefits=j.get("benefits") or [],
+                 costs=j.get("costs") or [], tags=j.get("tags") or "", notes=story)
     title = str(b.get("title") or "").strip()[:300]
     if not title: return jsonify(error="Please write the decision (the question) first."), 400
     def day(v, default):
