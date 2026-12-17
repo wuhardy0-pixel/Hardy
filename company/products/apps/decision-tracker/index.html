@@ -115,6 +115,10 @@ function route(){const h=location.hash.slice(1);const app=$("#app");app.innerHTM
   if(m&&byId(m[2])){const d=byId(m[2]);if(m[1]==="d")return app.appendChild(detail(d));if(m[1]==="edit")return app.appendChild(form(d,false));if(m[1]==="again")return app.appendChild(form(d,true));return app.appendChild(review(d));}
   app.appendChild(home());}
 addEventListener("hashchange",route);
+// Boxes grow to show the whole text, no scrolling inside them (Barbara, 2026-12-17)
+function fit(t){if(!t||t.offsetParent===null)return;t.style.height="auto";t.style.height=(t.scrollHeight+4)+"px";}
+document.addEventListener("input",e=>{if(e.target.tagName==="TEXTAREA")fit(e.target);});
+new MutationObserver(()=>requestAnimationFrame(()=>document.querySelectorAll("#app textarea").forEach(fit))).observe(document.getElementById("app")||document.body,{childList:true});
 // ---------- home ----------
 function card(d){const b=document.createElement("button");b.className="card"+(d.status==="due"?" due":"");const last=d.reviews[d.reviews.length-1];
   b.innerHTML=`<div class="t">${esc(d.title)}</div>${d.choice?`<div class="c">➜ ${esc(d.choice)}</div>`:""}
@@ -252,7 +256,7 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
   // Edit / delete right on the page — no pop-up, because phones and home-screen apps can hide confirm() (Barbara, 2026-12-17)
   f.querySelectorAll("[data-note]").forEach(box=>{const id=box.dataset.note,q=s=>box.querySelector(s),show=(k)=>{q("[data-show]").hidden=k==="edit";q("[data-edit]").hidden=k!=="edit";q("[data-ask]").hidden=k!=="ask";q("[data-tools]").hidden=k!=="";q("[data-nmsg]").textContent="";};
     const send=async(body)=>{q("[data-nmsg]").textContent="Saving…";try{const j=await api(`/${d.id}/note`,body);put(j.decision);route();}catch(e){q("[data-nmsg]").textContent=e.message;}};
-    q("[data-nedit]").onclick=()=>{show("edit");const t=q("[data-etext]");t.focus();t.setSelectionRange(t.value.length,t.value.length);};
+    q("[data-nedit]").onclick=()=>{show("edit");const t=q("[data-etext]");fit(t);t.focus();t.setSelectionRange(t.value.length,t.value.length);};
     q("[data-ncancel]").onclick=()=>{q("[data-etext]").value=(d.log.find(n=>String(n.id)===id)||{}).text||"";show("");};
     q("[data-nsave]").onclick=()=>{const t=q("[data-etext]").value.trim();if(!t){q("[data-nmsg]").textContent="Write your note first, or delete it.";return;}send({edit:id,text:t});};
     q("[data-del]").onclick=()=>show("ask");q("[data-delno]").onclick=()=>show("");q("[data-delyes]").onclick=()=>send({delete:id});});
