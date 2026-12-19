@@ -1,5 +1,27 @@
 # Siren Run
 
+## World chapters · December 19, 2026
+
+From the title, choose **03–12 World** and a destination. Create a private room for one to four investigators or enter a friend's invite. You can also continue from the end of Northstar. The first connected investigator can move the group to the next city from the completion screen or **Case**. The existing room code, team and notebook travel with you. New locations reset the local evidence board and votes.
+
+Florence opens at Piazza del Sole. Find the gold circles, search the chest, then approach the central doorway and press **E** to move on. Each destination has three linked 3D spaces. Collect the assigned reports and publish them to your team. The final location has two locks, an artifact and a vote. Florence, Venice, Cairo, Vienna and Tokyo also have team getaways on the shared Siren Run street grid.
+
+Choose any chapter directly for a replay. The host's saved case history seeds earlier choices. A short restoration record lets a new group attempt the final puzzle. Geneva has five outcomes determined by the vote, trust and evidence. New completions award cash and XP once per chapter per browser. The collection shows the active case history. Replaying a chapter can change the saved decision for future rooms.
+## The Meridian Conspiracy · Northstar Express · December 18, 2026
+
+Choose **02 Northstar** to host or enter the ten-character invite shown on a friend's screen. Use one browser profile per investigator. You can play solo, start from a duplicate ticket, or carry your museum contact forward. Invite friends before taking the shutter. **Resume** uses a private credential on the original browser. Hosting another room replaces that browser's saved seat.
+
+Walk to a gold marker with WASD or the arrow keys. Use E or tap the prompt. Walk through the cars using the end doors. Open **Case** for your role, private reports, shared notebook and draggable board. Tap two published cards to draw or remove a connection. The team must publish both reports for each vault lock. The optional rubbing changes what you learn. The crew vote uses the earliest active seat to resolve a tie.
+
+**Talk** is room text. **Mic off** offers opt-in team audio relayed through the room server between consenting peers. Audio frames are briefly buffered in memory. Use trusted rooms and headphones. A dropped seat's field work is reassigned after 22 seconds. The room, chat, evidence and notebook live in server memory for up to two hours of inactivity or until the server restarts. The completed chapter, first payout, contact and collectible are local to each browser. Investigators share the four relay gates and can repair a nearby player on foot from Case. Traffic and patrols are simulated locally.
+
+The telescope report uses NASA’s [Jupiter Moons](https://science.nasa.gov/jupiter/jupiter-moons/). Guilds, dispatches and the memory technology are fictional.
+## The Eclipse Conspiracy · December 18, 2026
+
+Choose **Story** to start or resume Chapter 1, *The Midnight Museum*. Follow the mint beam to the marked Orbit door. Stop and press Enter to step out. Use E by the door and near the lit exhibit markers. Drag the view or hold Q or R to look around. Open the Journal to compare clues, then operate the rings at the central display.
+
+The choice of contact sets the getaway route, starting vehicle, payout and final transmission. Follow four mint gates before the countdown ends. The case remembers clues, the handoff and the first completion in the existing local save. A failed escape restarts from the handoff. After completion, Story opens the case archive and the recovered compass appears at owned properties. The next chapter is teased in the ending.
+
 ## City adventures · December 16, 2026
 
 Pick a solo mode above **Drive**. Classic jobs remain the default. Free Roam leaves the clock off. Endless Chase pays every 30 seconds. Getaway Challenge and Scooter Madness give you 100 seconds for five gates. In Treasure Hunt, collect the five markers on foot. Vehicle Survival starts with a damaged car and restores health at each gate. Stunt Master alternates jumps and drifts. City Explorer guides you to the 16 types of gold rings. Reload to return to the mode selector.

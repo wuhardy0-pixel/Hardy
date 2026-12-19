@@ -78,3 +78,7 @@ History before 2026-09-10: see `../products/apps/bookkeep/TASKS.md` (the server 
 - 2026-12-10: Hardy's pages (/orders, /activity, /feedback, /costs and the "Hardy's pages" menu links) now open only for Hardy: signed in with HARDY_EMAIL (code-proved staff session) AND the name "Hardy Wu" (hardy_only()). Other owners and managers get "Just for Hardy". /api/orders is unchanged so BookKeep and the office keep working.
 - 2026-12-10: Usernames. Table usernames(email, username unique, any case). Everyone signed in gets a made-up one (e.g. SunnyOtter27) on first need; public_name() is used for reviews (old reviews too), 争上游 and Siren Run room names, Elementum online name and room name, and Blockwild's default name. Change it from the account menu (POST /api/username: 3-16 letters/numbers/_, unique, not the real name, no rude words). /api/me returns username; the shop header shows it.
 - 2026-12-15 POST /api/receipt/read (BookKeep receipt photos): Gemini via Vertex reads the receipt; receipt_plan() does the arithmetic and returns an agent plan; checked by validate_agent_plan.
+
+- 2026-12-19 Registered the Siren Run Meridian room service. Verified health, sign-in, homepage and room endpoint after restart. Run .venv/bin/python check_meridian.py for isolated four-seat checks.
+
+- 2026-12-19 Extended Meridian rooms to Geneva. check_meridian.py covers four seats, all chapters from Northstar onward and saved room history. Syntax, service health and home/login checks passed after restart.

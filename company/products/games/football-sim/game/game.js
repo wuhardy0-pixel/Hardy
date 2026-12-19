@@ -1775,14 +1775,14 @@ var KIT_GLSL = [
   }`,
   'vec3 kc = diffuseColor.rgb; float useKit = 0.0;',
   'float sleeveX = uLong > 0.5 ? KX_GLOVE : KX_SLEEVE;',
-  'float seam=length(vec2(vBind.x,(vBind.z+.032)*.85));',
-  'if (vBind.y > KY_WAIST && (vBind.y < 1.488 || seam>.067 && vBind.y<1.558 || ax>.12 && vBind.y<1.56) && ax < sleeveX) {',
+  'float seam=length(vec2(neckPoint.x,max(0.,1.564-neckPoint.y)*1.16)); float hemAA=clamp(fwidth(seam),.0012,.003);',
+  'if (vBind.y > KY_WAIST && (vBind.y < 1.488 || seam>.067-hemAA && vBind.y<1.566 || ax>.12 && vBind.y<1.56) && ax < sleeveX) {',
   '  vec3 c = uShirt;',
   '  if (uPat > 0.5 && uPat < 1.5 && mod(vBind.x * 11.0 + 40.0, 2.0) < 1.0) c = uShirt2;',
   '  if (uPat > 1.5 && uPat < 2.5 && mod(vBind.y * 11.0, 2.0) < 0.8) c = uShirt2;',
   '  if (uPat > 2.5 && uPat < 3.5) { float sash=abs(vBind.x*.85+vBind.y-1.27); if (sash<.052 || abs(sash-.061)<.003)c=mix(uShirt,uShirt2,.135); }',
   '  if (ax > sleeveX - 0.025) c = mix(c, uShorts, 0.85);',                 // sleeve cuff
-  '  if (vBind.y > 1.48 && seam<.082) c = mix(uShirt,uShorts,.92);', // collar
+  '  if (seam<.082+hemAA) c=mix(c,mix(uShirt,uShorts,.92),1.-smoothstep(.082-hemAA,.082+hemAA,seam));', // collar
   '  if (vBind.z < -0.03 && ax < 0.14 && vBind.y > 1.085 && vBind.y < 1.445) {', // number on the back
   '    vec4 n = texture2D(uNum, vec2(0.5 - vBind.x / 0.28, (vBind.y - 1.085) / 0.36));',
   '    c = mix(c, n.rgb, n.a);',
@@ -1803,14 +1803,19 @@ var KIT_GLSL = [
     float stitch=abs(ax-.123-.016*cos(vBind.y*12.));
     c*=1.-.26*(1.-smoothstep(.0006,.002,stitch))*panel;`,
   '  c*=1.0-(.12+.11*crease)*(1.0-smoothstep(1.0,1.24,vBind.y));',
-  '  float weave=sin(860.0*vBind.x)*sin(940.0*vBind.y);',
-  '  c*=1.0+.045*weave*(1.0-smoothstep(.0006,.003,fwidth(vBind.y)));',
+  '  float weave=sin(1740.0*vBind.x)*sin(2240.0*vBind.y+sin(1740.0*vBind.x));',
+  '  c*=1.0+.13*weave*(1.0-smoothstep(.0006,.002,fwidth(vBind.y)));',
   '  if(ax>.145 && vBind.y>1.48 && abs(vBind.z+.008)<.009) c=mix(c,uShorts,.76);',
   '  if(abs(ax-sleeveX+.033)<.003 || abs(vBind.y-1.012)<.0025)c=mix(c,uShirt2,.74);',
   '  if(vBind.z>.033 && abs(vBind.x+.079)<.027 && abs(vBind.y-1.403)<.015){',
   '    vec2 tag=vBind.xy-vec2(-.079,1.403);',
   '    if(abs(tag.y-.33*tag.x)<.003 || abs(tag.y+.011-.33*tag.x)<.003)c=uShorts;',
   '  }',
+  '  float stitchLine=abs(ax-.102-.49*(1.521-vBind.y));',
+  '  float piping=1.-smoothstep(.0007,.0021,stitchLine);',
+  '  float topPanel=smoothstep(1.38,1.45,vBind.y)*smoothstep(.088,.126,ax);',
+  '  float knit=sin(298.*(vBind.y+.36*ax))*sin(290.*(ax-.41*vBind.y));',
+  '  c*=1.+topPanel*(.062*knit-.16*piping-.06);',
   '  kc = c; useKit = 1.0;',
   '} else if (vBind.y > KY_SHORTS && vBind.y <= KY_WAIST && ax < 0.3) {',
   '  kc = uShorts; useKit = 1.0;',
@@ -1845,9 +1850,14 @@ function kitMaterial(map, k) {
   Object.keys(m.defines).forEach(function (key) { m.defines[key] = m.defines[key].toFixed(3); });
   m.onBeforeCompile = function (sh) {
     Object.assign(sh.uniforms, u);
+    sh.uniforms.neckShape={value:k.neckShape};
+    sh.uniforms.neckPhoto={value:faceMap(2+Math.floor((k.tile||0)/11))};
+    var cell=(k.tile||0)%11;
+    sh.uniforms.neckTile={value:new THREE.Vector2(cell%3,Math.floor(cell/3))};
+    sh.uniforms.neckColor={value:new THREE.Color(faceFit[k.tile||0][4])};
     // Expand the garment along the rest normals before skinning. Keep UVs
     // and print placement anchored to the original pose during every stride.
-    sh.vertexShader = 'uniform float uJoy; uniform float uBlink; uniform vec4 uTraits; uniform vec2 uMotion; varying vec3 vBind;\nuniform float uLong;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+    sh.vertexShader = throatVertex+'uniform float uJoy; uniform float uBlink; uniform vec4 uTraits; uniform vec2 uMotion; varying vec3 vBind;\nuniform float uLong;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       vBind = position;
       float heightY=position.y, sideX=abs(position.x);
@@ -1874,8 +1884,11 @@ function kitMaterial(map, k) {
       if(heightY<.54 && heightY>.12) easeOut+=.003*sin(7.47*(heightY-.12));
       if(heightY>.71 && heightY<.99 && sideX<.3)
         easeOut=(.012+.015*(1.0-smoothstep(.71,.94,heightY)))*smoothstep(.687,.746,heightY);
-      if(heightY>=.99 && (heightY<1.49 || length(vec2(position.x,(position.z+.035)*.87))>.074 && heightY<1.556) && sideX<mix(.40,.72,uLong))
-        easeOut=.012+.016*(1.0-smoothstep(1.0,1.30,heightY));
+      if(heightY>=.99 && sideX<mix(.40,.72,uLong)){
+        float radius=length(vec2(position.x,(position.z+.035)*.87));
+        float collar=max(1.-smoothstep(1.458,1.516,heightY),smoothstep(.071,.115,radius));
+        easeOut=(.012+.016*(1.0-smoothstep(1.0,1.30,heightY)))*collar*(1.-smoothstep(1.51,1.56,heightY));
+      }
       if(heightY>1.02 && heightY<1.46 && sideX<.2){
         float mid=smoothstep(.97,1.18,heightY)*(1.-smoothstep(1.31,1.465,heightY));
         transformed.z-=mid*.012*smoothstep(.018,.115,position.z);
@@ -1897,8 +1910,22 @@ function kitMaterial(map, k) {
         easeOut+=(.0025+.005*uMotion.y)*fold*(1.0-smoothstep(1.1,1.46,heightY));
       }
       transformed += normal*easeOut;
+      float blend=smoothstep(1.499,1.553,heightY)*(1.-smoothstep(.05,.102,sideX));
+      vec3 throatTop=throat(position);
+      throatTop.xz=mix(throatTop.xz,vec2(0.,-.03),.09*smoothstep(1.546,1.574,heightY));
+      transformed=mix(transformed,throatTop,blend);
+      float trapezius=exp(-pow(abs(sideX-.043)*21.,2.))*smoothstep(1.448,1.536,heightY);
+      transformed.y+=.016*trapezius*(1.-smoothstep(1.536,1.558,heightY))*(1.-smoothstep(.012,.056,position.z));
+      transformed.y+=.007*(1.-smoothstep(.041,.096,abs(transformed.x)))*smoothstep(1.45,1.523,heightY)*(1.-smoothstep(1.535,1.563,heightY))*(1.-smoothstep(.015,.064,position.z));
+      // Keep the collar aligned while varying the slope and breadth of the shoulders.
+      float shoulder=smoothstep(.048,.138,sideX)*(1.-smoothstep(.215,.34,sideX))
+                     *smoothstep(1.29,1.51,heightY);
+      transformed.y+=shoulder*(.030*(uTraits.w-.5)+.005*uLong);
+      transformed.x*=1.+shoulder*.11*(uTraits.z-.5);
+      transformed.z+=shoulder*.017*(uTraits.y-.45);
+      neckPoint=transformed;
     `);
-    sh.fragmentShader = 'uniform float uJoy; uniform vec3 uHair; uniform vec4 uTraits; uniform vec2 uWear; varying vec3 vBind;\nuniform vec3 uShirt; uniform vec3 uShirt2; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uBoot; uniform vec3 uSkin;\nuniform float uPat; uniform float uGloves; uniform float uLong; uniform sampler2D uNum; uniform sampler2D uSpon; uniform sampler2D uCrest;\n' +
+    sh.fragmentShader = throatFragment+'uniform float uJoy; uniform vec3 uHair; uniform vec4 uTraits; uniform vec2 uWear; varying vec3 vBind;\nuniform vec3 uShirt; uniform vec3 uShirt2; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uBoot; uniform vec3 uSkin;\nuniform float uPat; uniform float uGloves; uniform float uLong; uniform sampler2D uNum; uniform sampler2D uSpon; uniform sampler2D uCrest;\n' +
       sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + KIT_GLSL);
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
@@ -1932,6 +1959,14 @@ function kitMaterial(map, k) {
     sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>', `
       // Soft reflected pitch light keeps facial detail readable under the roof.
       outgoingLight+=diffuseColor.rgb*mix(.061,.26,smoothstep(1.52,1.59,vBind.y));
+      if(vBind.y>1.481 && ax<.13){
+        float fabric=useKit*smoothstep(.067-hemAA,.069+hemAA,seam);
+        float rib=sin(seam*3750.)*.034;
+        float piping=smoothstep(.078,.080,seam)*(1.-smoothstep(.080,.082,seam));
+        outgoingLight*=1.+(rib-.18*piping)*(1.-smoothstep(.081,.084,seam));
+        outgoingLight*=.76+.24*smoothstep(.068,.074,seam);
+        outgoingLight=mix(neckLight(neckPoint),outgoingLight,fabric);
+      }
       if(vBind.y>1.56) outgoingLight+=vec3(.005,.003,.002);
       if(vBind.y>1.725)outgoingLight=mix(outgoingLight,diffuseColor.rgb*.69,smoothstep(1.73,1.765,vBind.y)*.75);
       #include <opaque_fragment>
@@ -2112,6 +2147,45 @@ function playerPortrait(build){
   };
 }
 // Apply the cranial dimensions equally to strand roots and the skull.
+var throatVertex=`
+uniform vec2 neckShape;
+varying vec3 neckPoint;
+vec3 throat(vec3 p){
+ float t=smoothstep(1.49,1.572,p.y);
+ float base=clamp((1.596-p.y)/.061,0.,1.);
+ float width=.046+.026*pow(base,2.85);
+ float ridge=.0022*exp(-pow(abs(abs(p.x)-(.012+.034*t))*145.,2.));
+ float center=-.012-.011*t+.015*smoothstep(1.533,1.597,p.y);
+ vec2 d=normalize(vec2(p.x,p.z-center)+vec2(0.,.000001));
+ return vec3(width*neckShape.x*d.x,p.y,center+(.052+.002*(1.-t)+ridge)*neckShape.y*d.y);
+}
+`;
+var throatFragment=`
+varying vec3 neckPoint;uniform mat3 normalMatrix;uniform vec3 neckColor;
+uniform sampler2D neckPhoto;
+uniform vec2 neckTile;
+vec3 neckLight(vec3 p){
+ float y=p.y;
+ float t=smoothstep(1.505,1.582,y);
+ float x=abs(p.x);
+ float strip=x-(.010+.039*t);
+ float tendon=exp(-pow(abs(strip)*124.,2.))-.77*exp(-pow(abs(strip-.011)*108.,2.));
+ float clavicle=y-(1.505+.24*x);
+ float grain=fract(sin(dot(floor(p.xy*2200.),vec2(32.56,28.11)))*12484.);
+ vec3 norm=normalize(normalMatrix*normalize(vec3(p.x*1.24,.026*(1.-t),p.z+.033-.009*t)));
+ vec3 light=vec3(.36,.35,.37)+vec3(.88,.76,.68)*max(0.,dot(norm,normalize(vec3(-3.,4.,4.))))+vec3(.14,.18,.22)*max(0.,dot(norm,normalize(vec3(3.,1.,2.))));
+ float shadow=1.-.62*smoothstep(1.524,1.593,y)*(1.-smoothstep(.029,.074,x));
+ float muscle=exp(-pow(abs(x-.025-.40*(y-1.52))*121.,2.));
+ light*=.94+.18*muscle+.07*sin(74.*p.z+39.*y);
+ float fold=sin(358.*y+19.*x+23.*p.z);
+ light*=1.+.032*fold*smoothstep(1.49,1.55,y);
+ vec2 uv=vec2(197.-p.z*700.+p.x*133.,274.-(p.y-1.53)*660.);
+ uv=clamp(uv,vec2(157.,224.),vec2(244.,296.));
+ vec3 skin=texture2D(neckPhoto,(neckTile+uv/362.)/vec2(3.,4.)).rgb;
+ vec3 tint=mix(neckColor,clamp(skin,neckColor*.63,neckColor*1.45),.38);
+ return tint*light*shadow*1.10*(1.+.115*tendon-.10*exp(-x*145.)+.095*exp(-pow(abs(clavicle)*134.,2.))+.16*(grain-.5));
+}
+`;
 var skullGLSL=`
   uniform vec4 bone;
   vec3 skull(vec3 p){
@@ -2184,28 +2258,101 @@ function growHair(geometry,cut){
   grooms.set(key,geo);
   return geo;
 }
-function attachGroom(geo,head,shade,cut,profile){
+// The scalp and strand ribbons share texture space at both detail levels.
+// Crown in bind space, top and hairline pixels, half width in the studio atlas.
+var crownFit=[[1.804, 13, 55, 80],
+  [1.821, 13, 66, 86],
+  [1.814, 15, 66, 83],
+  [1.829, 13, 78, 95],
+  [1.828, 12, 66, 89],
+  [1.838, 16, 87, 100],
+  [1.836, 13, 82, 108],
+  [1.825, 12, 61, 90],
+  [1.817, 12, 60, 87],
+  [1.829, 15, 82, 115],
+  [1.832, 18, 72, 91],
+  [1.818, 16, 92, 100],
+  [1.827, 18, 62, 90],
+  [1.82, 18, 69, 101],
+  [1.819, 18, 68, 111],
+  [1.821, 15, 64, 91],
+  [1.821, 12, 65, 100],
+  [1.823, 16, 57, 95],
+  [1.834, 15, 65, 98],
+  [1.835, 14, 80, 100],
+  [1.815, 15, 51, 85],
+  [1.832, 15, 73, 98]];
+var hairProjection=`
+  uniform vec4 hairFit;
+  vec3 hairAlbedo(vec3 p, vec3 pigment, vec2 cell, sampler2D frontal, sampler2D lateral) {
+    float x=abs(p.x);
+    float turn=smoothstep(.018,.067,x-.48*p.z);
+    float h=clamp((hairFit.x-p.y)/max(.05,hairFit.x-1.727),0.,1.);
+    float across=p.x/.087;
+    float top=mix(hairFit.y,hairFit.z,min(h,.78));
+    float outer=smoothstep(.48,1.,abs(across));
+    vec2 f=vec2(182.+hairFit.w*across,top+outer*(.3*top+15.));
+    vec2 l=vec2(188.-(p.z+.015)*1045.,17.+(hairFit.x-p.y)*767.);
+    float margin=abs(l.x-190.);
+    l.y=clamp(l.y,19.+margin*.32,88.+.30*margin);
+    l.x=clamp(l.x,117.,287.);
+    f=clamp(f,vec2(67.,10.),vec2(302.,110.));
+    vec3 a=texture2D(frontal,(cell+f/362.)/vec2(3.,4.)).rgb;
+    vec3 b=texture2D(lateral,(cell+l/362.)/vec2(3.,4.)).rgb;
+    vec3 lock=mix(a,b,turn);
+    float blond=smoothstep(.047,.15,pigment.r);
+    // Suppress background spill and forehead colour at grazing angles.
+    float skin=smoothstep(.035,.17,lock.r)*smoothstep(.01,.080,lock.r-lock.g);
+    float gray=smoothstep(.06,.17,lock.b)*(1.-smoothstep(.007,.035,abs(lock.r-lock.b)));
+    float nape=smoothstep(.019,.075,-p.z)*(1.-smoothstep(1.718,1.794,p.y));
+    vec3 fibre=mix(lock,pigment*.54,max(nape,max(skin,gray)));
+    float rootTone=.54+.11*sin(832.*p.x+476.*p.y+195.*p.z+1.6*sin(p.y*110.));
+    return mix(pigment*rootTone,clamp(fibre,pigment*.15,pigment*1.78+.010),.74-.14*blond);
+  }
+`;
+function attachGroom(geo,head,shade,cut,profile,slot){
   var material=new THREE.MeshStandardMaterial({vertexColors:true,color:shade,roughness:.76,side:THREE.DoubleSide});
   material.onBeforeCompile=function(shader){
-    Object.assign(shader.uniforms,{bone:{value:profile.bone},style:{value:profile.hair},coil:{value:profile.curls}});
-    shader.vertexShader=skullGLSL+'attribute vec4 strand; uniform vec4 style; uniform float coil;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    Object.assign(shader.uniforms,{bone:{value:profile.bone},style:{value:profile.hair},
+      hairFit:{value:new THREE.Vector4(...crownFit[slot])},
+      hairMap:{value:faceMap(Math.floor(slot/11))},
+      sideHair:{value:faceMap(2+Math.floor(slot/11))},
+      swept:{value:[4,18].includes(slot)?1:slot===15?.43:slot===21?.28:0},
+      hairCell:{value:new THREE.Vector2(slot%11%3,Math.floor(slot%11/3))},
+      coil:{value:profile.curls}});
+    shader.vertexShader=skullGLSL+'uniform float swept; varying vec3 hairLocal; attribute vec4 strand; uniform vec4 style; uniform float coil;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       vec3 root=strand.xyz;
       float t=strand.w;
       float top=smoothstep(1.685,1.772,root.y);
       float fringe=smoothstep(-.053,.05,root.z);
       float part=smoothstep(.001,.009,abs(root.x+.038*style.z));
-      float wave=sin(139.*root.x+4.*cos(101.*root.z));
+      float wave=sin(178.*root.x+3.*cos(101.*root.z));
       float curl=sin(282.*root.z+wave*3.+t*6.28);
-      float len=style.x*mix(style.y,1.,top)*(.87+.13*wave)*mix(1.,.48+.52*part,abs(style.z));
+      float density=smoothstep(.0,.021,root.y-(1.61+.10*smoothstep(-.107,-.017,root.z)+.033*smoothstep(.004,.05,root.z)));
+      float len=(.18+.56*density)*style.x*(.85+.15*sin(471.*root.x+root.z*351.))*mix(max(.31,style.y),1.,top)*(.87+.13*wave)*mix(1.,.48+.52*part,abs(style.z));
       vec3 outward=normalize(vec3(root.x*1.4,root.y-1.697,root.z+.024));
-      vec3 sweep=vec3(style.z*top,-.44*(1.-top),style.w*fringe);
+      vec3 sweep=vec3(style.z*top+.29*wave,-.44*(1.-top)+.12*curl,style.w*fringe+.26*wave);
       sweep-=dot(outward,sweep)*outward;
-      vec3 transformed=skull(root)+.3*(position-root);
+      vec3 transformed=skull(root)+(.10+.33*density)*(position-root);
       transformed+=len*(outward*(.6*sin(t*2.13)+.18*t)+t*sweep+coil*t*vec3(curl,.24*wave,cos(6.*t+wave)));
+      // Long locks follow the crown and fall behind the ear.
+      vec3 comb=vec3(style.z*.94+.24*wave,-.61*(1.-top),-.77);
+      comb-=outward*dot(outward,comb);
+      float groupWave=sin(root.x*188.+root.z*92.+1.4*sin(root.y*94.));
+      float drop=t*t*(1.-top);
+      vec3 lockPos=skull(root)+.22*(position-root)+len*(
+        outward*(.63*sin(2.9*t)+.18*t+.23*groupWave*t)
+        +comb*t*.93+vec3(.31*groupWave*t,-.25*drop+.19*curl*t,.08*wave*t)+coil*t*vec3(curl,.26*wave,cos(5.*t+wave)));
+      transformed=mix(transformed,lockPos,swept);
+      float waveGroup=sin(284.*root.x+cos(130.*root.z)*3.)*cos(212.*root.z+root.x*74.);
+      transformed+=outward*style.x*(.14*waveGroup+.08*curl)*t*top;
+      hairLocal=transformed;
     `);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader=hairProjection+'varying vec3 hairLocal; uniform sampler2D hairMap,sideHair; uniform float swept; uniform vec2 hairCell; \n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       float rim=pow(1.-abs(clamp(dot(normal,normalize(vViewPosition)),-1.,1.)),3.);
       outgoingLight=vec3(.023,.019,.015)*rim+diffuseColor.rgb*(.52+.48*max(dot(normal,normalize(vec3(-.5,.85,.2))),0.))+outgoingLight*.19;
+      vec3 lock=hairAlbedo(hairLocal,diffuse,hairCell,hairMap,sideHair);
+      outgoingLight=outgoingLight*.18+lock*(.72+.24*vColor.r)+vec3(.008)*rim;
       #include <opaque_fragment>
     `);
   };
@@ -2214,19 +2361,112 @@ function attachGroom(geo,head,shade,cut,profile){
   head.add(mesh);
   return mesh;
 }
-// The scan includes shut eyelids. Use its original UVs to fit a tapered
-// aperture with a shaded iris. Lid movement shares the player's blink clock.
+// Eye midpoint, half spacing, lip line (pixels in each 362px tile),
+// cheek colour and hair pigment. Bind-space coordinates follow the skinned head.
+var faceFit=[
+ [184,124,36,208,0x513128,0x17110f],[182,130,34,202,0xc08670,0x281d18],
+ [183,129,35,201,0xb57858,0x191413],[186,132,34,209,0xbb8268,0x261912],
+ [188,139,35,216,0xcd9079,0x94704a],[188,133,35,211,0xb77958,0x171412],
+ [189,133,34,212,0xbf8666,0x191615],[183,130,34,207,0xc18570,0x34241c],
+ [188,130,34,208,0xad7053,0x18120e],[191,151,35,227,0x946044,0x211511],
+ [182,140,36,214,0xd39880,0x795437],
+ [190,151,38,225,0xca9276,0xb48954],[183,144,36,218,0xa86a51,0x261813],
+ [182,140,37,212,0x4c3029,0x171210],[185,131,37,210,0x543630,0x191415],
+ [186,131,36,204,0xd39676,0x956442],[189,130,36,204,0xb27557,0x251914],
+ [184,138,35,212,0xbe8069,0x33261c],[186,143,38,228,0xc4846a,0x674830],
+ [184,144,37,219,0xbf856b,0x261a13],[185,125,35,198,0xac715b,0x291d18],
+ [189,135,36,212,0xc8846a,0xa37746]
+];
+// Eye and ear centres in the profile photographs (pixels within one tile).
+var profileFit=[
+ [104,134,221,159],[101,139,213,169],[102,138,211,170],
+ [108,135,222,175],[105,141,218,171],[104,138,220,172],
+ [109,137,224,176],[101,135,219,170],[109,134,224,176],
+ [100,151,214,182],[105,144,215,178],
+ [99,154,213,183],[95,149,208,176],[87,148,206,177],
+ [93,135,210,169],[99,133,213,169],[93,134,210,166],
+ [105,137,226,174],[103,140,217,167],[106,143,221,171],
+ [103,127,222,171],[102,135,220,176]
+];
+// Rest-pose offsets in millimetres for socket depth, lip projection,
+// jaw width and chin length. Interpolate over regions, not hard edges.
+var faceSculpt=[
+ [2,3,3,1], [1,0,1,1], [1,1,2,-1], [0,1,2,1], [2,-1,4,0],
+ [0,1,0,0], [-1,2,-1,1], [2,0,3,1], [2,2,4,2], [0,2,-1,1],
+ [1,1,3,-1], [2,0,4,0], [1,1,1,2], [1,3,4,1], [1,2,0,1],
+ [2,0,3,0], [0,-2,2,-2], [2,1,4,0], [1,0,2,1], [2,1,-1,3],
+ [1,1,2,0], [2,2,3,2]
+];
+// Side silhouette sampled at 4 mm intervals in bind space, starting at 1.580 m.
+// Components: photo row, nose-facing edge, scan depth and bounded depth correction (mm).
+var profileSections=[
+  [[279,135,51,-9],[273,100,59,5.9],[268,83,69,8.3],[262,76,74,8.3],[257,73,75,9],[251,72,77,8.2],[246,72,77,8.2],[240,71,77,9.0],[234,63,76,9],[229,59,74,9],[223,57,75,9],[218,59,77,9],[212,61,78,9],[207,58,78,9],[202,58,80,9],[197,60,81,9],[192,64,80,9],[187,67,79,9],[182,63,79,9],[177,58,88,7.4],[172,56,91,5.9],[168,56,92,4.9],[163,59,91,3.7],[159,64,89,2.1],[154,68,88,0.2],[150,72,84,1.2],[145,76,82,0.3],[141,80,78,1.4],[136,78,77,3.9],[132,75,75,8.1],[127,80,71,8.4],[122,80,72,7.4],[118,76,72,9],[113,75,73,9],[108,76,74,8.3],[103,77,74,7.6]],
+  [[274,115,51,0.4],[268,70,59,9],[263,63,69,9],[257,61,74,9],[252,58,75,9],[246,59,77,9],[241,61,77,9],[235,64,77,9],[230,64,76,9],[225,62,74,9],[219,60,75,9],[214,61,77,9],[209,61,78,9],[204,58,78,9],[200,57,80,9],[196,58,81,9],[191,59,80,9],[187,62,79,9],[183,58,79,9],[178,50,88,9],[174,48,91,9],[170,48,92,9],[166,49,91,9],[162,53,89,9],[158,57,88,7.4],[153,62,84,7.6],[149,64,82,8.1],[145,67,78,9],[141,71,77,7.8],[137,74,75,7.5],[132,76,71,9],[127,72,72,9],[123,71,72,9],[118,72,73,9],[113,74,74,8.5],[108,75,74,7.7]],
+  [[276,127,51,-8.5],[270,81,59,9],[265,71,69,9],[259,67,74,9],[254,66,75,9],[248,68,77,9],[242,70,77,9],[237,71,77,9],[231,68,76,9],[225,66,74,9],[220,63,75,9],[214,65,77,9],[209,64,78,9],[205,61,78,9],[200,60,80,9],[196,60,81,9],[192,62,80,9],[188,62,79,9],[183,52,79,9],[179,50,88,9],[175,50,91,9],[171,50,92,9],[166,53,91,9],[162,55,89,9],[158,59,88,7.5],[153,62,84,9],[149,65,82,8.9],[145,68,78,9],[140,72,77,8.4],[136,74,75,8.8],[131,77,71,9],[126,74,72,9],[122,73,72,9],[117,72,73,9],[112,75,74,9],[107,77,74,7.5]],
+  [[273,109,51,9],[267,74,59,9],[262,66,69,9],[256,64,74,9],[251,64,75,9],[245,66,77,9],[240,67,77,9],[235,69,77,9],[230,69,76,9],[224,66,74,9],[219,64,75,9],[214,65,77,9],[209,67,78,9],[204,65,78,9],[200,64,80,9],[195,64,81,9],[190,66,80,9],[186,68,79,9],[181,65,79,9],[177,58,88,9],[172,55,91,9],[168,55,92,9],[163,57,91,9],[159,61,89,8.0],[155,64,88,6.8],[150,68,84,7.8],[146,71,82,7.6],[142,74,78,9],[137,77,77,8.1],[133,82,75,6.4],[128,82,71,9],[123,77,72,9],[119,76,72,9],[114,77,73,9],[109,80,74,8.9],[104,81,74,8.1]],
+  [[275,118,51,1.2],[269,84,59,9],[264,68,69,9],[258,63,74,9],[253,62,75,9],[248,61,77,9],[242,62,77,9],[237,63,77,9],[232,62,76,9],[227,60,74,9],[222,57,75,9],[217,58,77,9],[212,59,78,9],[207,57,78,9],[202,57,80,9],[197,60,81,9],[192,62,80,9],[187,62,79,9],[182,56,79,9],[177,52,88,9],[172,50,91,9],[168,50,92,9],[165,52,91,9],[161,57,89,9],[157,61,88,7.1],[154,64,84,8.8],[150,67,82,8.6],[146,70,78,9],[143,73,77,9],[139,77,75,8.1],[134,78,71,9],[129,74,72,9],[125,72,72,9],[120,72,73,9],[115,72,74,9],[110,72,74,9]],
+  [[275,123,51,-2.9],[269,73,59,9],[264,68,69,9],[258,65,74,9],[253,65,75,9],[248,68,77,9],[243,69,77,9],[238,70,77,9],[233,70,76,9],[228,67,74,9],[223,63,75,9],[218,64,77,9],[214,66,78,9],[209,64,78,9],[204,63,80,9],[200,63,81,9],[195,65,80,9],[190,69,79,8.6],[185,62,79,9],[181,58,88,7.7],[176,57,91,5.4],[172,58,92,3.7],[167,61,91,2.5],[163,64,89,2.3],[158,68,88,0.4],[154,71,84,2.2],[149,74,82,2.0],[145,77,78,3.8],[140,73,77,7.7],[136,74,75,9.0],[131,75,71,9],[126,76,72,9],[122,74,72,9],[117,73,73,9],[112,75,74,9],[107,76,74,8.5]],
+  [[277,129,51,-3.8],[271,90,59,9],[266,82,69,9],[260,77,74,9],[255,76,75,9],[250,75,77,9],[245,75,77,9],[240,74,77,9],[235,72,76,9],[230,70,74,9],[225,67,75,9],[220,67,77,9],[215,69,78,9],[210,67,78,9],[205,66,80,9],[200,68,81,9],[195,71,80,9],[190,72,79,9],[185,69,79,9],[180,64,88,7.3],[175,62,91,5.7],[171,62,92,4.7],[166,64,91,4.3],[162,68,89,3.3],[157,72,88,1.3],[153,75,84,3.1],[148,78,82,2.9],[144,80,78,5.4],[139,76,77,9],[135,77,75,9],[130,77,71,9],[125,80,72,9],[121,77,72,9],[116,75,73,9],[111,70,74,9],[106,67,74,9]],
+  [[276,113,51,2.4],[270,67,59,9],[265,56,69,9],[259,55,74,9],[254,53,75,9],[248,53,77,9],[242,57,77,9],[236,58,77,9],[230,61,76,9],[224,58,74,9],[218,57,75,9],[212,57,77,9],[207,58,78,9],[202,55,78,9],[198,52,80,9],[193,52,81,9],[189,54,80,9],[184,58,79,9],[180,57,79,9],[175,50,88,9],[171,47,91,9],[167,47,92,8.9],[163,48,91,9],[158,51,89,9],[154,54,88,7.9],[150,57,84,9],[146,60,82,9],[141,63,78,9],[137,65,77,9],[133,68,75,9],[128,70,71,9],[123,71,72,9],[119,67,72,9],[114,66,73,9],[109,67,74,9],[104,67,74,9]],
+  [[274,82,51,9],[268,69,59,9],[263,65,69,9],[257,63,74,9],[252,63,75,9],[247,63,77,9],[241,64,77,9],[236,64,77,9],[231,62,76,9],[226,60,74,9],[221,59,75,9],[216,60,77,9],[211,62,78,9],[206,61,78,9],[201,60,80,9],[196,62,81,9],[191,65,80,9],[186,67,79,9],[181,63,79,9],[176,56,88,9],[171,54,91,9],[167,54,92,9],[162,57,91,9],[158,60,89,9],[154,62,88,8.7],[149,66,84,9],[145,68,82,9],[141,71,78,9],[136,72,77,9],[132,74,75,9],[127,76,71,9],[122,76,72,9],[118,73,72,9],[113,73,73,9],[108,75,74,9],[103,76,74,9]],
+  [[289,76,51,9],[283,63,59,9],[278,59,69,9],[272,57,74,9],[267,57,75,9],[261,58,77,9],[256,61,77,9],[250,62,77,9],[244,61,76,9],[239,56,74,9],[233,54,75,9],[228,55,77,9],[223,57,78,9],[218,55,78,9],[214,54,80,9],[209,55,81,9],[205,58,80,9],[200,62,79,9],[196,63,79,9],[191,56,88,6.8],[187,53,91,6.0],[183,53,92,5.0],[179,53,91,6.0],[174,56,89,5.8],[170,59,88,4.6],[166,64,84,4.8],[162,67,82,4.6],[157,71,78,5.6],[153,73,77,5.1],[149,75,75,5.6],[144,76,71,8.9],[139,78,72,6.4],[135,77,72,7.1],[130,75,73,7.6],[125,76,74,5.9],[120,78,74,4.4]],
+  [[279,111,51,6.4],[273,66,59,9],[268,62,69,9],[262,60,74,9],[257,59,75,9],[252,59,77,9],[246,61,77,9],[241,63,77,9],[236,62,76,9],[231,58,74,9],[226,57,75,9],[221,58,77,9],[216,60,78,9],[211,58,78,9],[207,57,80,9],[203,58,81,9],[198,60,80,9],[194,63,79,9],[190,62,79,9],[185,53,88,9],[181,51,91,9],[177,51,92,9],[172,52,91,9],[168,56,89,9],[164,59,88,9],[159,63,84,9],[155,65,82,9],[151,68,78,9],[146,71,77,9],[142,72,75,9],[137,75,71,9],[132,73,72,9],[128,69,72,9],[123,70,73,9],[118,71,74,9],[113,72,74,9]],
+  [[287,111,51,2.1],[281,63,59,9],[276,57,69,9],[270,54,74,9],[265,53,75,9],[260,54,77,9],[254,56,77,9],[249,58,77,9],[244,60,76,9],[239,59,74,9],[234,55,75,9],[229,57,77,9],[224,59,78,9],[219,55,78,9],[215,55,80,9],[210,58,81,9],[205,58,80,9],[201,57,79,9],[196,50,79,9],[192,45,88,9],[187,43,91,9],[183,44,92,9],[179,46,91,9],[175,49,89,9],[171,53,88,8.3],[168,56,84,9],[164,60,82,9],[160,63,78,9],[156,66,77,9],[152,69,75,9],[147,72,71,9],[142,71,72,9],[138,69,72,9],[133,68,73,9],[128,70,74,9],[123,71,74,8.9]],
+  [[288,65,51,9],[282,61,59,9],[277,59,69,9],[271,57,74,9],[266,58,75,9],[260,60,77,9],[255,61,77,9],[249,63,77,9],[243,60,76,9],[238,56,74,9],[232,54,75,9],[227,56,77,9],[222,58,78,9],[217,55,78,9],[213,55,80,9],[209,57,81,9],[204,58,80,9],[200,61,79,8.6],[196,58,79,9],[191,51,88,7.1],[187,48,91,6.4],[183,48,92,5.4],[178,49,91,5.6],[174,52,89,5.3],[169,56,88,3.3],[165,60,84,4.3],[160,64,82,3.3],[156,67,78,5.1],[151,71,77,3.1],[147,75,75,2.0],[142,78,71,3.8],[137,78,72,2.8],[133,76,72,4.3],[128,75,73,4.0],[123,76,74,2.3],[118,77,74,1.5]],
+  [[287,51,51,9],[281,48,59,9],[276,46,69,9],[270,43,74,9],[265,44,75,9],[259,44,77,9],[253,45,77,9],[247,48,77,9],[241,47,76,9],[235,39,74,9],[229,37,75,9],[223,39,77,9],[218,45,78,9],[213,43,78,9],[209,42,80,9],[204,43,81,9],[200,45,80,9],[195,52,79,8.0],[191,50,79,9],[186,44,88,4.7],[182,42,91,3.1],[178,43,92,1.4],[174,45,91,1.0],[170,48,89,0.9],[166,52,88,-1.0],[162,57,84,-0.6],[158,61,82,-1.4],[154,64,78,0.4],[150,65,77,0.7],[146,71,75,-1.6],[141,70,71,3.1],[136,68,72,3.6],[132,66,72,5.0],[127,65,73,4.7],[122,66,74,3.0],[117,68,74,1.6]],
+  [[282,64,51,9],[276,54,59,9],[271,53,69,9],[265,52,74,9],[259,52,75,9],[253,53,77,9],[247,54,77,9],[241,55,77,9],[235,55,76,9],[229,52,74,9],[223,49,75,9],[217,48,77,9],[212,51,78,9],[207,50,78,9],[202,48,80,9],[197,49,81,9],[192,52,80,9],[187,55,79,9],[183,51,79,9],[178,46,88,8.1],[173,44,91,6.6],[169,44,92,5.6],[164,46,91,5.1],[160,50,89,4.2],[155,55,88,1.6],[151,58,84,3.4],[146,62,82,2.5],[142,66,78,3.6],[137,68,77,3.2],[133,73,75,1.5],[128,74,71,4.8],[123,75,72,3.1],[119,74,72,3.8],[114,72,73,4.3],[109,72,74,3.3],[104,74,74,1.8]],
+  [[273,119,51,-3.9],[267,70,59,9],[262,61,69,9],[256,57,74,9],[251,56,75,9],[246,56,77,9],[240,57,77,9],[235,59,77,9],[230,61,76,9],[225,60,74,9],[220,58,75,9],[215,57,77,9],[210,60,78,9],[205,58,78,9],[200,55,80,9],[195,57,81,9],[190,58,80,9],[185,58,79,9],[180,53,79,9],[175,46,88,9],[170,43,91,9],[166,43,92,9],[161,44,91,9],[157,47,89,9],[153,52,88,9],[148,57,84,9],[144,61,82,8.3],[140,64,78,9],[135,67,77,8.9],[131,71,75,7.9],[126,73,71,9],[121,71,72,9],[117,70,72,9],[112,70,73,9],[107,70,74,9],[102,72,74,8.1]],
+  [[287,56,51,9],[281,54,59,9],[276,50,69,9],[270,48,74,9],[264,47,75,9],[256,47,77,9],[249,52,77,9],[241,56,77,9],[234,53,76,9],[226,53,74,9],[218,53,75,9],[211,59,77,9],[205,59,78,8.7],[200,53,78,9],[196,52,80,9],[192,50,81,9],[187,50,80,9],[183,53,79,9],[179,50,79,9],[174,44,88,9],[170,41,91,8.8],[166,41,92,7.8],[162,42,91,8.1],[157,46,89,7.1],[153,50,88,5.2],[149,54,84,6.3],[145,58,82,5.4],[140,63,78,5.8],[136,66,77,4.6],[132,71,75,3.0],[127,72,71,6.3],[122,71,72,6.0],[118,69,72,7.4],[113,70,73,5.7],[108,71,74,4.0],[103,72,74,3.3]],
+  [[285,90,51,9],[279,69,59,9],[274,65,69,9],[268,60,74,9],[262,57,75,9],[256,57,77,9],[250,57,77,9],[244,59,77,9],[238,63,76,9],[231,64,74,9],[225,64,75,9],[219,64,77,9],[214,65,78,9],[209,64,78,9],[204,61,80,9],[199,61,81,9],[194,62,80,9],[189,65,79,9],[185,62,79,9],[180,55,88,9],[175,53,91,7.5],[171,53,92,6.5],[166,55,91,6.1],[162,58,89,6.0],[157,62,88,4.2],[153,65,84,6.1],[148,69,82,5.3],[144,71,78,7.9],[139,74,77,6.8],[135,76,75,7.4],[130,79,71,9],[125,73,72,9],[121,72,72,9],[116,74,73,9],[111,75,74,9],[106,76,74,8.4]],
+  [[283,119,51,-0.9],[277,73,59,9],[272,67,69,9],[266,64,74,9],[261,63,75,9],[256,64,77,9],[251,65,77,9],[246,67,77,9],[241,66,76,9],[236,63,74,9],[231,61,75,9],[226,63,77,9],[221,61,78,9],[216,58,78,9],[211,59,80,9],[206,60,81,9],[201,60,80,9],[196,54,79,9],[190,44,79,9],[185,43,88,9],[180,43,91,9],[175,46,92,9],[171,49,91,9],[166,52,89,9],[161,56,88,9],[156,58,84,9],[152,61,82,9],[147,64,78,9],[142,67,77,9],[138,69,75,9],[133,68,71,9],[128,64,72,9],[124,63,72,9],[119,64,73,9],[114,65,74,9],[109,65,74,9]],
+  [[278,70,51,9],[272,63,59,9],[267,60,69,9],[261,58,74,9],[256,58,75,9],[251,59,77,9],[246,61,77,9],[241,64,77,9],[236,65,76,9],[231,64,74,9],[226,62,75,9],[221,64,77,9],[216,65,78,9],[211,61,78,9],[207,61,80,9],[203,61,81,9],[198,61,80,9],[194,63,79,9],[190,56,79,9],[185,51,88,9],[181,50,91,9],[177,50,92,9],[172,53,91,9],[168,56,89,9],[163,60,88,8.0],[159,63,84,9],[154,66,82,9],[150,68,78,9],[145,71,77,9],[141,74,75,9],[136,76,71,9],[131,75,72,9],[127,72,72,9],[122,71,73,9],[117,73,74,9],[112,75,74,9]],
+  [[275,68,51,9],[269,57,59,9],[264,54,69,9],[258,52,74,9],[253,52,75,9],[247,53,77,9],[241,56,77,9],[235,58,77,9],[229,57,76,9],[223,54,74,9],[217,52,75,9],[211,56,77,9],[206,54,78,9],[201,52,78,9],[196,54,80,9],[192,55,81,9],[187,56,80,9],[182,55,79,9],[177,47,79,9],[173,43,88,9],[168,42,91,9],[163,42,92,9],[158,45,91,9],[154,48,89,9],[149,52,88,9],[144,56,84,9],[139,60,82,9],[134,63,78,9],[129,67,77,9],[125,70,75,9],[120,72,71,9],[115,67,72,9],[111,65,72,9],[106,66,73,9],[101,68,74,9],[96,68,74,9]],
+  [[281,83,51,9],[275,58,59,9],[270,51,69,9],[264,46,74,9],[258,44,75,9],[252,44,77,9],[246,46,77,9],[240,49,77,9],[234,52,76,9],[227,48,74,9],[221,48,75,9],[215,46,77,9],[209,47,78,9],[204,47,78,9],[199,44,80,9],[193,44,81,9],[188,47,80,9],[183,51,79,9],[178,49,79,9],[172,42,88,9],[167,39,91,9],[163,39,92,9],[159,40,91,9],[156,43,89,9],[152,48,88,9],[148,52,84,9],[144,56,82,9],[141,59,78,9],[137,62,77,9],[133,64,75,9],[128,66,71,9],[123,64,72,9],[119,61,72,9],[114,61,73,9],[109,63,74,9],[104,64,74,9]]
+];
+var faceMaps=[];
+function faceMap(team){
+  if(!faceMaps[team]){
+    var tex=new THREE.TextureLoader().load(squadFaces[team]);
+    tex.flipY=false;
+    tex.colorSpace=THREE.SRGBColorSpace;
+    faceMaps[team]=tex;
+  }
+  return faceMaps[team];
+}
 function scanFinish(spec,dark) {
+  var atlas=faceMap(Math.floor(spec.tile/11));
+  var sideAtlas=faceMap(2+Math.floor(spec.tile/11));
+  var n=spec.tile, f=faceFit[n], cell=n%11;
   var m=new THREE.MeshStandardMaterial({
     map:FOOT.complexion,normalMap:FOOT.relief,normalScale:new THREE.Vector2(.64,.64),
     roughness:.66, color:spec.skin
   });
   if(dark)m.color.multiply(new THREE.Color(.32,.22,.18));
   m.onBeforeCompile=function(sh){
-    Object.assign(sh.uniforms,{uBlink:spec.blink,uJoy:spec.joy,uHair:{value:spec.hair},uTraits:{value:spec.features},bone:{value:spec.profile.bone},features:{value:spec.profile.face},detail:{value:spec.profile.detail}});
-    sh.vertexShader=skullGLSL+'uniform vec4 features; varying vec3 vScan; uniform vec4 uTraits; uniform float uJoy;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+    Object.assign(sh.uniforms,{
+      hairFit:{value:new THREE.Vector4(...crownFit[n])},
+      nasal:{value:new THREE.Vector2(n===13?.009:n===8?.004:n===19?.002:0,n===13?.10:0)},
+      sections:{value:new Float32Array(profileSections[n].flat())},
+      sculpt:{value:new THREE.Vector4(...faceSculpt[n]).multiplyScalar(.001)},
+      neckShape:{value:spec.neckShape}, restSmile:{value:n===16?1:0}, neckPhoto:{value:sideAtlas},neckTile:{value:new THREE.Vector2(cell%3,Math.floor(cell/3))},
+      portrait:{value:atlas}, profileMap:{value:sideAtlas},
+      anchors:{value:new THREE.Vector4(...profileFit[n])}, smiling:{value:n===16?1:0}, parted:{value:n===5||n===6?1:0}, neckColor:{value:new THREE.Color(f[4])},
+      tile:{value:new THREE.Vector2(cell%3,Math.floor(cell/3))},
+      fit:{value:new THREE.Vector4(...f.slice(0,4))},
+      skinBase:{value:new THREE.Color(f[4])},
+      uBlink:spec.blink,uJoy:spec.joy,uHair:{value:spec.hair},uTraits:{value:spec.features},bone:{value:spec.profile.bone},features:{value:spec.profile.face},detail:{value:spec.profile.detail}});
+    sh.vertexShader=throatVertex+skullGLSL+'uniform float uBlink; uniform vec2 nasal; uniform vec4 sections[36]; varying vec4 section; varying vec3 headRight; uniform vec4 sculpt; uniform float restSmile; uniform vec4 features; varying vec3 vScan; uniform vec4 uTraits; uniform float uJoy;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vScan=position;
+      // The head can rotate independently of the torso during runs and celebrations.
+      #ifdef USE_SKINNING
+        headRight=normalize(mat3(modelViewMatrix)*mat3(skinMatrix)*vec3(1.,0.,0.));
+      #else
+        headRight=normalize(modelViewMatrix[0].xyz);
+      #endif
+      float sampleIndex=clamp((position.y-1.580)*250.,0.,34.999);
+      int row=int(sampleIndex);
+      section=mix(sections[row],sections[row+1],fract(sampleIndex));
       transformed=skull(position);
       float X=abs(position.x),Y=position.y;
       float front=smoothstep(-.006,.049,position.z);
@@ -2238,48 +2478,159 @@ function scanFinish(spec,dark) {
       transformed.z+=.008*features.w*cheekBand*smoothstep(.018,.05,X);
       transformed.y+=.009*bone.w*smoothstep(1.555,1.596,Y)*(1.-smoothstep(1.60,1.644,Y));
       float jaw=smoothstep(1.565,1.60,position.y)*(1.-smoothstep(1.61,1.665,position.y));
-      transformed.x*=1.+jaw*(uTraits.x-.5)*.34;
-      transformed.z+=jaw*(uTraits.y-.5)*.021;
+      transformed.x*=1.+jaw*(uTraits.x-.5)*.11;
+      transformed.z+=jaw*(uTraits.y-.5)*.009;
+      transformed.x*=1.-.027*jaw+.018*cheekBand;
+      transformed.y-=.003*jaw*front;
+      // Vary ear projection, height and lobe length independently of hair roots.
+      float pinna=smoothstep(.067,.079,X)*(1.-smoothstep(1.698,1.727,Y));
+      transformed.x+=sign(position.x)*pinna*(.009*(uTraits.w-.68));
+      transformed.y+=pinna*((Y-1.673)*.29*features.x+.006*features.w);
+      transformed.z+=pinna*.009*features.y;
+      float grin=max(uJoy,restSmile);
+      float corner=front*exp(-pow(abs(X-.029)*65.,2.)-pow(abs(Y-1.627)*68.,2.));
+      transformed.y+=.004*grin*corner;
+      transformed.z+=grin*(.005*cheekBand*smoothstep(.02,.045,X)-.003*corner);
+      transformed.y+=.010*jaw*smoothstep(.022,.06,X);
+      float chin=front*exp(-pow(abs(Y-1.597)*68.,2.));
+      transformed.z+=chin*(.003+.004*features.z);
+      transformed.x*=1.+chin*.075*features.w;
+      transformed.y-=chin*.003*uTraits.y;
+      transformed.z-=.003*jaw*smoothstep(.024,.062,X)*front;
+      transformed.z-=.006*front*(1.-smoothstep(.015,.039,X))*cheekBand;
+      float orbit=exp(-pow(abs(X-.031)*54.,2.))*eyeBand;
+      float mouth=front*(1.-smoothstep(.016,.034,X))*exp(-pow(abs(Y-1.625)*94.,2.));
+      transformed.z+=sculpt.y*mouth-sculpt.x*orbit;
+      transformed.z+=.0025*orbit*exp(-pow(abs(Y-1.694)*155.,2.));
+      transformed.z-=.002*orbit*uBlink;
+      transformed.x+=sign(position.x)*sculpt.z*jaw*smoothstep(.019,.051,X);
+      transformed.y-=sculpt.w*chin;
+      vec3 bridge=throat(position);
+      bridge.xz=mix(bridge.xz,vec2(0.,-.03),.56*(1.-smoothstep(1.532,1.554,Y)));
+      transformed=mix(bridge,transformed,smoothstep(1.554,1.605+.036*(1.-smoothstep(-.079,-.035,position.z)),Y));
+      neckPoint=transformed;
       transformed.y-=jaw*uJoy*.006;
       float nose=1.-smoothstep(.003,.024,abs(position.x));
       transformed.z+=nose*smoothstep(.065,.084,position.z)*.015*(uTraits.z-.55);
       transformed.x*=1.+nose*front*cheekBand*.42*(uTraits.z-.5);
+      float contour=smoothstep(1.581,1.600,Y)*(1.-smoothstep(1.693,1.721,Y));
+      contour*=front*(1.-smoothstep(.008,.044,X));
+      transformed.z+=.00057*section.w*contour;
+      float tip=front*exp(-pow(abs(Y-1.658)*65.,2.));
+      transformed.z+=tip*(nasal.x*(1.-smoothstep(.006,.03,X))-nose*(.0015+.002*restSmile));
+      transformed.x*=1.+tip*nasal.y*(1.-smoothstep(.009,.027,X));
+      transformed.z-=.004*restSmile*mouth;
+      transformed.z-=.0025*restSmile*tip;
+      transformed.y+=.002*corner*grin;
     `);
-    sh.fragmentShader='uniform vec4 detail; varying vec3 vScan; uniform float uBlink,uJoy; uniform vec3 uHair; uniform vec4 uTraits;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+    sh.fragmentShader=hairProjection+throatFragment+'varying vec4 section; varying vec3 headRight; uniform sampler2D portrait,profileMap; uniform float smiling; uniform float parted; uniform vec4 anchors; uniform vec2 tile; uniform vec4 fit; uniform vec3 skinBase; uniform vec4 detail; varying vec3 vScan; uniform float uBlink,uJoy; uniform vec3 uHair; uniform vec4 uTraits;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       float X=abs(vScan.x),Y=vScan.y,Z=vScan.z;
+      // Fit the eyes and lips separately to preserve individual proportions.
+      float dy=1.694-Y;
+      float px=vScan.x*fit.z/.0305*(1.+.11*smoothstep(.039,.078,X));
+      // Unroll the outer cheek onto the temple instead of stretching the side pixels.
+      px+=sign(px)*min(16.,max(0.,.049-Z)*440.)*smoothstep(.032,.060,X);
+      px*=1.-.07*smoothstep(.015,.055,dy)*smoothstep(.019,.055,X);
+      px*=1.+.065*(1.-smoothstep(.012,.031,X))*smoothstep(.019,.042,dy);
+      float py=dy*(fit.w-fit.y)/.068;
+      // Reduce vertical stretch over the convex eyelids.
+      py+=.075*dy*1180.*(1.-smoothstep(.003,.015,abs(dy)))*smoothstep(.013,.027,X);
+      py-=4.*exp(-pow(abs(dy-.038)*87.,2.))*(1.-smoothstep(.012,.028,X));
+      py-=2.*smoothstep(.026,.042,X)*(1.-smoothstep(.0,.02,abs(dy)));
+      py-=max(0.,dy-.071)*80.;
+      py*=1.-.16*smoothstep(.023,.049,-dy);
+      float eyelid=1.-smoothstep(.002,.012,abs(dy));
+      eyelid*=1.-smoothstep(.010,.019,abs(X-.0315));
+      float blink=uBlink*eyelid;
+      py=mix(py,sign(py+.15)*8.+py*.44,blink);
+      px*=1.+.065*smiling*smoothstep(.044,.063,dy);
+      vec2 uv=(tile+(fit.xy+vec2(px,py))/362.)/vec2(3.,4.);
+      vec3 face=texture2D(portrait,uv).rgb;
+      if(parted>.5){
+        vec2 mirrorUV=uv-vec2(2.*px/1086.,0.);
+        vec3 clearBrow=texture2D(portrait,mirrorUV).rgb;
+        face=mix(face,clearBrow,smoothstep(23.,38.,px)*(1.-smoothstep(-.011,-.004,dy)));
+      }
+      if(smiling>.5){
+        // The smiling portrait has broader cheeks and an open mouth.
+        face=mix(face,skinBase,.12*smoothstep(.033,.055,X));
+      }
+      float edge=.072-.007*smoothstep(.044,.107,dy);
+      float mask=smoothstep(-.005,.036,Z)*(1.-smoothstep(edge-.024,edge,X));
+      // Exclude the source backdrop and ears even on the widest heads.
+      float bangs=1.-smoothstep(0.,.035,dy);
+      mask*=1.-smoothstep(56.-bangs*5.,76.-bangs*8.,abs(px)+max(0.,dy-.03)*130.);
+      mask*=smoothstep(-.045,-.020,dy);
+      // Keep the parted fringe out of the eyelids on the two longer cuts.
+      float fringeGuard=1.-smoothstep(-.019,-.006,dy);
+      if(parted>.5){
+        mask*=1.-fringeGuard*smoothstep(41.,57.,abs(px));
+      }
+      mask*=smoothstep(1.570,1.595,Y)*(1.-smoothstep(1.730,1.753,Y));
+      float fleck=fract(sin(dot(floor(vMapUv*1350.),vec2(37.91,19.43)))*39871.);
+      float ear=smoothstep(.064,.084,X);
+      vec3 base=skinBase*(.88+.14*(fleck-.5));
+      base*=mix(vec3(1.),vec3(1.05,.86,.78)*clamp(.38+diffuseColor.r*2.05,.42,1.55),ear);
+      base*=1.+ear*.14*(fleck-.5);
+      face=mix(face,base,.055+.56*blink);
+      face*=1.-.5*blink*(1.-smoothstep(0.,.0018,abs(dy)));
+      float teeth=smiling*smoothstep(.048,.061,dy)*(1.-smoothstep(.070,.082,dy));
+      face*=1.-.28*teeth*smoothstep(.15,.39,face.g);
+      face*=1.+.045*(fleck-.5);
+      face*=1.-.06*eyelid*smoothstep(.002,.006,-dy);
+      // Map both sides in rest space, so the ear and beard stay attached during turns.
+      float towardEar=(.062-Z)/.085;
+      vec2 sidePx=mix(anchors.xy,anchors.zw,towardEar);
+      sidePx.y+=(dy-.018*towardEar)*1190.;
+      // Stay inside the photographed hairline at the rear crown.
+      sidePx.x-=smoothstep(.02,.09,-Z)*smoothstep(1.681,1.74,Y)*18.;
+      sidePx.y=max(32.,sidePx.y);
+      // Relate depth to the local outline. The nose and lips must never sample the backdrop.
+      float sideView=abs(dot(normalize(vViewPosition),normalize(headRight)));
+      float turn=smoothstep(.74,.985,sideView);
+      float central=smoothstep(.032,.063,Z)*smoothstep(1.589,1.613,Y)*(1.-smoothstep(1.699,1.72,Y));
+      vec2 contourUV=vec2(section.y+2.+max(0.,section.z-Z*1000.)*1.27,section.x);
+      sidePx=mix(sidePx,contourUV,central*(1.-smoothstep(.009,.034,X)));
+      sidePx.x=max(sidePx.x,section.y+2.);
+      sidePx.x+=smiling*2.*smoothstep(.046,.064,dy)*(1.-smoothstep(.070,.092,dy));
+      vec2 sideUV=(tile+clamp(sidePx,vec2(4.),vec2(358.))/362.)/vec2(3.,4.);
+      vec3 profile=texture2D(profileMap,sideUV).rgb;
+      profile*=1.-.35*teeth*smoothstep(.16,.45,profile.g);
+      // Feather the lower beard into the matching skin along the jaw.
+      profile=mix(skinBase*.69,profile,smoothstep(1.588,1.616,Y));
+      float sideWeight=smoothstep(.026,.057,X)*(1.-smoothstep(.039,.056,Z));
+      sideWeight*=1.-(1.-smoothstep(.042,.055,X))*(1.-smoothstep(.006,.022,abs(dy)));
+      sideWeight*=smoothstep(1.578,1.608,Y)*(1.-smoothstep(1.750,1.773,Y));
+      sideWeight*=1.-smoothstep(.041,.086,-Z);
+      // A front projection stretches across the nose wings and the outer eye.
+      float wing=smoothstep(.008,.017,X)*(1.-smoothstep(.017,.032,X))
+                 *(1.-smoothstep(.003,.015,abs(Y-1.653)));
+      float eyeSide=smoothstep(.039,.053,X)*(1.-smoothstep(.054,.066,X))
+                 *(1.-smoothstep(.006,.019,abs(Y-1.694)));
+      sideWeight=max(sideWeight,max(wing*.85,eyeSide*.68));
+      float silhouette=smoothstep(1.587,1.608,Y)*(1.-smoothstep(1.713,1.742,Y));
+      sideWeight=mix(sideWeight,1.,turn*silhouette*smoothstep(-.050,.023,Z)*(1.-blink));
+      vec3 complexion=mix(base,face,mask);
+      diffuseColor.rgb=mix(complexion,profile,sideWeight);
       float scalp=1.61+.10*smoothstep(-.107,-.017,Z)+.033*smoothstep(.004,.05,Z)+.013*exp(-pow(abs(X-.049)/.014,2.));
       float grain=fract(sin(dot(floor(vMapUv*1100.),vec2(35.71,57.1)))*23814.);
-      float fade=smoothstep(-.013,.007,Y-scalp+.003*grain);
-      fade*=1.-smoothstep(.078,.085,X)*(1.-smoothstep(1.69,1.715,Y));
-      diffuseColor.rgb=mix(diffuseColor.rgb,uHair*(.34+.37*grain),fade);
-      vec2 eye=vec2(X-.0315,Y-1.694)*2.82;
-      if(Z<.03)eye.x+=1.;
-      eye.y-=(.02+.11*detail.z)*eye.x;
-      float shape=1.-pow(abs(eye.x)/.042,1.72);
-      float openEye=max(.001,(1.-uBlink)*(.008+.004*detail.y));
-      float aperture=shape*openEye-abs(eye.y);
-      float aa=clamp(fwidth(eye.y),.0007,.005);
-      float iris=length(eye*vec2(1.,1.03));
-      vec3 white=vec3(.44,.38,.34)*(.7-.27*clamp(eye.y/.012,-1.,1.));
-      vec3 pupil=mix(vec3(.077,.033,.014),vec3(.055,.09,.097),smoothstep(.67,.94,uTraits.y));
-      pupil*=.5+.5*grain;
-      pupil*=smoothstep(.005,.009,iris)*(1.-.74*smoothstep(.011,.017,iris));
-      vec3 globe=mix(pupil,white,smoothstep(.013,.016,iris));
-      globe+=vec3(.52)*smoothstep(.003, .004, .006-length(eye-vec2(-.004,.004)));
-      float lid=smoothstep(-aa,aa,aperture+.003)*smoothstep(0.,.4,shape);
-      diffuseColor.rgb*=1.-.81*lid;
-      diffuseColor.rgb=mix(diffuseColor.rgb,globe,smoothstep(-aa,aa,aperture)*smoothstep(.0,.4,shape)*(1.-uBlink));
-      float beardLine=1.607+.73*X+.017*detail.x;
-      float beard=smoothstep(1.565,1.599,Y)*(1.-smoothstep(beardLine-.01,beardLine+.004,Y));
-      float moustache=1.-smoothstep(.65,1.1,length(vec2(X/.025,(Y-1.635)/.006)));
-      float lip=length(vec2(X/.025,(Y-1.623)/.009));
-      float mask=max(moustache*detail.z,beard)*smoothstep(.8,1.25,lip)*smoothstep(-.033,.028,Z);
-      diffuseColor.rgb=mix(diffuseColor.rgb,uHair*(.4+grain),mask*smoothstep(.14,.94,detail.x)*(.55+.44*grain));
-      float brow=length(vec2((X-.033)/.023,(Y-1.711+.13*(X-.035))/.004));
-      diffuseColor.rgb=mix(diffuseColor.rgb,uHair*.45,detail.w*(1.-smoothstep(.52,1.38,brow))*smoothstep(.02,.045,Z));
+      float rearFade=smoothstep(.030,.066,-Z);
+      float fade=smoothstep(-.010,.009,Y-scalp+.007*grain+.012*rearFade);
+      fade=max(fade,rearFade*smoothstep(1.651,1.684,Y));
+      fade*=1.-smoothstep(.078,.085,X)*(1.-smoothstep(1.69,1.715,Y))*(1.-rearFade);
+      float sideburn=smoothstep(.051,.067,X)*(1.-smoothstep(.071,.081,X))
+        *smoothstep(1.657,1.708,Y)*smoothstep(-.016,.009,Z)*(1.-smoothstep(.024,.043,Z));
+      vec3 hairBase=hairAlbedo(neckPoint,uHair,tile,portrait,profileMap);
+      diffuseColor.rgb=mix(diffuseColor.rgb,hairBase*(.7+.4*grain),max(fade,sideburn*(.65+.32*grain))*(1.-sideWeight*.92*(1.-smoothstep(1.701,1.737,Y))*(1.-rearFade)));
     `).replace('#include <opaque_fragment>',`
-      outgoingLight+=diffuseColor.rgb*.16;
+      float reliefWeight=.48-.22*smoothstep(.041,.065,vScan.z);
+      outgoingLight=outgoingLight*reliefWeight+diffuseColor.rgb*(1.-.92*reliefWeight);
+      if(vScan.y<1.615){
+        float jawBlend=smoothstep(1.575,1.608,vScan.y);
+        jawBlend=max(jawBlend,smoothstep(.040,.057,vScan.z)*smoothstep(1.577,1.598,vScan.y));
+        outgoingLight=mix(neckLight(neckPoint),outgoingLight,jawBlend);
+      }
       #include <opaque_fragment>
     `);
   };
@@ -2291,6 +2642,11 @@ function makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isG
   function pk(a) { return a[(rnd() * a.length) | 0]; }
   var g = new THREE.Group();
   var identity=pk(ATHLETES);
+  var slot=(build.barber||0)%faceFit.length, fit=faceFit[slot];
+  if(!build.junior){
+    if([0,13,14].includes(slot)) identity='winger';
+    else if(identity==='winger') identity='pivot';
+  }
   var root = cloneSkinned(FOOT.bodies[identity]);
   g.add(root);
   var kd = kitMat.userData.kit || { c1: kitMat.color.getHex(), c2: shortsMat.color.getHex(), pattern: 'solid' };
@@ -2311,11 +2667,28 @@ function makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isG
   };
   var hairTint = dark ? pk([0x0e0b09, 0x1a1410, 0x141414, 0x141414]) : pk(HAIR_TINTS);
   if (rnd() < 0.05) hairTint = pk([0xb8a070, 0xc4b080]);                 // bleached
-  var cut=dark ? 0 : ((build.seed||1)>>>0)%3+1;
+  var cut=dark || slot===11 || slot===10 ? 0 : ((build.seed||1)>>>0)%3+1;
   var shade=new THREE.Color(dark ? 0x211a18 : [0x43291e,0x573d2b,0x291d16,0x38281e][((build.seed||0)>>>0)%4]);
   if(hairTint===0xb8a070 || hairTint===0xc4b080)shade.setHex(hairTint);
   spec.profile=playerPortrait(build);
   if(!build.junior)shade.setHex(spec.profile.pigment);
+  spec.tile=slot;
+  spec.neckShape=new THREE.Vector2(1.+.105*spec.profile.bone.x,1.+.08*spec.profile.bone.z);
+  if(!build.junior){
+    shade.setHex(fit[5]);
+    if([4,10,11,15,18,21].includes(slot)){
+      spec.profile.hair.z=[15,18].includes(slot)?-.72:.58;
+      if(slot===11 || slot===21){
+        spec.profile.hair.y=.46;
+        spec.profile.hair.z=.26;
+        spec.profile.curls=.21;
+      }
+      shade.multiplyScalar(.60);
+    }
+    spec.profile.hair.x=[.002,.024,.019,.029,.025,.032,.036,.013,.014,.043,.027,.008,.021,.021,.038,.035,.025,.013,.035,.04,.004,.026][slot];
+    spec.profile.bone.multiplyScalar(.72);
+    spec.profile.face.multiplyScalar(.55);
+  }
   spec.hair=shade;
   spec.features=new THREE.Vector4(rnd(),rnd(),rnd(),rnd());
   spec.blink={value:0}; spec.joy={value:0};
@@ -2359,7 +2732,7 @@ function makeModelHuman(kitMat, shortsMat, sockMat, shirtNum, kitHex, build, isG
     styles = [build.style];
   }
   if(!build.junior && scanGeo && head){
-    groom=attachGroom(scanGeo,head,shade,cut,spec.profile);
+    groom=attachGroom(scanGeo,head,shade,cut,spec.profile,slot);
     styles=[];
   }
   styles.forEach(function (name) {

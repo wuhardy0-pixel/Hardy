@@ -37,3 +37,9 @@
 - 2026-12-15: Walk-in 3D interiors for marked doors in solo play. Local Chromium checks covered 16 types, both cameras, drag rotation, collisions, $50 pickup, walking out, the phone entry prompt and getting back in the car.
 
 - 2026-12-16 Added solo city activities, property purchases, garage service, floors, Metro, sky jumps, eight mode options, vehicle handling and street events. Local Chromium covered all 16 interior types, property persistence after reload, four checkpoint payouts, street drops, borrowed bus and motorcycle, and walking back to the car. Remaining work includes additional events, continuous multi-building parkour and distinct interiors for more individual addresses.
+
+- 2026-12-18 Added articulated runners and officers, curator Inez Sol and The Eclipse Conspiracy chapter one. Tested museum controls, all existing outfit builds, both contact branches, a wrong puzzle attempt, resumed getaway and one-time rewards in local Chromium. Automated route checks used checkpoint positioning. Northstar Express is a cliffhanger only.
+
+- 2026-12-19 Released Northstar Express, the first Meridian co-op chapter. Tested 4 service seats, 2 local browser sessions with simulated audio, reconnection, puzzles, optional evidence, team votes, driving the first gate and scripted progression through the remaining gates. The private campaign plan lives in meridian-private.md, outside the served asset types. Later destinations remain planned.
+
+- 2026-12-19 Released Chapters 03–12, three spaces per city, 20 locks, optional records, 5 city-grid relays and 5 Geneva outcomes. Local Chromium used scripted locations and gate positions for the full run and keyboard movement for the Florence workshop transition. Tested four-service-seat continuity separately.

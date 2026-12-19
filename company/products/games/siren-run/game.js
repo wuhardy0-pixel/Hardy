@@ -1142,32 +1142,117 @@ function makeCar(kind,cozyCol,spaceCol,opt){opt=opt||{};
 // striped shirt, loot bag. Each one gets a skin tone and shirt colour of its own.
 const BANDIT_LOOKS=[[0xf2c7a5,0x2a63c8],[0xc98b5e,0xd8473a],[0x8a5a3c,0x2a9a6a],[0xf6d2b8,0x8a4ad0],[0xa86b45,0xe08a1a],[0xe8b48c,0x30304a]];
 let banditN=0;
-function stripeMat(col){const t=canvasTex(32,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'#'+col.toString(16).padStart(6,'0');g.fillRect(0,i*h/8,w,h/8);}});t.wrapS=t.wrapT=THREE.RepeatWrapping;return std({map:t});}
-function makeBandit(look){const g=new THREE.Group(),[skinC,shirtC]=BANDIT_LOOKS[banditN++%BANDIT_LOOKS.length];
-  const skin=std({color:skinC}),shirt=stripeMat(shirtC),pants=std({color:0x2c2f45}),dark=std({color:0x1d1b26}),white=std({color:0xffffff}),bag=std({color:0xc8925a}),gold=std({color:0xffd35a,emissive:0xffb020,emissiveIntensity:.4}),shoe=std({color:0x3a2a22});
-  const add=(geo,m,x,y,z,rx,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(rz)o.rotation.z=rz;o.castShadow=true;g.add(o);return o;};
-  g.userData.legs=[];
-  for(const sx of [-.17,.17]){const leg=new THREE.Group();leg.position.y=.69;g.add(leg);g.userData.legs.push(leg);
-    const calf=add(new THREE.CylinderGeometry(.13,.12,.62,10),pants,sx,.38,0),boot=add(new THREE.SphereGeometry(.15,10,8),shoe,sx,.08,.07);
-    boot.scale.set(1,.6,1.4);leg.attach(calf);leg.attach(boot);}
-  add(new THREE.CylinderGeometry(.34,.4,.78,14),shirt,0,1.04,0);
-  add(new THREE.SphereGeometry(.34,14,10),shirt,0,1.42,0).scale.set(1,.45,.9);
-  const arms=[];for(const sx of [-1,1]){const arm=new THREE.Group();arm.position.set(sx*.42,1.36,0);const up=new THREE.Mesh(new THREE.CylinderGeometry(.1,.09,.62,10),shirt);up.position.y=-.3;up.castShadow=true;
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),skin);hand.position.y=-.64;arm.add(up,hand);arm.rotation.z=sx*.25;g.add(arm);arms.push(arm);}
-  add(new THREE.CylinderGeometry(.11,.12,.14,10),skin,0,1.55,0);
-  add(new THREE.SphereGeometry(.4,18,14),skin,0,1.88,0);
-  for(const sx of [-1,1])add(new THREE.SphereGeometry(.09,8,6),skin,sx*.39,1.88,0);                  // ears
-  const mask=add(new THREE.CylinderGeometry(.41,.41,.17,20,1,true,-1.25,2.5),dark,0,1.93,0);mask.material=std({color:0x15141c,side:THREE.DoubleSide});
-  for(const sx of [-.15,.15]){add(new THREE.SphereGeometry(.075,10,8),white,sx,1.94,.36);add(new THREE.SphereGeometry(.035,8,6),dark,sx,1.94,.425);}
-  add(new THREE.TorusGeometry(.1,.025,6,12,Math.PI),dark,0,1.74,.35,0,Math.PI);                    // smile
-  const bea1=add(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),dark,0,2.0,0);                     // beanie
-  const bea2=add(new THREE.CylinderGeometry(.43,.43,.12,18),dark,0,2.03,0);
-  const hat=new THREE.Group();{const hb=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,16),dark),ht=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.55,16),dark),band=new THREE.Mesh(new THREE.CylinderGeometry(.305,.305,.1,16),gold);
-    ht.position.y=.3;band.position.y=.1;hat.add(hb,ht,band);hat.position.set(0,2.22,0);hat.visible=false;g.add(hat);g.userData.hat=hat;}
-  const bagM=add(new THREE.SphereGeometry(.38,14,10),bag,.62,.82,.12);const coin=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.05,14),gold);coin.rotation.x=Math.PI/2;coin.position.set(.62,.86,.5);g.add(coin);
-  arms[1].rotation.z=.55;g.userData.arms=arms;
-  g.userData.dress={skin,shirt,pants,shoe,hide:[mask,bea1,bea2,bagM,coin]};if(look&&look!=='robber'&&LOOKS[look])dressUp(g,look);
-  scene.add(g);return g;}
+// Shared rounded forms keep the runner, museum staff and patrols on one rig.
+const crewBall=new THREE.SphereGeometry(1,14,10),crewTube=new THREE.CylinderGeometry(1,1,1,16);
+function makeBandit(look){
+  const g=new THREE.Group(),u=g.userData,officer=look==='officer',guide=look==='inez';
+  const [toneColor,cloth]=BANDIT_LOOKS[banditN++%BANDIT_LOOKS.length];
+  const classic=!guide&&!officer&&(!look||look==='robber');
+  const color=c=>FM('crew'+c,c),skin=std({color:guide?0xa66345:toneColor}),shirt=std({color:officer?0x2455a4:guide?0x00837e:cloth});
+  const dark=color(0x131827),white=color(0xfff7e5),pants=std({color:0x242a43}),shoe=std({color:0x171b28}),gold=color(0xffb936);
+  const piping=FM('crewGlow',0x67ffed,{emissive:0x14cbbd,emissiveIntensity:.65});
+  function joint(parent,x,y,z){const n=new THREE.Group();n.position.set(x,y,z);parent.add(n);return n}
+  function part(parent,mat,x,y,z,w,h,d,geo=crewBall){
+    const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;parent.add(m);return m;
+  }
+  const tube=(p,m,x,y,z,w,h,d=w)=>part(p,m,x,y,z,w,h,d,crewTube);
+  u.arms=[];u.legs=[];u.knees=[];u.elbows=[];u.eyes=[];
+  for(const s of [-1,1]){
+    const thigh=joint(g,s*.165,.75,0),knee=joint(thigh,0,-.32,0);
+    u.legs.push(thigh);u.knees.push(knee);
+    part(thigh,pants,0,-.145,0,.15,.25,.16);
+    tube(knee,pants,0,-.106,0,.122,.32);
+    tube(knee,officer?dark:white,0,-.22,0,.126,.052);
+    part(knee,shoe,0,-.3,.055,.144,.122,.222);
+    part(knee,white,0,-.38,.064,.15,.046,.23);
+    part(knee,piping,s*.13,-.31,.073,.018,.026,.11).rotation.x=-.22;
+    const arm=joint(g,s*.37,1.37,0),elbow=joint(arm,0,-.32,0);
+    u.arms.push(arm);u.elbows.push(elbow);arm.rotation.z=s*.18;
+    part(arm,shirt,0,-.12,0,.134,.24,.158);
+    tube(arm,officer?gold:white,0,-.23,0,.122,.06);
+    part(elbow,shirt,0,-.114,0,.108,.205,.113);
+    tube(elbow,dark,0,-.24,0,.108,.075);
+    part(elbow,skin,0,-.326,0,.107,.118,.112);
+  }
+  part(g,shirt,0,1.105,0,.419,.504,.317);
+  tube(g,pants,0,.76,0,.326,.156,.265);
+  part(g,gold,0,.78,.269,.086,.049,.02);
+  tube(g,skin,0,1.553,0,.15,.24);
+  tube(g,dark,0,1.494,0,.249,.098,.236);
+  if(classic){
+    for(const y of [.95,1.18,1.36]){
+      const r=Math.sqrt(1-((y-1.105)/.504)**2);
+      tube(g,white,0,y,0,.422*r,.072,.323*r);
+    }
+    part(g,dark,0,1.16,-.297,.312,.351,.145);
+    part(g,shirt,0,1.12,-.398,.24,.22,.068);
+    for(const s of [-1,1])part(g,piping,s*.068,1.12,-.468,.026,.114,.014).rotation.z=s*.72;
+    part(g,gold,.187,1.294,-.41,.033,.055,.022);
+  }
+  if(officer||guide){
+    const star=new THREE.Shape();
+    for(let i=0;i<10;i++){
+      const angle=i*Math.PI/5,r=i%2?.047:.104;
+      star[i?'lineTo':'moveTo'](r*Math.sin(angle),r*Math.cos(angle));
+    }
+    star.closePath();
+    const badge=part(g,gold,.164,1.26,.299,1,1,1,new THREE.ShapeGeometry(star));
+    badge.rotation.y=.28;
+    tube(g,dark,0,.886,0,.395,.094,.299);
+    part(g,dark,-.192,1.305,.221,.082,.108,.045);
+    for(const s of [-1,1])part(g,guide?gold:piping,s*.38,1.447,0,.118,.045,.151);
+  }
+  const face=u.head=joint(g,0,1.894,0);
+  part(face,skin,0,0,0,.39,.402,.382);
+  part(face,skin,0,-.081,.378,.051,.044,.046);
+  const hair=color(guide?0x341e30:0x312031);
+  if(classic)part(face,dark,0,.034,.278,.366,.139,.131);
+  for(const s of [-1,1]){
+    part(face,skin,s*.374,-.018,0,.076,.105,.064);
+    const eye=joint(face,s*.145,.035,classic?.393:.352);u.eyes.push(eye);
+    part(eye,white,0,0,0,.082,.091,.042);
+    part(eye,dark,-s*.008,0,.036,.049,.065,.02);
+    part(eye,white,-.017,.027,.056,.013,.016,.009);
+    part(face,dark,s*.154,.139,classic?.37:.332,.084,.022,.029).rotation.z=s*(officer?.28:.1);
+  }
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.086,.014,5,14,1.98),dark);
+  smile.position.set(0,-.105,.344);smile.rotation.z=3.72;face.add(smile);
+  if(classic||guide||officer||['skater','chef','astro','prankkid'].includes(look))part(face,hair,0,.091,-.16,.402,.344,.276);
+  if(guide){
+    part(face,hair,0,.336,-.31,.226,.236,.2);
+    part(face,hair,-.137,.237,.194,.26,.115,.169).rotation.z=.29;
+    for(const s of [-1,1])part(face,gold,.398*s,-.127,.02,.041,.068,.041);
+  }
+  if(classic||officer){
+    part(face,dark,0,.254,0,.428,.264,.425);
+    tube(face,officer?shirt:dark,0,.214,0,.437,.122);
+    tube(face,officer?gold:piping,0,.174,0,.439,.021);
+    if(officer)part(face,dark,0,.18,.384,.37,.04,.237);
+    part(face,gold,0,.271,.43,.059,.064,.015);
+  }
+  const hat=u.hat=joint(face,0,.407,0);hat.visible=false;
+  tube(hat,dark,0,0,0,.475,.06);tube(hat,dark,0,.29,0,.311,.56);tube(hat,gold,0,.118,0,.315,.092);
+  u.dress={skin,shirt,pants,shoe,hide:[]};
+  if(!classic&&!officer&&!guide&&LOOKS[look]){
+    const start=g.children.length;dressUp(g,look);
+    for(const obj of g.children.slice(start))if(obj.position.y>=1.72)face.attach(obj);
+  }
+  scene.add(g);return g;
+}
+function animateCrew(g,t,k=0,jump=0,riding=false){
+  const u=g.userData;if(!u.knees)return;
+  const phase=t+g.id%7;
+  u.head.rotation.y=Math.sin(phase*1.45)*.12*(1-Math.abs(k));
+  u.head.rotation.z=k*.052;u.head.position.y=1.894+.013*Math.sin(phase*3.2);
+  for(const eye of u.eyes)eye.scale.y=phase%3.87<.105?.09:1;
+  for(let i=0;i<2;i++){
+    const stride=(i?-1:1)*k;
+    u.legs[i].rotation.x=riding?(i?.29:-.32):-stride*.84-(i?.32:1)*jump;
+    u.knees[i].rotation.x=.08+Math.max(0,-stride)*.91+jump*.61;
+    u.arms[i].rotation.x=riding?-1.17:stride*.77-jump*.75;
+    u.elbows[i].rotation.x=riding?-.24:-.16-Math.abs(k)*.57;
+  }
+}
 // 2026-12-14 Barbara: "skins of the person after they crash and run" — our own cartoon outfits for the runner on foot
 const LOOKS={robber:{ic:'🦹',n:'Classic robber',price:0},
   skater:{ic:'🛹',n:'Skater kid',price:0,skin:0xc98b5e,shirt:0xff7a1a,pants:0x2a63c8},
@@ -1593,7 +1678,7 @@ function busted(why){if(state!=='play')return;state='busted';if(trip===2){save.l
 function afterBust(){if(trip===2)trip=0;$('busted').classList.remove('on');if(onFoot||borrowed||wreckCar){hidingIn=null;onFoot=false;if(footRide){if(footRide.g)scene.remove(footRide.g);footRide=null;}footGrace=0;towT=0;clearFootWrenches();if(borrowed){scene.remove(player.mesh);borrowed=null;}if(wreckCar){scene.remove(wreckCar.mesh);wreckCar=null;}for(const f of footCops)scene.remove(f.g);footCops.length=0;scene.remove(player.mesh);buildPlayer(false);}runS=newRun();soloBuf.length=0;soloRep=null;$('netBig').style.display='none';endRace();removeRival();unhook();clearRings();if(job&&job.boards)for(const p of job.boards)removeProp(p);clearGadgets();job=null;heat=0;angry=false;bustT=0;hideMarker.visible=false;pickMarker.visible=false;clearChase();
   for(const m of crooks)m.visible=false;if(heistTruck)heistTruck.visible=false;
   while(cops.length)removeCop(cops[0]);Object.assign(player,{x:GARAGE.x,z:GARAGE.z+2,h:Math.PI/2,vx:0,vz:0,y:0,vy:0,health:player.spec.hp,nitro:player.spec.nitroCap,popped:false});rebuildMesh();
-  newJob();state='play';}
+  newJob();state='play';if(trip===9&&archive.side)launchEscape(true);}
 function resetCar(){const p=player;let best=null,bd=1e9;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const d=Math.hypot(i*BL-p.x,j*BL-p.z);if(d<bd){bd=d;best=[i,j];}}
   if(insideSolid(p.x,p.z)||bd<60){if(insideSolid(p.x,p.z)){p.x=best[0]*BL;p.z=best[1]*BL;}}p.y=heightAt(p.x,p.z);p.vy=0;p.vx=p.vz=0;p.onGround=true;msg('🔄 Back on the road',1.2);}
 function nearestNode(x,z){return[clamp(Math.round(x/BL),0,N),clamp(Math.round(z/BL),0,N)];}
@@ -2310,7 +2395,963 @@ function stepProps(dt){
   }}
 
 // ---------------- main update ----------------
-const trips=['Drive • Classic jobs','Free Roam','Endless Chase','Getaway Challenge','Stunt Master','Treasure Hunt','Scooter Madness','Vehicle Survival','City Explorer'];
+// Chapter one. Persist deductions and the handoff, never transient scene objects.
+const book=$('casebook'),journalBtn=$('journalBtn');
+const evidence=[
+ ['The drowned city  /  1874','A silver MOON hangs over a harbor that disappeared beneath the reservoir. The inscription reads “Three years after the first light.”'],
+ ['The brass orrery  /  1871','The SUN on its axis is stamped with a date. An ivory plaque calls this the first of the three beacons.'],
+ ['The courier’s seal  /  1889','A STAR marks the last dispatch. Someone scratched a train number into the wax. 00:39.']
+];
+const signs=['☀','☽','★'];
+let escapeShot=0,archive,orbit,escapePath=[],escapeTime=0,dials=[2,0,1],curator;
+function letter(tag,title,body,buttons){
+  for(const k in key)key[k]=false;
+  touch.left=touch.right=touch.gas=touch.brake=touch.nitro=touch.drift=false;
+  book.dataset.lock=tag.includes('POWER FAILURE')?'yes':'no';
+  book.replaceChildren();
+  function el(type,txt){const n=document.createElement(type);n.textContent=txt;book.append(n);return n}
+  el('span','').className='orb';el('small',tag);el('h2',title).id='caseTitle';el('p',body);
+  for(const [text,act,style] of buttons){
+    const b=el('button',text);b.className=style||'';
+    b.onclick=()=>{book.close();if(act)act()};
+  }
+  if(!book.open)book.showModal();book.scrollTop=0;
+}
+window.addEventListener('keydown',e=>{
+  if(book.open){if(e.target.tagName==='INPUT')return;e.stopImmediatePropagation();if(e.key==='Escape'&&book.dataset.lock==='yes')e.preventDefault()}
+},true);
+book.oncancel=e=>{if(book.dataset.lock==='yes')e.preventDefault()};
+function storyTarget(point){
+  route=point?{x:point.x,z:point.z,high:true}:null;routeBeam.visible=!!point;
+  if(point)routeBeam.position.set(point.x,heightAt(point.x,point.z),point.z);
+}
+$('storyStart').onclick=()=>{$('trip').value='9';$('playBtn').click()};
+function opening(){
+  archive=save.eclipse??={clues:[]};journalBtn.hidden=false;
+  const candidates=entrances.filter(e=>e.id===4&&!insideSolid(e.x+e.s*1.35,e.z+e.c*1.35));
+  orbit=candidates.sort((a,b)=>Math.hypot(a.x-GARAGE.x,a.z-GARAGE.z)-Math.hypot(b.x-GARAGE.x,b.z-GARAGE.z))[0];
+  if(archive.done){trip=1;return ending(true)}
+  if(archive.side)return launchEscape(true);
+  storyTarget(orbit);jingle([0,7,3,10],'triangle',.11,.18);
+  letter('01   /   THE ECLIPSE CONSPIRACY','The Midnight Museum',
+    '23:41    •    UNKNOWN SENDER    /    KEY 07\n\n“Vanguard here. Eclipse is coming for the Meridian Compass. Meet me at the Orbit Museum. Look for three dates. Trust no one wearing a star.”\n\nFollow the mint beam to ORBIT. Stop, press Enter to step out, then E at the door.',
+    [[archive.clues.length?'Resume investigation  →':'Accept assignment  →']]);
+}
+function storyText(){
+  if(archive.side)return 'Escape  •  '+score+'/4  •  '+Math.ceil(escapeTime)+'s  •  follow mint gates';
+  return Math.hypot(player.x-orbit.x,player.z-orbit.z)<12?(onFoot?'E at ORBIT • Museum':'Stop • Enter to step out'):'01   /   Midnight Museum • follow mint beam';
+}
+function journal(){
+  if(!archive||book.open)return;
+  if(archive.done)return records();
+  const entries=archive.clues.map(i=>evidence[i].join('\n')).join('\n\n');
+  const opts=[['Close journal']];
+  if(inside?.museum&&archive.clues.length===3&&!archive.linked)opts.unshift(['Connect the exhibits',connect]);
+  letter('VANGUARD   /   CASE 01','Field journal',
+    '07  /  “Meet me at Orbit. Three dates. Trust no one wearing a star.”\n'+
+    (archive.met?'\nInez Sol • curator, star badge. Claims the sender is an impostor.\n':'')+
+    '\n'+(entries||'No evidence yet. Examine exhibits on the mint markers.')+
+    (archive.linked?'\n\nConnection • Each beacon has a year. Set the compass from earliest to latest.':'')+
+    (archive.side?'\n\nMeridian Compass • route sent to '+archive.side+'. Cross four gates before the signal fades.':''),opts);
+}
+journalBtn.onclick=journal;
+function examine(i){
+  if(!archive.clues.includes(i)){archive.clues.push(i);persist();jingle([0,5,12],'triangle',.09)}
+  hintRoom(archive.clues.length+'/3 exhibits • open Journal');
+  const buttons=[['Keep exploring']];
+  if(archive.clues.length===3&&!archive.linked)buttons.unshift(['Connect the exhibits',connect]);
+  letter('EVIDENCE   /   '+archive.clues.length+' OF 3',...evidence[i],buttons);
+}
+function connect(){
+  letter('DEDUCTION   /   01','What links the beacons?','The canvas, the mechanism and the seal each carry a different symbol. Which detail puts them in sequence?',[
+    ['The size of each object',()=>hintRoom('No dimensions recorded • try Journal again')],
+    ['The year each beacon was made',()=>{archive.linked=true;persist();hintRoom('Set the compass • oldest to newest')}],
+    ['The number on the train',()=>hintRoom('Only one seal has a number • retry in Journal')]]);
+}
+function compassPuzzle(note=''){
+  if(archive.clues.length<3||!archive.linked)return journal();
+  letter('MERIDIAN   /   THREE RINGS','Set the compass',note+'Turn each ring. Read the beacons from the oldest to the newest.\n\n'+archive.clues.map(i=>evidence[i][0]).join('\n'),[
+    ...dials.map((v,i)=>[signs[v]+' ↻',()=>{dials[i]=(v+1)%3;tone(480+i*120,.09,'triangle',.07);compassPuzzle()},'dial']),
+    ['Release the compass',()=>{
+      if(dials.join('')!=='012')return compassPuzzle('The latch caught. Check the dates.\n');
+      archive.solved=true;persist();hintRoom('Seal broken • E to take the compass');jingle([0,7,14,19],'triangle',.11);
+    }],['Read evidence',journal],['Step back']]);
+}
+function takeCompass(){
+  archive.taken=true;persist();hintRoom('Signal intercepted • E to choose a route');
+  jingle([7,3,0,-5],'triangle',.14,.22);
+  letter('23:58   /   POWER FAILURE','The needle points at you.',
+    'A voice crackles from the compass. It’s yours, recorded tomorrow.\n\n“Seven lied. The needle tracks its last courier. Don’t give them the route.”\n\nInez pulls off her star badge. Behind it is a Vanguard transmitter. Your phone and her radio both flash the same request.',
+    [['Trust Inez • eastbound scooter',()=>handoff('Inez')],['Trust Seven • westbound getaway car',()=>handoff('Seven')]]);
+}
+function handoff(side){
+  archive.side=side;persist();leaveInterior();launchEscape(false);
+}
+function launchEscape(resume){
+  const east=archive.side==='Inez';
+  if(resume){
+    if(!onFoot)goOnFoot('hop out');
+    Object.assign(player,{x:orbit.x+orbit.s*1.4,z:orbit.z+orbit.c*1.4,y:0,vx:0,vz:0});
+  }
+  let [i,j]=nearestNode(orbit.x,orbit.z);
+  i=clamp(i,2,N-2);j=clamp(j,2,N-2);
+  const s=east?1:-1;
+  escapePath=[[s,0],[s,1],[2*s,1],[2*s,2]].map(([x,z])=>({x:(i+x)*BL,z:(j+z)*BL}));
+  if(east){if(!footRide)startRide('escooter',false,null)}
+  else{
+    const x=i*BL,z=j*BL;
+    if(wreckCar)Object.assign(wreckCar,{x,z,h:s*Math.PI/2,broken:false,health:specOf(save.sel).hp});
+    endFoot('wreckCar');Object.assign(player,{x,z,h:s*Math.PI/2,y:0,vx:0,vz:0});
+  }
+  score=0;escapeTime=east?82:62;storyTarget(escapePath[0]);camInit=false;escapeShot=1.3;
+  heat=2.2;angry=true;timeSinceSeen=0;lastSeen={x:player.x,z:player.z};evaded=false;
+  spawnCopNear(35,95,'patrol');impactTime=.42;
+  letter('GETAWAY   /   '+archive.side.toUpperCase(),east?'Silent running':'The last driver',
+    (east?'Inez unfolds an electric scooter. “Take the east route. J boosts. Keep moving.”':'Seven sends your car to the west junction. “Shift for nitro. Follow my signal.”')+
+    '\n\nCross four mint gates in '+escapeTime+' seconds. Police have your signal. You can switch vehicles along the way.',[['Go  →']]);
+}
+function storyTick(dt){
+  if(!archive.side)return;
+  escapeTime-=dt;
+  if(escapeTime<=0){busted('The signal faded. Retry the getaway with your compass.');return}
+  if(Math.hypot(player.x-route.x,player.z-route.z)>10)return;
+  jingle([0,7,12],'triangle',.09);
+  if(++score<4){
+    storyTarget(escapePath[score]);
+    if(score===2){heat=3;angry=true;timeSinceSeen=0;spawnCopNear(40,105,'patrol');msg('Signal copied • another patrol incoming',3)}
+    return;
+  }
+  storyTarget(null);trip=1;heat=bustT=footBust=0;angry=false;clearChase();
+  while(cops.length)removeCop(cops[0]);
+  for(const f of footCops)scene.remove(f.g);footCops.length=0;
+  archive.done=true;archive.reward=archive.side==='Inez'?650:500;
+  save.cash+=archive.reward;addXP(120);persist();ending(false);
+}
+function records(){
+  letter('CASE FILE   /   01','The Midnight Museum',
+    'Recovered • Meridian Compass'+
+    '\nField contact • '+archive.side+'\nReward • $'+archive.reward+
+    '\n\n'+archive.clues.map(i=>evidence[i].join('\n')).join('\n\n')+
+    '\n\nThe bronze needle follows the last courier. The dates unlock the case. Who printed two tickets for the same person?',
+    [['Read the final transmission',()=>ending(true)],['Close file']]);
+}
+function ending(replay){
+  const east=archive.side==='Inez';
+  letter('01   /   '+(replay?'CASE ARCHIVE':'COMPLETE   +$'+archive.reward+'   +120 XP'),'Passenger zero',
+    'Meridian Compass   •   Artifact 01\n\n'+(east?'Inez decodes the sender’s seal. Seven works for Eclipse. Vanguard now has the route, and Inez leaves you her radio.':'Seven pays you. Then your phone switches networks. ECLIPSE thanks you for transmitting the route. Inez cuts contact.')+
+    '\n\nThe compass opens. A punched ticket slips out.\n\n00:39   /   NORTHSTAR EXPRESS\nPassenger 01   —   YOU\nPassenger 02   —   YOU\n\nA second voice on the line whispers, “Which one of us got off the train?”',
+    [['View collected evidence',records],[inside?'Close archive':'Return to Free Roam']]);
+}
+
+// Northstar is separate from the competitive race transport. A single ordered
+// sender retries actions with the same sequence number after uncertain delivery.
+// Each stop has a three-space investigation, a decision and a binding word.
+const itinerary=[null,null,{city:'Northstar',artifact:'Brass shutter',word:'VOICES'},
+{city:'Florence',title:'The paper court',rooms:['Piazza del Sole','Mirror workshop','Arcanum archive'],files:['Proof','Keystone','Folio','Glass'],artifact:'Lens frame',word:'KEEP',
+ sky:0xf7b68c,stone:0xeac49a,trim:0x963e2d,accent:0x126963,
+ intro:'Five archivists vanished in the middle of a group portrait. Only their shadows remain. A fresh set of keys hangs in the painted doorway.',
+ talks:['Inez • “Look above the door. I saw that curve inside the shutter on the train.”','Livia • “I printed the page backwards so the men outside my window would copy it wrong. Take the glass.”','Seven • “You know I work for Eclipse. You don’t know what I kept from them.”'],
+ prompts:['Name the curve','Read the reflection'],secret:'The restoration receipt is signed S. Linn. Seven paid to keep the original out of the furnace.',
+ twist:'Behind the replica are five ferry tickets. The curator rescued the original. The archivists boarded a night boat under false names.',
+ options:['Keep the five names private','Send Tomas the passenger list'],outcomes:['Inez leads the five into hiding.','Tomas finds a sixth passenger under his grandmother’s name.'],hook:'A sixth shadow appears in the portrait. It is waving at you from Venice.'},
+{city:'Venice',title:'The drowned timetable',rooms:['Canal landing','Pilot house','Flood chamber'],files:['Tiles','Pilot rule','Reverses','Passage'],artifact:'Tide wheel',word:'FIVE',
+ sky:0x85b8cd,stone:0xffd1af,trim:0xac534b,accent:0x116879,
+ intro:'Water climbs the steps of Tide House. Tomas is locked below. The only boat has one seat left.',
+ talks:['Tomas • “My grandmother drew this route. They called her a thief for saving passengers.”','Evelyn • “Take my seat. I owe your family more than one apology.”','The pilot • “A star on a door means somebody came back for you.”'],
+ prompts:['Plot the tiles','Read their backs'],secret:'The star on the boat matches Inez’s badge. It marks a rescue route.',
+ twist:'The high passage opens. Tomas is safe, but his grandmother’s map names Evelyn as a witness decades before her birth.',
+ options:['Stay with Evelyn','Give Tomas the original map'],outcomes:['Evelyn admits her brother vanished on this route.','Tomas promises to testify for you at the council.'],hook:'A bronze spiral rolls from the map tube. It carries an address in Rome.'},
+{city:'Rome',title:'The sixth signature',rooms:['Broken forum','Foundry','Ledger hall'],files:['Spiral','Mold','Ledger','Index'],artifact:'Bronze spiral',word:'TRACKS',
+ sky:0xe4ad86,stone:0xe4d6bb,trim:0x915333,accent:0x50705c,
+ intro:'There should be five founders. A sixth hand signed the document in the ink of a living witness.',
+ talks:['Inez • “My family kept the foundry books. I never wanted you to see them.”','The caster • “Every ring remembers the last two.”','Tomas • “Put the missing wheel back. Look at the name under the ash.”'],
+ prompts:['Cast the sixth wheel','Find the signature'],secret:'The ink mark on the sixth signature is identical down to the last drop.',
+ twist:'The name is Inez Sol. The ledger lists her as guardian to two children, both supposedly lost.',
+ options:['Ask Inez in private','Let Tomas scan the ledger'],outcomes:['Inez sends you a pressed flower.','Tomas spots a family stamp beside the signature.'],hook:'A warm desert wind rises from the book. The pressed flower turns to stone.'},
+{city:'Cairo',title:'The aunt’s promise',rooms:['Sun court','Scribe house','Rose sanctuary'],files:['Legend','Stamp','Register','Guardians'],artifact:'Rose stamp',word:'APART',
+ sky:0xffc772,stone:0xe9b665,trim:0xb8722b,accent:0x195071,
+ intro:'A guild stamp was hidden inside a traveler’s box. Inez refuses to touch it. The signs are a private family invention.',
+ talks:['Inez • “I promised their mother I would keep the children off the passenger list.”','Evelyn • “He folded flowers for me out of station receipts.”','Tomas • “A promise can outlive the person it protects.”'],
+ prompts:['Name the flower','Identify the siblings'],secret:'A child signed the underside of the case. Theo Cross, age nine.',
+ twist:'Inez is Evelyn and Theo’s aunt. She concealed their names because Eclipse could track them through the passenger records.',
+ options:['Keep the family record sealed','Give the siblings their file'],outcomes:['Inez entrusts you with a ferry pass.','Evelyn recognizes her brother’s pinholes in the stamp.'],hook:'Three pinholes line up with numbers on an Istanbul ferry ledger.'},
+{city:'Istanbul',title:'A voice below the water',rooms:['Ferry steps','Listening room','Echo cistern'],files:['Ledger','Pinholes','Voices','Alias'],artifact:'Copper horn',word:'UNTIL',
+ sky:0x976ba2,stone:0xc7a98b,trim:0x4e6373,accent:0x20797d,
+ intro:'A ferry announcement in your own voice begs the crew to stay ashore. A second voice underneath says to listen again.',
+ talks:['The pilot • “Read the line before the word.”','Evelyn • “Cantor sells voices. He sold mine to a stranger last winter.”','Seven • “I once sent you into a trap. Today I bought you a way out.”'],
+ prompts:['Read the pinholes','Name the listener'],secret:'An invoice links Cantor to Dev Arun, the voice curator.',
+ twist:'Seven hid the real passenger recording under a false broadcast. The station answers when you raise the horn.',
+ options:['Protect Seven’s identity','Give Tomas the invoice'],outcomes:['Seven sends the uncut recording.','Tomas finds a second recording under the shipping label.'],hook:'Four piano notes ring out from an empty concert hall in Vienna.'},
+{city:'Vienna',title:'The silent encore',rooms:['Opera terrace','Music room','Cylinder gallery'],files:['Staff key','Score','Taps','Operator'],artifact:'Wax cylinder',word:'ALL',
+ sky:0xd7a0ac,stone:0xf1d4ab,trim:0x794344,accent:0x782239,
+ intro:'The printed memorial announces Theo’s death. The wax recording underneath it keeps playing after the music stops.',
+ talks:['Evelyn • “He made me practice until the neighbors applauded when I stopped.”','The pianist • “Read from the bottom. Then listen for what the paper leaves out.”','Evelyn • “My invitation is the only way into this room.” She burns it to jam the scanner.'],
+ prompts:['Read the printed score','Translate the taps'],secret:'A soft laugh after the last tap matches the one on Evelyn’s old voicemail.',
+ twist:'Theo is alive. Someone paid for a false memorial. The signature on the receipt belongs to Evelyn.',
+ options:['Play the recording for Evelyn','Keep a second copy with Tomas'],outcomes:['She cries before the first note. She knew.','Tomas finds a timestamp that predates the memorial.'],hook:'Every clock in Prague stops at the same hour.'},
+{city:'Prague',title:'The borrowed hour',rooms:['Clock square','Dial workshop','Mirror tower'],files:['Clocks','Bell','Access log','Copy'],artifact:'Lens dial',word:'FIVE',
+ sky:0x756693,stone:0xc69976,trim:0x423854,accent:0x315e65,
+ intro:'The dial shows an impossible city. Every person remembers the same childhood. One clock still tells the truth.',
+ talks:['Evelyn • “I sent a copy of every route. They promised me Theo’s address.”','Inez • “One voice at the reference dial would overwrite all the others.”','Tomas • “The team deserves the truth. Evelyn deserves to be heard.”'],
+ prompts:['Identify the hour','Identify the courier'],secret:'Theo’s last message reads “I left by choice. Stop searching for me.”',
+ twist:'Evelyn admits passing the routes to Eclipse. The Engine can replace the world’s memories with one account of the past.',
+ options:['Forgive Evelyn and keep her close','Require a second witness'],outcomes:['Evelyn shares her private archive.','Tomas countersigns every page from now on.'],hook:'Two identical keys arrive from Tokyo. Each claims the other is false.'},
+{city:'Tokyo',title:'The two chairs',rooms:['Neon crossing','Bell archive','Split chamber'],files:['Negative','Register','Signatures','Offices'],artifact:'Split key',word:'HOUSES',
+ sky:0x1d1b46,stone:0x384365,trim:0xf5539b,accent:0x1eb7ba,
+ intro:'The Meridian chair and the head of Eclipse are shown meeting at opposite ends of a table. Both cast the same shadow.',
+ talks:['Theo • “I disappeared on purpose. I was the last person who knew the final track.”','Seven • “The woman who hired me signed the order with an unbroken circle.”','Evelyn • “I spent years finding you. You could have sent one word.”'],
+ prompts:['Read the chair’s seal','Count the offices'],secret:'The negative shows Mara Venn wearing both insignia. The evidence can survive a public hearing.',
+ twist:'Noon is Mara Venn. She leads both organizations. Every recovered page brought her closer to rewriting the disaster that killed her son.',
+ options:['Warn the five houses quietly','Give Tomas the negative'],outcomes:['The five houses agree to meet.','Tomas prepares a public hearing.'],hook:'A sixth delegate requests a seat in Athens. Its voice is a perfect echo.'},
+{city:'Athens',title:'The witness drum',rooms:['Marble steps','Gear house','Hall of voices'],files:['Pointers','Return','Voices','Roll call'],artifact:'Witness drum',word:'MUST',
+ sky:0x88bada,stone:0xffedcc,trim:0x91755c,accent:0x265e96,
+ intro:'Six voices claim to have written the atlas. The drum can replay the signing only when its three pointers meet.',
+ talks:['Theo • “Count a whole turn, then another. Forget zero.”','Inez • “I heard that cough twice. Listen to the pauses.”','Mara • “Would you leave your son in a memory if you could bring him home?”'],
+ prompts:['Align all three pointers','Count the founding houses'],secret:'A scratch on the final groove repeats the third witness’s hesitation.',
+ twist:'The sixth voice is a copy. Five displaced families wrote the atlas together. They separated its pages so no single keeper could speak for everyone.',
+ options:['Bring Theo to the council','Bring the witnesses to testify'],outcomes:['Theo agrees to return.','The witnesses demand an open council.'],hook:'The drum speaks one last word. Geneva.'},
+{city:'Geneva',title:'The last witness',rooms:['Lake promenade','Binding room','Round table'],files:['Restoration','Mount','Bindings','Clasp'],artifact:'Concordance clasp',word:'AGREE',
+ sky:0x9fc8db,stone:0xe1e3de,trim:0x526782,accent:0x28615f,
+ intro:'The Engine wakes beneath the lake. Mara offers you a world in which nobody you love was ever lost. The second passenger asks for a vote.',
+ talks:['Theo • “Rome first. Athens second.”','Evelyn • “If I get to remember my brother, you get to remember what I did.”','Mara • “One voice. One past. No more grief. You only have to turn the key.”'],
+ prompts:['Set the two dials','Complete the binding'],secret:'The missing station still holds a second passenger who remembers every version of you.',
+ twist:'Ada Sel bound five independent witness tracks into the Codex. Mara wants to replace them with hers. The clasp gives you one final decision.',
+ options:['Return the tracks to the houses','Turn the single-voice key'],outcomes:[],hook:''}];
+function savedCases(){
+  const h={};
+  if(save.northstar?.complete)h[2]=[save.northstar.contact,!!save.northstar.rubbing];
+  for(const [n,f] of Object.entries(save.atlas||{}))if(f.choice)h[n]=[f.choice,!!f.photo];
+  return h;
+}
+function atlasMenu(){
+  const buttons=itinerary.slice(3).map((c,i)=>[(i+3)+'  /  '+c.city+'  ·  '+(save.atlas?.[i+3]?c.artifact:c.title),()=>{destination=i+3;railHome()}]);
+  letter('MERIDIAN    /    03 – 12','World chapters','Choose a city to start there or replay a case. One to four players. A shared room can continue to the next city together.',[...buttons,['Back']]);
+}
+let destination=2;
+$('atlasStart').onclick=()=>{audioInit();atlasMenu()};
+function loadCase(n){
+  rail.chapter=n;rail.episode=n>2?itinerary[n]:null;
+  if(n>2){
+    exhibits=rail.episode.files;
+    carriage=rail.episode.rooms.map((t,i)=>'0'+(i+1)+' • '+t);
+  }
+}
+function arrival(){
+  const {episode:c,seat,chapter,view:v}=rail;
+  const prior=v.history[chapter-1];
+  const link=prior?(chapter===3?(prior[0]==='Tomas'?'Tomas got you into the Paper Court.':'Evelyn left a notebook on the doorstep.'):itinerary[chapter-1].outcomes[+(prior[0]==='Tomas')]):'';
+  letter('CHAPTER '+chapter+'   /   '+c.city.toUpperCase(),c.title,
+    (link?link+'\n\n':'')+c.intro+'\n\n'+specialties[seat]+' • Walk to gold markers and use E. Publish four reports across three locations. Open Case for roles and clues. Follow the central path to travel.',[['Investigate']]);
+}
+function nextStop(){
+  const r=rail;
+  if(r.chapter===12)return [];
+  return [['Continue to '+itinerary[r.chapter+1].city,()=>{
+    if(r.view.crew[0].id===r.seat)sendRail('next');
+    else letter('CREW','Waiting for the lead','Ask the '+specialties[r.view.crew[0].id]+' to continue for the group.',[['Close']]);
+  }]];
+}
+function atlasEnding(v){
+  const h=v.history;
+  if(v.choice==='Tomas')return ['One perfect morning','The city wakes without grief. Mara’s son runs across the square. Nobody remembers the five archivists. On the empty platform, your duplicate writes down every name.'];
+  const truth=h[4]?.[0]==='Tomas'||h[2]?.[1]||h[10]?.[1];
+  const family=h[9]?.[0]==='Evelyn'&&!!h[8];
+  if(truth&&family)return ['The restored station','Tomas exposes Noon. Evelyn and Theo share the five tracks among independent witnesses. The vanished station returns. Passenger two steps onto the platform and chooses a new name.'];
+  if(truth)return ['The public hearing','Tomas proves the two chairs belonged to Mara. The council seals the Engine in public. A second ticket remains unclaimed.'];
+  if(family)return ['Breakfast for three','Theo and Evelyn take the archive apart. Five couriers leave by five doors. At breakfast the next morning Evelyn saves you the last piece of toast.'];
+  return ['The sealed atlas','The five houses lock the Engine away. The station fades beneath the lake. The city remembers its own past, but the second ticket stays cold.'];
+}
+function closeCase(replay){
+  const {view:v,episode:c,chapter:n}=rail;
+  const first=!replay&&!save.atlas?.[n],reward=600+n*50+(v.photo?100:0);
+  const [title,story]=n===12?atlasEnding(v):[c.city+' • '+c.artifact,c.outcomes[+(v.choice==='Tomas')]+'\n\n'+c.hook];
+  if(!replay){
+    storyTarget(null);trip=1;heat=bustT=footBust=0;angry=false;clearChase();while(cops.length)removeCop(cops[0]);
+    save.atlas??={};
+    save.atlas[n]={choice:v.choice,photo:v.photo||!!save.atlas[n]?.photo,title,word:c.word};
+    if(first){save.cash+=reward;addXP(150)}persist();
+  }
+  letter('CASE '+n+'   /   '+(first?'$'+reward+'   +150 XP':'ARCHIVE'),title,story+'\n\n'+c.artifact+'   ·   '+c.word,[...nextStop(),['View collection',collection],['Free Roam']]);
+}
+function collection(){
+  const items=itinerary.slice(2).map((c,i)=>rail.view.history[i+2]?c.artifact+'   /   '+c.word:null).filter(Boolean);
+  letter('CODEX   /   FIELD COLLECTION','Binding words','Meridian Compass   /   TWO\n'+items.join('\n')+'\n\n'+(rail.view.photo?rail.episode.secret:'Look for a hidden record in the first location.'),[['Back',railDesk]]);
+}
+
+let rail=null;
+const specialties=['Historian','Analyst','Scout','Engineer'];
+let exhibits=['Sky log','Key strip','Ticket','Dispatch'];
+let carriage=['01 • Observatory','02 • Dining saloon','03 • Mail vault'];
+const stationList=[[0,-2.3,-2],[1,2.3,-2],[1,-2.3,1],[2,-2.3,-2]];
+const railKey='sirenrun.northstar.v1';
+const prevSeat=()=>{try{return JSON.parse(localStorage.getItem(railKey))}catch{return null}};
+function field(placeholder,submit){
+  const input=document.createElement('input');input.placeholder=placeholder;input.maxLength=280;
+  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit(input.value)}};
+  book.insertBefore(input,book.querySelector('button'));input.focus();return input;
+}
+function railHome(note=''){
+  let input;
+  const resume=prevSeat();
+  letter('MERIDIAN   /   PRIVATE CO-OP',destination===2?'The Northstar Express':itinerary[destination].city+' • '+itinerary[destination].title,
+    (note?note+'\n\n':'')+(destination===2?'London → Florence':itinerary[destination].rooms.join(' → '))+'   ·   1–4 investigators\nStart alone or share your ten-character invite with friends. Each open seat receives different evidence. Resume on this browser within two hours of the room going idle. Hosting again replaces your saved seat.',[
+      ...(resume?[['Resume '+resume.code,()=>boardTrain('sync',{...resume,resume:true})]]:[]),
+      ['Create a private room',()=>boardTrain('host',{chapter:destination,history:savedCases()})],
+      ['Join with invite',()=>boardTrain('join',{code:input.value.trim()})],['Back']]);
+  input=field('Invite code',code=>boardTrain('join',{code:code.trim()}));
+}
+$('trainStart').onclick=()=>{audioInit();destination=2;railHome()};
+async function railRequest(op,data){
+  const res=await fetch('/api/siren/meridian/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(9000)});
+  const j=await res.json();
+  if(!res.ok)throw Object.assign(new Error(j.error),{status:res.status});
+  return j;
+}
+async function boardTrain(op,data={}){
+  if(rail)return;
+  letter('NORTHSTAR   /   00:39','Checking tickets…','Connecting to the conductor.',[]);
+  book.dataset.lock='yes';
+  let j;
+  try{j=await railRequest(op,data)}catch(e){book.close();return railHome(e.message)}
+  book.close();
+  const {code,secret,seat,view,seq,gates}=j;
+  try{localStorage.setItem(railKey,JSON.stringify({code,secret}))}catch{}
+  rail={code,secret,seat,view,seq,gates,queue:[],peers:new Map(),voices:new Map(),phase:'',aid:0,unread:0,log:0,actors:[],cars:[]};
+  $('title').classList.remove('on');$('railBar').hidden=false;state='play';trip=10;camInit=false;
+  goOnFoot('hop out');state='inside';document.body.classList.add('indoors');
+  $('roomExit').textContent='Crew';$('roomBar').style.setProperty('--local','#ffce85');
+  loadCase(view.chapter||2);trainCar(0);
+  applyRail(j);
+  if(view.phase==='train'&&rail.episode){arrival();railPoll();return}
+  if(view.phase==='train'){
+    const side=save.eclipse?.side;
+    letter('02   /   THE MERIDIAN CONSPIRACY','Two punched tickets',
+      (side==='Seven'?'Seven paid you to lose this envelope. You kept it.':side==='Inez'?'Inez’s radio clicks twice. “Use the compass order.”':'A duplicate museum ticket waits under your name.')+
+      '\n\nEvelyn Cross • “I saved you a seat and burnt the toast. Again. Someone booked your name twice.”\n\nNOON  /  Recover the brass shutter before Florence. The station clock will wait while you investigate.\n\nYou are the '+specialties[seat]+'. Walk to gold circles and press E. Use Case to publish your reports and Talk to compare theories. The front door leads to the next carriage.',
+      [['Begin investigation']]);
+  }
+  railPoll();
+}
+function sendRail(op,v,callback){
+  if(!rail||rail.queue.length>=60)return;
+  rail.queue.push({op,v,callback,seq:++rail.seq});
+}
+function trainPosition(){
+  return inside?.train?[inside.car,inside.x,inside.z,player.mesh.rotation.y,1]:
+    [-1,player.x,player.z,player.h,+onFoot];
+}
+async function railPoll(){
+  const r=rail;if(!r)return;
+  const a=r.queue[0];
+  try{
+    const frame=r.frame;r.frame=null;
+    const j=await railRequest('sync',{code:r.code,secret:r.secret,pos:trainPosition(),frame,...a});
+    if(rail!==r)return;
+    if(r.offline&&r.stream)sendRail('mic',true);
+    if(a)r.queue.shift();
+    r.offline=false;applyRail(j);
+    if(j.notice){if(inside)hintRoom(j.notice);else msg(j.notice,3)}
+    else if(a?.callback&&j.view.phase==='train')a.callback();
+  }catch(e){
+    if(rail!==r)return;
+    r.offline=true;$('railState').textContent='Reconnecting…';
+    if([403,404].includes(e.status)){letter('NORTHSTAR','Room closed',e.message,[['Return to title',()=>location.reload()]]);return}
+    console.warn('Northstar',e.message);
+  }
+  if(rail===r)setTimeout(railPoll,r.offline?1800:r.queue.length?25:r.stream?105:230);
+}
+function applyRail(j){
+  const r=rail,v=r.view=j.view,me=v.crew.find(p=>p.id===r.seat);
+  if(v.chapter&&r.chapter!==v.chapter){
+    if(book.open)book.close();
+    if(inside)leaveInterior();
+    if(state==='busted')afterBust();
+    if(state==='garage')closeGarage();
+    if(footRide)dismountRide();
+    if(!onFoot)goOnFoot('hop out');
+    r.gates=j.gates;r.phase='';loadCase(v.chapter);
+    trip=10;state='inside';document.body.classList.add('indoors');$('roomExit').textContent='Crew';
+    trainCar(0);arrival();
+  }
+  $('railState').textContent=r.code+' · '+v.crew.length+'/4';
+  if(r.log!==v.chat.length||r.last!==JSON.stringify(v.chat.at(-1))){
+    r.log=v.chat.length;r.last=JSON.stringify(v.chat.at(-1));$('railChat').textContent='Talk •';
+  }
+  const feed=$('railFeed');
+  if(feed&&book.open){
+    const column=feed.dataset.column;
+    const txt=v[column].map(([id,t])=>specialties[id]+'  /  '+t).join('\n');
+    if(feed.textContent!==txt){feed.textContent=txt;feed.scrollTop=feed.scrollHeight}
+    if(column==='chat')$('railChat').textContent='Talk';
+  }
+  if($('evidenceMap')&&book.open)refreshPins();
+  if(r.stream){
+    for(const [id,frame] of j.frames)playCrew(id,frame);
+    $('railVoice').textContent='Mic on · '+v.crew.filter(p=>p.mic&&p.id!==r.seat).length;
+  }
+  if(r.phase!==v.phase){
+    r.phase=v.phase;
+    if(v.phase==='vote')voteRail();
+    if(v.phase==='road'||v.phase==='done'){
+      if(book.open)book.close();
+      if(inside?.train){
+        leaveInterior();$('roomExit').textContent='Exit ↗';endFoot('wreckCar');
+        Object.assign(player,{x:384,z:316+r.seat*2,h:r.gates[0][0]<384?-Math.PI/2:Math.PI/2,vx:0,vz:0,y:0});camInit=false;
+      }
+      if(v.phase==='road'){
+        heat=1.8;angry=true;timeSinceSeen=0;spawnCopNear(35,100,'patrol');
+        if(r.episode)letter(r.episode.city.toUpperCase()+'   /   RELAY','The road out',r.episode.outcomes[+(v.choice==='Tomas')]+'\n\nEscape through four mint gates on the city grid. Any driver can take the next gate.',[['Start relay']]);
+        else letter('FLORENCE   /   THE SWITCH','The station is gone.',
+          (v.choice==='Tomas'?'Tomas broadcasts the manifest. A patrol answers in Evelyn’s voice.':'Evelyn hides the manifest. Tomas slides you the keys anyway.')+
+          '\n\nThe vanished platform is still calling. Drive through four mint gates. Anyone can collect the next gate. Use Case near a stranded teammate to send repairs.',[['Start relay']]);
+      }else finishRail();
+    }
+  }
+  if(v.phase==='road'){
+    const [gx,gz]=r.gates[v.gate];storyTarget({x:gx,z:gz});
+    if(me.aid>r.aid&&onFoot&&wreckCar){wreckCar.broken=false;wreckCar.health=specOf(save.sel).hp;endFoot('here','Team repair • back on the road')}
+  }
+  r.aid=me.aid;
+}
+function railDrive(){
+  if(rail.phase!=='road'||onFoot||!route)return;
+  if(Math.hypot(player.x-route.x,player.z-route.z)<10&&!rail.queue.some(a=>a.op==='gate'))sendRail('gate',rail.view.gate);
+}
+function voteRail(){
+  const v=rail.view;
+  if(rail.episode){
+    const c=rail.episode;
+    return letter(c.city.toUpperCase()+'   /   CREW VOTE',c.artifact,c.twist+(v.photo?'\n\n'+c.secret:'')+'\n\nEveryone votes. The earliest connected seat breaks a tie.',c.options.map((o,i)=>[o,()=>{sendRail('vote',i?'Tomas':'Evelyn');hintRoom('Vote sent • waiting for crew')}]));
+  }
+  letter('BRASS SHUTTER   /   PAGE 01','The second passenger',
+    'The shutter projects a memory of you boarding in 1889. The other ticket belongs to a recording. A handwritten note under the glass reads “Two voices.”\n\nTomas • “Evelyn signed the dispatch. Publish it.”\nEvelyn • “I know the knot on that envelope. Please. Someone I love is still on this line.”'+
+    (v.photo?'\n\nYour rubbing shows two matching seals. One signature may be a copy.':'')+
+    '\n\nEvery connected investigator votes. The earliest connected seat breaks a tie.', ['Evelyn','Tomas'].map(n=>[n==='Evelyn'?'Protect Evelyn’s source':'Publish with Tomas',()=>{sendRail('vote',n);hintRoom('Vote sent • waiting for the crew')}]));
+}
+function finishRail(replay=false){
+  if(rail.episode)return closeCase(replay);
+  const v=rail.view;
+  const first=!replay&&!save.northstar?.complete;
+  if(!replay){
+  storyTarget(null);heat=bustT=0;angry=false;clearChase();while(cops.length)removeCop(cops[0]);
+
+  save.northstar={complete:true,contact:v.choice,rubbing:v.photo,artifact:'Brass shutter',words:['TWO','VOICES']};
+  if(first){save.cash+=720;addXP(140)}persist();
+  trip=1;
+  }
+  letter('NORTHSTAR   /   '+(first?'+$720   +140 XP':'CASE CLOSED'),'The Florence negative',
+    (v.choice==='Tomas'?'Tomas has a friend at the paper court. He puts both your names on the guest list. Evelyn leaves the group call.':'Evelyn gives you her brother’s notebook. One seat at breakfast stays empty. Tomas has gone ahead.')+
+    (v.photo?'\n\nIn the rubbing, the two knots are tied by opposite hands. Someone copied the Cross seal.':'')+
+    '\n\nYou cleared the second passenger. But in the window of the recorded train stands Evelyn, holding tomorrow’s paper.\n\nThe headline reads “FLORENCE • FIVE ARCHIVISTS MISSING”.',
+    [...nextStop(),['Open case file',railDesk],['Free Roam']]);
+}
+function report(n){
+  const v=rail.view;
+  letter('FILE 0'+(n+1)+'   /   '+(n===0&&!rail.episode?'REAL HISTORY':'FICTIONAL RECORD'),exhibits[n],v.docs[n],
+    [...(!v.shared.includes(n)?[['Publish to the team',()=>sendRail('publish',n,()=>hintRoom('Published • '+exhibits[n]))]]:[]),['Close']]);
+}
+function readStation(n){
+  if(rail.view.docs[n])return report(n);
+  sendRail('read',n,()=>report(n));
+}
+function solveRail(){
+  const v=rail.view,n=v.locks.length;
+  if(n===2&&rail.episode)return letter('ARCHIVE   /   OPEN',rail.episode.artifact,'The second lock clicks. Your reflection is standing on the other side of the case.',[['Recover artifact',()=>sendRail('take')],['Search further']]);
+  if(n===2)return letter('MAIL VAULT   /   OPEN','The brass shutter','You hear your own footsteps on the other side of the glass. The shutter is warm.',[['Recover page one',()=>sendRail('take')],['Search further']]);
+  const files=n?[2,3]:[0,1];
+  if(files.some(i=>!v.shared.includes(i)))return letter('LOCKED','Missing reports','Publish '+files.map(i=>exhibits[i]).join(' and ')+'. Open Case to locate the investigators.',[['Case board',railDesk],['Back']]);
+  let input;
+  const submit=value=>sendRail('solve',value,()=>{jingle([0,5,12],'triangle',.08);solveRail()});
+  letter('LOCK   /   '+(n+1)+' OF 2',rail.episode?rail.episode.prompts[n]:n?'Reassemble the dispatch':'Decode the seal',files.map(i=>v.docs[i]).join('\n\n'),[['Test answer',()=>submit(input.value)],['Back']]);
+  input=field('Type your answer',v=>{book.close();submit(v)});
+}
+function railDesk(){
+  if(!rail)return;
+  const r=rail,v=r.view;
+  if(v.phase==='vote')return voteRail();
+  const info=exhibits.map((name,i)=>name+' • '+carriage[stationList[i][0]].split(' • ')[0]+' / '+(v.shared.includes(i)?'shared':v.docs[i]?'private':specialties[v.owners[i]])).join('\n');
+  const buttons=[['Evidence board',pins],['Notebook',()=>conversation('note')],['Branch archive',branches]];
+  for(const i of Object.keys(v.docs))buttons.push([exhibits[i]+(v.shared.includes(+i)?'':' • private'),()=>report(+i)]);
+  if(v.phase==='road')for(const p of v.crew)if(p.id!==r.seat&&p.foot)buttons.push(['Repair '+specialties[p.id],()=>sendRail('repair',p.id)]);
+  if(r.episode)buttons.push(['Collection',collection]);
+  if(v.phase==='done')buttons.push(...nextStop());
+  if(v.phase==='done')buttons.push(['Final transmission',()=>finishRail(true)]);
+  buttons.push(['Close']);
+  letter('ROOM   /   '+r.code,specialties[r.seat]+'  ·  '+v.locks.length+'/2 locks',info+
+    '\n\n'+(v.phase==='train'?'Inspect gold markers. Publish your findings, then solve the locks in area 03.':v.phase==='road'?'Relay • '+v.gate+'/4 gates.':r.episode?r.episode.artifact+' • '+r.episode.word:'Codex 01 • Brass shutter. TWO VOICES. Contact • '+v.choice)+
+    (v.photo?'\n'+(r.episode?.secret||'Rubbing • Two knots, opposite hands.'):'')+'\nCrew • '+v.crew.map(p=>specialties[p.id]).join(', '),buttons);
+  for(const b of book.querySelectorAll('button'))b.className='railTab';
+}
+function branches(){
+  letter('MERIDIAN CODEX   /   FICTION','The five houses',
+  '1204   •   Five harbor families draw an atlas of forgotten travelers. In 1481 the binders scatter its pages. Eclipse begins its own search in 1492.\n\nAxiom / Prague • instrument makers. Spiral.\nArcanum / Florence • translators. Open eye.\nVanguard / Venice • navigators. Star.\nCipher / Tokyo • couriers. Split key.\nMeridian / Geneva • mediators. Circle.\n\nEvelyn Cross, Cipher • Your friend knows the train by heart. She says she has never ridden it.\nTomas Reed, rival • His grandmother was blamed for losing a station.',[['Back',railDesk]]);
+}
+function conversation(column){
+  let input;
+  const post=t=>{if(t.trim()){sendRail(column,t);input.value=''}};
+  letter('PRIVATE CREW   /   '+rail.code,column==='chat'?'Team radio':'Shared notebook','Use call signs. Keep personal information out of room messages.',[['Close']]);
+  input=field('Write and press Enter',post);
+  const feed=document.createElement('div');feed.id='railFeed';feed.className='transcript';feed.dataset.column=column;
+  feed.textContent=rail.view[column].map(([i,t])=>specialties[i]+'  /  '+t).join('\n');
+  input.before(feed);feed.scrollTop=feed.scrollHeight;
+  const send=document.createElement('button');send.textContent='Send';send.onclick=()=>post(input.value);input.after(send);
+}
+function pins(){
+  letter('SHARED   /   NO AUTO-SOLVE','Evidence board','Drag published cards. Tap two cards to connect them or remove their link.',[['Back',railDesk]]);
+  const area=document.createElement('div');area.id='evidenceMap';area.className='railboard';book.querySelector('button').before(area);
+  area.selected=null;refreshPins();
+}
+function refreshPins(){
+  const area=$('evidenceMap'),v=rail.view;
+  const key=JSON.stringify([v.pins,v.shared,v.links]);
+  if(area.drag||area.snapshot===key)return;
+  area.snapshot=key;area.replaceChildren();
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');area.append(svg);
+  for(const [i,j] of v.links){
+    const line=document.createElementNS(svg.namespaceURI,'line');
+    for(const [n,k] of [[i,1],[j,2]]){
+      line.setAttribute('x'+k,(v.pins[n][0]+11)+'%');line.setAttribute('y'+k,(v.pins[n][1]+8)+'%');
+    }
+    line.setAttribute('stroke','#f7bc64');line.setAttribute('stroke-width',2);svg.append(line);
+  }
+  for(const n of v.shared){
+    const b=document.createElement('button');area.append(b);b.textContent=exhibits[n];
+    let [x,y]=v.pins[n];const move=()=>{b.style.left=x+'%';b.style.top=y+'%'};move();
+    b.onpointerdown=e=>{area.drag=true;b.setPointerCapture(e.pointerId)};
+    b.onpointermove=e=>{if(!b.hasPointerCapture(e.pointerId))return;
+      const a=area.getBoundingClientRect();x=Math.round(clamp((e.clientX-a.left)/a.width*100-11,0,78));y=Math.round(clamp((e.clientY-a.top)/a.height*100-8,0,80));move()};
+    b.onpointercancel=()=>{area.drag=false;area.snapshot=null};
+    b.onpointerup=()=>{area.drag=false;
+      if(Math.abs(x-v.pins[n][0])+Math.abs(y-v.pins[n][1])>3)sendRail('pin',[n,x,y]);
+      else if(area.selected==null){area.selected=n;b.style.outline='2px solid gold'}
+      else{if(area.selected!==n)sendRail('link',[area.selected,n]);area.selected=null;area.snapshot=null;refreshPins()}
+    };
+  }
+}
+$('railDesk').onclick=railDesk;$('railChat').onclick=()=>conversation('chat');
+// Short mono frames travel over the same authenticated room connection as
+// the game. Frames are transient and never enter the notebook or save file.
+function playCrew(id,data){
+  const r=rail,ctx=r.audio;if(!ctx||!r.stream)return;
+  const bytes=atob(data),samples=new Int16Array(Uint8Array.from(bytes,c=>c.charCodeAt(0)).buffer);
+  const buffer=ctx.createBuffer(1,samples.length,16000);
+  const wave=buffer.getChannelData(0);
+  for(let i=0;i<samples.length;i++)wave[i]=samples[i]/32768;
+  const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
+  const start=Math.max(ctx.currentTime+.035,r.voices.get(id)||ctx.currentTime+.29);
+  if(start>ctx.currentTime+1)return;
+  source.start(start);r.voices.set(id,start+buffer.duration);
+}
+function muteCrew(){
+  if(!rail)return;
+  rail.stream?.getTracks().forEach(t=>t.stop());rail.stream=null;
+  rail.encoder?.disconnect();rail.audio?.close();rail.audio=null;rail.voices.clear();rail.frame=null;
+  sendRail('mic',false);$('railVoice').textContent='Mic off';
+}
+$('railVoice').onclick=()=>{
+  if(rail.stream)return muteCrew();
+  letter('LIVE AUDIO','Enable room voice?',
+    'Your microphone will be sent through the game server to teammates who also enable voice. Audio is briefly buffered for playback. Use trusted rooms and headphones. Tap Mic on to disconnect.',[['Enable microphone',async()=>{
+      const r=rail;
+      try{
+        const ctx=r.audio=new AudioContext({sampleRate:16000});
+        await ctx.resume();
+        const work=`class Frames extends AudioWorkletProcessor {
+          constructor(){super();this.frame=new Int16Array(3200);this.i=0}
+          process(inputs){
+            if(inputs[0][0])for(const sample of inputs[0][0]){
+              this.frame[this.i++]=32767*Math.max(-1,Math.min(1,sample));
+              if(this.i===3200){this.port.postMessage(this.frame);this.i=0}
+            }
+            return true;
+          }
+        }registerProcessor('voice-frames',Frames)`;
+        const url=URL.createObjectURL(new Blob([work],{type:'text/javascript'}));
+        try{await ctx.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+        r.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+        const encoder=r.encoder=new AudioWorkletNode(ctx,'voice-frames');
+        encoder.port.onmessage=e=>{if(r.stream&&r.encoder===encoder)r.frame=btoa(String.fromCharCode(...new Uint8Array(e.data.buffer)))};
+        ctx.createMediaStreamSource(r.stream).connect(encoder);encoder.connect(ctx.destination);
+        sendRail('mic',true);$('railVoice').textContent='Mic on';
+      }catch(e){muteCrew();letter('AUDIO','Microphone unavailable','Use Talk for team messages.',[['Close']])}
+    }],['Cancel']]);
+};
+window.addEventListener('pagehide',muteCrew);
+function railActors(dt){
+  if(!rail)return;
+  const r=rail;
+  for(const [id,actor] of r.peers)if(!r.view.crew.some(p=>p.id===id&&p.car===(inside?.train?inside.car:-1))||inside&&!inside.train)actor.visible=false;
+  for(const p of r.view.crew){
+    if(p.id===r.seat||p.car!==(inside?.train?inside.car:-1)||inside&&!inside.train)continue;
+    const foot=!!p.foot;
+    let m=r.peers.get(p.id);
+    if(!m||m.userData.walker!==foot){
+      m?.removeFromParent();
+      m=foot?(r.actors[p.id]??=makeBandit(['chef','granny','skater','prankkid'][p.id])):(r.cars[p.id]??=makeCar('sport',0x1cb7bb,0xffbc31));
+      r.peers.set(p.id,m);m.userData.walker=foot;m.visible=false;
+    }
+    const parent=inside?.world||scene;
+    if(parent!==m.parent)parent.add(m);
+    const dist=Math.hypot(m.position.x-p.x,m.position.z-p.z);
+    const f=m.visible&&dist<18?1-Math.exp(-dt*12):1;
+    m.visible=true;m.position.x+=(p.x-m.position.x)*f;m.position.z+=(p.z-m.position.z)*f;
+    m.position.y=inside?0:heightAt(p.x,p.z);m.rotation.y=p.h;
+    if(foot)animateCrew(m,performance.now()/1000,Math.min(dist,1)*Math.sin(performance.now()*.011));
+  }
+}
+function trainCar(n,back=false){
+  const r=rail;
+  if(!r.suites)r.suites=[];
+  inside=r.suites[n]??=buildTrain(n);
+  inside.world.add(player.mesh);player.mesh.visible=true;inside.x=[0,.78,-.78,1.55][r.seat];inside.z=back?-3.35:3.42;
+  inside.yaw=back?Math.PI:0;inside.pitch=r.episode&&n===0?.285:0;inside.drag=null;
+  $('placeName').textContent=carriage[n];$('viewMode').textContent=inside.first?'Third person':'First person';
+  hintRoom('E at gold circles • '+specialties[r.seat]);
+  roomFrame(0);
+}
+function buildTrain(car){
+  const world=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.04,75);
+  world.background=new THREE.Color(0x14293e);
+  const blocks=[],actions=[],ticks=[],cube=new THREE.BoxGeometry(),cyl=new THREE.CylinderGeometry(1,1,1,24);
+  const mats=new Map(),textures=[];
+  function shape(geo,x,y,z,w,h,d,color,glow=false){
+    const key=color+'-'+glow;
+    if(!mats.has(key))mats.set(key,glow?new THREE.MeshBasicMaterial({color}):std({color,roughness:.48}));
+    const m=new THREE.Mesh(geo,mats.get(key));m.position.set(x,y,z);m.scale.set(w,h,d);world.add(m);return m;
+  }
+  const box=(...a)=>shape(cube,...a),round=(...a)=>shape(cyl,...a);
+  const wood=[0x57392c,0x5a212e,0x193249][car],felt=[0x074445,0x7b2237,0x17365c][car],gold=0xe6b261,ink=0x101827,linen=0xffe4ae;
+  function solid(x,z,w,d){blocks.push({x,z,w:w/2+.31,d:d/2+.31})}
+  function point(x,z,title,use,range=1.63){
+    const marker=round(Math.abs(x)===2.3?Math.sign(x)*1.66:x,.041,z,.32,.028,.32,gold,true);
+    actions.push({x,z,title:typeof title==='string'?()=>title:title,use,range,marker});
+  }
+  function sign(x,y,z,text,flip=false){
+    const map=canvasTex(512,96,c=>{c.fillStyle='#102027';c.fillRect(0,0,512,96);c.fillStyle='#ffe293';c.fillRect(0,0,512,4);c.fillRect(0,92,512,4);c.font='bold 42px Georgia';c.textAlign='center';c.fillText(text,256,62,494)});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2.95,.55),new THREE.MeshBasicMaterial({map}));
+    m.position.set(x,y,z);if(flip)m.rotation.y=Math.PI;world.add(m);textures.push(map,m.geometry,m.material);
+  }
+  if(rail.episode){
+    const {episode:c,chapter:n}=rail,{stone,trim,accent}=c;
+    const outdoor=car===0,nightCity=n===10,water=[4,7,12].includes(n);
+    world.background=new THREE.Color(outdoor?c.sky:0x11192c);
+    world.add(new THREE.HemisphereLight(outdoor?0xffecdc:0xffdfa2,0xabacc9,outdoor?1.85:1.41));
+    const sun=new THREE.DirectionalLight(0xffd5a0,1.55);sun.position.set(4,9,6);world.add(sun);
+    const sphere=new THREE.SphereGeometry(1,24,16),arch=new THREE.TorusGeometry(1,.124,9,28,Math.PI);
+    const cone=new THREE.ConeGeometry(1,1,8),ring=new THREE.TorusGeometry(1,.09,8,36);
+    textures.push(sphere,arch,cone,ring);
+    function dome(x,y,z,r){
+      round(x,y,z,r,.94*r,r,stone);
+      shape(sphere,x,y+.4*r,z,r,1.16*r,r,trim);
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4;
+        round(x+Math.sin(a)*r,y,z+Math.cos(a)*r,.063*r,1.04*r,.063*r,linen);
+      }
+      round(x,y+1.71*r,z,.18*r,.47*r,.18*r,linen);
+      shape(cone,x,y+2.1*r,z,.25*r,.44*r,.25*r,gold);
+    }
+    function column(x,z,h=4.6){
+      round(x,h*.5,z,.23,h,.23,stone);
+      for(const y of [.21,h-.18]){box(x,y,z,.76,.36,.76,stone);round(x,y+.2,z,.33,.085,.33,gold)}
+      solid(x,z,.54,.54);
+    }
+    function clockface(x,y,z){
+      const face=round(x,y,z,1.32,.14,1.32,ink);face.rotation.x=Math.PI/2;
+      shape(ring,x,y,z+.1,1.29,1.29,1.29,gold,true);
+      for(let k=0;k<12;k++){const a=k*Math.PI/6;box(x+Math.sin(a)*1.07,y+Math.cos(a)*1.07,z+.14,.065,.2,.04,linen,true).rotation.z=-a}
+      box(x,y+.44,z+.18,.07,.91,.08,gold,true);
+    }
+    box(0,-.2,0,16,.34,13,trim);
+    for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++)box(i*1.44,-.049,j*1.44,1.426,.091,1.426,(i+j)%2?stone:linen);
+    if(!outdoor)box(0,.01,0,2.86,.022,12.9,accent);
+    for(const s of [-1,1]){
+      box(s*1.32,.028,0,.05,.018,13,gold);
+      for(const z of [-5.72,-2.85,0,2.85,5.72])column(s*5.42,z);
+      box(s*5.42,4.76,0,.83,.38,13,trim);
+      if(!outdoor){
+        box(s*7.7,2.95,0,.3,6,13,trim);
+        for(const z of [-4,0,4]){
+          box(s*7.45,2.64,z,.19,4.1,3.3,ink);
+          for(let j=0;j<5;j++){
+            box(s*7.18,.68+j*.74,z,.65,.1,3.2,stone);
+            for(let k=0;k<7;k++)box(s*7.14,1+j*.74,z+(k-3)*.42,.48,.46+((k+j)%3)*.08,.38,[gold,accent,trim,stone][(j+k+n)%4]);
+          }
+        }
+      }
+      if(outdoor){
+        if(water)box(s*10,-.37,0,4.4,.28,32,0x168b9c);
+        for(let j=-3;j<=3;j++){
+          const h=4+((j+4)*n)%6,x=s*(water?14:10);
+          box(x,h*.5-1,j*3.55,3.42,h+2,3.44,[trim,stone,accent][(j+3)%3]);
+          for(let k=0;k<h-2;k+=2)box(x-s*1.72,1.5+k,j*3.55,.1,1.1,1.45,nightCity?0x65edff:ink,nightCity);
+          shape(cone,x,h+.62,j*3.55,2.6,1.57,2.6,trim);
+        }
+      }
+      for(const x of [-4.2,4.2])box(x,2.4,s*6.52,5.51,4.85,.42,outdoor?stone:trim);
+      box(0,2,s*6.52,3.1,4,.24,ink);box(0,1.72,s*6.33,2.61,3.39,.16,accent);
+      for(const dx of [-1.4,1.4])box(dx,1.62,s*6.17,.16,3.24,.22,linen);
+      shape(arch,0,3.16,s*6.16,1.42,1.42,1.42,linen);
+      const dest=car-s;
+      sign(0,2.82,s*6.09,carriage[dest]||c.city.toUpperCase(),s===1);
+      if(carriage[dest])point(0,s*5.25,'Go to '+carriage[dest],()=>trainCar(dest,s===1));
+      for(const x of [-4.25,4.25]){
+        box(x,2.53,s*6.23,1.9,2.58,.14,accent);
+        shape(arch,x,3.65,s*6.08,.99,.97,.97,linen);
+        for(const dx of [-1,0,1])box(x+dx*.98,2.48,s*6.09,.1,2.39,.12,linen);
+      }
+    }
+    if(outdoor){
+      if([3,4,7,8].includes(n)){
+        box(0,3.49,-23,10,7,6,stone);dome(0,7.35,-23,3.53);
+        for(let k=0;k<7;k++)box(k*1.3-3.9,5.58,-19.9,.46,1.77,.17,accent);
+        for(const x of [-6,6]){
+          box(x,5.4,-22,2.24,10.8,2.24,stone);
+          for(let k=0;k<5;k++)box(x,1.8+k*2,-22,2.48,.18,2.48,trim);
+          for(const dx of [-.43,.43])box(x+dx,9.04,-20.83,.47,1.24,.09,ink);
+          shape(cone,x,12,-22,1.72,2.74,1.72,trim);
+        }
+      }else if(n===6){
+        for(const x of [-7,4])shape(cone,x,5,-17,10,12,10,stone).geometry=pyramidShape();
+      }else if(n===9||n===12){
+        box(0,6,-11,5,12,5,trim);clockface(0,8,-8.41);shape(cone,0,15,-11,3.9,6.3,3.9,accent);
+      }else if(n===10){
+        for(let j=-4;j<=4;j++){
+          const h=10+Math.abs(j*7)%13;
+          box(j*3,h/2,-14,2.8,h,4,ink);
+          for(let k=0;k<h;k+=2)box(j*3,k,-11.95,2.28,.23,.13,j%2?accent:trim,true);
+        }
+      }else{
+        for(let j=-3;j<=3;j++)round(j*2.3,5,-13,.66,10,.66,stone);
+        box(0,10,-13,17,.94,4,stone);shape(cone,0,12,-13,9,4,9,trim);
+      }
+    }else{
+      box(0,6,0,16,.34,13,ink);
+      for(const z of [-4,0,4]){
+        round(0,5.46,z,.03,1.14,.03,gold);
+        shape(ring,0,4.96,z,1,1,1,gold,true).rotation.x=Math.PI/2;
+        const l=new THREE.PointLight(0xffce87,18,9,1.45);l.position.set(0,4,z);world.add(l);
+      }
+      if(n===9)clockface(4,3,-5.91);
+      if(n===8)for(let j=0;j<11;j++)round(-4.55,.9+j*.13,-4+j*.35,.13,1.8+j*.26,.13,gold);
+      if(n===3&&car===1){
+        shape(ring,0,4.37,-5.93,1.55,.73,.75,gold,true);
+        shape(sphere,0,4.37,-5.95,.57,.57,.32,accent);
+      }
+    }
+    function pyramidShape(){const p=new THREE.ConeGeometry(1,1,4);textures.push(p);return p}
+    // Landmarks and exhibits sit outside the central walkable lane.
+    if(outdoor){
+      for(const s of [-1,1]){
+        for(const z of [-4.6,1.58,4.55]){
+          round(s*4.4,.45,z,.48,.9,.48,trim);solid(s*4.4,z,.88,.88);
+          round(s*4.4,.89,z,.54,.16,.54,gold);
+          if(n===3||n===4||n===5||n===11){
+            shape(sphere,s*4.4,1.96,z,.43,1.34,.43,0x234934);
+            shape(cone,s*4.4,3.01,z,.29,1,.29,0x234934);
+          }else{
+            round(s*4.4,1.68,z,.061,1.58,.061,ink);
+            shape(sphere,s*4.4,2.59,z,.29,.39,.29,0xffd677,true);
+            shape(cone,s*4.4,3,z,.4,.44,.4,ink);
+          }
+        }
+        for(const y of [.32,1.03,4.04,4.78])box(s*4.24,y,-6.25,5.48,.13,.25,n===3?accent:trim);
+        for(let j=0;j<6;j++)box(s*(1.77+j*.94),.68,-6.24,.74,.49,.14,trim);
+        if(n===3||n===4){
+          for(const z of [-4.22,-1.4,1.4,4.22]){
+            const a=shape(arch,s*5.42,3.18,z,1.42,1.42,1.42,stone);a.rotation.y=Math.PI/2;
+          }
+          box(s*5.42,4.46,0,.84,.12,13,accent);
+        }
+      }
+      if(n===3){
+        for(const s of [-1,1]){
+          for(let k=0;k<5;k++){
+            const x=s*(1.74+k*.97);
+            box(x,3.31,-6.05,.88,.57,.095,k%2?accent:trim);
+            shape(ring,x,3.3,-5.94,.17,.17,.15,linen);
+          }
+        }
+        for(let j=0;j<11;j++){
+          const a=j*Math.PI/10;
+          const b=box(1.46*Math.cos(a),3.18+1.46*Math.sin(a),-5.99,.32,.29,.23,j%2?accent:linen);b.rotation.z=a;
+        }
+      }
+      if(n===4||n===7){
+        for(const s of [-1,1]){
+          box(s*6.85,-.06,0,2.8,.08,13,0x147d9e);
+          box(s*5.48,.17,0,.21,.34,13,stone);solid(s*6.84,0,2.64,13);
+          const boat=shape(sphere,s*6.8,.18,0,.68,.38,2.5,ink);
+          ticks.push((dt,r)=>{boat.position.z=s*2.2*Math.sin(r.t*.48);boat.position.y=.19+.06*Math.cos(r.t*1.4)});
+        }
+      }
+    }
+    if(car===1){
+      for(const s of [-1,1]){
+        box(s*4.3,.54,2.65,1.1,1.08,2.28,trim);solid(s*4.3,2.65,1.1,2.28);
+        box(s*4.3,1.12,2.65,1.25,.11,2.38,gold);
+        for(let k=0;k<3;k++)box(s*4.3,1.22+k*.19,2.62,.79,.17,1.2,k%2?linen:accent).rotation.y=.11*k;
+      }
+      if(n===3){
+        box(3.03,2.17,1.88,2.19,2.8,.21,trim);solid(3.03,1.88,2.19,.25);
+        box(3.03,2.17,2.03,1.97,2.59,.11,0x689ca6);
+        shape(arch,3.03,3.42,1.92,1.03,1.04,1,trim);
+        sign(3.03,2.32,2.13,'N E P O');
+        const glass=world.children.at(-1);glass.scale.x=.59;
+        sign(3.03,2.32,2.13,'O P E N');
+        const reverse=world.children.at(-1);reverse.scale.x=.59;reverse.visible=false;
+        point(2.3,2.85,'Tilt the paper mirror',()=>{
+          glass.visible=!glass.visible;reverse.visible=!glass.visible;
+          hintRoom(reverse.visible?'Read the reflection from the far edge':'Original folio • read it backwards');
+          tone(780,.12,'triangle',.06);
+        });
+      }
+      if(n===4||n===11||n===5||n===9){
+        for(let i=0;i<3;i++){
+          const wheel=shape(ring,3.74,2,1.09,.86-i*.19,.86-i*.19,.9,i%2?accent:gold);
+          ticks.push((dt,r)=>wheel.rotation.y=Math.sin(r.t/(i+1)));
+        }
+      }
+    }
+    for(const [idx,[zone,x,z]] of stationList.entries())if(zone===car){
+      const dx=Math.sign(x)*2.99;
+      box(dx,.58,z,1.44,1.16,1.18,trim);solid(dx,z,1.44,1.18);
+      box(dx,1.18,z,1.62,.12,1.29,gold);
+      const paper=box(dx,1.49,z,1,.071,.75,linen,true);
+      paper.rotation.x=.35;
+      for(let j=0;j<3;j++)box(dx,1.55-j*.047,z-.06+j*.13,.64,.024,.037,ink);
+      sign(dx,.76,z+.61,exhibits[idx]);world.children.at(-1).scale.set(.51,.8,1);
+      point(x,z,()=>exhibits[idx]+' • '+(rail.view.shared.includes(idx)?'read':specialties[rail.view.owners[idx]]),()=>readStation(idx));
+    }
+    if(!car){
+      box(3,.45,2,1.62,.9,1.32,trim);solid(3,2,1.62,1.32);
+      for(const dx of [-.55,.55])box(3+dx,.46,2,.09,.97,1.36,gold);
+      point(2.3,2,'Search the traveling chest',()=>sendRail('photo',0,()=>letter('SECRET   /   '+c.city,'A hidden record',c.secret,[['File it']])));
+    }
+    if(car===2){
+      round(3,.7,-2,.76,1.4,.76,ink);solid(3,-2,1.52,1.52);
+      round(3,1.41,-2,.83,.12,.83,gold);
+      const jewel=new THREE.Group();world.add(jewel);jewel.position.set(3,2.2,-2);
+      function gem(geo,x,y,z,w,h,d,mat=gold){
+        const obj=shape(geo,x,y,z,w,h,d,mat,true);jewel.add(obj);return obj;
+      }
+      if(n===3||n===4||n===5||n===9){
+        gem(ring,0,0,0,.53,.53,.46);
+        const count=n===3?0:n===4?8:n===5?13:12;
+        for(let i=0;i<count;i++){
+          const a=i*2*Math.PI/count;
+          gem(cube,.44*Math.cos(a),.44*Math.sin(a),0,n===4?.81:.18,.05,.08).rotation.z=a;
+        }
+        if(n===3)gem(sphere,0,0,0,.47,.47,.078,0x69b8cc);
+        if(n===9)gem(cube,0,.18,.16,.07,.42,.06);
+      }else if(n===6){
+        gem(cyl,0,-.27,0,.41,.22,.41);
+        for(let i=0;i<6;i++)gem(sphere,Math.cos(i*1.05)*.25,.07,Math.sin(i*1.05)*.25,.2,.31,.2,0xf14c63);
+      }else if(n===7)gem(cone,0,0,0,.41,1.12,.41).rotation.z=1.17;
+      else if(n===10||n===12){
+        gem(ring,0,.25,0,.28,.28,.23);gem(cube,0,-.24,0,.11,.57,.13);
+        for(const y of [-.32,-.52])gem(cube,.11,y,0,.29,.086,.13);
+      }else{
+        gem(cyl,0,0,0,.37,.88,.37,trim);
+        for(const y of [-.46,0,.46])gem(cyl,0,y,0,.42,.08,.42);
+      }
+      const cradle=shape(ring,3,2.2,-2,.8,.8,.8,accent);
+      ticks.push((dt,r)=>{jewel.rotation.y=r.t;jewel.position.y=2.2+.09*Math.sin(r.t*2);cradle.rotation.x=rail.view.locks.length*.6});
+      point(2.3,-2,()=>rail.view.locks.length===2?'Recover '+c.artifact:'Solve the two locks',solveRail);
+    }
+    const person=makeBandit(['inez','skater','chef'][(n+car)%3]);world.add(person);person.position.set(-2.75,0,-4.52);solid(-2.75,-4.52,.7,.7);
+    ticks.push((dt,r)=>{animateCrew(person,r.t);person.rotation.y=Math.atan2(r.x+2.75,r.z+4.52)});
+    point(-2.1,-4.32,'Talk to the witness',()=>letter(c.city.toUpperCase(),'Witness account',c.talks[car],[['Continue']]));
+    const token=new THREE.Group();token.visible=false;
+    return {world,cam,blocks,actions,ticks,train:true,car,door:{a:0},token,shadow:round(0,.046,0,.48,.018,.48,ink),t:0,step:0,first:true,
+      dispose(){for(const m of [...mats.values(),cube,cyl,...textures])m.dispose()}};
+  }
+  world.add(new THREE.HemisphereLight(0xffecd6,0xb2b8eb,1.65));
+  box(0,-.09,0,8,.18,13,wood);box(0,.016,0,2.82,.028,13,felt);
+  box(0,4.47,0,8,.15,13,wood);
+  for(const s of [-1,1]){
+    box(s*1.32,.035,0,.044,.019,13,gold);
+    box(s*3.92,.61,0,.19,1.22,13,wood);box(s*3.92,3.94,0,.19,1.18,13,wood);
+    solid(s*4.45,0,1.25,15);
+    for(const y of [1.22,3.36,4.21])box(s*3.77,y,0,.16,.068,13,gold);
+    for(let z=-6;z<=6;z+=3){
+      box(s*3.83,2.38,z,.24,2.4,.32,wood);
+      box(s*3.68,2.38,z,.06,2.26,.063,gold);
+    }
+    box(0,2.21,s*6.46,8,4.42,.18,wood);
+    for(const x of [-1.14,1.14])box(x,1.71,s*6.29,.12,3.44,.16,gold);
+    box(0,1.72,s*6.3,2.18,3.42,.17,ink);
+    box(0,2.16,s*6.18,1.47,1.31,.08,0x2e5262);
+    for(const x of [-.16,.16])box(x,1.19,s*6.11,.075,.55,.08,gold);
+    const dest=car-s;
+    sign(0,3.79,s*6.18,carriage[dest]||(!car?'NORTHSTAR':'MAIL VAULT'),s===1);
+    if(carriage[dest])point(0,s*5.21,'Enter '+carriage[dest],()=>trainCar(dest,s===1));
+  }
+  for(const z of [-4,0,4]){
+    round(0,4.02,z,.046,.84,.046,gold);round(0,3.67,z,.55,.24,.55,linen,true);
+    round(0,3.51,z,.61,.062,.61,gold);
+    const lamp=new THREE.PointLight(0xffc373,12,8,1.5);lamp.position.set(0,3.34,z);world.add(lamp);
+  }
+  // A continuous alpine panorama with faster foreground silhouettes.
+  for(const s of [-1,1])for(let layer=0;layer<2;layer++){
+    const map=canvasTex(1024,256,c=>{
+      if(!layer){const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#16305f');g.addColorStop(.7,'#f09b81');g.addColorStop(1,'#162846');c.fillStyle=g;c.fillRect(0,0,1024,256)}
+      for(let i=0;i<48;i++){
+        const x=i*23-10,h=layer?20+i*67%67:100+i*47%86;
+        c.fillStyle=layer?'#071526':'#2a4162';c.beginPath();c.moveTo(x-46,256);c.lineTo(x,256-h);c.lineTo(x+46,256);c.fill();
+        if(!layer){c.fillStyle='#a3cad7';c.beginPath();c.moveTo(x-9,256-h*.8);c.lineTo(x,256-h);c.lineTo(x+9,256-h*.8);c.fill()}
+        else{c.fillStyle='#ffcf81';c.fillRect(x,225,4,4)}
+      }
+    });
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(56,10),new THREE.MeshBasicMaterial({map,transparent:!!layer}));
+    m.position.set(s*(11-4*layer),3,0);m.rotation.y=-s*Math.PI/2;world.add(m);textures.push(map,m.geometry,m.material);
+    ticks.push((dt,r)=>map.offset.x=s*r.t*(layer?.26:.049));
+  }
+  for(const s of [-1,1])for(const z of [-2,1,3.94]){
+    const x=s*2.95;
+    solid(x,z,1.34,1.46);
+    if(car===1){
+      round(x,.59,z,.105,1.18,.105,gold);round(x,1.16,z,.73,.12,.73,linen);
+      for(const dz of [-.49,.49])round(x,1.25,z+dz,.167,.095,.167,0xffffff);
+      box(x,.59,z+.89,1.36,1.18,.39,felt);solid(x,z+.89,1.36,.39);
+    }else{
+      box(x,.61,z,1.38,1.22,1.43,wood);box(x,1.23,z,1.42,.07,1.48,gold);
+      for(const y of [.35,.86])box(x-s*.72,y,z,.09,.12,.45,gold);
+      if(car===2)for(let k=0;k<3;k++)box(x,1.39+k*.31,z,1,.28,1.2,k%2?felt:ink);
+      else if(z===-2){
+        const tube=round(x,1.96,z,.21,1.65,.21,gold);tube.rotation.z=s*1.12;
+        round(x,1.58,z,.085,.83,.085,ink);
+        for(let k=0;k<4;k++)round(x,2.63,z+(.5-k*.34),.09,.17,.09,linen,true);
+      }else box(x,1.32,z,1,.11,.8,linen);
+    }
+  }
+  for(const [i,[n,x,z]] of stationList.entries())if(n===car){
+    const obj=box(x,2.23,z,.52,.13,.65,0xffd486,true);
+    ticks.push((dt,r)=>{obj.position.y=2.23+.08*Math.sin(r.t*2);obj.visible=!rail.view.shared.includes(i)});
+    point(x,z,()=>exhibits[i]+' • '+(rail.view.shared.includes(i)?'read':specialties[rail.view.owners[i]]),()=>readStation(i));
+  }
+  if(car===0)point(2.3,2,'Inspect a loose panel',()=>sendRail('photo',0,()=>letter('OPTIONAL   /   RUBBING','A double knot','Two seals. One tied left-handed, one right-handed. The same signature appears beneath both. The crew keeps this rubbing.',[['File it']])));
+  if(car===2){
+    const dial=round(2.16,1.91,-2,.56,.15,.56,gold);dial.rotation.z=Math.PI/2;
+    for(const sign of [-1,1]){
+      const hand=box(2.06,1.91,-2,.08,.08,.85,ink);
+      ticks.push(()=>hand.rotation.x=sign*(.68-rail.view.locks.length*.34));
+    }
+    ticks.push(()=>dial.rotation.x=rail.view.locks.length*Math.PI*.45);
+    point(2.3,-2,()=>rail.view.locks.length===2?'Take brass shutter':'Work the vault',solveRail);
+  }
+  const npc=makeBandit(car===1?'skater':'inez');world.add(npc);npc.position.set(-2.35,0,-4.5);solid(-2.35,-4.5,.64,.64);
+  ticks.push((dt,r)=>{animateCrew(npc,r.t);npc.rotation.y=Math.atan2(r.x+2.35,r.z+4.5)});
+  point(-1.8,-4.14,car===1?'Challenge Tomas':car===0?'Talk to Evelyn':'Speak with the conductor',()=>letter('NORTHSTAR   /   '+carriage[car],['Evelyn Cross','Tomas Reed','The conductor'][car],[
+    '“I’ve never been on this line. But don’t sit on the right bench. The wood panel comes off.” She folds a napkin into two knots. “My brother taught me this so I’d always recognize his letters.”',
+    '“I reached the vault before you. It takes two words. Let me publish the ledger and I’ll clear my grandmother’s name. Why did Evelyn know the lock had three rings?”',
+    '“Noon paid for two passengers with one pulse. The mail vault will open if you reverse the sky shift, then read the dispatch by date. Check the first word after each emblem.”'
+  ][car],[['Continue']]));
+  const token=new THREE.Group();token.visible=false;
+  return {world,cam,blocks,actions,ticks,train:true,car,door:{a:0},token,shadow:round(0,.046,0,.48,.018,.48,ink),t:0,step:0,first:true,
+    dispose(){for(const m of [...mats.values(),cube,cyl,...textures])m.dispose()}};
+}
+
+const trips=['Drive • Classic jobs','Free Roam','Endless Chase','Getaway Challenge','Stunt Master','Treasure Hunt','Scooter Madness','Vehicle Survival','City Explorer','The Eclipse Conspiracy'];
 trips.forEach((t,i)=>$('trip').add(new Option(t,i)));
 let trip=0,elapsed=0,score=0,untilEvent=45,route=null,flashEvent=null;
 const routeBeam=makeMarker(0x62ffe0),dropBeam=makeMarker(0xff55d9);
@@ -2320,6 +3361,7 @@ function waypoint(min,max,beam){
 }
 function startTrip(n){
   trip=n;score=elapsed=0;route=null;routeBeam.visible=false;
+  if(n===9)return opening();
   if(n===2){$('rush').click();job.survive=Infinity;msg('Endless • earn $60 every 30 seconds',3);return}
   if(n===6){goOnFoot('hop out');startRide('escooter',false,null)}
   if(n===7)player.health=player.spec.hp*.44;
@@ -2342,6 +3384,8 @@ function finishTrip(win){
   trip=1;route=null;routeBeam.visible=false;
 }
 function tripText(){
+  if(trip===10)return (rail.episode?.city||'Northstar')+' • '+rail.view.gate+'/4 • drive through mint gates';
+  if(trip===9)return storyText();
   const left=Math.ceil(100-elapsed);
   return ['',flashEvent?flashEvent.title+' • pink beacon':'Explore • Enter to hop out',
     Math.floor(elapsed)+'s • best '+(save.longRun||0)+'s',
@@ -2350,6 +3394,8 @@ function tripText(){
     score+'/5 • reach repair gates',Object.keys(save.visited||{}).length+'/16 • find the gold rings'][trip];
 }
 function cityTick(dt){
+  if(trip===10)return railDrive();
+  if(trip===9){storyTick(dt);return}
   elapsed+=dt;
   if(trip===2){
     heat=Math.max(heat,Math.min(5,2.1+elapsed/35));
@@ -2401,7 +3447,7 @@ function cityTick(dt){
 
 function update(dt){
   if(net&&net.live){netUpdate(dt);return;}
-  clock+=dt;cityTick(dt);const inp=playerInput();lookBack=held('look')||!!(pad&&pad.look);
+  clock+=dt;cityTick(dt);if(state!=='play'||book.open)return;const inp=playerInput();lookBack=held('look')||!!(pad&&pad.look);
   const P=player;let s=P.spec;
   if(P.spec.kind==='sport'&&P.onGround&&Math.random()<dt*(P.nitroOn?24:3)){
     const x=Math.random()<.5?-.74:.74;
@@ -2633,6 +3679,7 @@ function drawMap(){const P=player,W=mapC.width,R=W/2,k=W/2/150;const ch=Math.cos
   mctx.setTransform(a,b,c,d,e,f);mctx.drawImage(mapBase,0,0);mctx.setTransform(1,0,0,1,0,0);
   const to=(x,z,edge)=>{const dx=x-P.x,dz=z-P.z;let u=-dx*ch+dz*sh,v=-(dx*sh+dz*ch);u*=k;v*=k;const l=Math.hypot(u,v);if(edge&&l>R-10){u*=(R-10)/l;v*=(R-10)/l;}return[R+u,R+v];};
   const dot=(x,z,col,r,edge,ring)=>{const [u,v]=to(x,z,edge);mctx.fillStyle=col;mctx.beginPath();mctx.arc(u,v,r,0,7);mctx.fill();if(ring){mctx.strokeStyle='#fff';mctx.lineWidth=2;mctx.stroke();}};
+  if(rail)for(const p of rail.view.crew)if(p.id!==rail.seat&&p.car===-1)dot(p.x,p.z,'#8cfffa',6,true,true);
   if(!net)for(const [x,z] of estatePins)dot(x,z,'#bc6eff',5.5,true,true);
   if(onFoot&&!net)for(const e of entrances)if(Math.hypot(P.x-e.x,P.z-e.z)<55)dot(e.x,e.z,'#29f8d3',3.6);
   for(const t of traffic)dot(t.x,t.z,THEME==='cozy'?'#9a8fb3':'#5a5f99',3);
@@ -2740,7 +3787,7 @@ function drawFrame(dt){
   paintRing.rotation.z+=dt;paintRing.scale.setScalar(1+Math.sin(clock*4)*.05);
   pickMarker.rotation.y+=dt;hideMarker.rotation.y-=dt;const pul=1+Math.sin(clock*4)*.05;pickMarker.scale.set(pul,1,pul);hideMarker.scale.set(pul,1,pul);
   for(const crook of crooks)if(crook.visible){crook.position.y=0.03+Math.abs(Math.sin(clock*5+crook.position.x))*.25;crook.rotation.z=Math.sin(clock*5)*.08;
-    const rr=crook.userData.run;if(rr){rr.t+=dt;crook.position.x+=(rr.x-crook.position.x)*dt*2;crook.position.z+=(rr.z-crook.position.z)*dt*2;crook.rotation.y=Math.atan2(rr.x-crook.position.x,rr.z-crook.position.z);if(rr.t>1.6){crook.visible=false;crook.userData.run=null;}}}
+    const rr=crook.userData.run;animateCrew(crook,clock,rr?Math.sin(clock*11):0);if(rr){rr.t+=dt;crook.position.x+=(rr.x-crook.position.x)*dt*2;crook.position.z+=(rr.z-crook.position.z)*dt*2;crook.rotation.y=Math.atan2(rr.x-crook.position.x,rr.z-crook.position.z);if(rr.t>1.6){crook.visible=false;crook.userData.run=null;}}}
   for(const c of clouds.children){c.position.x+=c.userData.v*dt;if(c.position.x>1100)c.position.x=-400;}
   if(windmill)windmill.rotation.z+=dt*(1.2+rain);
   for(const ch of chimneys)if(Math.random()<.25&&Math.hypot(ch.x-P.x,ch.z-P.z)<300)burst(ch.x+rnd(-.5,.5),ch.y+.5,ch.z+rnd(-.5,.5),1,THEME==='cozy'?[0xd8d4dc,0xb8b4c0]:[0x6a4a9a,0x3a2a6a],1.2,3,-.6,2.6);
@@ -2762,6 +3809,12 @@ function drawFrame(dt){
     const hitB=insideSolid(camPos.x,camPos.z);if(hitB&&camPos.y<hitB.h){camPos.x+=(P.x-camPos.x)*.35;camPos.z+=(P.z-camPos.z)*.35;}
     camera.position.copy(camPos);if(shake>0){camera.position.x+=rnd(-1,1)*shake;camera.position.y+=rnd(-1,1)*shake;camera.position.z+=rnd(-1,1)*shake;shake=Math.max(0,shake-dt*1.6);}
     camera.lookAt(camLook);
+    if(trip===9&&escapeShot>0&&!book.open){
+      escapeShot=Math.max(0,escapeShot-dt);
+      const t=escapeShot/1.3;
+      camera.position.y+=t*t*5;
+      camera.lookAt(camLook.x,camLook.y,camLook.z);
+    }
     const tf=62+sp*.28+(P.nitroOn?10:0);fov+=(tf-fov)*Math.min(1,dt*3);camera.fov=fov;camera.updateProjectionMatrix();}
   const sa=dayT*Math.PI*2;sun.position.set(P.x+Math.cos(sa)*70,90+Math.sin(sa+.6)*30,P.z+40);sun.target.position.set(P.x,0,P.z);
   // sounds
@@ -2859,8 +3912,9 @@ function refreshParked(swap){
 }
 
 function furnish(door,level=0){
+  const museum=trip===9&&door===orbit&&!level;
   const id=level===1?(door.id===0?12:door.id===1?6:4):door.id;
-  const name=[door.name,door.id===0?'Suite 12':door.id===1?'Food Court':'Orbit Offices','Sky Terrace','Hidden Vault'][level],accent=streets[id][1],home=id>=12,auto=id===5||id===8||id===10;
+  const name=museum?"MIDNIGHT MUSEUM":[door.name,door.id===0?'Suite 12':door.id===1?'Food Court':'Orbit Offices','Sky Terrace','Hidden Vault'][level],accent=museum?"#ffd176":streets[id][1],home=id>=12,auto=id===5||id===8||id===10;
   const cafe=[0,2,6].includes(id),warehouse=id===9||id===11;
   const world=new THREE.Scene(),cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.045,58);
   world.background=new THREE.Color(0x060c18);
@@ -3029,7 +4083,8 @@ function furnish(door,level=0){
     for(const s of [-1,1])box(x+s*.48,.78,z,.13,1.57,1.7,ink);
     box(x,.8,z+.83,.62,.39,.03,cream);
   }
-  if(level===2){
+  if(museum){/* Exhibits use the interaction helpers below. */}
+  else if(level===2){
     world.background=new THREE.Color(0x162951);
     for(let i=-6;i<=6;i++){
       const h=4+Math.abs(i*13)%11;
@@ -3091,9 +4146,83 @@ function furnish(door,level=0){
     actions.push({x,z,title,use,range,marker});
   }
   function timing(win){inside.game={start:inside.t+.53,win};hintRoom('Press E or tap when ● crosses the center bars')}
+  const brass=0xe5aa52;
+  function meridian(x,y,z){
+    const compass=new THREE.Group();compass.position.set(x,y,z);world.add(compass);
+    function mount(m){compass.add(m);return m}
+    mount(cylinder(0,0,0,.62,.15,brass)).rotation.x=Math.PI/2;
+    mount(cylinder(0,0,.089,.532,.05,ink)).rotation.x=Math.PI/2;
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;mount(box(.445*Math.sin(a),.445*Math.cos(a),.13,.023,i%4?.059:.144,.042,brass,true)).rotation.z=-a;
+    }
+    for(const s of [-1,1])mount(mesh(new THREE.ConeGeometry(.11,.43,4),s>0?0xff5434:cream,0,.202*s,.18,true)).rotation.z=s===1?0:Math.PI;
+    mount(mesh(new THREE.TorusGeometry(.137,.035,8,22),brass,0,.722,0));
+    return compass;
+  }
+  if(museum){
+    const velvet=0x16404b;
+    box(0,.024,1,3.6,.025,10.7,velvet);
+    for(const side of [-1,1]){
+      box(side*1.72,.047,1,.045,.022,10.7,brass,true);
+      for(const z of [-5.5,.3,4.9]){
+        const x=side*6.75;
+        cylinder(x,2.5,z,.29,5,cream);solid(x,z,.65,.65);
+        for(const y of [.16,4.77])cylinder(x,y,z,.47,.31,brass);
+      }
+      for(let k=0;k<4;k++)box(side*(2.12+k*.46),4.6-k*.24,-6.17,.21,.69,.25,brass);
+    }
+    // Painted harbor, with the moon reflected between the rooftops.
+    box(-4.38,2.18,-4.42,4.36,2.76,.29,brass);solid(-4.38,-4.42,4.36,.38);
+    art(-4.38,2.18,-4.25,4.1,2.5,c=>{
+      const grad=c.createLinearGradient(0,0,0,128);grad.addColorStop(0,'#191744');grad.addColorStop(.67,'#dc7883');grad.addColorStop(.68,'#084361');grad.addColorStop(1,'#071729');
+      c.fillStyle=grad;c.fillRect(0,0,512,128);
+      c.fillStyle='#fff1bc';c.beginPath();c.ellipse(294,39,40,17,0,0,7);c.fill();
+      for(let i=0;i<31;i++){const h=10+i*31%37;c.fillStyle='#141736';c.fillRect(i*17,88-h,17,h);c.fillStyle='#ffbf7c';c.fillRect(i*17+4,92-h,4,2)}
+      for(let j=0;j<12;j++){c.fillStyle='#ffd6a3';c.fillRect(260+Math.sin(j*2)*24,90+j*3,60-j*3,1)}
+    });
+    label(-4.38,.62,-4.2,2.72,.5,'LOW TIDE');
+    action(-4.38,-3.43,'Study the painting',()=>examine(0));
+    function plinth(x,z,title){
+      cylinder(x,.58,z,.77,1.16,ink);solid(x,z,1.54,1.54);
+      for(const y of [.09,1.15])cylinder(x,y,z,.82,.09,brass);
+      label(x,.68,z+.79,1.24,.36,title);
+    }
+    plinth(4.24,-3.13,'ORRERY');
+    mesh(new THREE.SphereGeometry(.34,20,16),0xffbf4d,4.24,2.28,-3.13,true);
+    for(let i=0;i<3;i++){
+      const hoop=mesh(new THREE.TorusGeometry(.76+i*.14,.035,7,48),brass,4.24,2.28,-3.13);
+      hoop.rotation.x=.45*i;ticks.push((dt,r)=>hoop.rotation.y=r.t*(.35+i*.23));
+    }
+    action(4.24,-1.96,'Read the orrery',()=>examine(1));
+    plinth(-4.45,1.58,'DISPATCH');
+    box(-4.45,1.32,1.58,1.11,.23,.92,cream).rotation.y=.23;
+    const seal=cylinder(-4.45,1.45,1.96,.24,.12,0xcb293d);seal.rotation.x=1.05;
+    label(-4.45,1.48,2.16,.36,.29,'★');
+    action(-3.33,1.58,'Inspect the seal',()=>examine(2));
+    plinth(0,-3.29,'MERIDIAN');
+    const compass=meridian(0,2.08,-3.29);
+    action(0,-2.13,()=>archive.taken?'Choose a contact':archive.solved?'Take Meridian Compass':'Examine compass',()=>archive.solved?takeCompass():compassPuzzle());
+    curator??=makeBandit('inez');world.add(curator);curator.position.set(3.95,0,1.34);solid(3.95,1.34,.74,.74);
+    action(3.19,1.64,'Talk to Inez',()=>{
+      archive.met=true;persist();
+      letter('INEZ SOL   /   CURATOR','“You’re early.”','“I watched you put that compass back in its case last night. Same coat, same face. You told me to hide the dates in plain sight.”\n\nHer badge is a little gold star.\n\n“Read the canvas, the seal and the orrery. Connect them in your journal. And don’t answer Seven.”',[['Record testimony']]);
+    });
+    const lamps=world.children.filter(m=>m.isLight).map(m=>[m,m.intensity]);
+    ticks.push((dt,r)=>{
+      animateCrew(curator,r.t);curator.rotation.y=Math.atan2(r.x-3.95,r.z-1.34);
+      compass.visible=!archive.taken;compass.rotation.y=.48*Math.sin(r.t);compass.position.y=2.13+.075*Math.sin(r.t*2);
+      if(archive.taken)for(const [lamp,v] of lamps)lamp.intensity=v*(dim?.09:.28);
+    });
+  }
   const estate=door.id+'@'+Math.round(door.x)+','+Math.round(door.z);
   const property=auto?'garage':'apartment';
   if((auto||home)&&!level){
+    if(save.eclipse?.done&&homes[estate]){
+      const trophy=meridian(0,2.09,-5.64);trophy.scale.setScalar(.84);
+      label(0,1.26,-5.62,2.4,.52,'MERIDIAN   /   01');
+      ticks.push((dt,r)=>trophy.rotation.y=.48*Math.sin(r.t));
+      action(0,-4.82,'Review the compass',()=>{archive=save.eclipse;ending(true)},1.32);
+    }
     const price=auto?450:300;
     box(-2.8,.56,5.84,1.12,1.12,.59,trim);solid(-2.8,5.84,1.12,.59);
     box(-2.8,1.21,5.84,1.18,.12,.63,accent,true);
@@ -3141,7 +4270,7 @@ function furnish(door,level=0){
     label(-4,1.92,-5.8,3.34,1.67,'NIGHT FM');const display=world.children.at(-1);display.visible=false;
     action(-4,-4.7,'Toggle music TV',()=>{display.visible=!display.visible;if(display.visible)jingle([0,7,11,14,9,4,0],'triangle',.15,.18)});
   }
-  if(!level&&[0,1,4].includes(id)){
+  if(!museum&&!level&&[0,1,4].includes(id)){
     box(4.9,1.65,-5.92,2.65,3.3,.8,trim);solid(4.9,-5.92,2.65,.8);
     for(const x of [4.3,5.5])box(x,1.55,-5.49,1.15,3,.08,0x668899);
     label(4.9,3.46,-5.4,2.6,.62,'LIFT');
@@ -3162,7 +4291,7 @@ function furnish(door,level=0){
       }]));
     });
   }
-  if(!level&&!auto&&!home&&id!==7){
+  if(!museum&&!level&&!auto&&!home&&id!==7){
     const vend=cafe||id===1,x=-2.08,z=4.76;
     box(x,1.16,z,1.17,2.32,.77,ink);solid(x,z,1.17,.77);
     label(x,1.59,z+.4,1.07,.59,vend?'FIZZ':'PULSE');
@@ -3243,12 +4372,12 @@ function furnish(door,level=0){
       r.lift=Math.abs(r.x+4.6)<1.38&&Math.abs(r.z+.78)<.9?h+.2:0;
     });
   }
-  const seen=!!level||!!save.visited?.[id],token=new THREE.Group();world.add(token);
+  const seen=museum||!!level||!!save.visited?.[id],token=new THREE.Group();world.add(token);
   const coin=mesh(new THREE.TorusGeometry(.51,.095,8,32),0xffca42,0,0,0,true);
   token.add(coin);const star=mesh(new THREE.OctahedronGeometry(.33),0xffee98,0,0,0,true);token.add(star);
   token.position.set(0,1.1,home||warehouse?-3.7:-1.71);token.visible=!seen;
   const shadow=cylinder(0,.058,0,.56,.025,ink);
-  return {world,cam,blocks,name,actions,ticks,level,door,token,shadow,x:0,z:2.95,t:0,step:0,yaw:0,pitch:0,first:true,drag:null,
+  return {world,cam,blocks,museum,name,actions,ticks,level,door,token,shadow,x:0,z:2.95,t:0,step:0,yaw:0,pitch:0,first:true,drag:null,
     dispose(){for(const item of [...materials.values(),...geometry,...surfaces])item.dispose();}};
 }
 function enterInterior(door){
@@ -3260,19 +4389,21 @@ function enterInterior(door){
   player.mesh.rotation.set(0,Math.PI,0);player.mesh.visible=true;
   player.vx=player.vz=player.vf=player.vl=0;
   document.body.classList.add('indoors');$('game').classList.remove('boosting');
-  $('placeName').textContent=door.name;
+  $('placeName').textContent=inside.name;
   $('roomBar').style.setProperty('--local',streets[door.id][1]);
-  $('placeHint').textContent=door.id>=12||[5,8,10].includes(door.id)?'Property desk behind you on the left':inside.token.visible?'Find the gold ring for $50':'Explored • Walk to EXIT';
+  $('placeHint').textContent=inside.museum?'Find three exhibits • E to inspect':door.id>=12||[5,8,10].includes(door.id)?'Property desk behind you on the left':inside.token.visible?'Find the gold ring for $50':'Explored • Walk to EXIT';
   $('viewMode').textContent='Third person';$('roomExit').blur();jingle([0,7],'triangle',.07);
   roomFrame(0);
 }
 function leaveInterior(){
   if(!inside)return;
+  if(inside.train&&rail.view.phase!=='road'&&rail.view.phase!=='done')return railDesk();
+  if(inside.train){for(const suite of rail.suites)if(suite&&suite!==inside)suite.dispose();rail.suites=[]}
   const room=inside;inside=null;closeChoices();$('useRoom').style.display='none';
   player.mesh.visible=true;scene.add(player.mesh);room.dispose();
   player.h=room.door.a;player.mesh.position.set(player.x,player.y,player.z);
   player.mesh.rotation.set(0,player.h,0);camInit=false;
-  document.body.classList.remove('indoors');state='play';$('roomExit').blur();
+  document.body.classList.remove('indoors');state='play';$('roomExit').blur();$('roomExit').textContent='Exit ↗';
   msg('Back on the street',1.2);
 }
 function roomFrame(dt){
@@ -3285,7 +4416,7 @@ function roomFrame(dt){
   const dx=cs*right+sn*forward,dz=sn*right-cs*forward,length=Math.hypot(dx,dz);
   const speed=(inp.nitro?7.4:4.9)*dt/Math.max(1,length);
   // Clamp each axis at the furniture edge so diagonal movement slides along it.
-  let x=clamp(r.x+dx*speed,-7.25,7.25),z=clamp(r.z+dz*speed,-5.83,6.2);
+  let x=clamp(r.x+dx*speed,-7.25,7.25),z=clamp(r.z+dz*speed,-5.83,r.train?5.8:6.2);
   for(const b of r.blocks)if(Math.abs(r.z-b.z)<b.d&&Math.abs(x-b.x)<b.w)
     x=b.x+Math.sign(r.x-b.x)*(b.w+.001);
   for(const b of r.blocks)if(Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d)
@@ -3298,10 +4429,7 @@ function roomFrame(dt){
   if(Math.abs(r.x)<1.58&&r.z>=6.12){leaveInterior();return;}
   if(length>.05){r.step+=speed*2.45;p.rotation.y=Math.atan2(dx,dz);}
   const swing=length>.05?Math.sin(r.step)*.76:0;
-  for(const i of [0,1]){
-    p.userData.arms[i].rotation.x=i?swing:-swing;
-    p.userData.legs[i].rotation.x=i?-swing:swing;
-  }
+  animateCrew(p,r.t,-swing,rise>0?Math.min(1,rise):0);
   p.position.set(r.x,rise+Math.abs(swing)*.105,r.z);r.shadow.position.set(r.x,.058,r.z);
   r.token.rotation.y=r.t*2;r.token.position.y=1.22+.15*Math.sin(3*r.t);
   if(r.token.visible&&Math.hypot(r.x-r.token.position.x,r.z-r.token.position.z)<.97){
@@ -3328,6 +4456,11 @@ function roomFrame(dt){
   const arm=eye?0:reach,offset=eye?0:shoulder;
   cam.position.set(r.x-sn*arm+cs*offset,rise+(eye?1.79+Math.abs(swing)*.05:2.63),r.z+cs*arm+sn*offset);
   cam.lookAt(cam.position.x+sn-cs*offset*.12,cam.position.y+Math.tan(pitch),cam.position.z-cs-sn*offset*.12);
+  if(r.museum&&r.t<2.5&&length<.05&&!r.drag&&!r.yaw&&r.first&&!r.walked){
+    const t=(1-r.t/2.5)**2;
+    cam.position.y+=t*1.47;cam.position.z+=t*2.77;
+    cam.lookAt(0,1.52,-1);
+  }else if(r.museum)r.walked=true;
   renderer.render(r.world,cam);
 }
 $('roomExit').onclick=leaveInterior;
@@ -3357,11 +4490,13 @@ roomCanvas.addEventListener('lostpointercapture',e=>{
 function loop(now){requestAnimationFrame(loop);pollPad();let dt=Math.min(.05,(now-last)/1000);last=now;if(!(dt>0))dt=.016;
   // 2026-12-08: the 💬 feedback box pauses the game (not the online chase — the others keep playing); keys let go when it opens or closes
   const fb=document.getElementById('hwfbBox'),fbOpen=!!(fb&&fb.classList.contains('on'));if(fbOpen!==fbWas){fbWas=fbOpen;for(const k in key)key[k]=false;touch.left=touch.right=touch.gas=touch.brake=touch.nitro=touch.drift=false;}
-  const paused=fbOpen&&!net;
+  const paused=(fbOpen||book.open)&&!net;
+  if(rail)railActors(dt);
+  journalBtn.hidden=!archive||!!net||!['play','inside'].includes(state);
   if(inside){roomFrame(paused?0:dt);return;}
   if((state==='play'||state==='title')&&!paused)updateDay(dt);
   if(state==='play'&&!paused&&!net&&impactTime>0){impactTime-=dt;dt*=.42;}
-  if(state==='play'&&!paused){const n=Math.ceil(dt/.017);for(let i=0;i<n;i++)update(dt/n);}else if(!paused)clock+=dt;
+  if(state==='play'&&!paused){const n=Math.ceil(dt/.017);for(let i=0;i<n&&state==='play'&&!book.open;i++)update(dt/n);}else if(!paused)clock+=dt;
   drawFrame(dt);}
 
 // ---------------- garage ----------------
@@ -3658,9 +4793,7 @@ const hideSpots=[],atms=[],carSpots=[];let stall=null,HIDE_FOOT_LABELS=null,carH
 function carHideCheck(dt,P,sp){if(onFoot){carHid=null;carHideT=0;return;}let s=null;for(const c of carSpots)if(Math.hypot(P.x-c.x,P.z-c.z)<c.r){s=c;break;}
   if(s&&sp<2.2){carHideT+=dt;if(carHideT>.8&&carHid!==s){carHid=s;msg('🙈 Hidden in '+s.label+' — hold still and the police cars can\'t see you',2);tone(300,.15,'triangle',.05);}}
   else{carHideT=0;if(carHid){carHid=null;if(sp>=2.2)msg('👀 Out of hiding',1);}}}
-function officerMesh(){const g=new THREE.Group(),blue=FM('cop',0x2a4a9a),skin=FM('skin',0xe8b48c);const b=new THREE.Mesh(cylG(.32,1.1,12),blue);b.position.y=.95;g.add(b);
-  const h=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin);h.position.y=1.75;g.add(h);const cap=new THREE.Mesh(cylG(.34,.18,14),FM('cap',0x1a2a5a));cap.position.y=2.05;g.add(cap);
-  const badge=new THREE.Mesh(new THREE.SphereGeometry(.07,6,6),goldMat);badge.position.set(.12,1.25,.3);g.add(badge);for(const sx of[-.14,.14]){const l=new THREE.Mesh(cylG(.1,.5,8),FM('pants',0x1a2a5a));l.position.set(sx,.25,0);g.add(l);}scene.add(g);return g;}
+function officerMesh(){return makeBandit('officer')}
 // ---- breaking down ----
 function goOnFoot(why){const P=player;if(onFoot)return;
   if(borrowed){junk.push({m:P.mesh,t:30});borrowed=null;}
@@ -3691,8 +4824,8 @@ function findInteract(){const P=player;
   if(inside)return null;
   if(hidingIn)return{k:'unhide',t:'come out of '+hidingIn.label};
   if(trip===6&&onFoot&&!footRide)return{k:'loaner',t:'remount e-scooter'};
-  const entry=nearestEntrance(P);
-  if(entry&&!(wreckCar&&wreckCar.broken&&footWrenches>=WRENCH_NEED&&Math.hypot(P.x-wreckCar.x,P.z-wreckCar.z)<5))return{k:'inside',o:entry,t:'enter '+entry.name};
+  const entry=trip===10?null:nearestEntrance(P);
+  if(entry&&!(wreckCar&&wreckCar.broken&&footWrenches>=WRENCH_NEED&&Math.hypot(P.x-wreckCar.x,P.z-wreckCar.z)<5))return{k:'inside',o:entry,t:'enter '+(trip===9&&entry===orbit?'Midnight Museum':entry.name)};
   if(onFoot&&wreckCar&&!wreckCar.broken&&Math.hypot(P.x-wreckCar.x,P.z-wreckCar.z)<5)return{k:'enter',t:'get back in your car'};
   if(onFoot&&wreckCar&&wreckCar.broken&&footWrenches>=WRENCH_NEED&&Math.hypot(P.x-wreckCar.x,P.z-wreckCar.z)<5)return{k:'fix',t:'fix your car with '+WRENCH_NEED+' 🔧 wrenches'};
   {const g=nearestGarage();if(((onFoot&&wreckCar&&wreckCar.broken)||borrowed)&&Math.hypot(P.x-g.x,P.z-g.z)<10)return{k:'mechanic',t:`pay $${Math.min(FIX_FEE,save.cash)} to tow & fix your car`};}
@@ -3780,10 +4913,9 @@ function footUpdate(dt,chasing){const P=player;let seen=false;
   const inp=playerInput();if(Math.abs(P.vf||0)<3&&!hidingIn)P.h-=inp.steer*2.6*dt;
   const arms=P.mesh.userData.arms,sp=Math.hypot(P.vx,P.vz);if(arms){P.stride=(P.stride||0)+dt*sp*1.8;
     const k=hidingIn||footRide?0:Math.sin(P.stride)*Math.min(1,sp/4);
-    const legs=P.mesh.userData.legs;const jump=P.onGround||footRide?0:clamp(P.y*1.5,0,1);
-    if(legs){legs[0].rotation.x=-k*.85-jump;legs[1].rotation.x=k*.85+jump*.55;}
-    if(P.vault>clock)arms[0].rotation.x=arms[1].rotation.x=-1.55*jump;
-    else{arms[0].rotation.x=k*.9+jump;arms[1].rotation.x=-k*.9-jump;}}
+    const jump=P.onGround||footRide?0:clamp(P.y*1.5,0,1);
+    animateCrew(P.mesh,clock,k,jump,!!footRide);
+    if(P.vault>clock)arms[0].rotation.x=arms[1].rotation.x=-1.55*jump;}
   if(hidingIn){P.vx=P.vz=0;P.x=hidingIn.x;P.z=hidingIn.z;}
   // police on foot: officers jump out of nearby police cars to chase you
   footSpawnT-=dt;const want=chasing&&!hidingIn&&footGrace<=0?(heat>3.5?3:Math.min(2,Math.ceil(heat))):0;
@@ -3799,7 +4931,8 @@ function footUpdate(dt,chasing){const P=player;let seen=false;
     let tx=null,tz=null;if(f.sees){tx=P.x;tz=P.z;}else if(hidingIn&&hideSeen){tx=hidingIn.x;tz=hidingIn.z;}else if(f.last){tx=f.last.x;tz=f.last.z;if(Math.hypot(tx-f.x,tz-f.z)<2)f.last=null;}
     if(tx!=null){const a=Math.atan2(tx-f.x,tz-f.z),v=4.7*(tickleT>0?.6:1)*dt,nx=f.x+Math.sin(a)*v,nz=f.z+Math.cos(a)*v;f.h=a;
       if(!insideSolid(nx,nz)){f.x=nx;f.z=nz;}else if(!insideSolid(nx,f.z))f.x=nx;else if(!insideSolid(f.x,nz))f.z=nz;}
-    f.g.position.set(f.x,Math.abs(Math.sin(clock*10+f.t))*.12,f.z);f.g.rotation.y=f.h;
+    animateCrew(f.g,clock,tx==null?0:Math.sin(f.t*10)*.92);
+    f.g.position.set(f.x,tx==null?0:Math.abs(Math.sin(f.t*10))*.08,f.z);f.g.rotation.y=f.h;
     if(hidingIn&&hideSeen&&Math.hypot(f.x-hidingIn.x,f.z-hidingIn.z)<2.2){busted('An officer saw you hide in '+hidingIn.label+' and opened the door!');return seen;}
     if(!hidingIn&&d<1.7&&diveT<=0&&P.y<.8&&!(footRide&&RIDES[footRide.kind].perm)){footBust+=dt;if(footBust>3){busted('A police officer caught you on foot!');return seen;}}
     if(d>160||f.lost>5||(!chasing&&f.t>8&&!f.sees)){scene.remove(f.g);footCops.splice(footCops.indexOf(f),1);}}
@@ -3824,7 +4957,7 @@ function footHud(){const el=$('footHud'),P=player;interact=state==='play'?findIn
   else if(onFoot&&wreckCar&&!wreckCar.broken)t='🚶 Out of the car — Enter (or 🚪) next to it to get back in';
   else if(onFoot)t=(footGrace>0?`💨 Smoke cloud — they lost you for ${Math.ceil(footGrace)} s! · `:'')+(towT>0?`📞 Tow truck coming in ${Math.ceil(towT)} s · `:'')+`🚶 Get your car fixed: a 🔧 garage, 📞 tow, or 🔧 ${footWrenches}/${WRENCH_NEED} wrenches${footWrenches>=WRENCH_NEED?' — go back to your car!':''}`;
   else if(borrowed)t='🚗 Borrowed car — drive to the 🔧 garage to get yours back';
-  if(onFoot&&!footRide&&!hidingIn&&!net&&interact?.k==='inside')t='Open door • '+interact.o.name;
+  if(onFoot&&!footRide&&!hidingIn&&!net&&interact?.k==='inside')t='Open door • '+(trip===9&&interact.o===orbit?'Orbit • Midnight Museum':interact.o.name);
   else if(onFoot&&!footRide&&!hidingIn&&wreckCar&&!wreckCar.broken)t='Teal doors · E to enter   /   Enter by your car to drive';
   el.style.display=t&&state==='play'?'block':'none';if(t)el.textContent=t;
   const a=$('actBtn');a.style.display=interact?'':'none';if(interact)a.innerHTML=`<b>E</b> ${interact.t}`;
@@ -4385,7 +5518,7 @@ function netUpdate(dt){clock+=dt;const my=net,P=player,inp=playerInput();lookBac
     else{P.health=P.spec.hp*.6;my.stall=2;msg('💥 Engine stalled — 2 seconds!',1.6);}}
   if(my.team==='robber'&&!(my.foot>0)){const sp2=Math.hypot(P.vx,P.vz);let hs=null;for(const c of carSpots)if(Math.hypot(P.x-c.x,P.z-c.z)<c.r){hs=c;break;}
     if(hs&&sp2<2.2){my.hideT=(my.hideT||0)+dt;if(my.hideT>.8&&my.carHid!==hs){my.carHid=hs;msg('🙈 Hidden in '+hs.label+' — police only see you up close',2);}}else{my.hideT=0;my.carHid=null;}}else my.carHid=null;
-  if(my.foot>0){rideTick(dt);if(!my.parkedCar&&!footRide)my.foot-=dt;if(Math.abs(P.vf||0)<3)P.h-=inp.steer*2.6*dt;const arms=P.mesh.userData.arms,spd=Math.hypot(P.vx,P.vz);if(arms){const k=Math.sin(clock*spd*1.8)*Math.min(1,spd/4);arms[0].rotation.x=k*.9;arms[1].rotation.x=-k*.9;}
+  if(my.foot>0){rideTick(dt);if(!my.parkedCar&&!footRide)my.foot-=dt;if(Math.abs(P.vf||0)<3)P.h-=inp.steer*2.6*dt;const arms=P.mesh.userData.arms,spd=Math.hypot(P.vx,P.vz);if(arms){const k=Math.sin(clock*spd*1.8)*Math.min(1,spd/4);animateCrew(P.mesh,clock,k,0,!!footRide);}
     if(my.foot<=0){if(footRide)dismountRide();const t=my.team;my.team=null;netBuildMe(t);msg('🔧 Your crew fixed your car — drive!',2);}}
   if(my.parkedCar&&!(my.foot>0)){scene.remove(my.parkedCar.mesh);my.parkedCar=null;}else P.health=Math.min(P.spec.hp,P.health+dt*2);
   if(P.onGround&&(Math.abs(P.vl)>4.5||(inp.brake&&P.vf>12))){const fx=Math.sin(P.h),fz=Math.cos(P.h);for(const sx of [-.95,.95])skid(P.x-fx*1.4-fz*sx,P.z-fz*1.4+fx*sx,P.h,P.y);}

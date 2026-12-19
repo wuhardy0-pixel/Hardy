@@ -203,6 +203,36 @@ body.indoors #tBrk:after{content:'▼';font-size:26px}
 #trip{margin:0 0 12px;background:#12233b;color:#a9ffe8;border:1px solid #577488;border-radius:10px;font:600 14px system-ui;padding:8px;max-width:92%}
 </style>
 <button id="useRoom"></button><div id="choices"></div>
+<style>
+#casebook{width:min(440px,84vw);box-sizing:border-box;max-height:86dvh;overflow:auto;background:radial-gradient(ellipse at 100% 0,#283950,transparent 64%),#081323;color:#f4f7ff;border:1px solid #536378;border-radius:20px;padding:24px;box-shadow:0 18px 100px #000a;font:15px/1.5 system-ui;text-align:left}
+#casebook::backdrop{background:#020716af;backdrop-filter:blur(4px)}
+#casebook small{color:#ffcf79;font:700 11px monospace;letter-spacing:2px}
+#casebook h2{font:italic 900 30px/1.06 Arial;margin:14px 0;letter-spacing:-1px}
+#casebook p{white-space:pre-line;color:#d7dfed;margin:14px 0;font:15px/1.48 system-ui}
+#casebook button,#journalBtn{cursor:pointer;background:#213958;color:white;border:1px solid #536681;font:700 14px system-ui;border-radius:10px;padding:12px}
+#casebook button{width:100%;margin-top:7px;text-align:left}
+#casebook button:hover,#casebook button:focus-visible{background:#ffe09a;color:#142032}
+#casebook .dial{width:31%;margin-right:2%;font-size:23px;text-align:center;padding:8px;color:#ffcf79}
+#casebook .dial:hover{color:#122031}
+#journalBtn{position:fixed;bottom:17%;right:12px;z-index:118;padding:9px 13px;color:#ffe09a;background:#0b1729eb}
+#casebook[open]{animation:arrival .24s ease-out}
+@keyframes arrival{from{opacity:0;transform:translateY(16px)}}
+#casebook .orb{float:right;width:36px;height:36px;border-radius:50%;box-shadow:4px -2px 0 #ffd787,6px -3px 16px #ffaf4380;background:#07111f;margin-right:6px}
+</style>
+<button id="journalBtn" hidden>◒ Journal</button>
+<dialog id="casebook" aria-labelledby="caseTitle"></dialog>
+<style>
+#trainStart{background:#184a53;color:#bcfff1;border:1px solid #56cdb7;font:bold 14px system-ui;padding:9px 12px;border-radius:10px;cursor:pointer}
+#railBar{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);z-index:117;background:#071520ee;color:#e8bd80;font:600 12px system-ui;max-width:95vw;padding:6px;border-radius:12px;white-space:nowrap}
+#railBar button,#casebook .railTab{color:#e2fff9;background:#195051;border:1px solid #408980;cursor:pointer;margin:2px;padding:8px;border-radius:7px;font:600 13px system-ui;width:auto}
+#casebook input{display:block;color:white;background:#07121d;border:1px solid #68b7a9;border-radius:7px;padding:12px;width:100%;box-sizing:border-box;font:16px system-ui;margin:9px 0}
+#casebook .transcript{white-space:pre-line;overflow:auto;max-height:24vh;color:#b0e7e1;font-size:14px;overflow-wrap:anywhere}
+#casebook .railboard{height:190px;position:relative;background:radial-gradient(#5c7377 1px,transparent 1px) 0 0/13px 13px;border:1px solid #678697;border-radius:10px;margin:10px 0;touch-action:none}
+#casebook .railboard button{position:absolute;width:22%;margin:0;padding:6px 0;font:700 11px system-ui;text-align:center;touch-action:none}
+#casebook .railboard svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:650px){#railBar{bottom:1%;font-size:10px}#railBar button{font-size:11px;padding:6px}#casebook{width:93vw;padding:15px}}
+</style>
+<div id="railBar" hidden><span id="railState"></span> <button id="railDesk">Case</button><button id="railChat">Talk</button><button id="railVoice">Mic off</button></div>
 <div id="roomBar"><strong id="placeName"></strong><div><div id="placeHint"></div><small>WASD walk · E use · Space jump · Chase paused</small></div><button id="viewMode">First person</button><button id="roomExit">Exit ↗</button></div>
 <div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦹 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
@@ -234,8 +264,8 @@ body.indoors #tBrk:after{content:'▼';font-size:26px}
 <div class="ov on" id="title"><div class="card panel">
   <div class="eyebrow">NIGHT SHIFT &nbsp; / &nbsp; 01</div>
   <h1>SIREN <span>RUN</span></h1>
-  <p>Survive 90 seconds, then reach the green hideout.<br>Pick a mode below, then choose Drive.</p>
-  <select id="trip" aria-label="Game mode"></select><div class="launch"><button id="rush">90s Pursuit ↗</button><button id="playBtn">Drive</button></div>
+  <p>Survive 90 seconds, then reach the green hideout.<br>The Meridian Conspiracy • Florence to Geneva · 1–4</p>
+  <button id="storyStart" style="background:#ffc66b;color:#10192b;padding:9px 12px;border-radius:10px;margin:0 8px 8px 0;font:bold 14px Arial">01 Museum</button><button id="trainStart">02 Northstar</button> <button id="atlasStart" style="color:#142134;background:#8de9d1">03–12 World</button><br><select id="trip" aria-label="Game mode"></select><div class="launch"><button id="rush">90s Pursuit ↗</button><button id="playBtn">Drive</button></div>
   <p><button id="onlineBtn">Online</button> <button id="garageBtn2">Garage</button> <button id="progBtn2">Progress</button> <button id="ctrlBtn2">Controls</button></p>
   <details><summary>Graphics &amp; audio</summary>
   <label>Quality <select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label>
@@ -287,7 +317,7 @@ body.indoors #tBrk:after{content:'▼';font-size:26px}
   <p><button class="big" id="bOk">▶ Keep driving</button> <button id="bGarage">🔧 Garage</button></p>
 </div></div>
 <script src="three.min.js"></script>
-<script src="game.js?v=20261216city"></script>
+<script src="game.js?v=20261219florence"></script>
 <script>window.FEEDBACK_GAME="Siren Run";window.FEEDBACK_POS=innerWidth<=600?{right:"14px",top:"172px"}:{right:"178px",top:"14px"};</script>
 <script src="/track.js" defer></script>
 </body></html>

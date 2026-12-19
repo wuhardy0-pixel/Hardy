@@ -3611,6 +3611,13 @@ def _sr_add(r, x):
     _sr_event(r, f"👋 {me['name']} joined.")
     return me
 
+# Independent rooms for the Northstar co-op chapter.
+if __package__:
+    from .meridian import meridian as northstar_rooms
+else:
+    from meridian import meridian as northstar_rooms
+app.register_blueprint(northstar_rooms)
+
 @app.post("/api/siren/create")
 def sr_create():
     x = request.get_json(silent=True) or {}
