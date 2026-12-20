@@ -2457,6 +2457,7 @@ function journal(){
 journalBtn.onclick=journal;
 function examine(i){
   if(!archive.clues.includes(i)){archive.clues.push(i);persist();jingle([0,5,12],'triangle',.09)}
+  if(archive.coop)sendRail('m_clue',i);
   hintRoom(archive.clues.length+'/3 exhibits • open Journal');
   const buttons=[['Keep exploring']];
   if(archive.clues.length===3&&!archive.linked)buttons.unshift(['Connect the exhibits',connect]);
@@ -2465,7 +2466,7 @@ function examine(i){
 function connect(){
   letter('DEDUCTION   /   01','What links the beacons?','The canvas, the mechanism and the seal each carry a different symbol. Which detail puts them in sequence?',[
     ['The size of each object',()=>hintRoom('No dimensions recorded • try Journal again')],
-    ['The year each beacon was made',()=>{archive.linked=true;persist();hintRoom('Set the compass • oldest to newest')}],
+    ['The year each beacon was made',()=>{archive.linked=true;persist();if(archive.coop)sendRail('m_link');hintRoom('Set the compass • oldest to newest')}],
     ['The number on the train',()=>hintRoom('Only one seal has a number • retry in Journal')]]);
 }
 function compassPuzzle(note=''){
@@ -2474,10 +2475,11 @@ function compassPuzzle(note=''){
     ...dials.map((v,i)=>[signs[v]+' ↻',()=>{dials[i]=(v+1)%3;tone(480+i*120,.09,'triangle',.07);compassPuzzle()},'dial']),
     ['Release the compass',()=>{
       if(dials.join('')!=='012')return compassPuzzle('The latch caught. Check the dates.\n');
-      archive.solved=true;persist();hintRoom('Seal broken • E to take the compass');jingle([0,7,14,19],'triangle',.11);
+      archive.solved=true;persist();if(archive.coop)sendRail('m_solve','012');hintRoom('Seal broken • E to take the compass');jingle([0,7,14,19],'triangle',.11);
     }],['Read evidence',journal],['Step back']]);
 }
 function takeCompass(){
+  if(archive.coop){archive.taken=true;sendRail('m_take');hintRoom('Compass taken • the whole crew votes');return;}
   archive.taken=true;persist();hintRoom('Signal intercepted • E to choose a route');
   jingle([7,3,0,-5],'triangle',.14,.22);
   letter('23:58   /   POWER FAILURE','The needle points at you.',
@@ -2693,14 +2695,55 @@ function field(placeholder,submit){
 function railHome(note=''){
   let input;
   const resume=prevSeat();
-  letter('MERIDIAN   /   PRIVATE CO-OP',destination===2?'The Northstar Express':itinerary[destination].city+' • '+itinerary[destination].title,
-    (note?note+'\n\n':'')+(destination===2?'London → Florence':itinerary[destination].rooms.join(' → '))+'   ·   1–4 investigators\nStart alone or share your ten-character invite with friends. Each open seat receives different evidence. Resume on this browser within two hours of the room going idle. Hosting again replaces your saved seat.',[
+  letter('MERIDIAN   /   PRIVATE CO-OP',destination===1?'The Midnight Museum':destination===2?'The Northstar Express':itinerary[destination].city+' • '+itinerary[destination].title,
+    (note?note+'\n\n':'')+(destination===1?'Orbit Museum → the getaway':destination===2?'London → Florence':itinerary[destination].rooms.join(' → '))+'   ·   1–4 investigators\nStart alone or share your ten-character invite with friends. Each open seat receives different evidence. Resume on this browser within two hours of the room going idle. Hosting again replaces your saved seat.',[
       ...(resume?[['Resume '+resume.code,()=>boardTrain('sync',{...resume,resume:true})]]:[]),
       ['Create a private room',()=>boardTrain('host',{chapter:destination,history:savedCases()})],
       ['Join with invite',()=>boardTrain('join',{code:input.value.trim()})],['Back']]);
   input=field('Invite code',code=>boardTrain('join',{code:code.trim()}));
 }
 $('trainStart').onclick=()=>{audioInit();destination=2;railHome()};
+$('museumCoop').onclick=()=>{audioInit();destination=1;railHome()};
+// Midnight Museum co-op (chapter 1 in a Meridian room): everyone walks the museum together, exhibits / the connection /
+// the compass rings are shared, the "whom to trust" choice is a crew vote, then the same four-gate relay as Northstar.
+function museumCoopStart(view){
+  archive={clues:[],coop:true};journalBtn.hidden=false;
+  const candidates=entrances.filter(e=>e.id===4&&!insideSolid(e.x+e.s*1.35,e.z+e.c*1.35));
+  orbit=candidates.sort((a,b)=>Math.hypot(a.x-GARAGE.x,a.z-GARAGE.z)-Math.hypot(b.x-GARAGE.x,b.z-GARAGE.z))[0];
+  trip=9;state='play';document.body.classList.remove('indoors');$('roomExit').textContent='Exit ↗';
+  if(!onFoot)goOnFoot('hop out');
+  const side=[1.6,-1.6,3.2,-3.2][rail.seat]||0;
+  Object.assign(player,{x:orbit.x+orbit.s*3.2+orbit.c*side,z:orbit.z+orbit.c*3.2-orbit.s*side,h:orbit.a+Math.PI,y:0,vx:0,vz:0});camInit=false;
+  storyTarget(orbit);museumSync(view);
+  letter('01   /   THE MIDNIGHT MUSEUM   ·   CREW','The Midnight Museum',
+    '23:41    •    UNKNOWN SENDER    /    KEY 07\n\n“Vanguard here. Eclipse is coming for the Meridian Compass. Meet me at the Orbit Museum. Look for three dates. Trust no one wearing a star.”\n\nYour crew is at the ORBIT door. Press E to go in. Any exhibit a teammate examines counts for everyone. Open Journal to connect the exhibits and set the compass. Share the invite '+rail.code+' with friends — they can join until the compass is taken.',
+    [['Enter the museum  →']]);
+}
+function museumSync(v){
+  if(!archive?.coop)return;
+  let found=0;for(const i of v.mclues||[])if(!archive.clues.includes(i)){archive.clues.push(i);found++;}
+  if(found&&inside?.museum)hintRoom('A teammate found an exhibit • '+archive.clues.length+'/3 • open Journal');
+  if(v.mlinked&&!archive.linked){archive.linked=true;if(inside)hintRoom('The crew connected the exhibits • set the compass, oldest to newest');}
+  if(v.msolved&&!archive.solved){archive.solved=true;if(inside)hintRoom('A teammate broke the seal • E to take the compass');}
+}
+function museumVote(){
+  archive.taken=true;
+  letter('23:58   /   POWER FAILURE   ·   CREW VOTE','The needle points at you.',
+    'A voice crackles from the compass. It’s yours, recorded tomorrow.\n\n“Seven lied. The needle tracks its last courier. Don’t give them the route.”\n\nInez pulls off her star badge. Behind it is a Vanguard transmitter. Your phones and her radio all flash the same request.\n\nEvery connected investigator votes. The earliest connected seat breaks a tie.',
+    [['Trust Inez',()=>{sendRail('vote','Inez');hintRoom('Vote sent • waiting for the crew')}],['Trust Seven',()=>{sendRail('vote','Seven');hintRoom('Vote sent • waiting for the crew')}]]);
+}
+function museumFinish(){
+  const v=rail.view,side=v.choice,first=!save.eclipse?.done;
+  storyTarget(null);trip=1;heat=bustT=footBust=0;angry=false;clearChase();while(cops.length)removeCop(cops[0]);
+  const reward=side==='Inez'?650:500;
+  if(first){save.eclipse={clues:[0,1,2],linked:true,solved:true,taken:true,side,done:true,reward};save.cash+=reward;addXP(120);}
+  persist();
+  const east=side==='Inez';
+  letter('01   /   '+(first?'CREW COMPLETE   +$'+reward+'   +120 XP':'CASE CLOSED'),'Passenger zero',
+    'Meridian Compass   •   Artifact 01\n\n'+(east?'Inez decodes the sender’s seal. Seven works for Eclipse. Vanguard now has the route, and Inez leaves you her radio.':'Seven pays you. Then your phone switches networks. ECLIPSE thanks you for transmitting the route. Inez cuts contact.')+
+    '\n\nThe compass opens. A punched ticket slips out.\n\n00:39   /   NORTHSTAR EXPRESS\nPassenger 01   —   YOU\nPassenger 02   —   YOU',
+    [['Board the Northstar together',()=>{if(rail.view.crew[0].id===rail.seat)sendRail('next');else letter('CREW','Waiting for the lead','Ask the '+specialties[rail.view.crew[0].id]+' to continue for the group.',[['Close']]);}],['Free Roam']]);
+}
 async function railRequest(op,data){
   const res=await fetch('/api/siren/meridian/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(9000)});
   const j=await res.json();
@@ -2718,6 +2761,7 @@ async function boardTrain(op,data={}){
   try{localStorage.setItem(railKey,JSON.stringify({code,secret}))}catch{}
   rail={code,secret,seat,view,seq,gates,queue:[],peers:new Map(),voices:new Map(),phase:'',aid:0,unread:0,log:0,actors:[],cars:[]};
   $('title').classList.remove('on');$('railBar').hidden=false;state='play';trip=10;camInit=false;
+  if(view.chapter===1){rail.chapter=1;rail.episode=null;applyRail(j);if(view.phase==='train')museumCoopStart(view);railPoll();return;}
   goOnFoot('hop out');state='inside';document.body.classList.add('indoors');
   $('roomExit').textContent='Crew';$('roomBar').style.setProperty('--local','#ffce85');
   loadCase(view.chapter||2);trainCar(0);
@@ -2737,7 +2781,7 @@ function sendRail(op,v,callback){
   rail.queue.push({op,v,callback,seq:++rail.seq});
 }
 function trainPosition(){
-  return inside?.train?[inside.car,inside.x,inside.z,player.mesh.rotation.y,1]:
+  return inside?.train?[inside.car,inside.x,inside.z,player.mesh.rotation.y,1]:inside?.museum?[0,inside.x,inside.z,player.mesh.rotation.y,1]:
     [-1,player.x,player.z,player.h,+onFoot];
 }
 async function railPoll(){
@@ -2762,7 +2806,9 @@ async function railPoll(){
 }
 function applyRail(j){
   const r=rail,v=r.view=j.view,me=v.crew.find(p=>p.id===r.seat);
+  if(v.chapter===1)museumSync(v);
   if(v.chapter&&r.chapter!==v.chapter){
+    if(r.chapter===1){archive=save.eclipse??={clues:[]};}
     if(book.open)book.close();
     if(inside)leaveInterior();
     if(state==='busted')afterBust();
@@ -2771,7 +2817,7 @@ function applyRail(j){
     if(!onFoot)goOnFoot('hop out');
     r.gates=j.gates;r.phase='';loadCase(v.chapter);
     trip=10;state='inside';document.body.classList.add('indoors');$('roomExit').textContent='Crew';
-    trainCar(0);arrival();
+    trainCar(0);if(rail.episode)arrival();else letter('02   /   THE MERIDIAN CONSPIRACY','Two punched tickets','The whole crew boards the Northstar Express with the compass.\n\nEvelyn Cross • “I saved you a seat and burnt the toast. Again. Someone booked your name twice.”\n\nNOON  /  Recover the brass shutter before Florence.\n\nYou are the '+specialties[r.seat]+'. Walk to gold circles and press E. Use Case to publish your reports and Talk to compare theories.',[['Begin investigation']]);
   }
   $('railState').textContent=r.code+' · '+v.crew.length+'/4';
   if(r.log!==v.chat.length||r.last!==JSON.stringify(v.chat.at(-1))){
@@ -2791,16 +2837,19 @@ function applyRail(j){
   }
   if(r.phase!==v.phase){
     r.phase=v.phase;
-    if(v.phase==='vote')voteRail();
+    if(v.phase==='vote')(v.chapter===1?museumVote:voteRail)();
     if(v.phase==='road'||v.phase==='done'){
       if(book.open)book.close();
-      if(inside?.train){
+      if(inside?.train||inside?.museum||v.chapter===1&&v.phase==='road'&&(onFoot||inside)){
         leaveInterior();$('roomExit').textContent='Exit ↗';endFoot('wreckCar');
         Object.assign(player,{x:384,z:316+r.seat*2,h:r.gates[0][0]<384?-Math.PI/2:Math.PI/2,vx:0,vz:0,y:0});camInit=false;
       }
       if(v.phase==='road'){
         heat=1.8;angry=true;timeSinceSeen=0;spawnCopNear(35,100,'patrol');
-        if(r.episode)letter(r.episode.city.toUpperCase()+'   /   RELAY','The road out',r.episode.outcomes[+(v.choice==='Tomas')]+'\n\nEscape through four mint gates on the city grid. Any driver can take the next gate.',[['Start relay']]);
+        if(v.chapter===1){trip=10;archive.side=v.choice;letter('GETAWAY   /   '+v.choice.toUpperCase(),v.choice==='Inez'?'Silent running':'The last driver',
+          (v.choice==='Inez'?'The crew trusted Inez. “Take the east route. Keep moving.”':'The crew trusted Seven. “Your cars are at the junction. Follow my signal.”')+
+          '\n\nDrive through four mint gates on the city grid. Any driver can take the next gate. Use Case near a stranded teammate to send repairs.',[['Start relay']]);}
+        else if(r.episode)letter(r.episode.city.toUpperCase()+'   /   RELAY','The road out',r.episode.outcomes[+(v.choice==='Tomas')]+'\n\nEscape through four mint gates on the city grid. Any driver can take the next gate.',[['Start relay']]);
         else letter('FLORENCE   /   THE SWITCH','The station is gone.',
           (v.choice==='Tomas'?'Tomas broadcasts the manifest. A patrol answers in Evelyn’s voice.':'Evelyn hides the manifest. Tomas slides you the keys anyway.')+
           '\n\nThe vanished platform is still calling. Drive through four mint gates. Anyone can collect the next gate. Use Case near a stranded teammate to send repairs.',[['Start relay']]);
@@ -2829,6 +2878,7 @@ function voteRail(){
     '\n\nEvery connected investigator votes. The earliest connected seat breaks a tie.', ['Evelyn','Tomas'].map(n=>[n==='Evelyn'?'Protect Evelyn’s source':'Publish with Tomas',()=>{sendRail('vote',n);hintRoom('Vote sent • waiting for the crew')}]));
 }
 function finishRail(replay=false){
+  if(rail.view.chapter===1)return museumFinish();
   if(rail.episode)return closeCase(replay);
   const v=rail.view;
   const first=!replay&&!save.northstar?.complete;
@@ -2980,9 +3030,10 @@ window.addEventListener('pagehide',muteCrew);
 function railActors(dt){
   if(!rail)return;
   const r=rail;
-  for(const [id,actor] of r.peers)if(!r.view.crew.some(p=>p.id===id&&p.car===(inside?.train?inside.car:-1))||inside&&!inside.train)actor.visible=false;
+  const here=inside?.train?inside.car:inside?.museum?0:-1,away=inside&&!inside.train&&!inside.museum;
+  for(const [id,actor] of r.peers)if(!r.view.crew.some(p=>p.id===id&&p.car===here)||away)actor.visible=false;
   for(const p of r.view.crew){
-    if(p.id===r.seat||p.car!==(inside?.train?inside.car:-1)||inside&&!inside.train)continue;
+    if(p.id===r.seat||p.car!==here||away)continue;
     const foot=!!p.foot;
     let m=r.peers.get(p.id);
     if(!m||m.userData.walker!==foot){
@@ -4382,7 +4433,7 @@ function furnish(door,level=0){
 }
 function enterInterior(door){
   if(state!=='play'||net||!onFoot||footRide||inside)return;
-  inside=furnish(door);
+  inside=furnish(door);if(inside.museum&&rail)inside.x=[0,1.1,-1.1,2.2][rail.seat]||0;
   state='inside';
   if(AC)for(const sound of [eng,siren,screech,whoosh])sound.g.gain.setTargetAtTime(0,AC.currentTime,.05);
   inside.world.add(player.mesh);
@@ -5669,7 +5720,7 @@ window.__sr={entrances,get indoor(){return inside;},get adBoards(){return adN;},
   get traffic(){return traffic;},get blocks(){return blocks;},get spikes(){return spikes;},get heli(){return heli;},get pickups(){return pickups;},get lights(){return TLIGHTS;},get evaded(){return evaded;},
   get timeSinceSeen(){return timeSinceSeen;},get paintShop(){return PAINTSHOP;},get cover(){return COVER;},get parkTrees(){return parkTrees;},get props(){return props;},
   newJob(t){forceType=t||null;job=null;newJob(t);forceType=null;},spawnCop(type,d){return spawnCopNear(d||40,(d||40)+60,type);},placeRoadblock,placeSpikes,lightState,coverAt,
-  give(n){save.cash+=n;persist();},goOnFoot,endFoot,doorAction,callTow,garages,parkedCars,rideSpots,gags,docks,takeRide,openBikeMenu,rentals,openRent,takeRental,rentParks,shots,LOOKS,useGear,outfitMove,openShop,makeBandit,get scene(){return scene;},THREE,get footCops(){return footCops;},get rentPass(){return rentPass;},get payStreak(){return payStreak;},get rentMenu(){return rentMenu;},startRide,get copRushT(){return copRushT;},get footRide(){return footRide;},get footGrace(){return footGrace;},get towT(){return towT;},get footBust(){return footBust;},set footBust(v){footBust=v;},doInteract,findInteract,useGear,gearNext,openShop,closeShop,get onFoot(){return onFoot;},get borrowed(){return borrowed;},get wreck(){return wreckCar;},get hidingIn(){return hidingIn;},hideSpots,atms,carSpots,get carHid(){return carHid;},get stall(){return stall;},footCops,get footWrenches(){return footWrenches;},set footWrenches(v){footWrenches=v;},GARAGE:()=>GARAGE,useAbility,abilityPress,abilityRelease,get abilHold(){return abilHold;},get decoy(){return decoy;},sauces,fires,words,scoopPick,get scoopOpen(){return scoopOpen;},get abilCd(){return abilCd;},set abilCd(v){abilCd=v;},get tickleT(){return tickleT;},walkers,floaters,ABIL,openPhoto,closePhoto,get photo(){return photo;},tip,get sessDone(){return sessDone;},set sessDone(v){sessDone=v;},boxes,gps,get guide(){return guide;},get chev(){return chev;},get beam(){return beam;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
+  give(n){save.cash+=n;persist();},goOnFoot,endFoot,doorAction,callTow,garages,parkedCars,rideSpots,gags,docks,takeRide,openBikeMenu,rentals,openRent,takeRental,rentParks,get rail(){return rail;},get inside(){return inside;},get archive(){return archive;},get orbitDoor(){return orbit;},examine:i=>examine(i),compassPuzzle:()=>compassPuzzle(),takeCompass:()=>takeCompass(),sendRail:(o,v)=>sendRail(o,v),shots,LOOKS,useGear,outfitMove,openShop,makeBandit,get scene(){return scene;},THREE,get footCops(){return footCops;},get rentPass(){return rentPass;},get payStreak(){return payStreak;},get rentMenu(){return rentMenu;},startRide,get copRushT(){return copRushT;},get footRide(){return footRide;},get footGrace(){return footGrace;},get towT(){return towT;},get footBust(){return footBust;},set footBust(v){footBust=v;},doInteract,findInteract,useGear,gearNext,openShop,closeShop,get onFoot(){return onFoot;},get borrowed(){return borrowed;},get wreck(){return wreckCar;},get hidingIn(){return hidingIn;},hideSpots,atms,carSpots,get carHid(){return carHid;},get stall(){return stall;},footCops,get footWrenches(){return footWrenches;},set footWrenches(v){footWrenches=v;},GARAGE:()=>GARAGE,useAbility,abilityPress,abilityRelease,get abilHold(){return abilHold;},get decoy(){return decoy;},sauces,fires,words,scoopPick,get scoopOpen(){return scoopOpen;},get abilCd(){return abilCd;},set abilCd(v){abilCd=v;},get tickleT(){return tickleT;},walkers,floaters,ABIL,openPhoto,closePhoto,get photo(){return photo;},tip,get sessDone(){return sessDone;},set sessDone(v){sessDone=v;},boxes,gps,get guide(){return guide;},get chev(){return chev;},get beam(){return beam;},get crooks(){return crooks;},get soloItem(){return soloItem;},set soloItem(v){soloItem=v;},soloUse,get soloRep(){return soloRep;},get runS(){return runS;},get comboN(){return comboN;},bonus,disguised,blowDisguise,finishPaint,clock:()=>clock,crush,renderGarage,closeGarage,paintBusy:()=>paintBusy,
   set topDown(v){topDown=v;},hideNow(){timeSinceSeen=99;for(const c of [...cops])removeCop(c);},openGarage,setTheme,busted,update,
   useGadget,gcd,giveGadgets(){for(const k of GKEYS)save.gad[k]=true;persist();renderGadgetBar();},get slicks(){return slicks;},get smokes(){return smokes;},get mySpikes(){return mySpikes;},
   setDay(t){dayT=t;applyDay();},get night(){return night;},setRain(v){rain=rainWant=v;rainT=999;applyDay();},get rain(){return rain;},

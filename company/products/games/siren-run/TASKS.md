@@ -43,3 +43,4 @@
 - 2026-12-19 Released Northstar Express, the first Meridian co-op chapter. Tested 4 service seats, 2 local browser sessions with simulated audio, reconnection, puzzles, optional evidence, team votes, driving the first gate and scripted progression through the remaining gates. The private campaign plan lives in meridian-private.md, outside the served asset types. Later destinations remain planned.
 
 - 2026-12-19 Released Chapters 03–12, three spaces per city, 20 locks, optional records, 5 city-grid relays and 5 Geneva outcomes. Local Chromium used scripted locations and gate positions for the full run and keyboard movement for the Florence workshop transition. Tested four-service-seat continuity separately.
+- 2026-12-19 Barbara: "make the siren run museum multi player" — 01 Museum · 1–4: chapter 1 in Meridian rooms (shared exhibits/connection/compass, Inez/Seven crew vote, four-gate relay, continue to Northstar). Solo 01 Museum unchanged.

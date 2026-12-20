@@ -1,5 +1,8 @@
 # Siren Run
 
+## Midnight Museum co-op · December 19, 2026
+On the title screen choose **01 Museum · 1–4** (the gold **01 Museum** button stays solo, unchanged). Create a private room or join with a friend's ten-character invite: it is chapter 1 of the same Meridian room system as Northstar (`/api/siren/meridian/*`, `meridian.py`, chapter 1). The crew starts at the ORBIT door; press **E** to go in. Everyone sees each other walking in the museum. Any exhibit a teammate examines, the "connect the exhibits" step and the compass rings count for the whole crew (`m_clue`, `m_link`, `m_solve`, `m_take`). Taking the compass starts a crew vote, Inez or Seven (earliest connected seat breaks a tie). Then everyone drives the same four-gate relay as Northstar; any driver can take the next gate. Completing it marks the solo case done (`save.eclipse`) and pays $650 / $500 once, and the lead can take the crew straight on to **Northstar** together.
+
 ## World chapters · December 19, 2026
 
 From the title, choose **03–12 World** and a destination. Create a private room for one to four investigators or enter a friend's invite. You can also continue from the end of Northstar. The first connected investigator can move the group to the next city from the completion screen or **Case**. The existing room code, team and notebook travel with you. New locations reset the local evidence board and votes.

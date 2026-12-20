@@ -162,6 +162,16 @@ def act(r, p, a, now):
             target["aid"] += 1
         else:
             return "Meet within 16 m of a teammate on foot."
+    elif r["phase"] == "train" and r["chapter"] == 1:
+        # 2026-12-19 Midnight Museum co-op: anything one investigator finds counts for everyone.
+        if op == "m_clue" and type(value) is int and 0 <= value < 3 and value not in r["mclues"]:
+            r["mclues"].append(value)
+        elif op == "m_link" and len(r["mclues"]) == 3:
+            r["mlinked"] = True
+        elif op == "m_solve" and r["mlinked"] and value == "012":
+            r["msolved"] = True
+        elif op == "m_take" and r["msolved"]:
+            r["phase"] = "vote"
     elif r["phase"] == "train":
         if op == "read" and type(value) is int and 0 <= value < 4 and close_to(p, stations[value]):
             if value not in r["shared"] and owner(r, value, now) != p:
@@ -186,7 +196,7 @@ def act(r, p, a, now):
             r["phase"] = "vote"
         else:
             return "Move closer to the exhibit."
-    elif r["phase"] == "vote" and op == "vote" and value in ("Evelyn","Tomas"):
+    elif r["phase"] == "vote" and op == "vote" and value in (("Inez","Seven") if r["chapter"] == 1 else ("Evelyn","Tomas")):
         p["vote"] = value
     return ""
 
@@ -208,7 +218,7 @@ def room_request(op):
                 return jsonify(error="Rooms busy. Try later."),429
             code = secrets.token_hex(5).upper()
             chapter=a.get("chapter",2)
-            if type(chapter) is not int or not 2<=chapter<=12:
+            if type(chapter) is not int or not 1<=chapter<=12:
                 return jsonify(error="Unknown chapter."),400
             old=a.get("history")
             history={}
@@ -218,7 +228,8 @@ def room_request(op):
                     if isinstance(row,list) and len(row)==2 and row[0] in ("Evelyn","Tomas"):
                         history[str(num)]=[row[0],row[1] is True]
             rooms[code] = dict(chapter=chapter,history=history,crew=[],phase="train",locks=[],shared=[],chat=[],note=[],gate=0,
-                               photo=False,links=[],pins=[[3,6],[52,6],[3,58],[52,58]],choice="",seen=now)
+                               photo=False,links=[],pins=[[3,6],[52,6],[3,58],[52,58]],choice="",seen=now,
+                               mclues=[],mlinked=False,msolved=False)
         else:
             code = str(a.get("code","")).strip().upper()
         r = rooms.get(code)
@@ -249,8 +260,9 @@ def room_request(op):
             error=act(r,p,a,now)
         online=active(r,now)
         if r["phase"]=="vote" and all(q["vote"] for q in online):
-            count=sum(q["vote"]=="Tomas" for q in online)
-            r["choice"]=online[0]["vote"] if count*2==len(online) else ("Tomas" if count*2>len(online) else "Evelyn")
+            a_opt,b_opt=("Inez","Seven") if r["chapter"]==1 else ("Evelyn","Tomas")
+            count=sum(q["vote"]==b_opt for q in online)
+            r["choice"]=online[0]["vote"] if count*2==len(online) else (b_opt if count*2>len(online) else a_opt)
             if r["chapter"] in (5,7,9,11,12):
                 record_case(r)
             else:
