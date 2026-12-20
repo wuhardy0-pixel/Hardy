@@ -1884,7 +1884,7 @@ function updateGadgets(dt){for(const k of GKEYS)if(gcd[k]>0)gcd[k]=Math.max(0,gc
     for(const c of cops){if(s.hit.has(c)||c.parked||c.y>.8)continue;if(Math.hypot(c.x-s.x,c.z-s.z)<s.r+.5&&Math.hypot(c.vx,c.vz)>6){s.hit.add(c);spinCop(c,2.4);c.vx*=1.1;c.vz*=1.1;burst(c.x,.4,c.z,10,[0x1a1a22,0x6a5a9a],4,2,12,.4);}}
     for(const t of traffic)if(Math.hypot(t.x-s.x,t.z-s.z)<s.r&&!(t.stun>0))t.stun=1.5;
     if(s.t<2)s.m.scale.setScalar(s.t/2);}
-  for(const s of [...smokes]){s.t-=dt;s.r=Math.min(12,s.r+dt*10);s.g.scale.setScalar(s.r/9);for(const p of s.g.children){p.scale.setScalar(p.userData.s*(1+Math.sin(clock*1.5+p.position.x)*.08));p.position.y+=dt*.15;}
+  for(const s of [...smokes]){s.t-=dt;s.r=Math.min(s.max||12,s.r+dt*(s.max?14:10));s.g.scale.setScalar(s.r/9);for(const p of s.g.children){p.scale.setScalar(p.userData.s*(1+Math.sin(clock*1.5+p.position.x)*.08));p.position.y+=dt*.15;}
     s.mat.opacity=Math.min(.92,s.t/2.5*.92);if(s.t<=0){scene.remove(s.g);s.mat.dispose();smokes.splice(smokes.indexOf(s),1);}}
   for(const sp of [...mySpikes]){sp.t-=dt;let gone=sp.t<=0;
     for(const c of cops){if(c.flat>0||c.parked||c.y>.7)continue;const dx=c.x-sp.x,dz=c.z-sp.z,al=dx*sp.ax+dz*sp.az,ac=Math.abs(-dx*sp.az+dz*sp.ax);
@@ -4846,13 +4846,18 @@ function carHideCheck(dt,P,sp){if(onFoot){carHid=null;carHideT=0;return;}let s=n
   else{carHideT=0;if(carHid){carHid=null;if(sp>=2.2)msg('👀 Out of hiding',1);}}}
 function officerMesh(){return makeBandit('officer')}
 // ---- breaking down ----
+// 2026-12-19 Barbara: "make a big smoke screen when the car is down" — a huge cloud round the broken car that hides you from the police
+function bigSmoke(){const P=player,g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0xd8d6e0,emissive:0x8a8698,emissiveIntensity:THEME==='cozy'?.25:.75,roughness:1,transparent:true,opacity:.55,depthWrite:false});
+  for(let n=0;n<46;n++){const s=new THREE.Mesh(puffGeo,mat);const a=Math.random()*6.28,r=Math.sqrt(Math.random());s.position.set(Math.cos(a)*r*9,1+Math.random()*6,Math.sin(a)*r*9);s.userData.s=rnd(2.8,4.8);g.add(s);}
+  g.position.set(P.x,0,P.z);g.scale.setScalar(.2);scene.add(g);smokes.push({g,mat,x:P.x,z:P.z,r:2,max:24,t:16});
+  burst(P.x,2,P.z,120,[0xcfcfd8,0x9a9aa8,0xffffff],10,6,-1,2);bigWord('💨 SMOKE SCREEN!',P.x,P.y+6,P.z,1.2);tone(160,.9,'sawtooth',.04);tone(110,1.2,'sawtooth',.03,.2);}
 function goOnFoot(why){const P=player;if(onFoot)return;
   if(borrowed){junk.push({m:P.mesh,t:30});borrowed=null;}
   else{wreckCar={mesh:P.mesh,x:P.x,z:P.z,h:P.h,broken:!(why&&why.indexOf('hop out')>=0),health:P.health,fuel:P.fuel,nitro:P.nitro};
     if(wreckCar.broken){burst(P.x,2,P.z,60,[0x555555,0x888888,0xffd35a],6,6,4,1.4);bigWord('KA-PUT!',P.x,P.y+4,P.z,1.1);
     const hood=new THREE.Mesh(boxG(1.6,.1,1.2),paintMat(carCols(save.sel).cozy,carCols(save.sel).space,true));hood.position.set(P.x,1.4,P.z);scene.add(hood);floaters.push({m:hood,t:1.6});}}
   onFoot=true;abilHold=null;abilT=0;footWrenches=0;footBust=0;bustT=0;crashSnd(.6);shake=Math.max(shake,.5);exitReq=false;
-  if(!why||why.indexOf('broke')>=0){footGrace=8;gadgetFx('smoke');heat=Math.max(0,heat-1);timeSinceSeen=Math.max(timeSinceSeen,4);for(const c of cops){c.sees=false;if(!c.parked)c.mode='search';}spawnFootWrenches();}
+  if(!why||why.indexOf('broke')>=0){footGrace=8;bigSmoke();heat=Math.max(0,heat-1);timeSinceSeen=Math.max(timeSinceSeen,4);for(const c of cops){c.sees=false;if(!c.parked)c.mode='search';}spawnFootWrenches();}
   const fx=Math.sin(P.h),fz=Math.cos(P.h);P.x+=fz*2.6;P.z-=fx*2.6;P.vx=P.vz=0;P.y=heightAt(P.x,P.z);P.onGround=true;
   P.mesh=makeBandit(save.look);P.mesh.userData.wheels=[];P.mesh.userData.wr=.4;P.spec=FOOT_SPEC();P.mass=.5;P.r=.6;P.health=999;P.nitro=P.spec.nitroCap;P.dent=99;P.popped=false;
   if(disguised()>0)P.mesh.userData.hat.visible=true;
