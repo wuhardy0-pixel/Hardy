@@ -154,7 +154,7 @@ function quick(d,again){const f=document.createElement("div");const last=again?d
    ${again?`<div class="sim" style="margin-bottom:12px"><b>Last time — ${day(d.decided_on)} (${ago(d.decided_on)})</b><br>You decided: ${esc(d.choice||"—")}${last?`<br>${esc(score(last))}${last.again?` · ${esc(AGAIN[last.again])}`:""}${last.lesson?`<br>Your lesson: <i>${esc(last.lesson)}</i>`:""}`:"<br>You haven't looked back at it yet."}</div>`:""}
    <div class="form">
     <label><b>Tell me about your decision</b> — what you're deciding, what you chose, why, and what good you hope comes of it. Write it any way you like.
-     <textarea id="qStory" maxlength="5000" style="min-height:200px;font-size:17px" placeholder="e.g. I have two old phones in a drawer. I decided to trade them in for $180 off a new computer, because my old one is too slow for school. I hope homework gets faster and there's less clutter. The risk: no spare phone if mine breaks.">${esc(v.story)}</textarea></label>
+     <textarea id="qStory" maxlength="60000" style="min-height:200px;font-size:17px" placeholder="Write it, or paste it straight from ChatGPT. e.g. I have two old phones in a drawer. I decided to trade them in for $180 off a new computer, because my old one is too slow for school. I hope homework gets faster and there's less clutter. The risk: no spare phone if mine breaks.">${esc(v.story)}</textarea></label>
     <div id="simBox"></div>
     <div style="font-size:14px;color:var(--muted)">Look back in 6 months · 📧 email reminder on. You can change anything after saving with ✏️ Change.</div>
     <div class="row"><button class="btn primary" id="qSave" style="font-size:17px;padding:13px 22px">💾 Save</button><button class="btn" id="qCancel">Cancel</button></div>
@@ -191,7 +191,7 @@ function form(d,again){const isNew=!d||again;if(isNew)return quick(d,again);cons
       <label><b>Look back in…</b><div class="chips" id="fMon">${[1,3,6,12].map(n=>`<button type="button" class="chip${!v.review_on&&+v.months===n?" on":""}" data-n="${n}">${n===12?"1 year":n+" month"+(n>1?"s":"")}</button>`).join("")}</div>
         <span>or a date: <input id="fRev" type="date" value="${esc(v.review_on)}" style="margin-top:4px"></span></label></div>
     <label><b>Topic / tags</b> (optional, to find it later)<input id="fTags" maxlength="200" placeholder="e.g. tech, money, school" value="${esc(v.tags)}"></label>
-    <label><b>Anything else to remember</b> (optional)<textarea id="fNotes" maxlength="5000">${esc(v.notes)}</textarea></label>
+    <label><b>Anything else to remember</b> (optional)<textarea id="fNotes" maxlength="60000">${esc(v.notes)}</textarea></label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="fMail" style="width:22px;height:22px" ${v.email_ok?"checked":""}> 📧 Email me on the look-back day</label>
     <div class="row"><button class="btn primary" id="fSave" style="font-size:17px;padding:13px 22px">💾 Save</button><button class="btn" id="fCancel">Cancel</button></div>
     <div class="msg" id="fMsg"></div></div>`;
@@ -232,11 +232,11 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
    </div>
    <div class="panel" id="logBox"><h3 style="margin-top:0">📓 Notes along the way</h3>
     <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Add a note any time — what happened, how you feel about it now, anything you want to remember for the look-back.</div>
-    <textarea id="nText" maxlength="5000" style="width:100%;min-height:70px;box-sizing:border-box" placeholder="e.g. Week 2: the new computer is much faster for homework."></textarea>
+    <textarea id="nText" maxlength="60000" style="width:100%;min-height:70px;box-sizing:border-box" placeholder="e.g. Week 2: the new computer is much faster for homework."></textarea>
     <div class="row" style="margin-top:6px"><button class="btn primary" id="nAdd">➕ Add note</button><span class="msg" id="nMsg"></span></div>
     ${[...(d.log||[])].reverse().map(n=>`<div class="rv" data-note="${n.id}"><small>${day(n.at)} — ${ago(n.at)}</small>
       <div data-show style="white-space:pre-wrap">${esc(n.text)}</div>
-      <div data-edit hidden><textarea data-etext maxlength="5000" style="width:100%;min-height:70px;box-sizing:border-box">${esc(n.text)}</textarea>
+      <div data-edit hidden><textarea data-etext maxlength="60000" style="width:100%;min-height:70px;box-sizing:border-box">${esc(n.text)}</textarea>
        <div class="row" style="margin-top:6px"><button class="btn primary" data-nsave>💾 Save</button><button class="btn" data-ncancel>Cancel</button></div></div>
       <div data-ask hidden class="row" style="margin-top:6px"><b>Delete this note?</b><button class="btn" data-delyes style="background:#c0392b;color:#fff;border-color:#c0392b">Yes, delete</button><button class="btn" data-delno>Keep it</button></div>
       <div data-tools class="row" style="margin-top:6px"><button class="btn" data-nedit>✏️ Edit</button><button class="btn" data-del aria-label="Delete this note">🗑 Delete</button></div>

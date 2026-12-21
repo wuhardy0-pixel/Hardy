@@ -5177,7 +5177,7 @@ def decisions_save():
     u = decide_user()
     if not u: return jsonify(error="Please sign in."), 401
     b = request.get_json(silent=True) or {}
-    story = str(b.get("story") or "").strip()[:5000]
+    story = str(b.get("story") or "").strip()[:60000]
     if story and not b.get("id"):   # one box (Barbara, 2026-12-17): the AI sorts their words; the words themselves are kept in notes
         if len(story) < 10: return jsonify(error="Write a few more words about your decision."), 400
         j = {}
@@ -5185,12 +5185,14 @@ def decisions_save():
             j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": the decision as a short question, \"choice\": what they decided "
                           "(empty if not said), \"options\": the options they mention, one line, empty if none, \"reasons\": [why they chose it], "
                           "\"benefits\": [what good they expect to happen], \"costs\": [what they give up or risk], \"tags\": up to 3 one-word topics, comma separated}. "
-                          "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice.", story, 1200)
+                          "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice. "
+                          "The text may be a chat pasted from ChatGPT or another AI: use what the PERSON says they decided or are thinking about; "
+                          "the assistant's suggestions are not their choice, and if they haven't decided yet, choice stays empty.", story, 1200)
         except Exception:                                                 # noqa: BLE001
             pass   # AI down: still save, titled from their first sentence
         for k in ("options", "tags", "choice", "title"):
             if isinstance(j.get(k), list): j[k] = (" · " if k == "options" else ", ").join(str(x) for x in j[k])
-        first = re.split(r"(?<=[.?!])\s|\n", story)[0].strip()
+        first = next((x.strip() for x in re.split(r"(?<=[.?!])\s|\n", story) if x.strip() and not re.match(r"^(you said|chatgpt said|chatgpt|you)\s*:?\s*$", x.strip(), re.I)), story[:120])
         b.update(title=str(j.get("title") or "").strip() or (first[:117] + "…" if len(first) > 120 else first),
                  choice=j.get("choice") or "", options=j.get("options") or "", reasons=j.get("reasons") or [], benefits=j.get("benefits") or [],
                  costs=j.get("costs") or [], tags=j.get("tags") or "", notes=story)
@@ -5205,7 +5207,7 @@ def decisions_save():
     f = dict(title=title, options=str(b.get("options") or "").strip()[:2000], choice=str(b.get("choice") or "").strip()[:1000],
              reasons=json.dumps(_decide_list(b.get("reasons"))), benefits=json.dumps(_decide_list(b.get("benefits"))), costs=json.dumps(_decide_list(b.get("costs"))),
              tags=", ".join(_decide_list(str(b.get("tags") or "").replace(",", "\n"), 12, 40)), sure=sure, decided_on=decided, review_on=review,
-             notes=str(b.get("notes") or "").strip()[:5000], email_ok=0 if b.get("email_ok") is False else 1, updated_at=now_local())
+             notes=str(b.get("notes") or "").strip()[:60000], email_ok=0 if b.get("email_ok") is False else 1, updated_at=now_local())
     con = db()
     did = str(b.get("id") or "")
     if did:
@@ -5230,7 +5232,7 @@ def decisions_review(did):
     expected = json.loads(r["benefits"] or "[]"); got = b.get("marks") or []
     marks = [{"benefit": e, "mark": (got[i] if i < len(got) and got[i] in ("yes", "partly", "no") else "")} for i, e in enumerate(expected)]
     again = b.get("again") if b.get("again") in ("yes", "maybe", "no") else ""
-    real, lesson = str(b.get("real") or "").strip()[:4000], str(b.get("lesson") or "").strip()[:2000]
+    real, lesson = str(b.get("real") or "").strip()[:60000], str(b.get("lesson") or "").strip()[:2000]
     if not (real or lesson or any(m["mark"] for m in marks)): con.close(); return jsonify(error="Write what really happened, or mark at least one benefit."), 400
     con.execute("INSERT INTO decision_reviews(decision_id,at,real,marks,again,lesson) VALUES(?,?,?,?,?,?)", (did, now_local(), real, json.dumps(marks), again, lesson))
     nxt = str(b.get("next") or "")
@@ -5270,11 +5272,11 @@ def decisions_note(did):
     if str(b.get("delete") or "").isdigit():
         con.execute("DELETE FROM decision_notes WHERE id=? AND decision_id=?", (int(b["delete"]), did))
     elif str(b.get("edit") or "").isdigit():   # change a note's words, keeping its date (Barbara, 2026-12-17)
-        text = str(b.get("text") or "").strip()[:5000]
+        text = str(b.get("text") or "").strip()[:60000]
         if not text: con.close(); return jsonify(error="Write your note first, or delete it."), 400
         con.execute("UPDATE decision_notes SET text=? WHERE id=? AND decision_id=?", (text, int(b["edit"]), did))
     else:
-        text = str(b.get("text") or "").strip()[:5000]
+        text = str(b.get("text") or "").strip()[:60000]
         if not text: con.close(); return jsonify(error="Write your note first."), 400
         con.execute("INSERT INTO decision_notes(decision_id,at,text) VALUES(?,?,?)", (did, now_local(), text))
     con.execute("UPDATE decisions SET updated_at=? WHERE id=?", (now_local(), did))
@@ -5293,12 +5295,14 @@ def decisions_delete(did):
 def decisions_tidy():
     """✨ Tidy my notes: a rambling paragraph → the decision, reasons, expected benefits and costs, in the person's own words."""
     if not decide_user(): return jsonify(error="Please sign in."), 401
-    text = str((request.get_json(silent=True) or {}).get("text") or "").strip()[:5000]
+    text = str((request.get_json(silent=True) or {}).get("text") or "").strip()[:60000]
     if len(text) < 10: return jsonify(error="Write a few words about the decision first."), 400
     try:
         j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": the decision as a short question, \"choice\": what they decided "
                       "(empty if not said), \"reasons\": [why they chose it], \"benefits\": [what good they expect to happen], \"costs\": [what they give up or risk]}. "
-                      "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice.", text, 1200)
+                      "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice. "
+                          "The text may be a chat pasted from ChatGPT or another AI: use what the PERSON says they decided or are thinking about; "
+                          "the assistant's suggestions are not their choice, and if they haven't decided yet, choice stays empty.", text, 1200)
     except Exception:                                                     # noqa: BLE001
         return jsonify(error="The AI is busy right now — please fill in the boxes yourself, or try again in a minute."), 503
     return jsonify(ok=True, title=str(j.get("title") or "")[:300], choice=str(j.get("choice") or "")[:1000],
