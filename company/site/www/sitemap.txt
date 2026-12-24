@@ -5,16 +5,11 @@ https://hardywu.com/apps/market-watch
 https://hardywu.com/apps/decision-tracker
 https://hardywu.com/games
 https://hardywu.com/games/football-sim
-https://hardywu.com/games/nova-blast
 https://hardywu.com/games/critter-quest
-https://hardywu.com/games/zheng-shang-you
 https://hardywu.com/games/elementum
 https://hardywu.com/games/blockwild
-https://hardywu.com/games/nova-strike
 https://hardywu.com/games/cmind-freecell
-https://hardywu.com/games/pokemon-adventure
 https://hardywu.com/games/siren-run
 https://hardywu.com/games/lantern-keep
-https://hardywu.com/games/splash-dash
 https://hardywu.com/llms.txt
 https://hardywu.com/products.json
