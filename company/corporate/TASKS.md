@@ -82,3 +82,7 @@ History before 2026-09-10: see `../products/apps/bookkeep/TASKS.md` (the server 
 - 2026-12-19 Registered the Siren Run Meridian room service. Verified health, sign-in, homepage and room endpoint after restart. Run .venv/bin/python check_meridian.py for isolated four-seat checks.
 
 - 2026-12-19 Extended Meridian rooms to Geneva. check_meridian.py covers four seats, all chapters from Northstar onward and saved room history. Syntax, service health and home/login checks passed after restart.
+
+- 2026-12-21 Siren Run now shares the host city in competitive room snapshots and validates four city junctions per chapter. Extended check_meridian.py to cover the Paris crew and the five previously skipped relays.
+- 2026-12-24 Barbara: removed the play testers "Play Tester", "Leo" and "owen" from who visited (activity.json) and members; a copy of what was removed is in data/removed/.
+- 2026-12-24 Barbara: a second copy of everything — copy_everything.py, run hourly by launchd job com.hardywu.copy, writes ~/HardyWu-Copy/everything_copy.db (all tables of the main database + every other file in data/ in a `files` table; log in copy.log). Swapped in only when complete and checked.
