@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Board Games — Hardy Wu</title>
+<script>/* mute button (Barbara, 2026-11-24: "a mute button for every game"): silences everything — sounds, music, voices — and remembers it */
+(()=>{let off=false;try{off=localStorage.getItem("hw.mute")==="1";}catch(e){}const gains=new Set(),media=new Set();
+const AN=window.AudioNode;if(AN){const oc=AN.prototype.connect;AN.prototype.connect=function(d,...a){const c=this.context;if(c&&d===c.destination&&!this.hwMaster){if(!c.hwGain){c.hwGain=c.createGain();c.hwGain.hwMaster=true;c.hwGain.gain.value=off?0:1;oc.call(c.hwGain,c.destination);gains.add(c.hwGain);}d=c.hwGain;}return oc.call(this,d,...a);};}
+const MP=window.HTMLMediaElement&&HTMLMediaElement.prototype;if(MP){const op=MP.play;MP.play=function(){media.add(this);this.muted=off;return op.call(this);};}
+const SS=window.speechSynthesis;if(SS){const os=SS.speak.bind(SS);SS.speak=u=>{if(!off)os(u);else setTimeout(()=>u.onend&&u.onend({}),50);};}
+const set=v=>{off=v;try{localStorage.setItem("hw.mute",v?"1":"0");}catch(e){}gains.forEach(g=>g.gain.value=v?0:1);media.forEach(m=>m.muted=v);if(v&&SS)SS.cancel();paint();};
+let b;const paint=()=>{if(b){b.textContent=off?"🔇":"🔊";b.title=off?"Sound is off — click to turn it on":"Mute";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",off);}};
+document.addEventListener("DOMContentLoaded",()=>{b=document.createElement("button");b.id="hwMute";b.type="button";b.style.cssText="position:fixed;left:10px;top:46%;z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
+b.addEventListener("click",e=>{e.stopPropagation();set(!off);b.blur();});["pointerdown","mousedown","touchstart"].forEach(k=>b.addEventListener(k,e=>e.stopPropagation()));document.body.appendChild(b);paint();});
+window.hwMute={set,get off(){return off;}};})();</script>
+<script>/* look: whichever style the visitor picked on hardywu.com (Cozy is the default) */
+(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )hw_theme=(cozy|space)/);t=m?m[1]:localStorage.getItem("hw-theme");}catch(e){}
+document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app">
+  <header id="bar">
+    <button id="back" type="button" title="Back to the games">← Games</button>
+    <div id="ttl">Board Games</div>
+    <button id="look" type="button" title="Switch look">🚀</button>
+    <button id="rules" type="button" title="How to play">?</button>
+  </header>
+  <main id="menu" class="scr on">
+    <h1>Board Games</h1>
+    <p class="sub">Pick a game. Play the computer, or two players on one screen.</p>
+    <div id="cards"></div>
+  </main>
+  <main id="setup" class="scr">
+    <div class="panel">
+      <h2 id="setup-name"></h2>
+      <p id="setup-blurb" class="sub"></p>
+      <div class="row" id="mode-row"></div>
+      <div class="row" id="level-row"></div>
+      <button class="big" id="go" type="button">Play</button>
+    </div>
+  </main>
+  <main id="play" class="scr">
+    <div id="status" aria-live="polite"></div>
+    <div id="stage"></div>
+  </main>
+  <div id="over" class="modal"><div class="panel"><h2 id="over-t"></h2><p id="over-p"></p>
+    <div class="row"><button class="big" id="again" type="button">Play again</button><button id="to-menu" type="button">Other games</button></div></div></div>
+  <div id="help" class="modal"><div class="panel"><div id="help-body"></div><button class="big" id="help-close" type="button">Got it</button></div></div>
+</div>
+<script src="js/shell.js"></script>
+<script src="js/fourrow.js"></script>
+<script src="js/tictactoe.js"></script>
+<script src="js/chess.js"></script>
+<script src="js/seabattle.js"></script>
+<script src="js/tycoon.js"></script>
+<script>BG.boot();</script>
+<script src="/track.js" defer></script>
+</body></html>

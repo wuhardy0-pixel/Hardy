@@ -13,6 +13,7 @@ One folder per game. Live ones are served by corporate at play.hardywu.com today
 | nova-strike | live | play.hardywu.com/play/strike/ |
 | pokemon-adventure | live | play.hardywu.com/play/pokemon/ |
 | cmind-freecell | live | play.hardywu.com/play/freecell/ |
+| board-games | live | play.hardywu.com/play/board/ — Four in a Row, Tic-Tac-Toe, Chess, Sea Battle, Town Tycoon (2026-12-24) |
 | funny-monsters | building | Unity project, not online |
 | dodge, math-game | building | Arduino boards |
 

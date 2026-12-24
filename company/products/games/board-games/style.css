@@ -1,0 +1,49 @@
+/* Board Games — both site looks. Games draw with these variables, so switching look needs no redraw. */
+:root{--bg:#f6e7d3;--ink:#3a3150;--soft:#7a6658;--panel:#fffaf2;--line:#f1d6b8;--acc:#ef8a5a;--acc2:#22325e;--btn:#fffaf2;
+  --shadow:0 3px 0 #e8c49c;--font:Fredoka,system-ui,sans-serif;--good:#5fbf4b;--bad:#e2574c;
+  --p1:#e2574c;--p2:#f2b62c;--board:#3d6fd1;--hole:#fff4e4;--cell:#fff4e4;--light:#f6dfb8;--dark:#b9865a;--sea:#8fd3f0;--sea2:#6cbfe6;--hit:#e2574c;--miss:#ffffff}
+html[data-theme=space]{--bg:#070a18;--ink:#d9f6ff;--soft:#8fb3c9;--panel:#0b1530ee;--line:#22e4ff55;--acc:#22e4ff;--acc2:#ff4fd8;--btn:#0b1530;
+  --shadow:0 0 12px #22e4ff33;--font:Orbitron,system-ui,sans-serif;--good:#7dffb0;--bad:#ff5c7a;
+  --p1:#ff4fd8;--p2:#22e4ff;--board:#13204a;--hole:#050816;--cell:#0e1a3c;--light:#2a3c78;--dark:#141f48;--sea:#0b2550;--sea2:#123470;--hit:#ff4fd8;--miss:#8fb3c9}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html[data-theme=space] body{background:radial-gradient(ellipse at 50% 20%,#162259 0%,#070a18 70%) fixed}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--line);background:var(--btn);padding:7px 12px;box-shadow:var(--shadow)}
+html[data-theme=space] button{border-width:1px}
+button:disabled{opacity:.5;cursor:default}
+button:active:not(:disabled){transform:translateY(1px)}
+button.sel{background:var(--acc);color:#fff;border-color:transparent}
+html[data-theme=space] button.sel{color:#061024}
+.big{font:700 20px var(--font);padding:11px 30px;border-radius:18px;background:var(--acc);color:#fff;border-color:transparent}
+html[data-theme=space] .big{background:linear-gradient(90deg,#22e4ff,#ff4fd8);color:#061024}
+h1,h2,h3{font-family:var(--font);color:var(--acc2);margin:0}
+html[data-theme=space] h1,html[data-theme=space] h2{color:#aefbff;text-shadow:0 0 10px #22e4ff}
+.sub{color:var(--soft);margin:6px 0 0}
+#bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg)}
+html[data-theme=space] #bar{background:#070a18e6}
+#ttl{flex:1;text-align:center;font:700 18px var(--font);color:var(--acc2)}
+html[data-theme=space] #ttl{color:#aefbff}
+.scr{display:none;padding:12px 16px 40px;max-width:1100px;margin:0 auto}
+.scr.on{display:block}
+#menu{text-align:center}
+#menu h1{font-size:40px;margin-top:10px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin-top:22px}
+.card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px;border-radius:20px;text-align:center}
+.card .em{font-size:52px;line-height:1}
+.card b{font:700 18px var(--font);color:var(--acc2)}
+html[data-theme=space] .card b{color:#aefbff}
+.card small{color:var(--soft)}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);text-align:center;max-width:520px;margin:20px auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+#status{text-align:center;font:600 18px var(--font);min-height:28px;margin:4px 0 10px}
+#stage{display:flex;justify-content:center}
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .panel{max-height:88vh;overflow:auto;margin:0;width:min(520px,100%)}
+#help-body{text-align:left}
+#help-body h2{text-align:center;margin-bottom:8px}
+#help-body li{margin:4px 0}
+.dot{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-1px}
+@media (max-width:520px){#menu h1{font-size:30px}.panel{padding:16px}#cards{grid-template-columns:1fr 1fr;gap:10px}.card .em{font-size:40px}}
+/* the shared 🔊 button sits mid-left over the boards; move it to the bottom corner so it never covers a board */
+#hwMute{top:auto!important;bottom:12px!important;left:12px!important}
