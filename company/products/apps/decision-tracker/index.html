@@ -44,6 +44,7 @@ textarea{min-height:84px;resize:vertical}
 .card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}
 .card.due{border:2px solid var(--due);background:var(--due-soft)}
 .card .t{font-family:Newsreader,Georgia,serif;font-size:19px;font-weight:700;line-height:1.25}
+.remind{font-size:14px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.remind b{color:var(--ink);word-break:break-all}.remind input{width:auto;flex:1 1 220px;padding:6px 10px}.remind button{font:inherit;font-size:14px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.remind button.go{background:var(--accent);border-color:var(--accent);color:#fff}
 .card .m{font-size:13.5px;color:var(--muted);margin-top:3px}.card .c{font-size:14.5px;margin-top:4px}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:2px}
 .badge.due{background:var(--due);color:#fff}.badge.ok{background:var(--good-soft);color:var(--good)}.badge.wait{background:var(--accent-soft);color:var(--accent)}
@@ -71,6 +72,7 @@ ul.l{margin:4px 0;padding-left:20px}ul.l li{margin:3px 0}
 <header><div class="hwrap">
   <h1>🧭 Decisions <small id="who"></small></h1>
   <div class="sub">Write down why you decided. Look back later and see if it came true.</div>
+  <div class="remind" id="remind" hidden></div>
 </div></header>
 <main><div class="ios" id="ios" hidden>📲 <b>Put Decisions on your home screen:</b> tap <b>Share</b> <span aria-hidden="true">⬆️</span> at the bottom (iPad: top right), then <b>“Add to Home Screen”</b>.<button id="iosX" aria-label="Close">✕</button></div><div id="app"><div class="empty">Loading…</div></div>
   <div class="foot">Only you can see your decisions. · <a href="https://hardywu.com/">hardywu.com</a></div></main>
@@ -81,6 +83,8 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const S={list:null,today:"",q:"",filt:"all",draft:null,msg:"",name:"",mail:true};
 async function api(path,body){const r=await fetch("/api/decisions"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({error:r.status===401||r.redirected?"Please sign in again (reload the page).":"Lost the connection — try again."}));if(!r.ok||j.ok===false&&j.error)throw new Error(j.error||"Something went wrong.");return j;}
+// the choice repeats the title when most of its words are already there (Barbara, 2026-12-24: "this is duplicate")
+const differs=(c,t)=>{const w=x=>(x||"").toLowerCase().match(/[a-z0-9$.]+/g)||[];const cw=w(c),tw=new Set(w(t));return cw.length>0&&cw.filter(x=>tw.has(x)).length/cw.length<0.6;};
 const day=iso=>iso?new Date(iso.slice(0,10)+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
 const ago=iso=>{if(!iso)return"";const ms=new Date(S.today+"T12:00:00")-new Date(iso.slice(0,10)+"T12:00:00"),dd=Math.round(ms/864e5);if(dd<1)return"today";if(dd<45)return dd+" day"+(dd>1?"s":"")+" ago";const mo=Math.round(dd/30.4);if(mo<24)return mo+" month"+(mo>1?"s":"")+" ago";return Math.round(dd/365)+" years ago";};
 const byId=id=>(S.list||[]).find(d=>d.id===id);
@@ -104,7 +108,14 @@ function score(rv){const m=rv.marks||[];if(!m.length)return"";const y=m.filter(x
 const MK={yes:"✅ Happened",partly:"🟡 Partly",no:"❌ Didn't happen","":"— not marked"};
 const AGAIN={yes:"👍 Yes, I'd decide the same again",maybe:"🤔 Maybe",no:"👎 No, I'd decide differently"};
 // ---------- load ----------
-async function load(){try{const j=await api("");S.list=j.decisions;S.today=j.today;S.name=j.name;S.mail=j.mail;
+// Where look-back reminders go; one tap to change (Barbara, 2026-12-24)
+function drawRemind(edit){const el=$("#remind");if(!el)return;el.hidden=false;
+  if(!edit){el.innerHTML=`📧 Reminders go to <b>${esc(S.remind||"no email yet")}</b> <button type="button" id="rmEdit">✏️ Change</button>`;$("#rmEdit").onclick=()=>drawRemind(true);return;}
+  el.innerHTML=`📧 <input type="email" id="rmTo" placeholder="you@example.com" value="${esc(S.remind)}"> <button type="button" class="go" id="rmSave">Save</button> <button type="button" id="rmNo">Cancel</button> <span id="rmMsg"></span>`;
+  const inp=$("#rmTo");inp.focus();inp.select();
+  const save=async()=>{try{const j=await api("/remind",{to:inp.value.trim()});S.remind=j.remind_to||"";drawRemind();}catch(e){$("#rmMsg").textContent=e.message;}};
+  $("#rmSave").onclick=save;inp.onkeydown=e=>{if(e.key==="Enter")save();if(e.key==="Escape")drawRemind();};$("#rmNo").onclick=()=>drawRemind();}
+async function load(){try{const j=await api("");S.list=j.decisions;S.today=j.today;S.name=j.name;S.mail=j.mail;S.remind=j.remind_to||"";drawRemind();
   $("#who").innerHTML=j.name?"for "+esc(j.name)+' · <a href="/signout">Not you? Sign out</a>':"";}
   catch(e){S.list=S.list||[];S.msg=e.message;}route();}
 function put(d){const i=S.list.findIndex(x=>x.id===d.id);if(i>=0)S.list[i]=d;else S.list.unshift(d);}
@@ -121,7 +132,7 @@ document.addEventListener("input",e=>{if(e.target.tagName==="TEXTAREA")fit(e.tar
 new MutationObserver(()=>requestAnimationFrame(()=>document.querySelectorAll("#app textarea").forEach(fit))).observe(document.getElementById("app")||document.body,{childList:true});
 // ---------- home ----------
 function card(d){const b=document.createElement("button");b.className="card"+(d.status==="due"?" due":"");const last=d.reviews[d.reviews.length-1];
-  b.innerHTML=`<div class="t">${esc(d.title)}</div>${d.choice?`<div class="c">➜ ${esc(d.choice)}</div>`:""}
+  b.innerHTML=`<div class="t">${esc(d.title)}</div>
    <div class="m">Decided ${day(d.decided_on)} · ${d.status==="due"?'<span class="badge due">Time to look back</span>':d.status==="waiting"?`<span class="badge wait">Look back ${day(d.review_on)}</span>`:'<span class="badge ok">Looked back</span>'}
    ${last?` · ${esc(score(last)||"looked back "+day(last.at))}`:""}${d.tags?` · ${esc(d.tags)}`:""}</div>`;
   b.onclick=()=>go("#d="+d.id);return b;}
@@ -223,7 +234,7 @@ function detail(d){const f=document.createElement("div");const last=d.reviews[d.
    <div class="panel"><h2>${esc(d.title)}</h2>
     <div style="font-size:14px;color:var(--muted)">Decided ${day(d.decided_on)} (${ago(d.decided_on)})${d.sure?` · how sure: ${"●".repeat(d.sure)}${"○".repeat(5-d.sure)}`:""}${d.tags?` · ${esc(d.tags)}`:""}<br>
      ${d.review_on?`Look back on ${day(d.review_on)}${d.email_ok?" · 📧 email reminder on":""}`:"No more look-backs planned"}</div>
-    <h3>What I decided</h3><div style="font-size:17px">${esc(d.choice||"—")}</div>
+    ${differs(d.choice,d.title)?`<h3>What I decided</h3><div style="font-size:17px">${esc(d.choice)}</div>`:""}
     ${d.options?`<h3>Options I considered</h3><div style="white-space:pre-wrap">${esc(d.options)}</div>`:""}
     <h3>My reasons back then</h3>${ul(d.reasons)}
     <h3>What I expected to get out of it</h3>${d.benefits.length?`<ul class="l">${d.benefits.map(b=>`<li>${esc(b)}${marks[b]!=null&&last?` <span class="mk">${MK[marks[b]]||""}</span>`:""}</li>`).join("")}</ul>`:ul([])}

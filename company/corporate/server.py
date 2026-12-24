@@ -5181,8 +5181,23 @@ def decisions_list():
     em = visitor()
     if em: con.execute("UPDATE decisions SET email=? WHERE user_key=? AND (email IS NULL OR email!=?)", (em, u, em)); con.commit()
     rows = [_decide_out(con, r) for r in con.execute("SELECT * FROM decisions WHERE user_key=? ORDER BY decided_on DESC, created_at DESC", (u,))]
+    _decide_settings_table(con); s = con.execute("SELECT remind_to FROM decide_settings WHERE user_key=?", (u,)).fetchone()
     con.close()
-    return jsonify(ok=True, decisions=rows, today=_decide_today(), name=session.get("v_name") or "", mail=mail_configured())
+    return jsonify(ok=True, decisions=rows, today=_decide_today(), name=session.get("v_name") or "", mail=mail_configured(),
+                   remind_to=(s["remind_to"] if s and s["remind_to"] else (em or "")))
+def _decide_settings_table(con):
+    con.execute("CREATE TABLE IF NOT EXISTS decide_settings(user_key TEXT PRIMARY KEY, remind_to TEXT)")
+@app.post("/api/decisions/remind")
+def decisions_remind_to():
+    """Which email the look-back reminders go to (Barbara, 2026-12-24: "what is the email? … change"). Empty = the sign-in email."""
+    u = decide_user()
+    if not u: return jsonify(error="Please sign in."), 401
+    to = str((request.get_json(silent=True) or {}).get("to") or "").strip().lower()[:90]
+    if to and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", to): return jsonify(error="Please type a real email address."), 400
+    con = db(); _decide_settings_table(con)
+    con.execute("INSERT INTO decide_settings(user_key, remind_to) VALUES(?,?) ON CONFLICT(user_key) DO UPDATE SET remind_to=excluded.remind_to", (u, to))
+    con.commit(); con.close()
+    return jsonify(ok=True, remind_to=to or (visitor() or ""))
 @app.post("/api/decisions")
 def decisions_save():
     u = decide_user()
@@ -5322,11 +5337,13 @@ def decisions_tidy():
                    reasons=_decide_list(j.get("reasons")), benefits=_decide_list(j.get("benefits")), costs=_decide_list(j.get("costs")))
 def _decide_reminders(send=True):
     """Decisions whose look-back day has come and whose owner hasn't been emailed for that day yet → one plain email each."""
-    con = db()
-    due = con.execute("SELECT * FROM decisions WHERE email_ok=1 AND email IS NOT NULL AND email!='' AND review_on IS NOT NULL AND review_on<=? "
-                      "AND (reminded_for IS NULL OR reminded_for!=review_on) LIMIT 50", (_decide_today(),)).fetchall()
+    con = db(); _decide_settings_table(con)
+    due = con.execute("SELECT d.*, s.remind_to FROM decisions d LEFT JOIN decide_settings s ON s.user_key=d.user_key "
+                      "WHERE d.email_ok=1 AND COALESCE(NULLIF(s.remind_to,''), d.email, '')!='' AND d.review_on IS NOT NULL AND d.review_on<=? "
+                      "AND (d.reminded_for IS NULL OR d.reminded_for!=d.review_on) LIMIT 50", (_decide_today(),)).fetchall()
     out = []
     for r in due:
+        to = r["remind_to"] or r["email"]
         reasons = json.loads(r["reasons"] or "[]"); benefits = json.loads(r["benefits"] or "[]")
         text = (f"Hi,\n\nIt's time to look back at a decision you made on {r['decided_on']}:\n\n  {r['title']}\n"
                 + (f"\nWhat you decided: {r['choice']}\n" if r["choice"] else "")
@@ -5334,9 +5351,9 @@ def _decide_reminders(send=True):
                 + ("\nWhat you expected to get out of it:\n" + "".join(f"  • {x}\n" for x in benefits) if benefits else "")
                 + f"\nDid it turn out the way you expected? Open your Decision Tracker to write what really happened:\n{DECIDE_LINK}\n\n— Hardy Wu's Decision Tracker\n"
                 + "(You get this because you asked for a reminder. Untick \"Email me\" on the decision to stop.)\n")
-        out.append({"id": r["id"], "to": r["email"], "subject": "Time to look back: " + r["title"][:80], "text": text})
+        out.append({"id": r["id"], "to": to, "subject": "Time to look back: " + r["title"][:80], "text": text})
         if send:
-            send_mail(r["email"], "Time to look back: " + r["title"][:80], text)
+            send_mail(to, "Time to look back: " + r["title"][:80], text)
             con.execute("UPDATE decisions SET reminded_for=review_on WHERE id=?", (r["id"],))
     con.commit(); con.close(); return out
 def _decide_daily():
