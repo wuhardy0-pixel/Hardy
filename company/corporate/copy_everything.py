@@ -50,6 +50,33 @@ def main():
         sys.exit(f"copy failed its check: {ok}")
     os.replace(tmp, OUT)
     print(f"{datetime.datetime.now():%Y-%m-%d %H:%M} copied {tables} tables and {n} files to {OUT}")
+    to_cloud()
+
+
+CLOUD = os.environ.get("HARDY_COPY_BUCKET", "gs://hardywu-copy-370da9")   # private bucket, project hardywu-site-758a
+GCLOUD = "/opt/homebrew/share/google-cloud-sdk/bin/gcloud"
+
+
+def to_cloud():
+    """Once a day: the copy, zipped, goes to Google Cloud as latest.db.gz and daily/<date>.db.gz
+    (the bucket deletes daily copies after 30 days). A failed upload is retried next hour."""
+    import gzip, shutil, subprocess
+    if not CLOUD: return
+    today = datetime.date.today().isoformat()
+    mark = OUT_DIR / "cloud_done.txt"
+    if mark.exists() and mark.read_text().strip() == today: return
+    gz = OUT_DIR / "everything_copy.db.gz"
+    with open(OUT, "rb") as a, gzip.open(gz, "wb", 6) as b: shutil.copyfileobj(a, b)
+    try:
+        for name in (f"daily/{today}.db.gz", "latest.db.gz"):
+            subprocess.run([GCLOUD, "storage", "cp", "--quiet", str(gz), f"{CLOUD}/{name}"], check=True, timeout=1800,
+                           env={**os.environ, "PATH": "/opt/homebrew/bin:/usr/bin:/bin"})
+        mark.write_text(today)
+        print(f"  uploaded to {CLOUD} ({gz.stat().st_size // 1_000_000} MB)")
+    except Exception as e:                                               # noqa: BLE001
+        print(f"  cloud upload failed, will retry next hour: {e}")
+    finally:
+        gz.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
