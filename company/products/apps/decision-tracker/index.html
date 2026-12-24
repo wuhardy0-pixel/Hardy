@@ -178,7 +178,7 @@ function form(d,again){const isNew=!d||again;if(isNew)return quick(d,again);cons
    <h2>${again?"↻ Decide this again":d?"✏️ Change this decision":"📝 Log a decision"}</h2>
    ${again?`<div class="sim" style="margin-bottom:12px"><b>Last time — ${day(d.decided_on)} (${ago(d.decided_on)})</b><br>You decided: ${esc(d.choice||"—")}${last?`<br>${esc(score(last))}${last.again?` · ${esc(AGAIN[last.again])}`:""}${last.lesson?`<br>Your lesson: <i>${esc(last.lesson)}</i>`:""}`:"<br>You haven't looked back at it yet."}<br><small>Your old reasons and benefits are filled in below — change anything.</small></div>`:""}
    <div class="form">
-    <label><b>What are you deciding?</b><input id="fTitle" maxlength="300" placeholder="e.g. Should I give up 2 retired phones for a new computer?" value="${esc(v.title)}"></label>
+    <label><b>Your decision</b><input id="fTitle" maxlength="300" placeholder="e.g. Trade 2 old phones for a new computer" value="${esc(v.title)}"></label>
     <div id="simBox"></div>
     ${isNew?`<details class="tidy"><summary style="cursor:pointer;font-weight:700">✨ Or just tell me about it in your own words</summary><textarea id="fRaw" placeholder="e.g. I have two old phones in a drawer. If I trade them in I can get money off a new laptop, which I need for school because my old one is slow…"></textarea><div class="row"><button class="btn primary" id="fTidy">✨ Tidy my notes</button><span class="msg" id="tMsg"></span></div></details>`:""}
     <label><b>Options you considered</b> (optional)<textarea id="fOpt" maxlength="2000" placeholder="e.g. Keep the phones · sell them online · trade them in at the store">${esc(v.options)}</textarea></label>

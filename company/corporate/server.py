@@ -107,39 +107,24 @@ PORTFOLIO = {
             "football-sim": {"name": "Football Sim", "emoji": "⚽", "img": "/item/footballsim.png",
                 "desc": "An original 3D football simulation — broadcast-style play, fictional clubs and stadiums.",
                 "link": "/play/fifa/", "link_label": "Play"},
-            "nova-blast": {"name": "Nova Blast", "emoji": "🚀", "img": "/item/nova.png",
-                "desc": "An endless space arena: fly anywhere while enemies come from every side, beat a boss every fifth wave, and pick 1 of 3 upgrades after each wave — drones, homing missiles, a power dash… How far can you get?",
-                "link": "/play/nova", "link_label": "Play"},
             "critter-quest": {"name": "Critter Quest", "emoji": "⚡", "img": "/item/quest.png",
                 "desc": "Four regions, a town with a shop and healer, MP-powered special moves — 32 critters to catch and evolve, ranked F to SSS.",
                 "link": "/play/quest", "link_label": "Play"},
-            "zheng-shang-you": {"name": "争上游 Zheng Shang You", "emoji": "🀄",
-                "desc": "The family card game: singles, pairs, three-of-a-kind bombs, four-of-a-kind bigger bombs, and the two jokers beat all. 2–5 players, on your phone.",
-                "link": "/play/zsy", "link_label": "Play"},
             "elementum": {"name": "Elementum", "emoji": "🏃", "img": "/item/elementum.png",
                 "desc": "A 3D adventure in a walled Roman town. Start with nothing: chop wood, help the villagers, haggle at the market and forge weapons by solving math puzzles that grow with you — then head out the gates to fight monster packs with 28 elemental spells. Play with friends in your own room.",
                 "link": "/play/elementum", "link_label": "Play"},
             "blockwild": {"name": "Blockwild", "emoji": "🧱",
                 "desc": "An endless world made of blocks: hills, beaches, oceans, snowy mountains, caves and ores. Dig, collect, make things and build anything — Survival or Creative (fly!). Your world is saved on your computer.",
                 "link": "/play/blocks/", "link_label": "Play"},
-            "nova-strike": {"name": "Nova Strike", "emoji": "🚀", "img": "/item/novastrike.png",
-                "desc": "A space campaign for 1 or 2 players: win back the Star Lantern across 4 worlds and 40 levels — a story before each world, a boss at the end, and math questions that unlock power-ups.",
-                "link": "/play/strike/", "link_label": "Play"},
             "cmind-freecell": {"name": "C-Mind FreeCell", "emoji": "🃏", "img": "/item/freecell.png",
                 "desc": "A calm game of FreeCell — a quiet moment, one deal at a time. Cozy clay or neon space table, picture cards, hints, undo, and your best times.",
                 "link": "/play/freecell/", "link_label": "Play"},
-            "pokemon-adventure": {"name": "Pokémon Adventure", "emoji": "⚡", "img": "/item/pokemonadv.png",
-                "desc": "An adventure through a world of creatures to catch and battle — glowing towns, forests and caves, trainers to beat, and a move effect for every attack.",
-                "link": "/play/pokemon/", "link_label": "Play"},
             "siren-run": {"name": "Siren Run", "emoji": "🚨",
                 "desc": "A cartoon getaway driver: pick up bandits, outrun the police and reach the hideout. Gadgets, trains, street races, day and night, 14 cars to buy and customise, and a big town with docks, desert and bridges.",
                 "link": "/play/siren/", "link_label": "Play"},
             "lantern-keep": {"name": "Lantern Keep", "emoji": "🏰",
                 "desc": "A strategy tower defense: pick a hero, 10 towers with 3 upgrade paths each, damage types and tower combos, research and blessings, 13 kinds of enemies including diggers, hidden ones and siege rams, 8 maps (night, snow, river, castle siege), endless mode and challenges.",
                 "link": "/play/keep/", "link_label": "Play"},
-            "splash-dash": {"name": "Splash Dash", "emoji": "🏊",
-                "desc": "A cartoon swimming game: tap in rhythm to swim freestyle, backstroke, breaststroke and butterfly, dive on the beep and flip-turn at the wall. Relays, ocean swims with rings, jellyfish and dolphins, a career against 12 rivals, training games and a locker of swimsuits, caps and goggles.",
-                "link": "/play/swim/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
         "blurb": "3D prints and robots, made to order — pick your colors and see it before you buy.",
@@ -1436,6 +1421,19 @@ def verify_resend():
         return jsonify(error="Please start again by typing your name and email."), 400
     return jsonify(start_verification(session["pv_name"], session["pv_email"], session.get("pv_flow"), session.get("pv_next") or "/"))
 
+def _norm_name(v):
+    return re.sub(r"\s+", " ", str(v or "")).strip().lower()
+def name_taken(name, email):
+    """One name per person (owner's request 2026-12-24): a sign-in name already used by a different email is refused.
+    Hardy's own name always belongs to HARDY_EMAIL, even if someone else typed it first."""
+    n, email = _norm_name(name), (email or "").strip().lower()
+    if email == HARDY_EMAIL: return False
+    if n == "hardy wu": return True
+    con = db(); rows = con.execute("SELECT name, email FROM members").fetchall(); con.close()
+    return any(_norm_name(r["name"]) == n and (r["email"] or "").strip().lower() not in ("", email) for r in rows)
+def name_taken_reply(name):
+    return jsonify(error=f"Someone else already uses the name “{name}”. Please add something to make it yours, like a middle initial or a nickname."), 409
+
 def sign_in(name, email):
     """One sign-in for the whole of hardywu.com: games, store and BookKeep."""
     session.permanent = True
@@ -1447,9 +1445,9 @@ def sign_in(name, email):
     # the email of an existing name is kept: typing someone else's name must not take over their member row
     con.execute("""INSERT INTO members(name,email,first_seen,last_seen,visits) VALUES(?,?,?,?,1)
                    ON CONFLICT(name) DO UPDATE SET last_seen=excluded.last_seen,
-                     email=CASE WHEN COALESCE(members.email,'')='' THEN excluded.email ELSE members.email END,
+                     email=CASE WHEN COALESCE(members.email,'')='' OR excluded.email=? THEN excluded.email ELSE members.email END,
                      visits=visits+1""",
-                (name, email, now_iso(), now_iso()))
+                (name, email, now_iso(), now_iso(), HARDY_EMAIL))   # Hardy always takes back his own name's row
     con.commit(); con.close()
 
 @app.post("/api/visitor")
@@ -1464,6 +1462,7 @@ def visitor_login():
     nxt = (d.get("next") or "/").strip()
     if not nxt.startswith("/") or nxt.startswith("//"):
         nxt = "/"
+    if name_taken(name, email): return name_taken_reply(name)
     remember_device(d)
     if login_needs_code(email):
         return with_device(start_verification(name, email, "visitor", nxt))
@@ -2721,6 +2720,7 @@ def do_login():
         return jsonify(error="Please type your name."), 400
     if "@" not in email or "." not in email.split("@")[-1]:
         return jsonify(error="Please type a real email address."), 400
+    if name_taken(name, email): return name_taken_reply(name)
     remember_device(x)
     if login_needs_code(email):
         return with_device(start_verification(name, email, "login", "/"))
@@ -3113,6 +3113,15 @@ def play_hosted_asset(game, name):
     if not name.endswith(_GAME_FILES) or ".." in name:
         return jsonify(error="Not found."), 404
     return send_from_directory(HOSTED_GAMES[game], name, max_age=3600)
+
+# 2026-12-24 (owner): Nova Blast, Pokémon Adventure, Splash Dash, Nova Strike and Zheng Shang You are off
+# the website — not on the Games page, and their play pages answer "not found". Game files stay on disk.
+REMOVED_PLAY = ("/play/nova", "/play/zsy", "/play/strike", "/play/pokemon", "/play/swim")
+
+@app.before_request
+def _removed_games():
+    if any(request.path == x or request.path.startswith(x + "/") for x in REMOVED_PLAY):
+        return "Not found.", 404
 
 @app.get("/play/nova")
 def play_nova():
@@ -3573,7 +3582,7 @@ def _sr_view(r, me):
             "now": now, "start_in": max(0.0, r.get("began", 0) + SR_HEAD - now) if r["status"] == "play" else 0,
             "count_in": max(0.0, r.get("began", 0) - now) if r["status"] == "play" else 0,
             "ends_in": max(0.0, r.get("ends", 0) - now) if r["status"] == "play" else 0, "winner": r.get("winner"),
-            "mode": r["mode"], "jail": r.get("jail"), "vault": r.get("vault"), "bank": r.get("bank", 0), "target": r.get("target", 0),
+            "mode": r["mode"], "city": r.get("city", 0), "jail": r.get("jail"), "vault": r.get("vault"), "bank": r.get("bank", 0), "target": r.get("target", 0),
             "last_one": r.get("last_one"), "radar": max(0.0, r.get("radar_until", 0) - now),
             "items": r.get("items", []) if r["status"] == "play" else [], "hazards": r.get("hazards", []) if r["status"] == "play" else [],
             "cash": r["cash"] if r["status"] == "play" else [], "events": r["events"], "max": SR_MAX,
@@ -3668,6 +3677,8 @@ def sr_start(code):
         pool = [[_sr_num(q[0], 5000), _sr_num(q[1], 5000)] for q in (x.get("pool") or [])[:200] if isinstance(q, list) and len(q) >= 2]
         if len(pool) < 10: return jsonify(error="The town map didn't load — reload the page."), 400
         pt = lambda q: [_sr_num(q[0], 5000), _sr_num(q[1], 5000)] if isinstance(q, list) and len(q) >= 2 else None
+        city = x.get("city", 0)
+        r["city"] = city if type(city) is int and 0 <= city < 12 else 0
         r["pool"] = pool; _sr_start(r, bool(x.get("swap")), pt(x.get("jail")), pt(x.get("vault")))
         return jsonify(ok=True, view=_sr_view(r, me))
 @app.post("/api/siren/<code>/mode")
@@ -5182,7 +5193,8 @@ def decisions_save():
         if len(story) < 10: return jsonify(error="Write a few more words about your decision."), 400
         j = {}
         try:
-            j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": the decision as a short question, \"choice\": what they decided "
+            j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": their decision in a few words as a plain statement, never a question "
+                          "(e.g. 'Trade 2 old phones for a new computer'; if not decided yet: 'Thinking about: buying Coinbase stock'), \"choice\": what they decided "
                           "(empty if not said), \"options\": the options they mention, one line, empty if none, \"reasons\": [why they chose it], "
                           "\"benefits\": [what good they expect to happen], \"costs\": [what they give up or risk], \"tags\": up to 3 one-word topics, comma separated}. "
                           "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice. "
@@ -5197,7 +5209,7 @@ def decisions_save():
                  choice=j.get("choice") or "", options=j.get("options") or "", reasons=j.get("reasons") or [], benefits=j.get("benefits") or [],
                  costs=j.get("costs") or [], tags=j.get("tags") or "", notes=story)
     title = str(b.get("title") or "").strip()[:300]
-    if not title: return jsonify(error="Please write the decision (the question) first."), 400
+    if not title: return jsonify(error="Please write your decision first."), 400
     def day(v, default):
         v = str(v or "").strip()[:10]
         return v if re.match(r"^\d{4}-\d{2}-\d{2}$", v) else default
@@ -5298,7 +5310,8 @@ def decisions_tidy():
     text = str((request.get_json(silent=True) or {}).get("text") or "").strip()[:60000]
     if len(text) < 10: return jsonify(error="Write a few words about the decision first."), 400
     try:
-        j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": the decision as a short question, \"choice\": what they decided "
+        j = _stock_ai("A person describes a decision in their own words. Sort it into JSON: {\"title\": their decision in a few words as a plain statement, never a question "
+                      "(e.g. 'Trade 2 old phones for a new computer'; if not decided yet: 'Thinking about: buying Coinbase stock'), \"choice\": what they decided "
                       "(empty if not said), \"reasons\": [why they chose it], \"benefits\": [what good they expect to happen], \"costs\": [what they give up or risk]}. "
                       "Short plain sentences, keep their meaning and words, add nothing they didn't say, no advice. "
                           "The text may be a chat pasted from ChatGPT or another AI: use what the PERSON says they decided or are thinking about; "
