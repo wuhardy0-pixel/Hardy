@@ -64,3 +64,4 @@ counts filament only (no postage, labour or electricity), so with free shipping 
 ## 2026-12-25 — prices lowered (Barbara: "the prices are too high")
 Shipping stays free. Crab gauge, click spinner, blep ball $13.99 → $9.99; flexi skeleton $14.99 → $10.99; paw spinner 3-pack $25.99 → $18.99; lunchbox $35.99 → $27.99; ruler $3.50 unchanged. These still cover plastic, postage and packaging; Hardy's hourly time is only partly paid (small items earn him about $2–4 each). Barbara will lower again if still too high.
 Later the same day (Barbara: "still too pricey"): paw spinner 3-pack $9.99; the other toys $5 less — click spinner and blep ball $4.99, flexi skeleton $5.99. With free shipping (~$5.50 postage) each of these now sells below its cost; Barbara's choice.
+Then: toys shown in the shop again (Toys and Fidgets categories back), and the Dual Ruler raised from $3.50 to $9.99 (Barbara).
