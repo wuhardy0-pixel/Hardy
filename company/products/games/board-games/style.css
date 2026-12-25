@@ -50,3 +50,10 @@ html[data-theme=space] .card b{color:#aefbff}
 @media (max-width:520px){#menu h1{font-size:30px}.panel{padding:16px}#cards{grid-template-columns:1fr 1fr;gap:10px}.card .em{font-size:40px}.card .ic{width:76px;height:76px;border-radius:20px}}
 /* the shared 🔊 button sits mid-left over the boards; move it to the bottom corner so it never covers a board */
 #hwMute{top:auto!important;bottom:12px!important;left:12px!important}
+/* online rooms */
+#online-box input{font:700 22px var(--font);width:6.5em;text-align:center;letter-spacing:.25em;text-transform:uppercase;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--cell);color:var(--ink)}
+.ol-code{font:800 46px var(--font);letter-spacing:.3em;color:var(--acc);margin:6px 0 10px;user-select:text;-webkit-user-select:text}
+.ol-players{list-style:none;padding:0;margin:8px 0;font-size:17px}.ol-players li{margin:4px 0}
+#netbar{text-align:center;color:var(--soft);font-size:14px;min-height:0}
+#netbar:not(:empty){margin:2px 0 4px}
+#netbar u{text-decoration-color:var(--acc);text-decoration-thickness:3px}

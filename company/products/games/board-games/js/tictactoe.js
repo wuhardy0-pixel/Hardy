@@ -32,16 +32,18 @@
   }
 
   BG.add({
-    id: "tictactoe", name: "Tic-Tac-Toe", emoji: "❌",
+    id: "tictactoe", name: "Tic-Tac-Toe", emoji: "❌", online: true,
     short: "X and O — three in a row",
     blurb: "Take turns putting your X or O on the grid. Three in a row — across, down or corner to corner — wins.",
     help: "<ul><li>X and O take turns marking an empty square.</li><li>Get <b>three in a row</b> — across, up and down, or corner to corner — to win.</li><li>If all nine squares fill up with no winner, it's a draw.</li><li>Who goes first swaps every game.</li><li>On Hard the computer never loses — can you get a draw?</li></ul>",
-    start(root, { mode, level }) {
+    start(root, { mode, level, net }) {
       const b = Array(9).fill("");
-      const first = games++ % 2 ? "O" : "X";
+      const on = mode === "online";
+      const first = on ? (net.round % 2 ? "X" : "O") : games++ % 2 ? "O" : "X";   // online: who starts swaps every round
       let turn = first, done = false, busy = false, alive = true;
-      const you = "X";
-      const name = (p) => mode === "cpu" ? (p === you ? "You" : "Computer") : "Player " + p;
+      const you = on ? (net.seat === 0 ? "X" : "O") : "X";   // online: seat 0 = X, seat 1 = O
+      const seatOf = (p) => (p === "X" ? 0 : 1);
+      const name = (p) => mode === "cpu" ? (p === you ? "You" : "Computer") : on ? (p === you ? "You" : net.name(seatOf(p))) : "Player " + p;
       const css = BG.el("style", { html: `
         .tt{--sz:min(27vw,22vh,150px);display:grid;grid-template-columns:repeat(3,var(--sz));gap:10px;padding:12px;background:var(--line);border-radius:22px}
         html[data-theme=space] .tt{background:#22e4ff33;box-shadow:0 0 26px #22e4ff33}
@@ -56,15 +58,15 @@
       cells.forEach((c) => grid.append(c));
       root.append(css, grid);
 
-      const say = () => { if (!done) BG.status(mode === "cpu" && turn !== you ? "Computer is thinking…" : `<b style="color:var(--${turn === "X" ? "p1" : "p2"})">${turn}</b> — ${name(turn)}${name(turn) === "You" ? "r" : "'s"} turn`); };
+      const say = () => { if (!done) BG.status(on && !net.state ? "Waiting for " + net.name(0) + " to start…" : on && turn !== you ? `<b style="color:var(--${turn === "X" ? "p1" : "p2"})">${turn}</b> — waiting for ${name(turn)}…` : mode === "cpu" && turn !== you ? "Computer is thinking…" : `<b style="color:var(--${turn === "X" ? "p1" : "p2"})">${turn}</b> — ${name(turn)}${name(turn) === "You" ? "r" : "'s"} turn`); };
       function put(i) {
         b[i] = turn; cells[i].textContent = turn; cells[i].className = "tt-c pop " + turn; BG.sound("move");
         const w = winner(b);
         if (w) {
           done = true; w.forEach((k) => cells[k].classList.add("win"));
-          const good = mode !== "cpu" || turn === you;
+          const good = mode === "local" || turn === you;
           BG.status(name(turn) + (name(turn) === "You" ? " win!" : " wins!"));
-          BG.over(good ? (mode === "cpu" ? "You win! 🎉" : name(turn) + " wins! 🎉") : "The computer wins", "Three in a row!", good ? "win" : "lose");
+          BG.over(good ? (mode === "local" ? name(turn) + " wins! 🎉" : "You win! 🎉") : on ? name(turn) + " wins" : "The computer wins", "Three in a row!", good ? "win" : "lose");
         } else if (b.every((x) => x)) { done = true; BG.status("It's a draw"); BG.over("It's a draw", "Nobody got three in a row.", "draw"); }
         else turn = turn === "X" ? "O" : "X";
         say();
@@ -73,12 +75,24 @@
         busy = true; say(); await BG.sleep(420); if (!alive) return;
         put(cpuMove(b, turn, level)); busy = false;
       }
-      function human(i) {
+      const snap = () => ({ b: b.slice(), turn, over: done });
+      function load(st) {   // online: the other player's move (or the first board)
+        if (!st || !alive) return;
+        const changed = b.map((x, i) => (x !== st.b[i] ? i : -1)).filter((i) => i >= 0);
+        if (changed.length === 1 && !b[changed[0]]) { turn = st.b[changed[0]]; put(changed[0]); return; }   // one new mark: place it here the same way
+        for (let i = 0; i < 9; i++) { b[i] = st.b[i]; cells[i].textContent = b[i]; cells[i].className = "tt-c " + b[i]; }
+        turn = st.turn; done = false; say();
+      }
+      async function human(i) {
         if (done || busy || (mode === "cpu" && turn !== you)) return;
+        if (on && (turn !== you || !net.state)) { BG.sound("bad"); return; }
         if (b[i]) { BG.sound("bad"); return; }
-        put(i); if (mode === "cpu" && !done) cpu();
+        put(i);
+        if (on) { busy = true; const ok = await net.send(snap(), done ? -1 : seatOf(turn)); busy = false; if (!ok) say(); return; }
+        if (mode === "cpu" && !done) cpu();
       }
       say(); if (mode === "cpu" && turn !== you) cpu();
+      if (on) { net.on(load); if (net.state) load(net.state); else if (net.host) net.send(snap(), seatOf(first)).then(say); }
       return { destroy() { alive = false; }, board: () => b.slice(), turn: () => turn, done: () => done, play: (i) => human(i), cpu: (lv) => cpuMove(b.slice(), turn, lv || level) };
     },
   });

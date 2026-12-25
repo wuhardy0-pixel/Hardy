@@ -71,14 +71,16 @@
   }
 
   BG.add({
-    id: "seabattle", name: "Sea Battle", emoji: "🚢",
+    id: "seabattle", name: "Sea Battle", emoji: "🚢", online: true,
     short: "Hide your ships, find theirs",
     blurb: "Hide your five ships on the sea, then take turns firing at your opponent's sea. Sink every ship to win.",
     help: "<ul><li>First, hide your 5 ships: tap a ship's name, then tap the sea. <b>Turn</b> flips it, <b>Shuffle</b> places them all for you.</li><li>Then take turns firing at a square on the other sea.</li><li><b>💥 Hit</b> means you found part of a ship — you fire again! <b>• Miss</b> is empty water and the turn passes.</li><li>When every square of a ship is hit, it <b>sinks</b>.</li><li>Sink all 5 ships to win.</li><li>2 players: pass the device when it says so, and don't peek!</li></ul>",
-    start(root, { mode, level }) {
+    start(root, { mode, level, net }) {
       let alive = true, phase = "place", turn = 0, busy = false, placingIdx = 0, vert = false;
-      const sides = mode === "cpu" ? [newSide("You"), newSide("Computer")] : [newSide("Player 1"), newSide("Player 2")];
-      let placer = 0;   // whose fleet is being placed
+      const on = mode === "online", me = on ? net.seat : 0;   // online: each browser hides its own fleet, seat 0 fires first
+      const sides = mode === "cpu" ? [newSide("You"), newSide("Computer")] : on ? [newSide(net.name(0)), newSide(net.name(1))] : [newSide("Player 1"), newSide("Player 2")];
+      let placer = me;   // whose fleet is being placed
+      let finished = false, seenShot = -1;
 
       const css = BG.el("style", { html: `
         .sb{--cz:min(8.2vw,34px);display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
@@ -173,6 +175,17 @@
       }
       function donePlacing() {
         BG.sound("click");
+        if (on) {
+          if (!net.state) return;
+          const mine = JSON.parse(JSON.stringify(sides[me].ships));
+          waitPlace();
+          net.update((st) => {
+            st.fleets[me] = mine;
+            if (st.fleets.every(Boolean)) { st.phase = "battle"; st.turn = 0; }
+            return { state: st, next: st.phase === "battle" ? 0 : -1 };
+          }).then((ok) => { if (ok) load(net.state); else BG.status("⚠️ That didn't go through — press Ready again."); });
+          return;
+        }
         if (mode === "cpu") { sides[1].ships = randomFleet(); startBattle(); }
         else if (placer === 0) { placer = 1; placingIdx = 0; vert = false; passScreen("Player 2", "Hand the device to Player 2 to hide their ships.", drawPlace); }
         else passScreen("Player 1", "Ready to battle! Hand the device to Player 1.", startBattle);
@@ -186,6 +199,7 @@
       // ---- battle ----
       function startBattle() { phase = "battle"; turn = 0; drawBattle(); }
       function drawBattle(flash) {
+        if (on) return drawOnline(flash);
         const me = sides[turn], them = sides[1 - turn];
         box.innerHTML = "";
         const left = them.ships.filter((s) => !sunk(s)).length;
@@ -208,7 +222,62 @@
         s.hits++; BG.sound("hit");
         return { hit: true, sunkShip: sunk(s) ? s : null, won: allSunk(target) };
       }
+      // ---- online ----
+      function waitPlace() {
+        box.innerHTML = "";
+        BG.status("Waiting for " + sides[1 - me].name + " to hide their ships…");
+        box.append(BG.el("div", { class: "sb-b" }, [BG.el("h3", { text: "Your fleet is ready" }), grid(sides[me], { own: true, small: true })]));
+      }
+      function drawOnline(flash) {
+        const them = sides[1 - me], mine = turn === me && phase === "battle";
+        box.innerHTML = "";
+        const left = them.ships.filter((x) => !sunk(x)).length;
+        if (!flash) BG.status(mine ? `Your turn — fire at ${them.name}'s sea!` : `Waiting for ${them.name} to fire…`);
+        const tg = grid(them, { aim: mine && !busy, onCell: fire }), og = grid(sides[me], { own: true, small: true });
+        if (flash) cellEl(flash.onOwn ? og : tg, flash.r, flash.c).classList.add("boom");
+        const roster = (side) => BG.el("div", { class: "sb-fleet" }, side.ships.map((x) => BG.el("small", { class: sunk(x) ? "gone" : "", text: `${x.name} (${x.len})` })));
+        box.append(BG.el("div", { class: "sb-boards" }, [
+          BG.el("div", { class: "sb-b" }, [BG.el("h3", { text: `${them.name}'s sea — ${left} ship${left === 1 ? "" : "s"} left` }), tg, roster(them)]),
+          BG.el("div", { class: "sb-b" }, [BG.el("h3", { text: "Your fleet" }), og, roster(sides[me])]),
+        ]));
+      }
+      const snap = (extra) => Object.assign({ phase: phase === "over" ? "battle" : phase, fleets: sides.map((x) => (x.ships.length ? x.ships : null)), shots: sides.map((x) => x.shots), turn, over: false, winner: -1, last: null }, extra || {});
+      function load(st) {
+        if (!st || !alive) return;
+        if (st.phase === "place") {
+          if (st.fleets[me]) waitPlace(); else if (phase !== "place") { phase = "place"; drawPlace(); }
+          return;
+        }
+        for (const i of [0, 1]) { sides[i].ships = JSON.parse(JSON.stringify(st.fleets[i])); sides[i].shots = JSON.parse(JSON.stringify(st.shots[i])); }
+        phase = "battle"; turn = st.turn;
+        const L = st.last;
+        if (L && L.n !== seenShot) {
+          seenShot = L.n;
+          if (L.by !== me) {
+            const at = COLS[L.c] + (L.r + 1), who = sides[L.by].name;
+            BG.sound(L.hit ? "hit" : "miss");
+            BG.status(L.hit ? (L.sunk ? `💥 ${who} sank your ${L.sunk}!` : `💥 ${who} hit you at ${at}!`) : `• ${who} missed at ${at}. ${st.over ? "" : "Your turn!"}`);
+            drawBattle({ r: L.r, c: L.c, onOwn: true });
+          } else drawBattle({ r: L.r, c: L.c });
+        } else drawBattle();
+        if (st.over && !finished) finish(st.winner);
+      }
+      async function fireOnline(r, c) {
+        if (phase !== "battle" || busy || turn !== me || finished) return;
+        const them = sides[1 - me];
+        if (them.shots[r][c]) { BG.sound("bad"); return; }
+        const res = shoot(them, r, c), at = COLS[c] + (r + 1);
+        seenShot = (net.state && net.state.last ? net.state.last.n : 0) + 1;
+        BG.status(res.hit ? (res.sunkShip ? `💥 ${at}: you sank the ${res.sunkShip.name}!` : `💥 ${at}: hit! Fire again.`) : `• ${at}: miss. ${them.name}'s turn.`);
+        if (!res.hit) turn = 1 - me;
+        drawBattle({ r, c });
+        const st = snap({ turn, over: !!res.won, winner: res.won ? me : -1, last: { n: seenShot, by: me, r, c, hit: res.hit, sunk: res.sunkShip ? res.sunkShip.name : "" } });
+        busy = true; const ok = await net.send(st, res.won ? -1 : turn); busy = false;
+        if (!ok) { BG.status("⚠️ That shot didn't go through."); return; }
+        drawBattle(); if (res.won) finish(me);
+      }
       async function fire(r, c) {
+        if (on) return fireOnline(r, c);
         if (phase !== "battle" || busy || (mode === "cpu" && turn === 1)) return;
         const them = sides[1 - turn];
         if (them.shots[r][c]) { BG.sound("bad"); return; }
@@ -237,17 +306,23 @@
         busy = false; turn = 0; drawBattle();
       }
       function finish(w) {
+        if (finished) return; finished = true;
         phase = "over";
         const shots = (s) => s.shots.flat().filter(Boolean).length;
-        const youWon = mode !== "cpu" || w === 0;
+        const youWon = on ? w === me : mode !== "cpu" || w === 0;
         box.innerHTML = "";
         box.append(BG.el("div", { class: "sb-boards" }, [0, 1].map((i) => BG.el("div", { class: "sb-b" }, [BG.el("h3", { text: sides[i].name + "'s fleet" }), grid(sides[i], { own: true, small: true })]))));
-        BG.status(sides[w].name + (sides[w].name === "You" ? " win!" : " wins!"));
-        BG.over(youWon ? (mode === "cpu" ? "You win! 🎉" : sides[w].name + " wins! 🎉") : "The computer wins",
+        BG.status(on && w === me ? "You win!" : sides[w].name + (sides[w].name === "You" ? " win!" : " wins!"));
+        BG.over(youWon ? (mode === "local" ? sides[w].name + " wins! 🎉" : "You win! 🎉") : on ? sides[w].name + " wins" : "The computer wins",
           `Every ship sunk in ${shots(sides[1 - w])} shots.`, youWon ? "win" : "lose");
       }
 
       drawPlace();
+      if (on) {
+        net.on(load);
+        if (net.state) load(net.state);
+        else if (net.host) net.send(snap({ phase: "place", fleets: [null, null] }), -1);
+      }
       return {
         destroy() { alive = false; },
         state: () => ({ phase, turn, sides }),

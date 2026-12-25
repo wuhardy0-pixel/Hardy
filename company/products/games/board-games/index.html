@@ -27,7 +27,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   </header>
   <main id="menu" class="scr on">
     <h1>Board Games</h1>
-    <p class="sub">Pick a game. Play the computer, or two players on one screen.</p>
+    <p class="sub">Pick a game. Play the computer, two players on one screen, or online with friends.</p>
     <div id="cards"></div>
   </main>
   <main id="setup" class="scr">
@@ -37,9 +37,11 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
       <div class="row" id="mode-row"></div>
       <div class="row" id="level-row"></div>
       <button class="big" id="go" type="button">Play</button>
+      <div id="online-box"></div>
     </div>
   </main>
   <main id="play" class="scr">
+    <div id="netbar"></div>
     <div id="status" aria-live="polite"></div>
     <div id="stage"></div>
   </main>

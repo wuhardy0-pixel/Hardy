@@ -361,14 +361,19 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
     id: "chess", name: "Chess", emoji: "♟️",
     short: "The classic battle of kings",
     blurb: "Every real chess rule — castling, en passant, promotion. Checkmate the other king to win.",
-    modes: ["cpu", "local"], levels: true, help: HELP,
-    start(root, { mode, level }) {
+    modes: ["cpu", "local"], levels: true, help: HELP, online: true,
+    start(root, { mode, level, net }) {
       if (!document.getElementById("chess-css")) document.head.append(BG.el("style", { id: "chess-css", text: CSS }));
       const pos = new Pos();
       const hist = [];            // moves played
       const keys = [pos.key()];   // position keys for repetition
-      let sel = -1, targets = [], over = false, token = 0, busy = false, dead = false, promo = null, lastThink = 0, maxThink = 0;
-      const human = () => mode === "local" || pos.side === 0;
+      let endInfo = null, sel = -1, targets = [], over = false, token = 0, busy = false, dead = false, promo = null, lastThink = 0, maxThink = 0;
+      // online (2026-12-25): seat 0 = White, seat 1 = Black; Black sees the board flipped
+      const online = mode === "online" && !!net;
+      const me = online ? (net.seat === 0 ? 0 : 1) : 0, flip = online && me === 1;
+      let state = null, ended = false, sending = false;
+      const human = () => online ? !!state && !state.over && !sending && pos.side === me && net.myTurn() : mode === "local" || pos.side === 0;
+      const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
       const wrap = BG.el("div", { class: "ch-wrap" });
       const capTop = BG.el("div", { class: "ch-caps" }), capBot = BG.el("div", { class: "ch-caps" });
@@ -376,12 +381,13 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
       const undoBtn = BG.el("button", { type: "button", text: "↶ Undo", onclick: undo });
       const cells = [];
       for (let i = 0; i < 64; i++) {
-        const row = i >> 3, col = i & 7, sq = (7 - row) * 16 + col;
+        const row = i >> 3, col = i & 7, sq = flip ? row * 16 + (7 - col) : (7 - row) * 16 + col;
         const cell = BG.el("div", { class: "ch-sq " + ((row + col) % 2 ? "d" : "l"), "data-sq": sqName(sq) });
         cell.addEventListener("click", () => clickSq(sq));
         cells[sq] = cell; board.append(cell);
       }
-      wrap.append(capTop, board, capBot, BG.el("div", { class: "ch-ctl" }, [undoBtn]));
+      wrap.append(capTop, board, capBot);
+      if (!online) wrap.append(BG.el("div", { class: "ch-ctl" }, [undoBtn]));
       root.append(wrap);
 
       function render() {
@@ -394,8 +400,8 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
           cell.classList.toggle("sel", sq === sel);
           cell.classList.toggle("chk", sq === chk);
           cell.innerHTML = "";
-          if ((sq >> 4) === 0) cell.append(BG.el("span", { class: "ch-co f", text: "abcdefgh"[sq & 7] }));
-          if ((sq & 7) === 0) cell.append(BG.el("span", { class: "ch-co r", text: String((sq >> 4) + 1) }));
+          if ((sq >> 4) === (flip ? 7 : 0)) cell.append(BG.el("span", { class: "ch-co f", text: "abcdefgh"[sq & 7] }));
+          if ((sq & 7) === (flip ? 7 : 0)) cell.append(BG.el("span", { class: "ch-co r", text: String((sq >> 4) + 1) }));
           if (p) cell.append(BG.el("span", { class: "ch-pc " + (p & BL ? "b" : "w"), text: g(p) }));
           if (targets.some((m) => m.t === sq)) cell.append(BG.el("span", { class: p || targets.some((m) => m.t === sq && m.fl === 1) ? "ch-ring" : "ch-dot" }));
         }
@@ -409,12 +415,15 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
           if (diff > 0) el.append(BG.el("span", { class: "adv", text: "+" + diff }));
         };
         const dw = score(took[0]) - score(took[1]);
-        fill(capTop, took[1], -dw); fill(capBot, took[0], dw);
+        if (flip) { fill(capTop, took[0], dw); fill(capBot, took[1], -dw); }
+        else { fill(capTop, took[1], -dw); fill(capBot, took[0], dw); }
         undoBtn.disabled = hist.length === 0;
         if (!over) {
           const who = pos.side ? "Black" : "White";
           const dot = '<span class="ch-pc ' + (pos.side ? "b" : "w") + '" style="font-size:1.1em">' + g(K | (pos.side ? BL : 0)) + "</span> ";
-          let txt = mode === "cpu" ? (pos.side ? "🤖 Computer is thinking…" : dot + "Your move (White)") : dot + who + "'s turn";
+          let txt = online ? (!state ? "Waiting for " + esc(net.name(0)) + "…"
+              : dot + (pos.side === me ? "Your turn (" + who + ")" : esc(net.name(pos.side)) + " is thinking… (" + who + ")"))
+            : mode === "cpu" ? (pos.side ? "🤖 Computer is thinking…" : dot + "Your move (White)") : dot + who + "'s turn";
           if (chk >= 0) txt += ' — <b style="color:var(--bad)">Check!</b>';
           BG.status(txt);
         }
@@ -456,14 +465,50 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
         BG.sound(m.cap ? "hit" : "move");
         render(); checkEnd();
         if (!over && mode === "cpu" && pos.side === 1) cpuTurn();
+        if (online) sendMove();
+      }
+
+      // ---------- online ----------
+      const snapshot = () => ({ fen: pos.fen(), hist: keys.slice(), moves: hist.map(uci), last: hist.length ? uci(hist[hist.length - 1]) : null,
+        over, result: over ? endInfo : null });
+      async function sendMove() {
+        const s = snapshot(); state = s; sending = true;
+        const ok = await net.send(s, me ^ 1);
+        sending = false;
+        if (dead) return;
+        if (ok) { if (s.over) finishOnline(s); render(); }
+        else if (net.state && net.state !== s) loadState(net.state, false);   // theirs arrived first
+      }
+      function loadState(s, fromThem) {
+        state = s; closePromo(); sel = -1; targets = [];
+        pos.load(START); hist.length = 0; keys.length = 0; keys.push(pos.key());
+        for (const u of s.moves || []) {
+          const m = pos.legal().find((x) => uci(x) === u);
+          if (!m) { console.error("chess: bad move in state", u); break; }
+          pos.make(m); hist.push(m); keys.push(pos.key());
+        }
+        if (s.fen && pos.fen() !== s.fen) console.error("chess: fen mismatch", pos.fen(), s.fen);
+        over = !!s.over; endInfo = s.result || null;
+        if (fromThem && hist.length) BG.sound(hist[hist.length - 1].cap ? "hit" : "move");
+        render();
+        if (s.over) finishOnline(s);
+      }
+      function finishOnline(s) {
+        if (ended || !s.result) return;
+        ended = true;
+        const r = s.result, mine = r.winner === me;
+        const res = r.winner < 0 ? "draw" : mine ? "win" : "lose";
+        const x = r.winner < 0 ? r.x : (r.winner ? "Black" : "White") + " wins — " + (mine ? "you beat " + esc(net.name(me ^ 1)) + "!" : esc(net.name(r.winner)) + " got you this time.");
+        BG.status(r.t + " " + x);
+        BG.over(r.t, x, res);
       }
 
       function checkEnd() {
         const legal = pos.legal();
-        let t = null, x = "", res = "draw";
+        let t = null, x = "", res = "draw", winner = -1;
         if (!legal.length) {
           if (pos.inCheck()) {
-            const winner = pos.side ^ 1;
+            winner = pos.side ^ 1;
             t = "Checkmate!"; x = (winner ? "Black" : "White") + " wins";
             if (mode === "cpu") { res = winner === 0 ? "win" : "lose"; x = winner === 0 ? "White wins — you beat the computer!" : "Black wins — the computer got you this time."; }
             else res = "win";
@@ -472,7 +517,8 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
         else if (keys.filter((k) => k === keys[keys.length - 1]).length >= 3) { t = "Draw"; x = "The same position came up three times."; }
         else if (pos.insufficient()) { t = "Draw"; x = "Not enough pieces left for anyone to checkmate."; }
         if (t) {
-          over = true;
+          over = true; endInfo = { t, x, winner };
+          if (online) return;   // finishOnline() runs once the move is kept by the server
           BG.status(t + " " + x);
           BG.over(t, x, res);
         }
@@ -491,7 +537,7 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
       }
 
       function undo() {
-        if (!hist.length || dead) return;
+        if (!hist.length || dead || online) return;
         token++; busy = false; closePromo();
         const back = () => { pos.unmake(hist.pop()); keys.pop(); };
         back();
@@ -502,6 +548,15 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
       }
 
       render();
+      if (online) {
+        net.on((s) => {
+          if (dead || !s) return;
+          if (state && JSON.stringify(s.moves) === JSON.stringify(state.moves)) { state = s; if (s.over) finishOnline(s); return; }   // our own move echoed back
+          loadState(s, true);
+        });
+        if (net.state) loadState(net.state, false);
+        else if (net.host) { state = snapshot(); render(); net.send(state, 0).then((ok) => { if (!ok && !dead && net.state) loadState(net.state, false); }); }
+      }
 
       return {
         destroy() { dead = true; token++; closePromo(); },
@@ -515,6 +570,8 @@ html[data-theme=space] .ch-co{opacity:1}html[data-theme=space] .ch-sq.l .ch-co{c
           closePromo(); doMove(m); return true;
         },
         undo,
+        get flipped() { return flip; },
+        get state() { return state; },
         get busy() { return busy; },
         get over() { return over; },
         get lastThink() { return lastThink; },

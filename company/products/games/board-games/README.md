@@ -40,3 +40,17 @@ Shell helpers: `BG.status(html)` (line above the board), `BG.over(title, text, "
 
 ## Test hooks
 `window.__bg` — `open(id)`, `start(mode, level)`, `menu()`, `inst` (the running game's returned object; each game adds its own helpers there).
+
+## Online (2026-12-25, Barbara: "add online play to board games")
+A game with `online: true` (and `onlineMax: 4` for more than 2 players) gets a third choice, **🌐 Online with friends**. The shell does the room: make a room (4-letter code) or join one, the lobby, Start (host only), the 🌐 bar with who's here and whose turn it is (underlined), "Play again" (the host starts a new round; the shell restarts every player's game), leaving. Server: `/api/board/*` in `corporate/server.py` (rooms in memory; names are hardywu.com usernames).
+
+The game gets `start(root, { mode: "online", net })`:
+- `net.seat` (0-based), `net.players[i].name`, `net.name(i)`, `net.host` (true for seat 0, who makes the first state), `net.state` (latest state or `null`), `net.next`, `net.myTurn()`.
+- **State** = one plain JSON object describing the whole game, including `over` (bool). Every move sends the full new state.
+- **First state:** if `net.host && !net.state`, the game builds it (shuffle, place, roll…) and calls `net.send(state, firstSeat)`. Everyone else shows "Waiting for …" until it arrives.
+- **A move:** `await net.send(newState, nextSeat)` → `true` if kept. `false` means someone moved first; their state has already arrived through `net.on`. If two players may act at the same time (e.g. both hiding ships), use `net.update(s => ({ state: changed(s), next }))`, which retries on the newest state.
+- **Other players' moves:** `net.on(state => …)` is called with every newer state (not with your own successful sends — draw those yourself straight away).
+- Only take input when it's this seat's turn. No Undo, no computer seats, no levels online.
+- **End:** each browser calls `BG.over(...)` itself when it sees `state.over` — `"win"` for the winner's seat, `"lose"` for the others, `"draw"`.
+- Hidden things (Sea Battle ships) are in the state both browsers get; just don't draw what this player mustn't see.
+- Test hooks: `__bg.online()` makes a room, `__bg.online(code)` joins, `__bg.go()` starts (host), `__bg.net`.

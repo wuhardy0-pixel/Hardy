@@ -82,14 +82,15 @@
   }
 
   BG.add({
-    id: "fourrow", name: "Four in a Row", emoji: "🔴",
+    id: "fourrow", name: "Four in a Row", emoji: "🔴", online: true,
     short: "Drop discs — get four in a line",
     blurb: "Take turns dropping discs into the board. First to line up four — across, up and down, or on a slant — wins.",
     help: "<ul><li>Tap a column to drop your disc. It falls to the lowest empty spot.</li><li>Get <b>four of your discs in a line</b> — across, up and down, or diagonal — to win.</li><li>Block your opponent when they have three in a line!</li><li>If the board fills up with no four in a line, it's a draw.</li></ul>",
-    start(root, { mode, level }) {
+    start(root, { mode, level, net }) {
       const b = Array.from({ length: H }, () => Array(W).fill(0));
       let turn = 1, done = false, busy = false, alive = true, history = [];
-      const names = mode === "cpu" ? { 1: "You", 2: "Computer" } : { 1: "Player 1", 2: "Player 2" };
+      const on = mode === "online", mine = on ? net.seat + 1 : 0;   // online: seat 0 = red (goes first), seat 1 = yellow
+      const names = mode === "cpu" ? { 1: "You", 2: "Computer" } : on ? { 1: mine === 1 ? "You" : net.name(0), 2: mine === 2 ? "You" : net.name(1) } : { 1: "Player 1", 2: "Player 2" };
       const dot = (p) => `<span class="dot" style="background:var(--p${p})"></span>`;
 
       const css = BG.el("style", { html: `
@@ -114,7 +115,7 @@
         for (let r = 0; r < H; r++) col.append(BG.el("div", { class: "fr-cell", "data-r": r }));
         cols.push(col); grid.append(col);
       }
-      const undoBtn = BG.el("button", { type: "button", text: "↶ Undo", onclick: undo });
+      const undoBtn = BG.el("button", { type: "button", text: "↶ Undo", onclick: undo, style: on ? { display: "none" } : {} });
       root.append(css, BG.el("div", { class: "fr" }, [grid, BG.el("div", { class: "fr-row" }, [undoBtn])]));
 
       function cell(r, c) { return cols[c].children[r]; }
@@ -130,7 +131,8 @@
       }
       function say() {
         if (done) return;
-        BG.status(mode === "cpu" && turn === 2 ? `${dot(2)} Computer is thinking…` : `${dot(turn)} ${names[turn]}${names[turn] === "You" ? "r" : "'s"} turn`);
+        if (on && !net.state) { BG.status("Waiting for " + net.name(0) + " to start…"); return; }
+        BG.status(mode === "cpu" && turn === 2 ? `${dot(2)} Computer is thinking…` : on && turn !== mine ? `${dot(turn)} Waiting for ${names[turn]}…` : `${dot(turn)} ${names[turn]}${names[turn] === "You" ? "r" : "'s"} turn`);
         undoBtn.disabled = !history.length || busy;
       }
       function drop(c) {
@@ -139,18 +141,32 @@
         const w = winLine(b, turn);
         if (w) {
           done = true; w.forEach(([rr, cc]) => cell(rr, cc).firstChild.classList.add("win"));
-          const youWon = mode !== "cpu" || turn === 1;
+          const youWon = on ? turn === mine : mode !== "cpu" || turn === 1;
           BG.status(`${dot(turn)} ${names[turn]} ${names[turn] === "You" ? "win" : "wins"}!`);
-          BG.over(youWon ? (mode === "cpu" ? "You win! 🎉" : names[turn] + " wins! 🎉") : "The computer wins", "Four in a row!", youWon ? "win" : "lose");
+          BG.over(youWon ? (mode === "local" ? names[turn] + " wins! 🎉" : "You win! 🎉") : on ? names[turn] + " wins" : "The computer wins", "Four in a row!", youWon ? "win" : "lose");
         } else if (full(b)) {
           done = true; BG.status("It's a draw"); BG.over("It's a draw", "The board is full.", "draw");
         } else turn = 3 - turn;
         say(); return true;
       }
+      const snap = () => ({ b: b.map((r) => r.slice()), turn, hist: history.slice(), over: done });
+      function load(st) {   // online: someone else's move (or the first board)
+        if (!st || !alive) return;
+        const prev = history.length;
+        for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) b[r][c] = st.b[r][c];
+        history = st.hist.slice(); turn = st.turn; done = false;
+        if (history.length === prev + 1) {   // one new disc: take it off and drop it again, so it falls, sounds and ends the game here too
+          const c = history.pop(), r = lowest(b, c) + 1;
+          turn = b[r][c]; b[r][c] = 0;   // whoever owns that disc moved
+          drop(c);
+        } else { paint(); done = !!st.over; say(); }
+      }
       async function human(c) {
         if (done || busy || (mode === "cpu" && turn === 2)) return;
+        if (on && (turn !== mine || !net.state)) { BG.sound("bad"); return; }
         if (lowest(b, c) < 0) { BG.sound("bad"); return; }
         drop(c);
+        if (on) { busy = true; const ok = await net.send(snap(), done ? -1 : turn - 1); busy = false; if (!ok) say(); return; }
         if (mode === "cpu" && !done) {
           busy = true; say(); await BG.sleep(450); if (!alive) return;
           drop(cpuMove(b, 2, level)); busy = false; say();
@@ -165,6 +181,11 @@
         paint(); say(); BG.sound("click");
       }
       paint(); say();
+      if (on) {
+        net.on(load);
+        if (net.state) load(net.state);
+        else if (net.host) net.send(snap(), 0).then(() => say());
+      }
       return {
         destroy() { alive = false; },
         board: () => b.map((r) => r.slice()), turn: () => turn, done: () => done,
