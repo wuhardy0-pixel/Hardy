@@ -60,3 +60,6 @@ threshold (one $5.50 label covers several small items), sell small items as kits
 Hardy: ruler at $3.50, worked out as $0.03 per gram × weight ÷ (1 − 0.8), i.e. filament cost with an 80 % margin.
 $3.50 matches a ruler of about 23.3 g, so the catalog weight was changed from the 30 g estimate to 23.3 g. This rule
 counts filament only (no postage, labour or electricity), so with free shipping the ruler sells below its full cost.
+
+## 2026-12-25 — prices lowered (Barbara: "the prices are too high")
+Shipping stays free. Crab gauge, click spinner, blep ball $13.99 → $9.99; flexi skeleton $14.99 → $10.99; paw spinner 3-pack $25.99 → $18.99; lunchbox $35.99 → $27.99; ruler $3.50 unchanged. These still cover plastic, postage and packaging; Hardy's hourly time is only partly paid (small items earn him about $2–4 each). Barbara will lower again if still too high.

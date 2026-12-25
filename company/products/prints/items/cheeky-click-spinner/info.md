@@ -3,7 +3,7 @@
 Hardy's own design, made from scratch on 2026-10-31 (it is not based on anyone else's files). Barbara: change anything freely.
 
 - **Sell this?** yes, once the first test print works
-- **Price:** $13.99
+- **Price:** $9.99
 - **Colours:** the body is the customer's colour. The hub and eyes are White, the pupils Black, the tongues Red. That's 4 filaments.
 - **Files:** load all five STLs together as one object with parts, and give each part its colour:
   - spinner_body.stl: the customer's colour
