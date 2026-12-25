@@ -30,6 +30,9 @@ html[data-theme=space] #ttl{color:#aefbff}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin-top:22px}
 .card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px;border-radius:20px;text-align:center}
 .card .em{font-size:52px;line-height:1}
+.card .ic{width:96px;height:96px;border-radius:24px;object-fit:cover;box-shadow:0 4px 10px rgba(120,70,20,.18);transition:transform .2s}
+.card:hover .ic{transform:scale(1.06) rotate(-2deg)}
+html[data-theme=space] .card .ic{box-shadow:0 0 14px rgba(0,229,255,.35)}
 .card b{font:700 18px var(--font);color:var(--acc2)}
 html[data-theme=space] .card b{color:#aefbff}
 .card small{color:var(--soft)}
@@ -44,6 +47,6 @@ html[data-theme=space] .card b{color:#aefbff}
 #help-body h2{text-align:center;margin-bottom:8px}
 #help-body li{margin:4px 0}
 .dot{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-1px}
-@media (max-width:520px){#menu h1{font-size:30px}.panel{padding:16px}#cards{grid-template-columns:1fr 1fr;gap:10px}.card .em{font-size:40px}}
+@media (max-width:520px){#menu h1{font-size:30px}.panel{padding:16px}#cards{grid-template-columns:1fr 1fr;gap:10px}.card .em{font-size:40px}.card .ic{width:76px;height:76px;border-radius:20px}}
 /* the shared 🔊 button sits mid-left over the boards; move it to the bottom corner so it never covers a board */
 #hwMute{top:auto!important;bottom:12px!important;left:12px!important}

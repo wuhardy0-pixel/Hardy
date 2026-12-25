@@ -115,7 +115,8 @@
   function boot() {
     const cards = $("cards");
     games.forEach((g) => cards.append(BG.el("button", { type: "button", class: "card", "data-game": g.id, onclick: () => { BG.sound("click"); openSetup(g); } },
-      [BG.el("span", { class: "em", text: g.emoji }), BG.el("b", { text: g.name }), BG.el("small", { text: g.short || g.blurb })])));
+      // drawn icons instead of emoji (Barbara, 2026-12-25: "icons need to look better"); the emoji shows if the picture can't load
+      [BG.el("img", { class: "ic", src: "img/" + g.id + ".jpg", alt: "", onerror: (e) => e.target.replaceWith(BG.el("span", { class: "em", text: g.emoji })) }), BG.el("b", { text: g.name }), BG.el("small", { text: g.short || g.blurb })])));
     $("back").onclick = () => { if ($("menu").classList.contains("on")) location.href = /hardywu\.com$/.test(location.hostname) ? "https://hardywu.com/games/" : "/games"; else toMenu(); };
     $("go").onclick = () => { BG.sound("click"); start(); };
     $("again").onclick = () => { $("over").classList.remove("on"); start(); };
