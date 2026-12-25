@@ -84,6 +84,7 @@ html,body{height:100%;margin:0;background:radial-gradient(900px 600px at 50% 30%
 .mode{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}
 .mode button{font-size:15px;padding:10px 16px;margin:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;opacity:.75}
 .mode button.on{background:var(--gold);color:var(--ink);opacity:1}
+.mode button{display:inline-flex;align-items:center;gap:8px}.mode .mi{width:38px;height:38px;border-radius:10px;object-fit:cover}  /* drawn icons instead of 📱🌐 (Barbara, 2026-12-25) */
 .hidden{display:none!important}
 .txt{width:100%;max-width:340px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;box-sizing:border-box;display:block;margin:0 auto}
 .two{display:flex;gap:10px;max-width:340px;margin:10px auto 0}
@@ -252,7 +253,7 @@ html[data-theme=cozy] #hand .card.sel.can{box-shadow:0 0 0 3px #ef8a5a,0 10px 16
 <div class="overlay" id="start"><div>
   <h1>争上游<small>Zheng Shang You · "jun shong yo"</small></h1>
   <p>Get rid of all your cards first. House rules, the family way.<br><span style="color:rgba(255,255,255,.55)">18 cards each, dealt truly at random; extra cards sit out.</span></p>
-  <div class="mode"><button id="modeLocal" class="on">📱 One phone</button><button id="modeOnline">🌐 Online room</button></div>
+  <div class="mode"><button id="modeLocal" class="on"><img class="mi" src="art/mode_phone.jpg" alt="">One phone</button><button id="modeOnline"><img class="mi" src="art/mode_online.jpg" alt="">Online room</button></div>
   <div id="localPanel">
   <div style="font-size:13px;color:rgba(255,255,255,.7)">How many players?</div>
   <div class="pick" id="pick"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4" class="on">4</button><button data-n="5">5</button></div>

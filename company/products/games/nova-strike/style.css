@@ -244,7 +244,8 @@ html[data-theme=cozy] #rotate-hint{color:#3a3150;text-shadow:0 1px 0 #fff}
 .tagline{font-size:1.15rem;max-width:720px;margin:0 auto 6px}
 .modes{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
 .mode-btn{display:flex;flex-direction:column;align-items:center;gap:6px;width:330px;padding:22px 18px!important;font-size:1.5rem!important}
-.mode-btn .mi{font-size:2.6rem}.mode-btn small{font-family:Inter,sans-serif;font-size:.95rem;line-height:1.45;opacity:.85;text-shadow:none}
+.mode-btn .mi{font-size:2.6rem}
+img.mi{width:84px;height:84px;border-radius:20px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.18)}  /* drawn icons instead of 🚀 (Barbara, 2026-12-25) */.mode-btn small{font-family:Inter,sans-serif;font-size:.95rem;line-height:1.45;opacity:.85;text-shadow:none}
 .mode-btn:disabled{opacity:.6;cursor:wait}
 #start-screen,#map-screen{width:min(1100px,92%);box-sizing:border-box}
 #map-worlds{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
