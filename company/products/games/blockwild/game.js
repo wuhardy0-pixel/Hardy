@@ -8622,7 +8622,7 @@ function netPMesh(id,name,look){
   const M=c=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.c=new THREE.Color(c);mats.push(m);return m;};
   const B=(w,h,d,m,x,y,z,par)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(par||g).add(b);return b;};
   if(name!==null){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");x.font="bold 34px sans-serif";const w=Math.min(250,x.measureText(name).width+24);x.fillStyle="rgba(0,0,0,.55)";x.fillRect((256-w)/2,6,w,52);x.fillStyle="#fff";x.textAlign="center";x.fillText(name,128,44);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(1.6,.4,1);sp.position.y=2.35;g.add(sp);}
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,depthWrite:false}));sp.scale.set(1.6,.4,1);sp.position.y=2.35;sp.renderOrder=6;g.add(sp);g.userData.tagS=sp;}
   // armour pieces: hidden until the player wears them; netArm colours them
   const AM=()=>{const m=M(0xffffff);return m;},am=[AM(),AM(),AM(),AM()],armP=[[B(.54,.225,.54,am[0],0,.405,0,head),B(.54,.24,.06,am[0],0,.26,.25,head)],[B(.54,.76,.32,am[1],0,1.11,0),...arms.map(A=>B(.24,.36,.26,am[1],0,-.14,0,A))],legs.map(Lg=>B(.27,.5,.27,am[2],0,-.27,0,Lg)),legs.map(Lg=>B(.27,.2,.29,am[3],0,-.66,-.01,Lg))];
   armP.forEach(L=>L.forEach(b=>b.visible=false));
@@ -8693,6 +8693,7 @@ function petsDraw(dt){for(const id in NET.P){const o=NET.P[id];if(!o.pets)contin
 // sneak — head, arms and legs stay joined to the body, nothing is squashed, and they are under one block tall so they fit the tunnels they crawl through
 function netPose(o,f,dt){const g=o.g,U=g.userData,cr=!!(f&2)&&!(f&8),fl=!!(f&4)&&!(f&8),sw=!!(f&8);const tx=sw?-1.25:fl?-.18:0;
   U.cr=(U.cr||0)+((cr?1:0)-(U.cr||0))*Math.min(1,dt*10);const c=U.cr<.002?0:U.cr;
+  if(U.tagS)U.tagS.position.y=2.35-1.05*c;   // 2026-12-25 (Barbara: "when you crouch your name tag disappears"): the tag drops with the crouch and always draws on top, so a tunnel ceiling never hides it
   const a=1.12*c,ca=Math.cos(a),sa=Math.sin(a),oz=.42*c,hipT=.78-.36*c,ty=hipT-.78*ca,tz=.78*sa+oz;
   U.torso.rotation.x=sw?0:(c>0?-a:U.torso.rotation.x+(tx-U.torso.rotation.x)*Math.min(1,dt*10));U.torso.position.set(0,c>0?ty:0,c>0?tz:0);
   U.head.position.set(0,ty+1.494*ca,tz-1.494*sa);for(let j=0;j<2;j++){const sd=j?1:-1;U.arms[j].position.set(sd*.335,ty+1.41*ca,tz-1.41*sa);U.legs[j].position.set(sd*.114,.75-.33*c,oz);

@@ -165,3 +165,4 @@
 - 2026-12-25 Villagers change into five Halloween costume styles, Santa hats and scarves, spring flower crowns and summer sun hats with garlands. Existing head and torso joints carry seasonal outfits.
 - 2026-12-25 Replaced timed seasons with saved sunrise and sleep days, 24 per season. Added a holiday calendar, six celebrations including seven Kwanzaa days, ordinary village clothes, date-specific gifts and Creative skips. Old festival saves retain their current claims.
 - 2026-12-25 Added family holiday schedules and animated activities for ten celebrations, including house-to-house candy exchanges, unwrapping toy bears and a New Year countdown. Props are temporary and do not consume player resources.
+- 2026-12-25 Friend name tags stay visible when the friend crouches: the tag drops down with the crouch and always draws on top of blocks, so a tunnel roof no longer hides it.
