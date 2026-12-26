@@ -1287,7 +1287,7 @@ function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=b
         for(let u=-4;u<=4;u++)for(let w=0;w<=6;w++){const eu=Math.abs(u)===4,ew=w===0||w===6;Q(u,w,f,ID.POLISHEDANDESITE);if(eu||ew)for(let y=f+1;y<=f+4;y++)Q(u,w,y,eu&&ew?ID.LAPISBLOCK:y===f+4?ID.BLUEWOOL:ID.WHITETERRACOTTA);Q(u,w,f+5,ID.SMOOTHSTONE);}
         for(const u of [-3,-2,2,3])for(let y=f+2;y<=f+3;y++)Q(u,0,y,ID.GLASS);door(Q,f,e);
         Q(-1,3,f+6,ID.BLUEGLASS);Q(0,3,f+6,ID.LAMP);Q(1,3,f+6,ID.REDGLASS);   // the light on the roof
-        Q(-3,2,f+1,ID.POLISHEDANDESITE);Q(-2,2,f+1,ID.POLISHEDANDESITE);Q(-3,1,f+1,ID.BARREL);Q(-3,5,f+1,ID.CHEST);Q(-2,5,f+1,ID.BOOKSHELF);Q(-3,3,f+1,ID.TV);Q(0,3,f+5,ID.LEDLIGHT);Q(-3,1,f+4,ID.SECURITYCAMERA);
+        Q(-3,2,f+1,ID.POLISHEDANDESITE);Q(-2,2,f+1,ID.POLISHEDANDESITE);Q(-3,1,f+1,ID.BARREL);Q(-3,5,f+1,ID.CHEST);Q(-2,5,f+1,ID.BOOKSHELF);Q(-3,3,f+1,ID.TV);Q(-2,2,f+2,ID.WIFIROUTER);Q(0,3,f+5,ID.LEDLIGHT);Q(-3,1,f+4,ID.SECURITYCAMERA);
         for(let w=3;w<=5;w++)for(let y=f+1;y<=f+3;y++)Q(1,w,y,ID.IRONBARS);for(let u=1;u<=3;u++)for(let y=f+1;y<=f+3;y++)Q(u,3,y,ID.IRONBARS);Q(3,5,f+1,ID.BED);   // the jail cell
       });const j=W(2,4),o=W(0,-1),c=W(3,-3);police={jail:[j[0],L.f+1,j[1]],out:[o[0],L.f+1,o[1]],car:[c[0],heightAt(c[0],c[1])+1,c[1],Math.atan2(L.ax,L.az)]};
       for(const u of [-1,1]){const [gx,gz]=W(u,-1);cops.push({x:gx,y:L.f+1,z:gz,face:Math.atan2(L.qx,L.qz)});}return;}
@@ -1313,7 +1313,8 @@ function makeVillage(cx,cz,bio,rx,rz){const R=(i)=>h2(rx*101+i,rz*37-i),desert=b
       door(Q,f,e);for(const u of [-3,-2,2,3])Q(u,-1,f+1,FL[Math.floor(R(460+i*4+u+3)*FL.length)]);
       // downstairs: kitchen, table, bookshelf, sofa and TV
       Q(-3,5,f+1,ID.FURNACE);Q(-2,5,f+1,ID.SMOKER);Q(-1,5,f+1,ID.CRAFTINGTABLE);Q(-3,4,f+1,ID.BARREL);Q(-1,3,f+1,ID.OAKFENCE);Q(-3,1,f+1,ID.BOOKSHELF);
-      Q(3,1,f+1,ID.TV);Q(2,5,f+1,sofa);Q(3,5,f+1,sofa);Q(0,3,f+4,ID.LEDLIGHT);
+      Q(3,1,f+1,ID.TV);Q(2,1,f+1,ID.WIFIROUTER);Q(2,5,f+1,sofa);   // 2026-12-25 every home has Wi-Fi next to its TV
+      Q(3,5,f+1,sofa);Q(0,3,f+4,ID.LEDLIGHT);
       // the elevator (Space goes up, C goes down)
       Q(3,3,f,ID.ELEVATOR);Q(3,3,f+4,ID.ELEVATOR);
       // upstairs: two bedrooms' worth of beds, a chest, a bookshelf, a plant
