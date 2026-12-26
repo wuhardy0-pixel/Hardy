@@ -125,6 +125,9 @@ PORTFOLIO = {
             "lantern-keep": {"name": "Lantern Keep", "emoji": "🏰",
                 "desc": "A strategy tower defense: pick a hero, 10 towers with 3 upgrade paths each, damage types and tower combos, research and blessings, 13 kinds of enemies including diggers, hidden ones and siege rams, 8 maps (night, snow, river, castle siege), endless mode and challenges.",
                 "link": "/play/keep/", "link_label": "Play"},
+            "board-games": {"name": "Board Games", "emoji": "🎲",   # 2026-12-24
+                "desc": "Five board games in one: Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon (buy streets, build houses, collect rent). Play the computer on Easy, Medium or Hard, 2 players on one screen, or online with friends.",
+                "link": "/play/board/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
         "blurb": "3D prints and robots, made to order — pick your colors and see it before you buy.",
@@ -2189,7 +2192,7 @@ def dest(tgt):
 # short login addresses: logbook.hardywu.com, lognovab.hardywu.com, …
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
                "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "marketwatch": "logmarket", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
-               "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim","3d": "log3d", "": "log"}
+               "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim", "boardgames": "logboard","3d": "log3d", "": "log"}
 LOGIN_SHORT["decisiontracker"] = "logdecide"       # Decision Tracker (2026-12-13; was Stock Tracker, logstocks)
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
 _SHORT_TO_KEY["logstocks"] = "decisiontracker"     # old Stock Tracker sign-in address still works
@@ -2210,7 +2213,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash","/news": "newstracker", "/market": "marketwatch"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash", "/play/board": "boardgames","/news": "newstracker", "/market": "marketwatch"}
 PLAY_KEYS["/decisions"] = "decisiontracker"        # Decision Tracker (2026-12-13): served here, sign-in logdecide
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
@@ -2431,7 +2434,7 @@ def portfolio_section(section):
 GAME_TAGLINES = {"football-sim": "Broadcast-style 3D football with fictional clubs", "nova-blast": "Neon space shooter, a boss every fifth wave",
     "critter-quest": "32 critters to catch and evolve", "zheng-shang-you": "The family card game", "elemental-latin": "Throw fire with “ignem iacio”",
     "elementum": "Spells, monsters and math — build up from nothing", "nova-strike": "A fast-paced space shooter", "cmind-freecell": "A calm game of FreeCell",
-    "pokemon-adventure": "Creatures to catch and battle", "siren-run": "Outrun the police in a cartoon getaway car", "lantern-keep": "Build towers, upgrade them, hold the gate", "splash-dash": "Swim in rhythm and race for gold","blockwild": "Dig, collect and build an endless block world"}
+    "pokemon-adventure": "Creatures to catch and battle", "siren-run": "Outrun the police in a cartoon getaway car", "lantern-keep": "Build towers, upgrade them, hold the gate", "board-games": "Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon", "splash-dash": "Swim in rhythm and race for gold","blockwild": "Dig, collect and build an endless block world"}
 
 def games_page():
     cards = "".join(
@@ -2577,7 +2580,7 @@ def require_passcode():
                             "/api/track", "/api/feedback", "/api/me", "/api/username", "/signout", "/api/order",
                             "/api/products", "/api/agent/order", "/openapi.json", "/llms.txt", "/robots.txt",
                             "/.well-known/ucp", "/terms")
-                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/fifa/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
+                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/fifa/") or p.startswith("/api/board/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
                       or p.startswith("/item/") or p.startswith("/decide-files/"))   # the Decision Tracker's home-screen icon + manifest
         if p == "/stocks" or (p == "/decisions" and on_real_site() and (request.host or "").split(":")[0].lower() != "play.hardywu.com"):
@@ -3097,18 +3100,19 @@ HOSTED_GAMES = {"strike": GAMES_DIR / "nova-strike", "pokemon": GAMES_DIR / "pok
                 "freecell": GAMES_DIR / "cmind-freecell",   # FreeCell too (2026-12-02), copied from Hardy's itch.io build
                 "siren": GAMES_DIR / "siren-run",   # 2026-12-03 Barbara: "post on website"
                 "keep": GAMES_DIR / "lantern-keep",
-                "swim": GAMES_DIR / "splash-dash"}   # 2026-12-05 Barbara: "make a swimming game"   # 2026-12-03 Barbara: "make a strategy tower defense game"
+                "swim": GAMES_DIR / "splash-dash",
+                "board": GAMES_DIR / "board-games"}   # 2026-12-24 Barbara: "board games so like connect four tic tac toe chess battleship monoply"   # 2026-12-05 Barbara: "make a swimming game"   # 2026-12-03 Barbara: "make a strategy tower defense game"
 _GAME_FILES = (".js", ".css", ".png", ".jpg", ".webp", ".mp3", ".wav", ".json")
 
-@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim):game>")
+@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board):game>")
 def play_hosted_noslash(game):
     return redirect(f"/play/{game}/")
 
-@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim):game>/")
+@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board):game>/")
 def play_hosted(game):
     return _nocache(send_from_directory(HOSTED_GAMES[game], "index.html", max_age=0))
 
-@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim):game>/<path:name>")
+@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board):game>/<path:name>")
 def play_hosted_asset(game, name):
     if not name.endswith(_GAME_FILES) or ".." in name:
         return jsonify(error="Not found."), 404
@@ -3384,6 +3388,7 @@ def _sr_look(x):
     car = car if re.fullmatch(r"[a-z]{2,12}", car) else "bubble"
     return car, int(_sr_num(x.get("cz"), 0xffffff)), int(_sr_num(x.get("sp"), 0xffffff))
 def _sr_name(x, fallback):
+    if visitor(): return public_name(fallback)[:16]   # 2026-12-25: signed in = the hardywu.com username (see _bw_name)
     n = re.sub(r"[<>&\"'\x00-\x1f]", "", str(x.get("name") or "")).strip()
     return (n or public_name(fallback))[:14]
 def _sr_new_player(r, name, look, pick="any", bot=False):
@@ -3627,6 +3632,15 @@ else:
     from meridian import meridian as northstar_rooms
 app.register_blueprint(northstar_rooms)
 
+if __package__:
+    from .midnight_dash import register as register_midnight_dash
+else:
+    from midnight_dash import register as register_midnight_dash
+register_midnight_dash(app, public_name)
+
+import sys as _sys
+_sys.modules[northstar_rooms.import_name].name_for = lambda: public_name("")   # 2026-12-25: museum crew show usernames
+
 @app.post("/api/siren/create")
 def sr_create():
     x = request.get_json(silent=True) or {}
@@ -3748,6 +3762,9 @@ def _bw_code():
         c = "".join(_secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(4))
         if c not in BW_ROOMS: return c
 def _bw_name(x):
+    # 2026-12-25 (Barbara: the username under your name in the hardywu.com menu "should be their name for multiplayer"):
+    # signed in = always that username, whatever the game sends; a typed name only counts for someone not signed in
+    if visitor(): return public_name("Player")[:16]
     n = re.sub(r"[<>&\"'\x00-\x1f]", "", str(x.get("name") or "")).strip()
     return (n or public_name("Player"))[:14]
 def _bw_event(r, k, **kw):
@@ -3760,7 +3777,7 @@ def _bw_player(r, x, host=False):
     names = {p["name"].lower() for p in _bw_live(r)}; name = _bw_name(x); base = name
     for i in range(2, 20):
         if name.lower() not in names: break
-        name = f"{base[:11]}{i}"
+        name = f"{base[:13]}{i}"
     p = {"id": pid, "name": name, "token": _secrets.token_urlsafe(12), "seen": _time.time(), "s": None, "left": False, "host": host}
     r["players"].append(p); return p
 def _bw_players(r):
@@ -4153,6 +4170,105 @@ def fs_leave(code):
         r[side]["left"] = True
         if side == "host": r["closed"] = True
         else: r["host"]["box"].append({"k": "bye"})
+        return jsonify(ok=True)
+
+# ============================ Board Games online (2026-12-25) ==================
+# Barbara: "add online play to board games". A room = a 4-letter code, up to 2 seats (Town Tycoon 4) and the
+# game's whole state as the players' browsers describe it. Whoever moves posts the new state with the version
+# they last saw; it's kept only if nobody moved in between and it was their turn ("next" seat, -1 = anyone).
+# Names are hardywu.com usernames (_bw_name). Memory only, gone after 3 quiet hours.
+BGR_ROOMS, _bgr_lock = {}, threading.Lock()
+BGR_GAMES = {"fourrow": 2, "tictactoe": 2, "chess": 2, "seabattle": 2, "tycoon": 4}
+BGR_STATE_MAX = 80_000
+def _bgr_here(p, now=None): return not p["left"] and (now or _time.time()) - p["seen"] < 20
+def _bgr_view(r, seat):
+    now = _time.time()
+    return dict(ok=True, code=r["code"], game=r["game"], max=r["max"], status=r["status"], ver=r["ver"], next=r["next"],
+                state=r["state"], seat=seat, host=r["host"], round=r["round"],
+                players=[dict(seat=i, name=p["name"], here=_bgr_here(p, now)) for i, p in enumerate(r["players"])])
+def _bgr_auth(code, x):
+    r = BGR_ROOMS.get((code or "").upper()[:6])
+    if not r: return None, None, (jsonify(error="That room is gone. Make a new one."), 404)
+    try: seat = int(x.get("seat"))
+    except (TypeError, ValueError): return r, None, (jsonify(error="Join the room first."), 401)
+    if not (0 <= seat < len(r["players"])) or r["players"][seat]["token"] != x.get("token"): return r, None, (jsonify(error="That seat isn't yours."), 403)
+    p = r["players"][seat]; p["seen"] = r["touched"] = _time.time(); p["left"] = False
+    return r, seat, None
+def _bgr_seat(r, x):
+    names = {p["name"].lower() for p in r["players"]}; name = base = _bw_name(x)
+    for i in range(2, 20):
+        if name.lower() not in names: break
+        name = f"{base[:13]}{i}"
+    r["players"].append({"name": name, "token": _secrets.token_urlsafe(12), "seen": _time.time(), "left": False})
+    return len(r["players"]) - 1
+@app.post("/api/board/create")
+def bgr_create():
+    x = request.get_json(silent=True) or {}
+    game = str(x.get("game") or "")
+    if game not in BGR_GAMES: return jsonify(error="Pick a game first."), 400
+    with _bgr_lock:
+        now = _time.time()
+        for c in [c for c, q in BGR_ROOMS.items() if now - q["touched"] > 3 * 3600]: BGR_ROOMS.pop(c, None)
+        if len(BGR_ROOMS) > 300: return jsonify(error="Too many rooms open right now — try again soon."), 429
+        while True:
+            code = "".join(_secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(4))
+            if code not in BGR_ROOMS: break
+        r = BGR_ROOMS[code] = {"code": code, "game": game, "max": BGR_GAMES[game], "status": "lobby", "ver": 0, "next": -1,
+                               "state": None, "host": 0, "round": 0, "players": [], "touched": now}
+        seat = _bgr_seat(r, x)
+        return jsonify(token=r["players"][seat]["token"], **_bgr_view(r, seat))
+@app.post("/api/board/join/<code>")
+def bgr_join(code):
+    x = request.get_json(silent=True) or {}
+    with _bgr_lock:
+        r = BGR_ROOMS.get((code or "").upper()[:6])
+        if not r: return jsonify(error="No room with that code. Check the letters with your friend."), 404
+        if r["status"] != "lobby": return jsonify(error="That game has already started."), 409
+        now = _time.time()
+        if len(r["players"]) >= r["max"]: return jsonify(error=f"That room is full ({r['max']} players)."), 409
+        seat = _bgr_seat(r, x); r["touched"] = now
+        return jsonify(token=r["players"][seat]["token"], **_bgr_view(r, seat))
+@app.post("/api/board/<code>/start")
+def bgr_start(code):
+    x = request.get_json(silent=True) or {}
+    with _bgr_lock:
+        r, seat, err = _bgr_auth(code, x)
+        if err: return err
+        if seat != r["host"]: return jsonify(error="The host starts the game."), 403
+        if sum(_bgr_here(p) for p in r["players"]) < 2: return jsonify(error="Wait for a friend to join."), 409
+        r.update(status="play", state=None, next=r["host"], round=r["round"] + 1); r["ver"] += 1
+        return jsonify(**_bgr_view(r, seat))
+@app.post("/api/board/<code>/move")
+def bgr_move(code):
+    if (request.content_length or 0) > BGR_STATE_MAX: return jsonify(error="That move is too big."), 413
+    x = request.get_json(silent=True) or {}
+    with _bgr_lock:
+        r, seat, err = _bgr_auth(code, x)
+        if err: return err
+        if r["status"] != "play": return jsonify(error="The game hasn't started."), 409
+        if x.get("ver") != r["ver"]: return jsonify(conflict=True, **_bgr_view(r, seat)), 409
+        waited = r["players"][r["next"]] if 0 <= r["next"] < len(r["players"]) else None
+        gone = waited is not None and (waited["left"] or _time.time() - waited["seen"] > 60)   # left on their own turn: others may skip them
+        if r["next"] not in (-1, seat) and not gone: return jsonify(error="It isn't your turn.", **_bgr_view(r, seat)), 403
+        nx = x.get("next")
+        r["next"] = nx if isinstance(nx, int) and -1 <= nx < len(r["players"]) else -1
+        r["state"] = x.get("state"); r["ver"] += 1
+        return jsonify(**_bgr_view(r, seat))
+@app.post("/api/board/<code>/poll")
+def bgr_poll(code):
+    x = request.get_json(silent=True) or {}
+    with _bgr_lock:
+        r, seat, err = _bgr_auth(code, x)
+        if err: return err
+        if x.get("ver") == r["ver"] and r["status"] == "play":     # nothing new: just who's still here
+            return jsonify(ok=True, same=True, ver=r["ver"], players=_bgr_view(r, seat)["players"])
+        return jsonify(**_bgr_view(r, seat))
+@app.post("/api/board/<code>/leave")
+def bgr_leave(code):
+    x = request.get_json(silent=True, force=True) or {}
+    with _bgr_lock:
+        r, seat, err = _bgr_auth(code, x)
+        if not err: r["players"][seat]["left"] = True
         return jsonify(ok=True)
 
 # ============================ News Tracker ====================================

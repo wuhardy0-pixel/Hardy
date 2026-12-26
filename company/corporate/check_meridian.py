@@ -69,9 +69,27 @@ for chapter, pair in enumerate(pairs, 3):
     for seat in range(4):
         result=tick(seat,'vote','Tomas')
     assert result['view']['choice']=='Tomas'
-    if chapter in (3,4,6,8,10):
-        for seat,(x,z) in enumerate(result['gates']):
-            assert tick(seat,'gate',seat,[-1,x,z,0,0])['view']['gate']==seat+1
+    assert result['view']['phase']=='road'
+    assert tick(0,'gate',0,[-1,999,999,0,0])['view']['gate']==0
+    for seat,(x,z) in enumerate(result['gates']):
+        assert tick(seat,'gate',seat,[-1,x,z,0,0])['view']['gate']==seat+1
     assert all(tick(i)['view']['phase']=='done' for i in range(4))
 assert len(tick(3)['view']['history'])==11
-print('PASS 4 investigators from Northstar through Geneva, all 20 new locks, 5 relay routes, journals and ballots')
+print('PASS 4 investigators from Northstar through Geneva, all 20 new locks, 10 relay routes, journals and ballots')
+
+j=req('host',chapter=1)
+code=j['code']
+members=[j]+[req('join',code=code) for _ in range(3)]
+for seat in range(3):
+    assert tick(seat,'m_clue',seat)['view']['mclues']==list(range(seat+1))
+assert tick(3,'m_link')['view']['mlinked']
+assert tick(0,'m_solve','012')['view']['msolved']
+assert tick(1,'m_take')['view']['phase']=='vote'
+for seat in range(4):
+    result=tick(seat,'vote','Inez')
+assert result['view']['phase']=='road'
+for seat,(x,z) in enumerate(result['gates']):
+    assert tick(seat,'gate',seat,[-1,x,z,0,1])['view']['gate']==seat
+    assert tick(seat,'gate',seat,[-1,x,z,0,0])['view']['gate']==seat+1
+assert tick(0)['view']['phase']=='done'
+print('PASS shared museum clues, vote and Paris relay')

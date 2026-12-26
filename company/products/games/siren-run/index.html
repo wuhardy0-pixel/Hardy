@@ -233,6 +233,84 @@ body.indoors #tBrk:after{content:'▼';font-size:26px}
 @media(max-width:650px){#railBar{bottom:1%;font-size:10px}#railBar button{font-size:11px;padding:6px}#casebook{width:93vw;padding:15px}}
 </style>
 <div id="railBar" hidden><span id="railState"></span> <button id="railDesk">Case</button><button id="railChat">Talk</button><button id="railVoice">Mic off</button></div>
+<style>
+body.touring .hud,body.touring #journalBtn,body.touring #roomBar,body.touring #useRoom,body.touring #railBar{display:none!important}
+#worldHud{font:600 14px/1.3 system-ui;color:white;position:fixed;inset:0;z-index:11;pointer-events:none}
+#worldHud button,#wcMap{cursor:pointer;pointer-events:auto}
+#worldHud button{border:1px solid #ffffff32;border-radius:9px;color:#fff;background:#0a1a29eb;font:600 13px system-ui;padding:9px 13px}
+#worldHud button:hover{background:#176455}
+#wcInfo,#wcActions,#wcSpeedBox,#wcNotice,#wcMap{position:absolute}
+#wcInfo,#wcSpeedBox,#wcNotice{background:#071827e8;border:1px solid #ffffff30;box-shadow:0 5px 23px #0002;border-radius:15px;padding:12px 17px}
+#wcInfo{left:17px;top:17px;min-width:215px}
+#wcName{font:italic 900 27px Arial;letter-spacing:-1px}
+#wcSub,#wcCount,#wcKeys{font-size:12px;color:#b6d2e4}
+#wcCount{float:right;color:#ffd485;margin:8px 0 0 12px}
+#worldHud #wcGoal{border:0;background:transparent;padding:10px 0 1px;color:#7ff3d8;font-size:15px}
+#wcDist{margin-left:10px;color:#f9dfa1}
+#wcActions{right:17px;top:17px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:52%}
+#wcSpeedBox{bottom:22px;right:20px;text-align:right}
+#wcSpeed{font:italic 900 30px Arial}
+#wcKeys{margin-top:7px}
+#wcBoost{height:4px;background:#74f3d2;margin:7px 0 0 auto;border-radius:5px}
+#wcMap{bottom:22px;left:17px;width:min(24vw,215px);border:2px solid #ffffff85;border-radius:50%;box-shadow:0 6px 23px #0005}
+#wcMap.wide{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(90vw,75vh);border-radius:20px;z-index:3}
+#wcNotice{bottom:14%;left:50%;transform:translateX(-50%);color:#fbe8bc;text-align:center}
+#worldHud #wcDash{background:#93ffe0;color:#052538;font-weight:900}
+#worldHud #wcCut{background:#ffcb55;color:#151525}
+#wcRace{color:#ffda83;font:bold 14px/1.4 system-ui;font-variant-numeric:tabular-nums;max-width:235px;margin-top:5px}
+#wcNotice:empty{display:none}
+#casebook.worldList{width:min(575px,95vw)}
+#casebook.worldList button{display:inline-block;width:48%;margin-right:2%;white-space:pre-line;font-size:13px;vertical-align:top}
+#casebook.worldList button::first-line{font-size:17px;font-weight:800}
+#title #wcStart{color:#061a23;background:#80efd6;border-radius:9px;margin:0 0 10px;font:bold 16px Arial}
+body.touch #wcSpeedBox{bottom:46%;font-size:12px;padding:6px}
+body.touch #wcSpeed{font-size:18px}
+body.touch #wcKeys{display:none}
+body.touch #wcMap:not(.wide){bottom:175px;width:min(25vw,134px)}
+@media(max-width:750px){#wcInfo{left:6px;top:6px;min-width:120px;max-width:44%;padding:8px}#wcActions{right:6px;top:6px;max-width:49%;gap:2px}#wcCount,#wcSub,#wcKeys{display:none}#worldHud button{font-size:11px;padding:6px}#worldHud #wcGoal{font-size:12px}#wcName{font-size:20px}#wcDist{font-size:11px}}
+@media(max-height:490px){body.touch #wcMap:not(.wide){bottom:94px;width:80px}}
+</style>
+<style>
+#dashRoom{box-sizing:border-box;width:min(440px,94vw);border:1px solid #6cebd68c;border-radius:22px;color:white;background:linear-gradient(145deg,#182840,#071326);padding:24px;font:600 15px/1.45 system-ui;max-height:92dvh}
+#dashRoom::backdrop{background:#041126ae;backdrop-filter:blur(5px)}
+#dashRoom h2{font:italic 900 29px system-ui;margin:0 0 8px}
+#dashRoom p{font-size:14px;color:#b1c7dd}
+#dashRoom button,#dashRoom input,#dashRoom select{font:700 15px system-ui;border:1px solid #ffffff30;padding:12px;border-radius:10px;background:#101c32;color:white;cursor:pointer}
+#dashRoom input{width:125px;text-transform:uppercase;letter-spacing:2px}
+#dashRoom select{width:49%}
+#dashRoom #drStart,#dashRoom #drHost,#dashRoom #drJoin,#title #drTitle,#worldHud #drOpen{color:#061726;background:#8dffe5}
+#dashRoom button:disabled{opacity:.5}
+#drCode{font:900 27px monospace;letter-spacing:4px;color:#ffdc8b;user-select:all}
+#drError{color:#ffab90}
+#drList{margin:15px 0;font-size:16px;line-height:2}
+#drHud{position:absolute;left:17px;top:159px;color:white;border-radius:12px;padding:9px 14px;background:#08162ee6;font:700 13px/1.6 system-ui}
+#drHud:empty{display:none}
+#drList div,#drHud div{display:flex;gap:15px;justify-content:space-between}
+body.dashParty :is(#wcDash,#drOpen,#wcCities,#wcLight,#wcFoot,#wcCut){display:none!important}
+@media(max-width:750px),(max-height:490px){#drHud{left:6px;top:122px;font-size:10px;padding:5px}#drHud div{gap:5px}}
+</style>
+<dialog id="dashRoom" aria-labelledby="drHeading">
+<h2 id="drHeading">Midnight Dash</h2>
+<section id="drChoose">
+<p>Private races for 2–4 players. Everyone drives their own car. Dodge traffic and outrun the police. Stay 7 m ahead of your patrol to protect your nitro. Drift or pass traffic close to refill it. Every gate counts.</p>
+<select id="drCity" aria-label="Race city"></select> <button id="drHost">Create race</button>
+<p>Already have an invite?</p>
+<input id="drInput" maxlength="6" placeholder="CODE" aria-label="Race code" autocomplete="off"> <button id="drJoin">Join race</button>
+</section>
+<section id="drParty" hidden>
+<div id="drCode"></div><button id="drCopy">Copy code</button>
+<div id="drList"></div><p id="drStatus"></p>
+<button id="drStart">Start race</button>
+</section>
+<p id="drError" role="status"></p><button id="drExit">Back</button>
+</dialog>
+
+<section id="worldHud" hidden>
+<div id="wcInfo"><span id="wcCount"></span><strong id="wcName"></strong><div id="wcSub"></div><button id="wcGoal" title="Cycle landmarks"></button><span id="wcDist"></span><div id="wcRace" hidden></div></div>
+<canvas id="wcMap" width="600" height="600" aria-label="Open map and select a junction"></canvas>
+<div id="drHud"></div><div id="wcActions"><button id="drOpen">Race friends</button><button id="wcDash" title="B · timed run with ghost replay">Midnight Dash</button><button id="wcCut" hidden>Skip gate · G</button><button id="wcCities">Cities</button><button id="wcExpand">Map</button><button id="wcLight"></button><button id="wcFoot">Exit car</button><button id="wcView">View</button><button id="wcReset">Recover</button><button id="wcLeave">Title</button></div>
+<div id="wcSpeedBox"><span id="wcSpeed"></span><div id="wcBoost"></div><div id="wcKeys">Shift boost · Space drift · M map · V view</div></div><div id="wcNotice"></div>
+</section>
 <div id="roomBar"><strong id="placeName"></strong><div><div id="placeHint"></div><small>WASD walk · E use · Space jump · Chase paused</small></div><button id="viewMode">First person</button><button id="roomExit">Exit ↗</button></div>
 <div class="hud panel" id="topL"><img id="jobPic" alt="" style="display:none" onerror="this.style.display='none'"><div id="cash">$0</div><div id="job">Find a 🦹 bandit — look for the yellow light</div><div id="stars">☆☆☆☆☆</div><div id="disgT" style="display:none;font-weight:900;color:#d0479a"></div><div id="itemT" style="display:none;font-weight:900;color:#7a3cff"></div><div id="evade"><b></b><span>🫥 Out of sight…</span></div><div id="rankLine"><span id="rankT"></span><div class="bar"><i id="xpBar"></i></div></div><div id="worldT"></div></div>
 <div class="hud panel" id="mapBox"><canvas id="map" width="300" height="300"></canvas></div>
@@ -265,7 +343,7 @@ body.indoors #tBrk:after{content:'▼';font-size:26px}
   <div class="eyebrow">NIGHT SHIFT &nbsp; / &nbsp; 01</div>
   <h1>SIREN <span>RUN</span></h1>
   <p>Survive 90 seconds, then reach the green hideout.<br>The Meridian Conspiracy • Florence to Geneva · 1–4</p>
-  <button id="storyStart" style="background:#ffc66b;color:#10192b;padding:9px 12px;border-radius:10px;margin:0 8px 8px 0;font:bold 14px Arial">01 Museum</button><button id="museumCoop" style="background:#ffe2a8;color:#10192b;padding:9px 12px;border-radius:10px;margin:0 8px 8px 0;font:bold 14px Arial">01 Museum · 1–4</button><button id="trainStart">02 Northstar</button> <button id="atlasStart" style="color:#142134;background:#8de9d1">03–12 World</button><br><select id="trip" aria-label="Game mode"></select><div class="launch"><button id="rush">90s Pursuit ↗</button><button id="playBtn">Drive</button></div>
+  <button id="drTitle">Race friends</button> <button id="wcStart">Explore 12 cities ↗</button><br><button id="storyStart" style="background:#ffc66b;color:#10192b;padding:9px 12px;border-radius:10px;margin:0 8px 8px 0;font:bold 14px Arial">01 Museum</button><button id="museumCoop" style="background:#ffe2a8;color:#10192b;padding:9px 12px;border-radius:10px;margin:0 8px 8px 0;font:bold 14px Arial">01 Museum · 1–4</button><button id="trainStart">02 Northstar</button> <button id="atlasStart" style="color:#142134;background:#8de9d1">03–12 World</button><br><select id="district" aria-label="Solo and hosted game city" style="background:#142434;color:#91f6da;border-radius:9px;padding:7px;font-weight:bold"></select> <select id="trip" aria-label="Game mode"></select><div class="launch"><button id="rush">90s Pursuit ↗</button><button id="playBtn">Drive</button></div>
   <p><button id="onlineBtn">Online</button> <button id="garageBtn2">Garage</button> <button id="progBtn2">Progress</button> <button id="ctrlBtn2">Controls</button></p>
   <details><summary>Graphics &amp; audio</summary>
   <label>Quality <select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label>
@@ -317,7 +395,8 @@ body.indoors #tBrk:after{content:'▼';font-size:26px}
   <p><button class="big" id="bOk">▶ Keep driving</button> <button id="bGarage">🔧 Garage</button></p>
 </div></div>
 <script src="three.min.js"></script>
-<script src="game.js?v=20261219mcoop"></script>
+<script src="city-drive.js?v=20261225pursuit"></script>
+<script src="game.js?v=20261225pursuit"></script>
 <script>window.FEEDBACK_GAME="Siren Run";window.FEEDBACK_POS=innerWidth<=600?{right:"14px",top:"172px"}:{right:"178px",top:"14px"};</script>
 <script src="/track.js" defer></script>
 </body></html>

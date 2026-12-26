@@ -44,3 +44,14 @@
 
 - 2026-12-19 Released Chapters 03–12, three spaces per city, 20 locks, optional records, 5 city-grid relays and 5 Geneva outcomes. Local Chromium used scripted locations and gate positions for the full run and keyboard movement for the Florence workshop transition. Tested four-service-seat continuity separately.
 - 2026-12-19 Barbara: "make the siren run museum multi player" — 01 Museum · 1–4: chapter 1 in Meridian rooms (shared exhibits/connection/compass, Inez/Seven crew vote, four-gate relay, continue to Northstar). Solo 01 Museum unchanged.
+
+- 2026-12-20 Added solo city drives for all twelve chapters with separate road networks, landmarks, traffic, walking, routing and saved discoveries. Checked connectivity and sampled road clearance across all twelve maps in Chromium.
+
+- 2026-12-21 Connected jobs, challenges, races, all 12 chapter getaways and competitive rooms to the city maps. Added UV, eclipse timing and knock puzzles, an animated hidden archive and a new clue in the museum. Checked 48 relay junctions, 192 door approaches and solo and multiplayer browser flows.
+- 2026-12-25 Barbara: online chase name = the hardywu.com username. The online screen shows "Others see you as <username>" (from /api/me) instead of a name box; the server (_sr_name) uses the username for anyone signed in.
+
+- 2026-12-25 Added Midnight Dash to solo city drives with neon gates, timed runs, streak rewards, gate skips and personal ghost replays. Checked course generation for all cities and tested the race in Florence in Chromium.
+
+- 2026-12-25 Added private Midnight Dash races for 2–4 friends across 12 cities with server gate checks, shared countdown, map dots, live standings, podium and rematches. Verified simulated four-driver races in all cities, two browser clients in Florence and a temporary Tokyo room on the live server.
+
+- 2026-12-25 Added synchronized Midnight Dash traffic, one pursuing police unit per racer, tag penalties, distance sirens and an adaptive chase camera. Tested server pursuits and traffic routes in all twelve cities, two browser clients in Florence, traffic impact and rematch.

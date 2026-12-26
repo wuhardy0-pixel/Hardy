@@ -87,3 +87,9 @@ History before 2026-09-10: see `../products/apps/bookkeep/TASKS.md` (the server 
 - 2026-12-24 Barbara: removed the play testers "Play Tester", "Leo" and "owen" from who visited (activity.json) and members; a copy of what was removed is in data/removed/.
 - 2026-12-24 Barbara: a second copy of everything — copy_everything.py, run hourly by launchd job com.hardywu.copy, writes ~/HardyWu-Copy/everything_copy.db (all tables of the main database + every other file in data/ in a `files` table; log in copy.log). Swapped in only when complete and checked.
 - 2026-12-24 Barbara: one sign-in name per person — name_taken() refuses a name already used by another email (case/spaces ignored) on /api/visitor and /api/login; "Hardy Wu" always belongs to HARDY_EMAIL, who takes the members row back. Tested live with refusals only (no codes sent).
+- 2026-12-24 Board Games added at /play/board/ (sign-in logboard.hardywu.com) and on the Games page with two covers.
+- 2026-12-25 Multiplayer names: _bw_name/_sr_name return public_name() for anyone signed in (Blockwild, Siren Run, Football Sim online); Elementum already did. Tested with a throwaway database; health OK after restart.
+
+- 2026-12-25 Added private Midnight Dash races for 2–4 friends across 12 cities with server gate checks, shared countdown, map dots, live standings, podium and rematches. Verified simulated four-driver races in all cities, two browser clients in Florence and a temporary Tokyo room on the live server.
+
+- 2026-12-25 Added synchronized Midnight Dash traffic, one pursuing police unit per racer, tag penalties, distance sirens and an adaptive chase camera. Tested server pursuits and traffic routes in all twelve cities, two browser clients in Florence, traffic impact and rematch.

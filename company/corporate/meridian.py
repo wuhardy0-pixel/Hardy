@@ -11,7 +11,24 @@ meridian = Blueprint("meridian", __name__)
 rooms = {}
 lock = threading.Lock()
 roles = ["Historian", "Analyst", "Scout", "Engineer"]
-gates = [[448, 320], [448, 384], [512, 384], [512, 448]]
+# 2026-12-25 (Barbara: "midnight museum add names"): the server sets this to give each crew member their
+# hardywu.com username (never a real name) — the only account detail used here.
+name_for = lambda: ""
+# Consecutive junctions on the chapter district graph, rounded to metres.
+CITY_GATES = {
+    1: [[115,0],[213,3],[186,103],[103,186]],  # Paris
+    2: [[-111,0],[-192,-13],[-307,-11],[-301,92]],  # London
+    3: [[111,0],[238,-7],[348,-6],[467,-5]],  # Florence
+    4: [[-111,0],[-213,9],[-243,107],[-266,214]],  # Venice
+    5: [[101,33],[203,32],[142,153],[37,224]],  # Rome
+    6: [[-111,0],[-251,9],[-240,109],[-199,214]],  # Cairo
+    7: [[111,0],[208,21],[270,133],[305,233]],  # Istanbul
+    8: [[-129,0],[-239,-3],[-219,85],[-172,147]],  # Vienna
+    9: [[111,0],[277,-8],[258,96],[111,107]],  # Prague
+    10: [[-111,0],[-175,2],[-265,-1],[-181,109]],  # Tokyo
+    11: [[111,0],[195,17],[184,138],[195,242]],  # Athens
+    12: [[-111,0],[-257,11],[-243,108],[-97,204]],  # Geneva
+}
 papers = [
     "HISTORY  /  In 1610 Galileo observed Io, Europa, Ganymede and Callisto around Jupiter. Count these satellites, not all those known today.",
     "CIPHER  /  The letters WXEV were shifted FORWARD through the alphabet by the number of satellites on the 1610 plate. Reverse that shift. Wrap A back to Z.",
@@ -78,14 +95,7 @@ episodes = {
 
 
 def route_for(chapter):
-    if chapter == 2:
-        return gates
-    dx = 1 if chapter%2 else -1
-    dz = 1 if chapter in (3,4,7,8,11) else -1
-    # Start at the common depot and stay on city intersections.
-    paths = [[(1,0),(1,1),(2,1),(2,2)],[(1,0),(2,0),(2,1),(1,1)],
-             [(1,0),(1,1),(1,2),(0,2)],[(1,0),(2,0),(3,0),(3,1)]]
-    return [[384+64*x*dx,320+64*y*dz] for x,y in paths[(chapter-3)%4]]
+    return CITY_GATES[chapter]
 
 
 def record_case(r):
@@ -154,7 +164,7 @@ def act(r, p, a, now):
         x, z = route_for(r["chapter"])[r["gate"]]
         if not p["foot"] and p["car"] == -1 and math.hypot(p["x"]-x, p["z"]-z) < 12:
             r["gate"] += 1
-            if r["gate"] == len(gates):
+            if r["gate"] == len(route_for(r["chapter"])):
                 record_case(r)
     elif op == "repair" and r["phase"] == "road" and type(value) is int and 0 <= value < len(r["crew"]):
         target = r["crew"][value]
@@ -238,7 +248,7 @@ def room_request(op):
         if op in ("host","join"):
             if len(r["crew"]) >= 4 or r["phase"] != "train":
                 return jsonify(error="Full room or train departed. Reconnect with your original tab."),409
-            p = dict(id=len(r["crew"]),secret=secrets.token_hex(24),seen=now,frames=[],hand=[],vote="",
+            p = dict(id=len(r["crew"]),name=re.sub(r"[<>&\"'\x00-\x1f]","",str(name_for() or ""))[:16],secret=secrets.token_hex(24),seen=now,frames=[],hand=[],vote="",
                      x=0,z=3,h=0,car=0,foot=True,mic=False,aid=0,seq=0)
             r["crew"].append(p)
         elif op == "sync":
@@ -263,10 +273,7 @@ def room_request(op):
             a_opt,b_opt=("Inez","Seven") if r["chapter"]==1 else ("Evelyn","Tomas")
             count=sum(q["vote"]==b_opt for q in online)
             r["choice"]=online[0]["vote"] if count*2==len(online) else (b_opt if count*2>len(online) else a_opt)
-            if r["chapter"] in (5,7,9,11,12):
-                record_case(r)
-            else:
-                r["phase"]="road"
+            r["phase"]="road"
         frame = a.get("frame")
         if p["mic"] and isinstance(frame,str) and len(frame)==8536 and re.fullmatch(r"[A-Za-z0-9+/]{8534}==",frame):
             for listener in online:
@@ -274,6 +281,7 @@ def room_request(op):
                     listener["frames"] = (listener["frames"]+[[p["id"],frame]])[-6:]
         view={k:v for k,v in r.items() if k not in ("crew","seen")}
         view["crew"]=[{k:v for k,v in q.items() if k not in ("secret","frames","seen","hand","seq")} for q in online]
+        view["names"]=[q.get("name","") for q in r["crew"]]
         view["owners"]=[owner(r,n,now)["id"] for n in range(4)]
         view["docs"]={str(n):episodes.get(r["chapter"],(None,papers))[1][n] for n in set(p["hand"]+r["shared"])}
         frames,p["frames"]=p["frames"],[]

@@ -1,5 +1,27 @@
 # Siren Run
 
+## Midnight Dash with friends · December 25, 2026
+
+Choose **Race friends** from the title screen or a city drive. The host chooses any city, creates a private room and shares its six-character code. Friends enter the code in Race friends and choose Join race. Start with two to four drivers. The room shares a four-second countdown and ranks racers by gates cleared, then distance to the next gate. The server times the finish. Drift for nitro and take every gate. Each racer has a pursuing patrol. Staying within 6.5 metres for 0.55 seconds costs nitro, momentum and streak progress. The patrol then holds back for 4.5 seconds. Traffic follows 22 synchronized routes per round. Passing close recharges nitro while impacts slow the driver. Friends can pass through each other. Gate skips and personal ghosts remain solo features. The host can start a rematch once everyone has seen results.
+
+Run corporate/check_midnight_dash.py with the corporate virtual environment to test the rooms. Keep COURSES in corporate/midnight_dash.py aligned with layout and dashCourse when streets change.
+
+## Midnight Dash · December 25, 2026
+
+Choose Explore 12 cities, pick a city and press B or Midnight Dash. Follow the mint route through the gates before time runs out. High-speed near misses and sustained drifts recharge nitro and increase the finish payout. A collision breaks your streak. Spend a streak of two or more with G or Skip gate to bypass one intermediate gate. R restarts and B quits. Your fastest run per city is saved locally as a purple ghost for the next race.
+
+## Mission cities and the museum · December 21, 2026
+
+Choose a city beside the mode on the title screen for jobs, races and solo challenges. Competitive hosts can choose the map in the lobby before Start or a rematch. Everyone receives the same city and junction coordinates. Chapter getaways use the story location automatically, including London for Northstar. All twelve chapters now have a four-gate relay. When changing streets, keep the gate coordinates in corporate/meridian.py aligned with the road graph.
+
+In the Midnight Museum, inspect the harbor painting, wind the orrery and decipher the courier’s knocks. Each discovery illuminates a socket above the bookcase. Listen for a sliding shelf and look behind the compass. In co-op, the evidence and the archive opening are shared, so teammates can split up.
+
+## City drives · December 20, 2026
+
+Choose **Explore 12 cities** on the title screen. These solo districts use original, compressed street networks inspired by each chapter city. Campaign relays and multiplayer use the same layouts. Follow the mint line or click the destination to cycle through six sights per city. Discoveries save locally and pay $75 each, with $400 for the sixth.
+
+Drive or walk with WASD or arrows. Shift boosts or sprints, Space drifts and Enter gets out or back in near the car. M opens the city map. Click a road to route to a junction. V changes camera, L changes lighting, R recovers the car and Esc opens the city picker during title-screen drives.
+
 ## Midnight Museum co-op · December 19, 2026
 On the title screen choose **01 Museum · 1–4** (the gold **01 Museum** button stays solo, unchanged). Create a private room or join with a friend's ten-character invite: it is chapter 1 of the same Meridian room system as Northstar (`/api/siren/meridian/*`, `meridian.py`, chapter 1). The crew starts at the ORBIT door; press **E** to go in. Everyone sees each other walking in the museum. Any exhibit a teammate examines, the "connect the exhibits" step and the compass rings count for the whole crew (`m_clue`, `m_link`, `m_solve`, `m_take`). Taking the compass starts a crew vote, Inez or Seven (earliest connected seat breaks a tie). Then everyone drives the same four-gate relay as Northstar; any driver can take the next gate. Completing it marks the solo case done (`save.eclipse`) and pays $650 / $500 once, and the lead can take the crew straight on to **Northstar** together.
 

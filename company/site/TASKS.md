@@ -29,3 +29,4 @@
 - 2026-10-29: Section pages (AI Apps, Games) lose the "← hardywu.com" link (Barbara); the logo goes home. Style files load with a version tag so browsers never show a stale copy.
 - 2026-11-18 Barbara: new game covers — every game on the Games page has two painted covers (Gemini, from real screenshots of the game): cute pastel for the Cozy style, neon for Space; the style switch swaps them (clay.css .th-cozy/.th-space, server.py cover_imgs). Files site/images/item_<slug>_<style>.jpg (~45–100 KB), script site/tools/game_covers.py. www rebuilt; checked both styles on the Games page and a game page.
 - 2026-11-18: Barbara: Elemental Latin taken off the website (Games page, its game page, sitemap). The game files and /play/latin stay.
+- 2026-12-25: Twisty Blep Ball and Cheeky Click Spinner retired from the shop (catalog retired flag); shop rebuilt, shop + server restarted, www rebuilt and pushed (8032c6b).
