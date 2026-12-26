@@ -4005,6 +4005,56 @@ BW_INV_BODIES = ["dragon", "wolf", "fox", "cat", "rabbit", "panda", "polarbear",
 def _bw_num(v, lo, hi, d):
     try: return max(lo, min(hi, float(v)))
     except (TypeError, ValueError): return d
+# 2026-12-25 (Barbara: "like s2g the youtuber and anime searches"): the Blockwild TV's 🔍 search. Reads YouTube's own results page
+# with Restricted Mode on (the PREF f2=8000000 cookie, YouTube's family filter), keeps only videos, caches each search 30 min, 300 searches a day per person.
+import urllib.request as _yt_ur, urllib.parse as _yt_up
+_bw_yt_cache, _bw_yt_use, _bw_yt_lock = {}, {}, threading.Lock()
+def _bw_yt_search(q):
+    u = "https://www.youtube.com/results?search_query=" + _yt_up.quote(q)
+    rq = _yt_ur.Request(u, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+                                    "Accept-Language": "en-US,en;q=0.9", "Cookie": "PREF=f2=8000000&hl=en"})
+    h = _yt_ur.urlopen(rq, timeout=12).read().decode("utf8", "ignore")
+    m = re.search(r"var ytInitialData = (\{.*?\});</script>", h)
+    out, seen = [], set()
+    def walk(o):
+        if len(out) >= 24: return
+        if isinstance(o, dict):
+            v = o.get("videoRenderer")
+            if isinstance(v, dict) and re.fullmatch(r"[\w-]{11}", str(v.get("videoId", ""))) and v["videoId"] not in seen:
+                seen.add(v["videoId"])
+                runs = lambda k: "".join(r.get("text", "") for r in (v.get(k) or {}).get("runs", []))
+                out.append({"id": v["videoId"], "title": runs("title")[:120], "by": runs("ownerText")[:60],
+                            "len": str((v.get("lengthText") or {}).get("simpleText", ""))[:12]})
+            sh = o.get("shortsLockupViewModel")   # Shorts (a search like "anime" is mostly these)
+            if isinstance(sh, dict):
+                try:
+                    vid = sh["onTap"]["innertubeCommand"]["reelWatchEndpoint"]["videoId"]
+                    t = str(((sh.get("overlayMetadata") or {}).get("primaryText") or {}).get("content", "") or sh.get("accessibilityText", ""))
+                except (KeyError, TypeError): vid = ""
+                if re.fullmatch(r"[\w-]{11}", str(vid)) and vid not in seen:
+                    seen.add(vid); out.append({"id": vid, "title": t[:120], "by": "", "len": "Short"})
+            for x in o.values(): walk(x)
+        elif isinstance(o, list):
+            for x in o: walk(x)
+    if m: walk(json.loads(m.group(1)))
+    return out
+@app.get("/api/blocks/yt")
+def bw_yt():
+    q = re.sub(r"[\x00-\x1f<>]", " ", str(request.args.get("q") or "")).strip()[:80]
+    if len(q) < 2: return jsonify(error="Type what you want to watch."), 400
+    who, day, key = str(request.remote_addr or "?"), time.strftime("%Y-%m-%d"), q.lower()
+    with _bw_yt_lock:
+        hit = _bw_yt_cache.get(key)
+        if hit and time.time() - hit[0] < 1800: return jsonify(videos=hit[1])
+        for k in [k for k in _bw_yt_use if k[1] != day]: del _bw_yt_use[k]
+        if _bw_yt_use.get((who, day), 0) >= 300: return jsonify(error="That's a lot of TV for one day! Try again tomorrow."), 429
+        _bw_yt_use[(who, day)] = _bw_yt_use.get((who, day), 0) + 1
+    try: vids = _bw_yt_search(q)
+    except Exception: return jsonify(error="YouTube didn't answer. Try again in a moment."), 502
+    with _bw_yt_lock:
+        if len(_bw_yt_cache) > 500: _bw_yt_cache.clear()
+        _bw_yt_cache[key] = (time.time(), vids)
+    return jsonify(videos=vids)
 @app.post("/api/blocks/invent")
 def bw_invent():
     x = request.get_json(silent=True) or {}
