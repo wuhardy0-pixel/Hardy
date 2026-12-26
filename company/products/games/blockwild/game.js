@@ -8894,7 +8894,7 @@ function techTick(dt){if(!dt)return;invTick(dt);lsTick(dt);wolfToast-=dt;flowTic
   elevCd=.6;toast(up?"🛗 No elevator above — put another Elevator block straight above this one.":"🛗 No elevator below.",1600);}
 // TV
 // 2026-12-25 (Barbara: "for the tv make it actual youtube videos you can watch when you right click"): right-click a TV and a real
-// YouTube player opens on its screen. Nine channels of family-friendly videos (each checked to allow playing inside other sites),
+// YouTube player opens on its screen. Eleven channels of family-friendly videos (each checked to allow playing inside other sites),
 // ⏭ for the next video on a channel, and a box to paste any YouTube link. What a TV is showing is saved with the world and shared
 // with friends in the room: they see the same video on that TV, and if they're watching it already it switches for them too.
 const TVCH=[["🐾 Animals",[["kww3PwoWtMs","Weirdest Animal Names"],["qXYbLIEspqE","The Ocean's Wildest Animals"],["Xytw4wAWDMg","Jaguar Jungle Superpowers"],["cUHUJKdkAzc","Enchanted Forests"]]],
@@ -8904,8 +8904,12 @@ const TVCH=[["🐾 Animals",[["kww3PwoWtMs","Weirdest Animal Names"],["qXYbLIEsp
   ["🏠 Building",[["4nBBsK7u9XE","15 easy block builds"],["NAI5ZXY_tkk","Your first base"],["MKRliIe63NA","Build a park and playground"]]],
   ["🧱 Bricks",[["Tr3gPj7qNpM","Easy brick ideas when you're bored"],["HbHH6yoPtNo","1-minute brick ideas"],["0W2ovCLDkCQ","57 clever brick tricks"]]],
   ["⚽ Sports",[["Yte1ecslmGo","Best kids' goals of 2026"],["H2NDrcR4Lkw","100 best kids' football moments"],["m7jm31v0reY","Best kids' football goals 2025"]]],
-  ["😂 Funny pets",[["_d4zSb3OR7g","Funniest farm animals"],["G_v-vk4Vxw8","Funniest baby animals"],["9vwDeVCDwQc","Animals that make us laugh"]]],
-  ["🎹 Calm music",[["zW3-9bUhbRw","Beautiful piano music"],["Ntr1xybhwdw","Dreamy field piano"],["4NrpprUAa2U","Piano, guitar and birdsong"]]]];
+  ["😂 Funny pets",[["9vwDeVCDwQc","Animals that make us laugh"],["iq79hnuTyjc","Funniest pets of 2025"],["MDwG_nvajNw","Animal videos that get funnier and funnier"]]],
+  ["🎹 Calm music",[["zW3-9bUhbRw","Beautiful piano music"],["Ntr1xybhwdw","Dreamy field piano"],["4NrpprUAa2U","Piano, guitar and birdsong"]]],
+  // 2026-12-25 (Barbara: "also anime and fifa videos") — added at the end so TVs already set keep their channel.
+  // Every video here was played in an embedded player first: FIFA's own World Cup clips (and some others) refuse to play inside other sites
+  ["🌸 Anime",[["z3hMX65Khtg","Pokémon — I Choose You!"],["xTmgJ8-HCtI","Pokémon — the battling Eevee brothers"],["h6XP82TyFWw","Ponyo — trailer"],["ByXuk9QqQkk","Spirited Away — trailer"]]],
+  ["🏆 FIFA",[["MOclJJ7IpSY","EA SPORTS FC 27 — reveal trailer"],["TSi0iJYSQ24","EA SPORTS FC 26 — reveal trailer"],["0GE8YCIQF2M","EA SPORTS FC 26 — gameplay deep dive"],["F2Q4xrASt94","EA SPORTS FC 26 — launch trailer"],["xX_dwqVzc4c","Argentina v France — 2022 World Cup final highlights"]]]];
 let tvKey=null;
 // any YouTube link (watch, youtu.be, shorts, embed, live) or a bare 11-letter video code → the video code
 function tvParse(u){u=String(u||"").trim();if(/^[\w-]{11}$/.test(u))return u;const m=u.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})/);return m?m[1]:"";}
