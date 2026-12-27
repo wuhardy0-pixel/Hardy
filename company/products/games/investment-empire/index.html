@@ -59,11 +59,11 @@
  <div class="academy-report-heading"><h2>Academy practice</h2></div>
  <div id="report"></div>
 </main>
-<footer>All money is virtual • Interest-only loans • Progress stays in this browser</footer>
+<footer>All money is virtual • Interest-only loans • Progress saves to your hardywu.com account</footer>
 <dialog id="dealDialog" aria-label="Investment decision"><div id="dealContent"></div></dialog>
 </div>
 
-<script>
+<script type="text/plain" class="game-code">
 "use strict";
 const $=id=>document.getElementById(id);
 const money=n=>"$"+Math.round(n).toLocaleString("en-US");
@@ -134,7 +134,7 @@ $("playNav").onclick=()=>setTab("play");$("parentNav").onclick=()=>setTab("progr
 const resume=saved.resume;let initial=resume&&!resume.finished?resume.current:missions.findIndex(m=>!completedIds().has(m.id));if(initial<0||initial>=missions.length)initial=0;start(initial,!!resume);
 
 </script>
-<script>
+<script type="text/plain" class="game-code">
 "use strict";
 (()=>{
 const eid=id=>document.getElementById(id), KEY="investment-empire-v1";
@@ -309,6 +309,34 @@ eid("empireNav").onclick=()=>setTab("empire");
 setTab("empire");
 })();
 
+</script>
+<script>
+// 2026-12-27 (hardywu.com): keep this game's progress on the player's account, so the same empire opens on any device.
+// The game itself still reads and writes localStorage; this loads the account save into it first, then sends changes back.
+(function(){
+ var KEYS=["investment-tycoon-v1","investment-empire-v1"],STAMP="investment-synced-at",API="/api/saves/invest",online=false,last="";
+ function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+ function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+ function snap(){var d={};KEYS.forEach(function(k){var v=get(k);if(v!==null)d[k]=v});return JSON.stringify({data:d})}
+ function push(leaving){
+  if(!online)return;var body=snap();if(body===last)return;last=body;
+  if(leaving&&navigator.sendBeacon&&navigator.sendBeacon(API,new Blob([body],{type:"application/json"})))return;
+  fetch(API,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:body})
+   .then(function(r){return r.ok?r.json():Promise.reject()}).then(function(j){put(STAMP,String(j.updated))}).catch(function(){last=""});
+ }
+ var started=false;
+ function start(){
+  if(started)return;started=true;
+  document.querySelectorAll("script.game-code").forEach(function(s){var n=document.createElement("script");n.textContent=s.textContent;s.parentNode.insertBefore(n,s.nextSibling)});
+  if(online){setInterval(push,4000);addEventListener("pagehide",function(){push(true)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")push(true)});push()}
+ }
+ var timer=setTimeout(start,4000);   // no answer in 4 s: play from this device's copy
+ fetch(API,{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(j){
+  if(started)return;online=true;var mine=+get(STAMP)||0;
+  if(j.data&&j.updated>mine){KEYS.forEach(function(k){if(typeof j.data[k]==="string")put(k,j.data[k])});put(STAMP,String(j.updated));last=snap()}
+  clearTimeout(timer);start();
+ }).catch(function(){clearTimeout(timer);start()});
+})();
 </script>
 <script src="/track.js" defer></script>
 </body>

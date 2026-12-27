@@ -2583,7 +2583,7 @@ def require_passcode():
                             "/api/track", "/api/feedback", "/api/me", "/api/username", "/signout", "/api/order",
                             "/api/products", "/api/agent/order", "/openapi.json", "/llms.txt", "/robots.txt",
                             "/.well-known/ucp", "/terms")
-                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/fifa/") or p.startswith("/api/board/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
+                      or p.startswith("/ucp/") or p.startswith("/order/") or p.startswith("/api/zsy/") or p.startswith("/api/siren/") or p.startswith("/api/blocks/") or p.startswith("/api/fifa/") or p.startswith("/api/board/") or p.startswith("/api/saves/") or p.startswith("/api/reviews/") or p == "/api/orders/mine" or p.startswith("/api/coins/")
                       or p.startswith("/products/") or p.startswith("/sec/") or p.startswith("/style/")
                       or p.startswith("/item/") or p.startswith("/decide-files/"))   # the Decision Tracker's home-screen icon + manifest
         if p == "/stocks" or (p == "/decisions" and on_real_site() and (request.host or "").split(":")[0].lower() != "play.hardywu.com"):
@@ -4326,6 +4326,40 @@ def bgr_leave(code):
         r, seat, err = _bgr_auth(code, x)
         if not err: r["players"][seat]["left"] = True
         return jsonify(ok=True)
+
+# ============================ Game saves on the account ============================
+# 2026-12-27 Barbara: "make it save" — Investment Empire keeps its progress on the player's hardywu.com account,
+# so the same empire opens on any device. One row per (account, game); the game sends its whole save as JSON.
+SAVE_GAMES = {"invest"}
+SAVE_MAX = 2_000_000
+def _save_table(con):
+    con.execute("CREATE TABLE IF NOT EXISTS game_saves(user_key TEXT NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL, updated_at REAL NOT NULL, PRIMARY KEY(user_key, game))")
+@app.get("/api/saves/<game>")
+def game_save_get(game):
+    who = visitor()
+    if game not in SAVE_GAMES: return jsonify(error="Not found."), 404
+    if not who: return jsonify(error="Sign in to save."), 401
+    con = db(); _save_table(con)
+    row = con.execute("SELECT data, updated_at FROM game_saves WHERE user_key=? AND game=?", (who, game)).fetchone(); con.close()
+    if not row: return _nocache(jsonify(data=None, updated=0))
+    return _nocache(jsonify(data=json.loads(row["data"]), updated=row["updated_at"]))
+@app.post("/api/saves/<game>")
+def game_save_put(game):
+    who = visitor()
+    if game not in SAVE_GAMES: return jsonify(error="Not found."), 404
+    if not who: return jsonify(error="Sign in to save."), 401
+    raw = request.get_data(cache=False, as_text=True) or ""
+    if len(raw) > SAVE_MAX: return jsonify(error="Save is too big."), 413
+    try: x = json.loads(raw)
+    except ValueError: return jsonify(error="Bad save."), 400
+    data = x.get("data") if isinstance(x, dict) else None
+    if not isinstance(data, dict) or any(not isinstance(v, str) for v in data.values()): return jsonify(error="Bad save."), 400
+    now = time.time()
+    con = db(); _save_table(con)
+    con.execute("INSERT INTO game_saves(user_key, game, data, updated_at) VALUES(?,?,?,?) ON CONFLICT(user_key, game) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+                (who, game, json.dumps(data, separators=(",", ":")), now))
+    con.commit(); con.close()
+    return jsonify(ok=True, updated=now)
 
 # ============================ News Tracker ====================================
 # A small app: follow topics, see the latest headlines for each (Google News RSS,
