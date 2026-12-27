@@ -23,5 +23,14 @@
 
 - Buying without a bank loan (Barbara: "what if i don't need bank loan"). "How you pay" now has a fifth choice, "No bank loan · pay all cash · no interest" (`buyBanks`). It adds a note on the trade-offs: no interest and safer, but all the money sits in one building, so the cash-on-cash return is lower. The maths steps become cash flow without interest (u × r × m − o), then the return on the whole price. No mortgage ledger line. The card shows "Loan: None — paid in cash", and he can still borrow later with a refinance. If he doesn't have enough cash, the game says so. Tested an all-cash buy and a year-end: cash ties and there are no errors. The loan test still ties.
 
+- Companies and competitors (Barbara: "a button that resets your progress but also saves the progress ... like a different company" and "there should be competitors"):
+  - "My companies" (hero button; the Progress page's old "Restart empire only" now opens it as well): start a new company by name, switch between companies, or rename one. Nothing is ever deleted.
+    - The company being played stays in `investment-empire-v1`. The others are in `investment-companies-v1`, saved with only their last 300 decision-log events to keep account saves small. That key is now synced to the account too.
+    - `E.coId` and `E.company` are set by `upgrade()` (old saves become "My first company"). Academy practice is shared by all companies.
+  - Competitors: Redbrick Capital (borrows a lot; −18% in a downturn), Harborline Homes (steady) and Quickturn Flips (up and down). Each starts at $300,000 and grows at year end (`rivalsYear`).
+    - Every year one rival bids 0–4% over asking on one listing (`E.rivalHot`; never the starter in year 1). Hardy has to offer more than the bid to win the building. If he doesn't buy it, the rival buys it at year end.
+    - A "City rankings" panel shows net worth. The year-end notice gives his place. New trophy "Top of the city" (#1 from year 3).
+  - Tested: a bidding war won, 4 year-ends, a new company, switching back, and a reload. The ledger ties, there are no errors and the phone has no sideways scroll. The flip, realtor and worksheet tests still pass.
+
 ## Next
 - 
