@@ -48,5 +48,12 @@
   - The layout is saved in `E.town` (`lots`, `deco`), so each company has its own town. Zoom out shows the whole town.
   - Tested: arrow keys, tapping to buy a building, each kind of door, dragging a building, a refused drop, dragging a tree, and a reload. The ledger ties, there are no errors and the phone has no sideways scroll. The earlier tests still pass.
 
+- Cars and townspeople (Barbara: "add cars and people walking around the town"):
+  - 16 cars drive in lanes on every road and wrap round the map edges. They slow down and stop for the player, for walkers and for the car in front. A car stuck behind another car for 1.5 s goes anyway, so jams clear.
+  - 12 townspeople (`FOLK`, each with their own colours) wander to random grass spots and cross roads. Tap one to hear a real-life money or housing tip.
+  - All of this is just for looks and is not saved (`trafficInit`, `trafficStep`, `drawCar`). `drawPerson` takes a look (shirt, hair, skin, tie, clipboard).
+  - Zoomed out on a phone, the name signs are hidden and the map box fits the town.
+  - Tested: the cars and people move, a car stops in front of the player, nobody walks into a building, tapping a person shows their line, and traffic keeps flowing over 20 s. The town test passes and there are no errors.
+
 ## Next
 - 
