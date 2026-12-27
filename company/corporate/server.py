@@ -128,6 +128,9 @@ PORTFOLIO = {
             "board-games": {"name": "Board Games", "emoji": "🎲",   # 2026-12-24
                 "desc": "Five board games in one: Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon (buy streets, build houses, collect rent). Play the computer on Easy, Medium or Hard, 2 players on one screen, or online with friends.",
                 "link": "/play/board/", "link_label": "Play"},
+            "investment-empire": {"name": "Investment Empire", "emoji": "🏙️",   # 2026-12-27 Barbara: Hardy's math game
+                "desc": "Start a property company with $300,000. Buy and haggle over buildings, pick bank loans, renovate, manage tenants, bring in investors and ride out surprise events. Every big decision needs your own maths: build the formula, then work it out. Plus 8 Academy missions and a Progress report.",
+                "link": "/play/invest/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
         "blurb": "3D prints and robots, made to order — pick your colors and see it before you buy.",
@@ -2192,7 +2195,7 @@ def dest(tgt):
 # short login addresses: logbook.hardywu.com, lognovab.hardywu.com, …
 LOGIN_SHORT = {"bookkeep": "logbook", "novablast": "lognovab", "novastrike": "lognovas",
                "critterquest": "logquest", "footballsim": "logfoot", "zhengshangyou": "logzsy", "newstracker": "lognews", "marketwatch": "logmarket", "elementallatin": "loglatin", "elementum": "logelem", "blockwild": "logblocks",
-               "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim", "boardgames": "logboard", "mathgame": "logmath","3d": "log3d", "": "log"}
+               "pokemonadventure": "logpoke", "cmindfreecell": "logfreecell", "sirenrun": "logsiren", "lanternkeep": "logkeep", "splashdash": "logswim", "boardgames": "logboard", "mathgame": "logmath", "investmentempire": "loginvest","3d": "log3d", "": "log"}
 LOGIN_SHORT["decisiontracker"] = "logdecide"       # Decision Tracker (2026-12-13; was Stock Tracker, logstocks)
 _SHORT_TO_KEY = {v: k for k, v in LOGIN_SHORT.items()}
 _SHORT_TO_KEY["logstocks"] = "decisiontracker"     # old Stock Tracker sign-in address still works
@@ -2213,7 +2216,7 @@ def login_url_for(key):
     short = LOGIN_SHORT.get(key, "login" + key)
     return f"https://{short}.hardywu.com/" if on_real_site() else f"/go/{key or 'home'}"
 
-PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash", "/play/board": "boardgames", "/play/math": "mathgame","/news": "newstracker", "/market": "marketwatch"}
+PLAY_KEYS = {"/play/nova": "novablast", "/play/quest": "critterquest", "/play/fifa": "footballsim", "/play/zsy": "zhengshangyou", "/play/latin": "elementallatin", "/play/elementum": "elementum", "/play/blocks": "blockwild", "/play/strike": "novastrike", "/play/pokemon": "pokemonadventure", "/play/freecell": "cmindfreecell", "/play/siren": "sirenrun", "/play/keep": "lanternkeep", "/play/swim": "splashdash", "/play/board": "boardgames", "/play/math": "mathgame", "/play/invest": "investmentempire","/news": "newstracker", "/market": "marketwatch"}
 PLAY_KEYS["/decisions"] = "decisiontracker"        # Decision Tracker (2026-12-13): served here, sign-in logdecide
 def play_key(path):
     for pre, k in PLAY_KEYS.items():
@@ -2434,7 +2437,7 @@ def portfolio_section(section):
 GAME_TAGLINES = {"football-sim": "Broadcast-style 3D football with fictional clubs", "nova-blast": "Neon space shooter, a boss every fifth wave",
     "critter-quest": "32 critters to catch and evolve", "zheng-shang-you": "The family card game", "elemental-latin": "Throw fire with “ignem iacio”",
     "elementum": "Spells, monsters and math — build up from nothing", "nova-strike": "A fast-paced space shooter", "cmind-freecell": "A calm game of FreeCell",
-    "pokemon-adventure": "Creatures to catch and battle", "siren-run": "Outrun the police in a cartoon getaway car", "lantern-keep": "Build towers, upgrade them, hold the gate", "board-games": "Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon", "math-game": "Times tables, plus and minus — race the clock", "splash-dash": "Swim in rhythm and race for gold","blockwild": "Dig, collect and build an endless block world"}
+    "pokemon-adventure": "Creatures to catch and battle", "siren-run": "Outrun the police in a cartoon getaway car", "lantern-keep": "Build towers, upgrade them, hold the gate", "board-games": "Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon", "math-game": "Times tables, plus and minus — race the clock", "investment-empire": "Build a property empire with your own maths", "splash-dash": "Swim in rhythm and race for gold","blockwild": "Dig, collect and build an endless block world"}
 
 def games_page():
     cards = "".join(
@@ -3102,18 +3105,19 @@ HOSTED_GAMES = {"strike": GAMES_DIR / "nova-strike", "pokemon": GAMES_DIR / "pok
                 "keep": GAMES_DIR / "lantern-keep",
                 "swim": GAMES_DIR / "splash-dash",
                 "board": GAMES_DIR / "board-games",
-                "math": GAMES_DIR / "math-game" / "web"}   # 2026-12-27 the Math Game's browser edition   # 2026-12-24 Barbara: "board games so like connect four tic tac toe chess battleship monoply"   # 2026-12-05 Barbara: "make a swimming game"   # 2026-12-03 Barbara: "make a strategy tower defense game"
+                "math": GAMES_DIR / "math-game" / "web",
+                "invest": GAMES_DIR / "investment-empire"}   # 2026-12-27 Investment Empire   # 2026-12-27 the Math Game's browser edition   # 2026-12-24 Barbara: "board games so like connect four tic tac toe chess battleship monoply"   # 2026-12-05 Barbara: "make a swimming game"   # 2026-12-03 Barbara: "make a strategy tower defense game"
 _GAME_FILES = (".js", ".css", ".png", ".jpg", ".webp", ".mp3", ".wav", ".json")
 
-@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math):game>")
+@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math, invest):game>")
 def play_hosted_noslash(game):
     return redirect(f"/play/{game}/")
 
-@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math):game>/")
+@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math, invest):game>/")
 def play_hosted(game):
     return _nocache(send_from_directory(HOSTED_GAMES[game], "index.html", max_age=0))
 
-@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math):game>/<path:name>")
+@app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math, invest):game>/<path:name>")
 def play_hosted_asset(game, name):
     if not name.endswith(_GAME_FILES) or ".." in name:
         return jsonify(error="Not found."), 404
