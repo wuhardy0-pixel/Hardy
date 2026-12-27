@@ -21,5 +21,7 @@
   - 7 new lessons.
   - Tested 8 flips and 8 leases: the ledger ties and there are no errors. The calculator filled Total assets with the right number. The realtor and worksheet tests still pass.
 
+- Buying without a bank loan (Barbara: "what if i don't need bank loan"). "How you pay" now has a fifth choice, "No bank loan · pay all cash · no interest" (`buyBanks`). It adds a note on the trade-offs: no interest and safer, but all the money sits in one building, so the cash-on-cash return is lower. The maths steps become cash flow without interest (u × r × m − o), then the return on the whole price. No mortgage ledger line. The card shows "Loan: None — paid in cash", and he can still borrow later with a refinance. If he doesn't have enough cash, the game says so. Tested an all-cash buy and a year-end: cash ties and there are no errors. The loan test still ties.
+
 ## Next
 - 
