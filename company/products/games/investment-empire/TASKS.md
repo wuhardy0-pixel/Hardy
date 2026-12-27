@@ -12,6 +12,7 @@
   - The statements, including the cap table, are now worksheets Hardy fills in from "Your records". `checkSheet` marks wrong lines red, hints show the formulas, and a correct sheet is stamped (`E.sheetDone`, keyed by the sheet's numbers, so it reopens when the numbers change).
   - 10 new trophies. Test hook `window.__ie`.
   - Tested 8 years of events, the exam, a deal and all four worksheets (wrong, then right). The ledger ties after every step; no errors.
+- Realtor deals step by step (Barbara: "add more realtor stuff like showing houses and open houses"). Buyers: budget model, pick 3 of 6 MLS homes to show, price-per-sq-ft model + offer strategy (hot/slow market), inspection credit. Sellers: CMA model, list price, marketing (paid from cash, `fee` ledger), 4-visitor open house, seller's-net model + offer choice. Then a closing question, the commission model, and a 1–5 star review; 5 stars gives a referral (`bonusClient`). 8 new lessons; trophies Matchmaker, Open house host, Top producer. Tested 12 random deals: ledger ties, no errors.
 
 ## Next
 - 
