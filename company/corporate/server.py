@@ -128,9 +128,6 @@ PORTFOLIO = {
             "board-games": {"name": "Board Games", "emoji": "🎲",   # 2026-12-24
                 "desc": "Five board games in one: Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon (buy streets, build houses, collect rent). Play the computer on Easy, Medium or Hard, 2 players on one screen, or online with friends.",
                 "link": "/play/board/", "link_label": "Play"},
-            "math-game": {"name": "Math Game", "emoji": "🔢",   # 2026-12-27 Barbara: "put the this math game onto the website"
-                "desc": "Quick-fire sums on a retro dot screen with a chunky keypad: times tables, plus, minus or a mix. Race the 60-second clock, build streaks and win 8 trophies. Tap the keys or use your keyboard.",
-                "link": "/play/math/", "link_label": "Play"},
         }},
     "3d": {"title": "Shop", "emoji": "🛍️",   # the shop: 3D prints now, robots join it when they are ready
         "blurb": "3D prints and robots, made to order — pick your colors and see it before you buy.",
@@ -3124,7 +3121,8 @@ def play_hosted_asset(game, name):
 
 # 2026-12-24 (owner): Nova Blast, Pokémon Adventure, Splash Dash, Nova Strike and Zheng Shang You are off
 # the website — not on the Games page, and their play pages answer "not found". Game files stay on disk.
-REMOVED_PLAY = ("/play/nova", "/play/zsy", "/play/strike", "/play/pokemon", "/play/swim")
+REMOVED_PLAY = ("/play/nova", "/play/zsy", "/play/strike", "/play/pokemon", "/play/swim",
+                "/play/math")   # 2026-12-27 owner: keypad Math Game taken down again the same day
 
 @app.before_request
 def _removed_games():

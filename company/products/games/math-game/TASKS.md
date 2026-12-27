@@ -9,6 +9,7 @@
 
 ## 2026-12-27
 - On the website at /play/math/: Games page card with two painted covers, "← Games" button on the page. Checked at laptop and phone size, no errors.
+- Taken off the website again the same day (owner's choice). /play/math answers not found; files stay here.
 
 ## Next
 - 

@@ -1,6 +1,6 @@
 # Math Game
 
-Status: **live** (browser edition).
+Status: **building** (not on the website: taken down 2026-12-27).
 
 An Arduino game with an LCD screen (`Math_Game/Math_Game.ino`).
 

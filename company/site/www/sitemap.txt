@@ -12,6 +12,5 @@ https://hardywu.com/games/cmind-freecell
 https://hardywu.com/games/siren-run
 https://hardywu.com/games/lantern-keep
 https://hardywu.com/games/board-games
-https://hardywu.com/games/math-game
 https://hardywu.com/llms.txt
 https://hardywu.com/products.json
