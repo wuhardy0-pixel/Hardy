@@ -60,6 +60,11 @@
 .rival-alert,.rival-tag{background:#3a2a1a;border:1px solid #a7743a;color:#ffd9a0;border-radius:10px;padding:8px 10px;font-size:13px;margin:10px 0 0}.rival-tag{margin:6px 0}
 .co-name{display:inline-block;font-size:13px;color:var(--cyan);font-weight:800;letter-spacing:.04em;margin-left:6px}
 @media(max-width:650px){.co-line{flex-direction:column}}
+.town-wrap{max-width:1200px;margin:0 auto;padding:18px 16px 30px}.town-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}.town-bar b{display:block;font-size:22px}.town-bar span{color:var(--muted);font-size:14px}.town-btns{display:flex;gap:8px}
+.town-stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0b1422}#townCanvas{display:block;width:100%;touch-action:none;cursor:pointer}
+.town-say{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));background:rgba(11,20,34,.92);border:1px solid var(--gold);color:var(--text);border-radius:12px;padding:9px 14px;font-size:14px;text-align:center;pointer-events:none}
+.town-under{color:var(--muted);font-size:13px;margin:8px 2px 0}.town-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.walk-btn{background:#2a4a5c!important;color:#8ff0da!important;border-color:#5bd9c0!important}
 </style>
 
 </head>
@@ -221,14 +226,14 @@ function renderEmpire(){
  eid("capitalLabel").textContent="COMPANY CASH";eid("cash").textContent=dollar(E.cash);
  const title=props.length>=8?"Real estate magnate":props.length>=4?"Empire builder":props.length>=1?"Property owner":"Start your empire";
  eid("empireBoard").innerHTML=
- '<section class="empire-hero"><div><div class="year-marker">YEAR '+E.year+' · '+escapeHtml(E.company).toUpperCase()+'</div><h1>'+title+'</h1><p>'+ (props.length?"Make the next move: grow, improve cash flow, or protect your reserves.":"You have $300,000. Choose your first property, negotiate the price, and secure a mortgage. Every decision starts with your own financial model.")+'</p><div class="hero-buttons"><button class="primary" id="yearAction" '+(props.length?"":"disabled")+'>'+ (props.length?"Close year & collect rent":"Buy a property to begin")+'</button><button class="secondary" id="fundAction" '+(E.lastFunding===E.year?"disabled":"")+' >Raise capital</button><button class="secondary" id="booksAction">See the books</button><button class="secondary" id="coAction">My companies</button></div></div><div class="empire-sky" role="img" aria-label="'+props.length+' owned properties">'+[65,98,83,125,105,145,116,157].map((h,i)=>illustration(h,i<props.length)).join("")+'</div></section>'
+ '<section class="empire-hero"><div><div class="year-marker">YEAR '+E.year+' · '+escapeHtml(E.company).toUpperCase()+'</div><h1>'+title+'</h1><p>'+ (props.length?"Make the next move: grow, improve cash flow, or protect your reserves.":"You have $300,000. Choose your first property, negotiate the price, and secure a mortgage. Every decision starts with your own financial model.")+'</p><div class="hero-buttons"><button class="primary" id="yearAction" '+(props.length?"":"disabled")+'>'+ (props.length?"Close year & collect rent":"Buy a property to begin")+'</button><button class="secondary" id="fundAction" '+(E.lastFunding===E.year?"disabled":"")+' >Raise capital</button><button class="secondary walk-btn" id="townAction">Walk around town</button><button class="secondary" id="booksAction">See the books</button><button class="secondary" id="coAction">My companies</button></div></div><div class="empire-sky" role="img" aria-label="'+props.length+' owned properties">'+[65,98,83,125,105,145,116,157].map((h,i)=>illustration(h,i<props.length)).join("")+'</div></section>'
  +(notice?'<div class="notice-empire '+(noticeGood?"good":"")+'" role="status">'+escapeHtml(notice)+'</div>':"")
  +'<div class="empire-kpis"><div class="empire-kpi"><span>Company cash</span><strong class="'+(reserve<0?"danger-text":"")+'">'+dollar(reserve)+'</strong><small>Available for new deals</small></div><div class="empire-kpi"><span>Company net worth</span><strong>'+dollar(mw)+'</strong><small>Assets + cash − debt</small></div><div class="empire-kpi"><span>Annual cash flow</span><strong class="'+(income<0?"danger-text":"")+'">'+dollar(income)+'</strong><small>After interest & expenses</small></div><div class="empire-kpi"><span>Mortgage debt</span><strong>'+dollar(debt())+'</strong><small>'+props.length+' properties · '+sum(props,p=>p.units)+' units</small></div></div>'
  +(reserve<0?'<div class="notice-empire">Cash is negative. Raise equity or sell a property before making another cash investment. You can still collect rent at year end.</div>':"")
  +'<section class="empire-section"><div class="section-head"><div><h2>Property market</h2><p>Listings change each year. Compare the numbers and negotiate.</p></div></div><div class="property-grid">'+(marketList.length?marketList.map(p=>'<article class="property-card">'+visual(p,p.kind)+'<div class="property-body"><h3>'+escapeHtml(p.name)+'</h3><div class="asking">'+dollar(p.asking)+'</div><p class="attr">Asking price · '+p.occupied+'/'+p.units+' units rented</p>'+propertyData("Monthly rent / unit",dollar(p.rent))+propertyData("Operating costs / year",dollar(p.expense))+(hotFor(p)?'<p class="rival-tag">'+escapeHtml(E.rivals[hotFor(p).r].name)+' offered '+dollar(hotFor(p).bid)+' for this one!</p>':'')+'<button class="market-btn" data-buy="'+p.id+'">Analyze & negotiate</button></div></article>').join(""):'<div class="empty-empire"><strong>All listings acquired</strong>Close the year to discover new opportunities.</div>')+'</div></section>'
  +'<section class="empire-section"><div class="section-head"><div><h2>Your portfolio</h2><p>Manage tenants, upgrade properties, or sell assets.</p></div></div>'+(props.length?'<div class="property-grid">'+props.map(p=>'<article class="property-card">'+visual(p,"Owned")+'<div class="property-body"><h3>'+escapeHtml(p.name)+'</h3><div class="asking">'+dollar(p.value)+'</div><p class="attr">Appraised value · '+p.occupied+'/'+p.units+' occupied ('+pct(p.occupied/p.units*100)+')</p>'+propertyData("Rent / unit / month",dollar(p.rent))+(p.loan?propertyData("Loan at "+pct(p.rate*100),dollar(p.loan)):propertyData("Loan","None — paid in cash"))+propertyData("Annual cash flow",dollar(cashFlow(p)))+'<div class="property-controls"><button class="management-btn" data-tenant="'+p.id+'" '+(p.tenantYear===E.year?"disabled":"")+'>Tenants</button><button class="management-btn" data-renovate="'+p.id+'" '+(p.renovated?"disabled":"")+'> '+(p.renovated?"Renovated":"Renovate")+'</button><button class="management-btn secondary-action" data-sell="'+p.id+'">Sell</button><button class="management-btn secondary-action" data-refinance="'+p.id+'" '+(p.refiYear===E.year?"disabled":"")+'>Refinance</button></div></div></article>').join("")+'</div>':'<div class="empty-empire"><strong>No properties yet</strong>Choose a listing above to build your first investment model.</div>')+'</section>'
  +'<div class="empire-bottom"><section class="empire-panel"><h2>Ownership & equity</h2><p>Capital can accelerate growth, but selling shares dilutes your ownership.</p><div class="ownership-bar"><i style="width:'+Math.max(0,Math.min(100,E.stake))+'%"></i></div><div class="ownership-labels"><span>Founder '+pct(E.stake)+'</span><span>Investors '+pct(100-E.stake)+'</span></div>'+propertyData("Your equity value",dollar(mw*E.stake/100))+propertyData("Outside equity raised",dollar(E.raised))+'<button class="secondary" id="fundAction2" '+(E.lastFunding===E.year?"disabled":"")+'>'+ (E.lastFunding===E.year?"Funding round completed this year":"Negotiate investor terms")+'</button></section><section class="empire-panel"><h2>Company activity</h2>'+(E.journal.length?E.journal.slice(0,5).map(r=>'<div class="log-entry"><span class="log-time">YEAR '+r.year+'</span><p>'+escapeHtml(r.message)+'</p></div>').join(""):'<p>Major business decisions and their financial results will appear here.</p>')+'</section></div>'+rivalsPanel()+agentPanel()+flipPanel()+trophiesPanel();
- eid("yearAction").onclick=yearConfig;{const ag=eid("agentAction");if(ag)ag.onclick=agentAction;const ra=eid("rentAction");if(ra)ra.onclick=rentStart;eid("flipAction").onclick=flipStart}eid("booksAction").onclick=()=>setTab("books");eid("coAction").onclick=()=>companiesDialog();eid("fundAction").onclick=fundConfig;eid("fundAction2").onclick=fundConfig;
+ eid("yearAction").onclick=yearConfig;{const ag=eid("agentAction");if(ag)ag.onclick=agentAction;const ra=eid("rentAction");if(ra)ra.onclick=rentStart;eid("flipAction").onclick=flipStart}eid("booksAction").onclick=()=>setTab("books");eid("townAction").onclick=()=>setTab("town");eid("coAction").onclick=()=>companiesDialog();eid("fundAction").onclick=fundConfig;eid("fundAction2").onclick=fundConfig;
  document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyConfig(market().find(p=>p.id===b.dataset.buy)));
  [["tenant",tenantConfig],["renovate",renovateConfig],["sell",sellConfig],["refinance",refiConfig]].forEach(([k,fn])=>document.querySelectorAll("[data-"+k+"]").forEach(b=>b.onclick=()=>fn(E.properties.find(p=>p.id===b.dataset[k]))));
 }
@@ -767,11 +772,176 @@ function rivalsPanel(){const R=rankings(),top=Math.max(1,...R.map(r=>r.worth)),m
   +R.map((r,i)=>'<div class="rival-row'+(r.you?" you":"")+'"><span class="rival-rank">#'+(i+1)+'</span><div class="rival-main"><b>'+escapeHtml(r.name)+(r.you?" (you)":"")+'</b><small>'+(r.you?"Your company":escapeHtml(r.style))+' · '+r.buildings+' buildings</small><div class="rival-bar"><i style="width:'+Math.max(2,Math.min(100,r.worth/top*100))+'%"></i></div></div><strong>'+dollar(r.worth)+'</strong></div>').join("")
   +(h.id&&!E.acquired.includes(h.id)?'<p class="rival-alert">'+escapeHtml(E.rivals[h.r].name)+' has offered '+dollar(h.bid)+' for '+escapeHtml(h.name)+'. Beat their offer before the year ends, or they get it.</p>':"")+'</section>'}
 
+// ---- 2026-12-27 (Barbara: "make a thing that i can move around" — a person walking round town, and buildings you drag to lay out your town) ----
+const TW=39,TH=24,ROADR=[7,13,19],ROADC=[9,19,29],RB=[2,8,14,20],CB=[0,10,20,30];
+const LOTS=[];RB.forEach(r0=>CB.forEach(c0=>[c0+1,c0+5].forEach(x=>LOTS.push({x,y:r0+1,dx:x+1,dy:r0+3}))));
+const CIVIC={10:{id:"hall",name:"City Hall",sub:"Close the year",col:"#c9b98f",roof:"#8d7a52"},11:{id:"bank",name:"Town Bank",sub:"Loans & refinancing",col:"#9fb6c9",roof:"#4f6c86"},12:{id:"inv",name:"Investors' Office",sub:"Raise money",col:"#c7a3d8",roof:"#7a4f91"},13:{id:"realtor",name:"Realtor Office",sub:"Buyers & sellers",col:"#f0b38a",roof:"#b4643a"},18:{id:"rentals",name:"Rental Office",sub:"Help renters",col:"#a9d8b8",roof:"#4f8f66"},19:{id:"flip",name:"Fix-up Yard",sub:"Flip a house",col:"#d8c48a",roof:"#9a7d2f"},20:{id:"books",name:"Accountant",sub:"Your books",col:"#b9c3d6",roof:"#5d6a85"}};
+const SALE=[9,21,17],RIVLOT=[7,31,24],RIVCOL=[["#c98a7a","#8a3f2e"],["#8fb3cf","#2f5f86"],["#d9b97a","#8f6a22"]];
+const LAND=LOTS.map((l,i)=>i).filter(i=>!CIVIC[i]&&!SALE.includes(i)&&!RIVLOT.includes(i));
+const isRoad=(x,y)=>ROADR.includes(y)||ROADC.includes(x);
+let town=null;
+function townState(){if(!E.town||typeof E.town!=="object")E.town={};const t=E.town;if(!t.lots||typeof t.lots!=="object")t.lots={};
+ if(!Array.isArray(t.deco))t.deco=[{k:"tree",x:4.5,y:5},{k:"tree",x:24.5,y:5},{k:"fountain",x:14.5,y:17.5},{k:"flowers",x:34.5,y:11.5},{k:"bench",x:24.5,y:17.5},{k:"tree",x:34.5,y:23},{k:"lamp",x:14.5,y:11.5},{k:"flowers",x:4.5,y:17.5},{k:"tree",x:14.5,y:2},{k:"flowers",x:24.5,y:11.5}];
+ const ids=E.properties.map(p=>p.id);Object.keys(t.lots).forEach(k=>{if(!ids.includes(k))delete t.lots[k]});
+ const used=Object.values(t.lots);E.properties.forEach(p=>{if(t.lots[p.id]===undefined){const f=LAND.find(i=>!used.includes(i));if(f!==undefined){t.lots[p.id]=f;used.push(f)}}});return t}
+function places(){const t=townState(),P=[],mk=market();
+ Object.entries(CIVIC).forEach(([i,c])=>P.push({lot:+i,kind:"civic",...c}));
+ ["a","b","c"].forEach((s,k)=>{const p=mk.find(m=>m.id==="y"+E.year+s);P.push({lot:SALE[k],kind:"sale",p,name:p?p.name:"Sold",col:p?"#e8e2d0":"#9aa3ad",roof:p?"#a1928a":"#6b737c"})});
+ (E.rivals||[]).forEach((r,k)=>P.push({lot:RIVLOT[k],kind:"rival",r,k,name:r.name,sub:"Rival company",col:RIVCOL[k][0],roof:RIVCOL[k][1]}));
+ E.properties.forEach(p=>{const l=t.lots[p.id];if(l!==undefined)P.push({lot:l,kind:"own",p,name:p.name,col:["#f2d49b","#e9b48d","#c9d7ea"][p.art||0],roof:["#b8863a","#a5583a","#5a7ba3"][p.art||0]})});
+ return P}
+function blockedTile(x,y){if(x<0||y<0||x>=TW||y>=TH)return true;return LOTS.some(l=>x>=l.x&&x<l.x+3&&y>=l.y&&y<l.y+2)}
+const lotAt=(x,y)=>LOTS.findIndex(l=>x>=l.x&&x<l.x+3&&y>=l.y-1&&y<l.y+2);
+
+function townInit(){if(town)return;const main=document.createElement("main");main.id="town";main.hidden=true;
+ main.innerHTML='<section class="town-wrap"><div class="town-bar"><div><b>Your town</b><span id="townHint">Arrow keys (or tap the ground) to walk. Walk through a door to go in.</span></div><div class="town-btns"><button class="secondary" id="townZoom">Zoom out</button><button class="secondary" id="townArrange">Move buildings</button></div></div><div class="town-stage"><canvas id="townCanvas" aria-label="Town map. Walk your realtor around and visit buildings."></canvas><div class="town-say" id="townSay" hidden></div></div><p class="town-under" id="townUnder"></p></section>';
+ eid("books").after(main);
+ const nav=document.createElement("button");nav.className="nav";nav.id="townNav";nav.textContent="Town";eid("empireNav").after(nav);nav.onclick=()=>setTab("town");
+ const cv=eid("townCanvas"),ctx=cv.getContext("2d");
+ town={cv,ctx,px:19.5,py:13.5,face:"down",walk:0,keys:{},path:[],goal:null,inDoor:null,arrange:false,zoomOut:false,cam:{x:0,y:0},free:false,drag:null,pan:null,last:0,lastNotice:notice,running:false,sayT:0};
+ eid("townArrange").onclick=()=>{town.arrange=!town.arrange;town.free=town.arrange;eid("townArrange").textContent=town.arrange?"Done moving":"Move buildings";eid("townArrange").classList.toggle("primary",town.arrange);eid("townArrange").classList.toggle("secondary",!town.arrange);
+  eid("townHint").textContent=town.arrange?"Drag your buildings to another green lot, and drag trees, flowers and the fountain anywhere on the grass. Drag empty ground to look around.":"Arrow keys (or tap the ground) to walk. Walk through a door to go in."};
+ eid("townZoom").onclick=()=>{town.zoomOut=!town.zoomOut;eid("townZoom").textContent=town.zoomOut?"Zoom in":"Zoom out"};
+ addEventListener("keydown",e=>{if(!townActive())return;const k=keyDir(e.key);if(!k)return;e.preventDefault();town.keys[k]=true;town.path=[];town.goal=null});
+ addEventListener("keyup",e=>{const k=keyDir(e.key);if(k&&town)town.keys[k]=false});
+ addEventListener("blur",()=>{if(town)town.keys={}});
+ cv.addEventListener("pointerdown",townDown);cv.addEventListener("pointermove",townMove);cv.addEventListener("pointerup",townUp);cv.addEventListener("pointercancel",()=>{town.drag=null;town.pan=null});
+}
+const keyDir=k=>({ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"})[k];
+const townActive=()=>town&&!eid("town").hidden&&!eid("dealDialog").open&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+function townSay(msg){const s=eid("townSay");s.textContent=msg;s.hidden=false;town.sayT=performance.now()+4200}
+function townShow(){townInit();townState();if(!town.running){town.running=true;town.last=performance.now();requestAnimationFrame(townFrame)}}
+function townSize(){const cv=town.cv,w=cv.parentElement.clientWidth,h=Math.max(300,Math.min(innerHeight*.68,640)),dpr=devicePixelRatio||1;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+"px"}
+ town.w=w;town.h=h;town.st=town.zoomOut?Math.min(w/TW,h/TH):(w<600?34:42)}
+function camClamp(){const t=town,mw=TW*t.st,mh=TH*t.st;t.cam.x=mw<=t.w?(mw-t.w)/2:Math.max(0,Math.min(mw-t.w,t.cam.x));t.cam.y=mh<=t.h?(mh-t.h)/2:Math.max(0,Math.min(mh-t.h,t.cam.y))}
+function toWorld(e){const r=town.cv.getBoundingClientRect();return {x:(e.clientX-r.left+town.cam.x)/town.st,y:(e.clientY-r.top+town.cam.y)/town.st,sx:e.clientX,sy:e.clientY}}
+function townDown(e){const w=toWorld(e),t=town;town.cv.setPointerCapture(e.pointerId);
+ if(t.arrange){const d=t.deco=townState().deco,di=d.findIndex(o=>Math.abs(o.x-w.x)<.6&&Math.abs(o.y-.3-w.y)<.8);
+  if(di>=0){t.drag={type:"deco",i:di,x:w.x,y:w.y};return}
+  const pl=places().find(p=>p.kind==="own"&&inLot(p.lot,w.x,w.y));if(pl){t.drag={type:"own",id:pl.p.id,from:pl.lot,x:w.x,y:w.y};return}
+  t.pan={sx:w.sx,sy:w.sy,cx:t.cam.x,cy:t.cam.y};return}
+ t.tap={sx:w.sx,sy:w.sy,x:w.x,y:w.y};t.pan={sx:w.sx,sy:w.sy,cx:t.cam.x,cy:t.cam.y,moved:false}}
+const inLot=(i,x,y)=>{const l=LOTS[i];return x>=l.x&&x<l.x+3&&y>=l.y-.9&&y<l.y+2};
+function townMove(e){const t=town;if(!t.drag&&!t.pan)return;const w=toWorld(e);
+ if(t.drag){t.drag.x=w.x;t.drag.y=w.y;return}
+ const dx=w.sx-t.pan.sx,dy=w.sy-t.pan.sy;if(Math.abs(dx)+Math.abs(dy)>8){t.pan.moved=true;t.free=true;t.cam.x=t.pan.cx-dx;t.cam.y=t.pan.cy-dy}}
+function townUp(e){const t=town,w=toWorld(e);
+ if(t.drag){const d=t.drag;t.drag=null;const T=townState();
+  if(d.type==="deco"){const tx=Math.floor(w.x),ty=Math.floor(w.y);if(!isRoad(tx,ty)&&!blockedTile(tx,ty)&&!LOTS.some(l=>tx===l.dx&&ty===l.dy)){T.deco[d.i].x=Math.round(w.x*2)/2;T.deco[d.i].y=Math.round(w.y*2)/2;save()}else townSay("Decorations go on the grass, not on roads, buildings or doorways.");return}
+  const to=LOTS.findIndex((l,i)=>inLot(i,w.x,w.y));
+  if(to<0||to===d.from)return;
+  if(!LAND.includes(to)){townSay("That lot isn't yours. Drop your building on an empty green lot, or on another of your buildings to swap them.");return}
+  const other=Object.keys(T.lots).find(k=>T.lots[k]===to);if(other)T.lots[other]=d.from;T.lots[d.id]=to;save();townSay("Moved "+(E.properties.find(p=>p.id===d.id)||{}).name+".");
+  if(Math.floor(t.px)>=LOTS[to].x&&Math.floor(t.px)<LOTS[to].x+3&&Math.floor(t.py)>=LOTS[to].y&&Math.floor(t.py)<LOTS[to].y+2){t.px=LOTS[to].dx+.5;t.py=LOTS[to].dy+.5}
+  if(other){const l=LOTS[d.from];if(Math.floor(t.px)>=l.x&&Math.floor(t.px)<l.x+3&&Math.floor(t.py)>=l.y&&Math.floor(t.py)<l.y+2){t.px=l.dx+.5;t.py=l.dy+.5}}return}
+ const pan=t.pan;t.pan=null;if(t.arrange||!pan||pan.moved)return;
+ // tap: walk there; a tap on a building walks to its door and goes in
+ const pl=places().find(p=>inLot(p.lot,w.x,w.y));let gx,gy;
+ if(pl){gx=LOTS[pl.lot].dx;gy=LOTS[pl.lot].dy;t.goal=pl.lot}else{gx=Math.floor(w.x);gy=Math.floor(w.y);t.goal=null;if(blockedTile(gx,gy))return}
+ t.path=findPath(Math.floor(t.px),Math.floor(t.py),gx,gy);t.free=false;if(pl&&Math.floor(t.px)===gx&&Math.floor(t.py)===gy){t.inDoor=null}}
+function findPath(sx,sy,gx,gy){if(blockedTile(gx,gy))return [];const prev={},k=(x,y)=>x+","+y,q=[[sx,sy]];prev[k(sx,sy)]=null;
+ while(q.length){const [x,y]=q.shift();if(x===gx&&y===gy)break;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(blockedTile(nx,ny)||k(nx,ny) in prev)continue;prev[k(nx,ny)]=[x,y];q.push([nx,ny])}}
+ if(!(k(gx,gy) in prev))return [];const out=[];let c=[gx,gy];while(c){out.unshift({x:c[0]+.5,y:c[1]+.5});c=prev[k(c[0],c[1])]}return out.slice(1)}
+function canStand(x,y){const r=.28;return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].every(([a,b])=>!blockedTile(Math.floor(a),Math.floor(b)))}
+function townFrame(now){const t=town;if(eid("town").hidden){t.running=false;return}const dt=Math.min(.05,(now-t.last)/1000);t.last=now;
+ townSize();let mx=0,my=0;if(townActive()){mx=(t.keys.right?1:0)-(t.keys.left?1:0);my=(t.keys.down?1:0)-(t.keys.up?1:0)}
+ if(!mx&&!my&&t.path.length&&!eid("dealDialog").open){const n=t.path[0],dx=n.x-t.px,dy=n.y-t.py,d=Math.hypot(dx,dy);if(d<.08){t.px=n.x;t.py=n.y;t.path.shift()}else{mx=dx/d;my=dy/d}}
+ if(mx||my){const sp=5*dt,l=Math.hypot(mx,my);mx/=l;my/=l;if(canStand(t.px+mx*sp,t.py))t.px+=mx*sp;if(canStand(t.px,t.py+my*sp))t.py+=my*sp;t.walk+=dt*10;t.face=Math.abs(mx)>Math.abs(my)?(mx>0?"right":"left"):(my>0?"down":"up");if(!t.arrange)t.free=false}else t.walk=0;
+ // doors
+ const tx=Math.floor(t.px),ty=Math.floor(t.py),door=LOTS.findIndex(l=>l.dx===tx&&l.dy===ty);
+ if(door<0)t.inDoor=null;else if(t.inDoor!==door&&!t.arrange&&!eid("dealDialog").open&&(!t.path.length)){if(t.goal===null||t.goal===door||(t.keys.up||t.keys.down||t.keys.left||t.keys.right)){t.inDoor=door;t.goal=null;t.keys={};enterPlace(door)}}
+ if(notice!==t.lastNotice){t.lastNotice=notice;if(notice)townSay(notice)}
+ if(t.sayT&&now>t.sayT){eid("townSay").hidden=true;t.sayT=0}
+ if(!t.free){t.cam.x=t.px*t.st-t.w/2;t.cam.y=t.py*t.st-t.h/2}camClamp();
+ drawTown(now);const extra=E.properties.length-Object.keys(townState().lots).length;eid("townUnder").textContent=(extra>0?extra+" of your buildings are outside town (no free lots left). ":"")+"Company cash "+dollar(E.cash)+" · "+E.properties.length+" buildings · Year "+E.year;
+ requestAnimationFrame(townFrame)}
+function enterPlace(i){const pl=places().find(p=>p.lot===i);if(!pl)return;const before=eid("dealDialog").open;
+ const busy=m=>{setTimeout(()=>{if(!eid("dealDialog").open)townSay(m)},30)};
+ if(pl.kind==="sale"){if(!pl.p){townSay("This building has been sold. New buildings come up for sale next year.");return}buyConfig(pl.p);return}
+ if(pl.kind==="own")return ownMenu(pl.p);
+ if(pl.kind==="rival"){const R=rankings(),rk=R.findIndex(x=>x.name===pl.r.name)+1;openDeal("RIVAL COMPANY",escapeHtml(pl.r.name),'<p>'+escapeHtml(RIVALS[pl.k].style)+'.</p>'+facts([["City rank","#"+rk+" of 4"],["Net worth",dollar(pl.r.worth)],["Buildings",String(pl.r.buildings)],["Your net worth",dollar(netWorth())]])+'<p>'+(rk<rankOf()?"They are ahead of you. Grow your net worth to pass them.":"You are ahead of them. Keep it up!")+'</p>'+buttons("","Back to town"));handlers(closeDeal,closeDeal);eid("dealBack").remove();return}
+ const id=pl.id;
+ if(id==="hall"){if(!E.properties.length){townSay("City Hall: buy your first building before you can close the year.");return}yearConfig();return}
+ if(id==="bank"){bankMenu();return}
+ if(id==="inv"){fundConfig();busy("Investors' Office: you already raised money this year. Come back next year.");return}
+ if(id==="realtor"){agentAction();busy("Realtor Office: you've already helped a client this year. Come back next year!");return}
+ if(id==="rentals"){rentStart();busy("Rental Office: you already found a renter a home this year. Come back next year!");return}
+ if(id==="flip"){flipStart();busy("Fix-up Yard: one flip a year. Come back next year!");return}
+ if(id==="books"){setTab("books");return}}
+function ownMenu(p){openDeal("YOUR BUILDING",escapeHtml(p.name),facts([["Value",dollar(p.value)],["Rented",p.occupied+" / "+p.units],["Rent / unit / month",dollar(p.rent)],["Loan",p.loan?dollar(p.loan)+" at "+pct(p.rate*100):"None — paid in cash"],["Cash flow a year",dollar(cashFlow(p))]])
+ +'<div class="town-acts"><button class="secondary" data-act="tenant" '+(p.tenantYear===E.year?"disabled":"")+'>Tenants</button><button class="secondary" data-act="renovate" '+(p.renovated?"disabled":"")+'>'+(p.renovated?"Renovated":"Renovate")+'</button><button class="secondary" data-act="refinance" '+(p.refiYear===E.year?"disabled":"")+'>Refinance</button><button class="secondary" data-act="sell">Sell</button></div>'+buttons("","Back to town"));
+ handlers(closeDeal,closeDeal);eid("dealBack").remove();
+ const F={tenant:tenantConfig,renovate:renovateConfig,refinance:refiConfig,sell:sellConfig};document.querySelectorAll("#dealDialog [data-act]").forEach(b=>b.onclick=()=>F[b.dataset.act](p))}
+function bankMenu(){const P=E.properties;openDeal("TOWN BANK","Welcome to the bank",'<p>Banks lend you money to buy buildings. You pay interest every year. To borrow for a new building, pick a loan when you make an offer on a building for sale. Here you can refinance a building you already own: get a new loan and take cash out.</p>'
+ +(P.length?'<div class="co-list">'+P.map(p=>'<div class="co-row"><div><b>'+escapeHtml(p.name)+'</b><span>Value '+dollar(p.value)+' · loan '+(p.loan?dollar(p.loan)+" at "+pct(p.rate*100):"none")+'</span></div><button class="secondary" data-refi="'+p.id+'" '+(p.refiYear===E.year?"disabled":"")+'>Refinance</button></div>').join("")+'</div>':'<p><b>You don&#39;t own any buildings yet.</b> Visit a building with a FOR SALE sign first.</p>')+buttons("","Back to town"));
+ handlers(closeDeal,closeDeal);eid("dealBack").remove();document.querySelectorAll("#dealDialog [data-refi]").forEach(b=>b.onclick=()=>refiConfig(E.properties.find(p=>p.id===b.dataset.refi)))}
+
+// ---- drawing ----
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawTown(now){const t=town,c=t.ctx,s=t.st,dpr=devicePixelRatio||1;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,t.w,t.h);c.save();c.translate(-Math.round(t.cam.x),-Math.round(t.cam.y));
+ const x0=Math.max(0,Math.floor(t.cam.x/s)),y0=Math.max(0,Math.floor(t.cam.y/s)),x1=Math.min(TW,Math.ceil((t.cam.x+t.w)/s)+1),y1=Math.min(TH,Math.ceil((t.cam.y+t.h)/s)+1);
+ c.fillStyle="#0b1422";c.fillRect(-2000,-2000,TW*s+4000,TH*s+4000);
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(isRoad(x,y)){c.fillStyle="#3a4350";c.fillRect(x*s,y*s,s+1,s+1)}else{c.fillStyle=(x+y)%2?"#4f8a58":"#4a8353";c.fillRect(x*s,y*s,s+1,s+1)}}
+ c.fillStyle="#e9d98a";ROADR.forEach(y=>{for(let x=x0;x<x1;x++)if(!ROADC.includes(x))c.fillRect(x*s+s*.2,y*s+s*.47,s*.6,s*.06)});ROADC.forEach(x=>{for(let y=y0;y<y1;y++)if(!ROADR.includes(y))c.fillRect(x*s+s*.47,y*s+s*.2,s*.06,s*.6)});
+ // lots: land lots get a soft outline while arranging
+ if(t.arrange)LAND.forEach(i=>{const l=LOTS[i];c.strokeStyle="rgba(245,196,92,.55)";c.setLineDash([6,5]);c.lineWidth=2;c.strokeRect(l.x*s+3,l.y*s-s*.7,3*s-6,2.7*s);c.setLineDash([])});
+ const P=places(),items=[];
+ P.forEach(p=>{if(t.drag&&t.drag.type==="own"&&p.kind==="own"&&p.p.id===t.drag.id)return;items.push({y:LOTS[p.lot].y+2,f:()=>drawBuilding(c,p,LOTS[p.lot].x*s,LOTS[p.lot].y*s,s,now)})});
+ townState().deco.forEach((d,i)=>{if(t.drag&&t.drag.type==="deco"&&t.drag.i===i)return;items.push({y:d.y,f:()=>drawDeco(c,d.k,d.x*s,d.y*s,s,now)})});
+ items.push({y:t.py+.3,f:()=>drawPerson(c,t.px*s,t.py*s,s,t.face,t.walk)});
+ items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+ if(t.path.length){const g=t.path[t.path.length-1];c.strokeStyle="rgba(255,255,255,.7)";c.lineWidth=2;c.beginPath();c.arc(g.x*s,g.y*s,s*.22,0,7);c.stroke()}
+ if(t.drag){const d=t.drag;c.globalAlpha=.8;if(d.type==="deco")drawDeco(c,townState().deco[d.i].k,d.x*s,d.y*s,s,now);else{const p=P.find(q=>q.kind==="own"&&q.p.id===d.id),to=LOTS.findIndex((l,i)=>inLot(i,d.x,d.y));if(to>=0){const l=LOTS[to];c.fillStyle=LAND.includes(to)?"rgba(91,217,192,.35)":"rgba(255,120,100,.35)";c.fillRect(l.x*s,l.y*s-s*.7,3*s,2.7*s)}drawBuilding(c,p,(d.x-1.5)*s,(d.y-1)*s,s,now)}c.globalAlpha=1}
+ c.restore()}
+function drawBuilding(c,p,x,y,s,now){const w=3*s,h=2*s,lift=s*(p.kind==="own"?[.6,.9,1.2][p.p.art||0]:p.kind==="civic"?.9:p.kind==="rival"?1.1:.7);
+ c.fillStyle="rgba(0,0,0,.25)";c.fillRect(x+s*.15,y+h-s*.1,w-s*.1,s*.25);
+ c.fillStyle=p.col;rr(c,x+s*.1,y-lift,w-s*.2,h+lift-s*.05,s*.12);c.fill();
+ c.fillStyle=p.roof;rr(c,x,y-lift-s*.25,w,s*.55,s*.12);c.fill();
+ c.fillStyle="rgba(30,45,65,.75)";const rows=Math.max(1,Math.floor((h+lift-s*.9)/(s*.55)));for(let r=0;r<rows;r++)for(const cx of [.45,1.15,1.85,2.55]){if(r===rows-1&&cx>1.1&&cx<1.9)continue;c.fillRect(x+cx*s-s*.12,y-lift+s*.45+r*s*.55,s*.24,s*.28)}
+ c.fillStyle="#5b3b26";c.fillRect(x+1.5*s-s*.22,y+h-s*.62,s*.44,s*.57);c.fillStyle="#f5c45c";c.fillRect(x+1.5*s+s*.1,y+h-s*.36,s*.06,s*.06);
+ // icon on the roof for civic places
+ if(p.kind==="civic")drawIcon(c,p.id,x+1.5*s,y-lift+s*.05,s);
+ // name sign
+ const label=p.kind==="sale"?(p.p?"FOR SALE "+dollar(p.p.asking):"SOLD"):p.name,sub=p.kind==="sale"?(p.p&&hotFor(p.p)?"A rival bid "+dollar(hotFor(p.p).bid)+"!":p.p?p.p.kind:"New listings next year"):p.kind==="own"?"Yours · "+p.p.occupied+"/"+p.p.units+" rented":p.sub||"";
+ c.font="700 "+Math.max(10,s*.3)+"px system-ui,sans-serif";c.textAlign="center";const tw=Math.max(c.measureText(label).width,(c.font="500 "+Math.max(9,s*.24)+"px system-ui,sans-serif",c.measureText(sub).width))+s*.4;
+ const sy=y-lift-s*.95;c.fillStyle=p.kind==="sale"&&p.p?"#f5c45c":p.kind==="own"?"#5bd9c0":p.kind==="rival"?"#3a2a1a":"rgba(11,20,34,.85)";rr(c,x+1.5*s-tw/2,sy-s*.42,tw,s*.78,s*.15);c.fill();
+ c.fillStyle=p.kind==="sale"&&p.p||p.kind==="own"?"#17232b":p.kind==="rival"?"#ffd9a0":"#f1f5fb";c.font="700 "+Math.max(10,s*.3)+"px system-ui,sans-serif";c.fillText(label,x+1.5*s,sy-s*.07);
+ c.font="500 "+Math.max(9,s*.24)+"px system-ui,sans-serif";c.fillStyle=p.kind==="sale"&&p.p&&hotFor(p.p)?"#9a3412":p.kind==="sale"&&p.p||p.kind==="own"?"#24343f":p.kind==="rival"?"#ffd9a0":"#a6bbd0";c.fillText(sub,x+1.5*s,sy+s*.24)}
+function drawIcon(c,id,x,y,s){c.save();c.translate(x,y);const k=s*.22;c.fillStyle="#fff";c.strokeStyle="#fff";c.lineWidth=Math.max(1.5,s*.05);
+ if(id==="bank"){c.beginPath();c.moveTo(-k*1.4,0);c.lineTo(0,-k*.9);c.lineTo(k*1.4,0);c.fill();for(const i of [-1,0,1])c.fillRect(i*k*.9-k*.15,k*.1,k*.3,k*.9);c.fillRect(-k*1.4,k*1.05,k*2.8,k*.25)}
+ else if(id==="hall"){c.fillRect(-k*1.2,-k*.2,k*2.4,k*1.4);c.beginPath();c.arc(0,-k*.2,k*.8,Math.PI,0);c.fill();c.fillRect(-k*.06,-k*1.6,k*.12,k*.6)}
+ else if(id==="inv"){c.beginPath();c.arc(0,k*.3,k*.9,0,7);c.fill();c.fillStyle="#7a4f91";c.font="900 "+k*1.4+"px system-ui";c.textAlign="center";c.fillText("$",0,k*.8)}
+ else if(id==="realtor"){c.beginPath();c.moveTo(-k,k*1.1);c.lineTo(-k,0);c.lineTo(0,-k*.9);c.lineTo(k,0);c.lineTo(k,k*1.1);c.closePath();c.fill();c.fillStyle="#b4643a";c.fillRect(-k*.25,k*.35,k*.5,k*.75)}
+ else if(id==="rentals"){c.beginPath();c.arc(-k*.4,k*.3,k*.55,0,7);c.stroke();c.beginPath();c.moveTo(k*.1,k*.3);c.lineTo(k*1.3,k*.3);c.lineTo(k*1.3,k*.7);c.stroke()}
+ else if(id==="flip"){c.save();c.rotate(-.6);c.fillRect(-k*.12,-k*.2,k*.24,k*1.5);c.fillRect(-k*.6,-k*.6,k*1.2,k*.45);c.restore()}
+ else if(id==="books"){c.fillRect(-k,-k*.6,k*2,k*1.7);c.fillStyle="#5d6a85";for(const i of [0,1,2])c.fillRect(-k*.7,-k*.3+i*k*.45,k*1.4,k*.15)}
+ c.restore()}
+function drawDeco(c,k,x,y,s,now){c.save();c.translate(x,y);
+ c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.ellipse(0,s*.05,s*.38,s*.14,0,0,7);c.fill();
+ if(k==="tree"){c.fillStyle="#6b4a2b";c.fillRect(-s*.07,-s*.35,s*.14,s*.4);c.fillStyle="#2f6b3c";c.beginPath();c.arc(0,-s*.6,s*.38,0,7);c.fill();c.fillStyle="#3f8a4d";c.beginPath();c.arc(-s*.1,-s*.7,s*.22,0,7);c.fill()}
+ else if(k==="fountain"){c.fillStyle="#9fb0c0";c.beginPath();c.ellipse(0,-s*.05,s*.45,s*.22,0,0,7);c.fill();c.fillStyle="#5fb8e0";c.beginPath();c.ellipse(0,-s*.08,s*.36,s*.15,0,0,7);c.fill();c.fillStyle="#9fb0c0";c.fillRect(-s*.05,-s*.5,s*.1,s*.42);const b=Math.sin(now/220)*s*.04;c.fillStyle="#bfe8ff";c.beginPath();c.arc(0,-s*.55+b,s*.09,0,7);c.fill()}
+ else if(k==="flowers"){c.fillStyle="#6b4a2b";rr(c,-s*.4,-s*.18,s*.8,s*.22,s*.06);c.fill();["#ff8fb1","#ffd166","#c792ea","#ff8fb1","#ffd166"].forEach((f,i)=>{c.fillStyle="#3f8a4d";c.fillRect(-s*.32+i*s*.16-1,-s*.32,2,s*.16);c.fillStyle=f;c.beginPath();c.arc(-s*.32+i*s*.16,-s*.34,s*.07,0,7);c.fill()})}
+ else if(k==="bench"){c.fillStyle="#8a5a33";c.fillRect(-s*.4,-s*.3,s*.8,s*.1);c.fillRect(-s*.4,-s*.15,s*.8,s*.1);c.fillStyle="#333";c.fillRect(-s*.35,-s*.05,s*.06,s*.1);c.fillRect(s*.29,-s*.05,s*.06,s*.1)}
+ else if(k==="lamp"){c.fillStyle="#2c3440";c.fillRect(-s*.04,-s*.9,s*.08,s*.92);c.fillStyle="#ffe7a0";c.beginPath();c.arc(0,-s*.92,s*.12,0,7);c.fill()}
+ c.restore()}
+function drawPerson(c,x,y,s,face,walk){c.save();c.translate(x,y);const k=s/40,sw=Math.sin(walk)*3*k;
+ c.fillStyle="rgba(0,0,0,.28)";c.beginPath();c.ellipse(0,9*k,11*k,4*k,0,0,7);c.fill();
+ c.fillStyle="#1d2a3a";c.fillRect(-6*k,0,5*k,9*k+sw);c.fillRect(1*k,0,5*k,9*k-sw);
+ c.fillStyle="#22385a";rr(c,-9*k,-14*k,18*k,16*k,5*k);c.fill();
+ if(face!=="up"){c.fillStyle="#fff";c.beginPath();c.moveTo(-3*k,-14*k);c.lineTo(3*k,-14*k);c.lineTo(0,-8*k);c.fill();c.fillStyle="#f5c45c";c.fillRect(-1*k,-12*k,2*k,7*k)}
+ c.fillStyle="#22385a";c.fillRect(face==="left"?-12*k:-11*k,-12*k-sw*.5,4*k,11*k);c.fillRect(face==="right"?8*k:7*k,-12*k+sw*.5,4*k,11*k);
+ if(face==="down"||face==="right"){c.fillStyle="#d9c7a1";c.fillRect(7*k,-6*k,7*k,9*k);c.fillStyle="#7a5c32";c.fillRect(9*k,-7*k,3*k,2*k)}
+ c.fillStyle="#f2c9a0";c.beginPath();c.arc(0,-24*k,11*k,0,7);c.fill();
+ c.fillStyle="#3b2416";c.beginPath();if(face==="up"){c.arc(0,-25*k,11.5*k,0,7)}else{c.arc(0,-27*k,11.5*k,Math.PI*1.05,Math.PI*1.95);c.lineTo(9*k,-25*k);c.lineTo(-9*k,-25*k)}c.fill();
+ if(face!=="up"){c.fillStyle="#1d1d1d";const ox=face==="left"?-3*k:face==="right"?3*k:0;c.beginPath();c.arc(-4*k+ox,-23*k,1.6*k,0,7);c.arc(4*k+ox,-23*k,1.6*k,0,7);c.fill();c.strokeStyle="#a5523a";c.lineWidth=1.3*k;c.beginPath();c.arc(ox,-19.5*k,2.5*k,.2,Math.PI-.2);c.stroke();c.fillStyle="rgba(255,120,120,.35)";c.beginPath();c.arc(-7*k+ox,-19*k,2*k,0,7);c.arc(7*k+ox,-19*k,2*k,0,7);c.fill()}
+ c.restore()}
+
 const originalSetTab=setTab;
-setTab=function(tab){const mine=tab==="empire"||tab==="books";eid("empire").hidden=tab!=="empire";eid("books").hidden=tab!=="books";eid("empireNav").classList.toggle("active",tab==="empire");eid("booksNav").classList.toggle("active",tab==="books");eid("calcBtn").hidden=tab!=="books";if(tab!=="books"){eid("calcPane").hidden=true;eid("calcBtn").classList.remove("on")}if(mine){eid("play").hidden=true;eid("progress").hidden=true;eid("playNav").classList.remove("active");eid("parentNav").classList.remove("active");if(tab==="empire")renderEmpire();else{eid("capitalLabel").textContent="COMPANY CASH";eid("cash").textContent=dollar(E.cash);renderBooks()}window.scrollTo(0,0)}else{originalSetTab(tab);if(tab==="progress"){eid("capitalLabel").textContent="COMPANY CASH";eid("cash").textContent=dollar(E.cash);reportEmpire()}else{eid("capitalLabel").textContent="ACADEMY CAPITAL";updateCity()}}};
+setTab=function(tab){const mine=tab==="empire"||tab==="books"||tab==="town";eid("empire").hidden=tab!=="empire";eid("books").hidden=tab!=="books";eid("town").hidden=tab!=="town";eid("empireNav").classList.toggle("active",tab==="empire");eid("booksNav").classList.toggle("active",tab==="books");eid("townNav").classList.toggle("active",tab==="town");eid("calcBtn").hidden=tab!=="books";if(tab!=="books"){eid("calcPane").hidden=true;eid("calcBtn").classList.remove("on")}if(mine){eid("play").hidden=true;eid("progress").hidden=true;eid("playNav").classList.remove("active");eid("parentNav").classList.remove("active");if(tab==="empire")renderEmpire();else if(tab==="town"){renderEmpire();townShow()}else{eid("capitalLabel").textContent="COMPANY CASH";eid("cash").textContent=dollar(E.cash);renderBooks()}window.scrollTo(0,0)}else{originalSetTab(tab);if(tab==="progress"){eid("capitalLabel").textContent="COMPANY CASH";eid("cash").textContent=dollar(E.cash);reportEmpire()}else{eid("capitalLabel").textContent="ACADEMY CAPITAL";updateCity()}}};
 eid("empireNav").onclick=()=>setTab("empire");eid("booksNav").onclick=()=>setTab("books");
-calcInit();setTab("empire");setTimeout(checkBadges,700);
-window.__ie={sheets:SHEETS,co:()=>coLoad(),rank:()=>rankings(),state:()=>E,events:EVENTS.map(e=>e.id),task:()=>task,render:()=>renderEmpire()};   // test hook
+calcInit();townInit();setTab("empire");setTimeout(checkBadges,700);
+window.__ie={town:()=>town,lots:()=>LOTS,land:LAND,sheets:SHEETS,co:()=>coLoad(),rank:()=>rankings(),state:()=>E,events:EVENTS.map(e=>e.id),task:()=>task,render:()=>renderEmpire()};   // test hook
 })();
 
 </script>

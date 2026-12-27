@@ -32,5 +32,21 @@
     - A "City rankings" panel shows net worth. The year-end notice gives his place. New trophy "Top of the city" (#1 from year 3).
   - Tested: a bidding war won, 4 year-ends, a new company, switching back, and a reload. The ledger ties, there are no errors and the phone has no sideways scroll. The flip, realtor and worksheet tests still pass.
 
+- Town (Barbara: "make a thing that i can move around", then picked "a person in a town" and "buildings on a city map"):
+  - A new Town tab, plus a "Walk around town" button on the Empire page. It is a canvas map (`townInit`, `townFrame`, `drawTown`; 39×24 tiles, 32 lots in `LOTS`).
+  - A realtor walks with the arrow keys or WASD. Tapping the ground walks there (path search: `findPath`); tapping a building walks to its door and goes in.
+  - Doors:
+    - City Hall: close the year.
+    - Town Bank: refinance list.
+    - Investors' Office: raise money.
+    - Realtor Office, Rental Office and Fix-up Yard: the yearly jobs.
+    - Accountant: Books.
+    - 3 FOR SALE lots: the year's listings, with rival bids shown.
+    - 3 rival headquarters: rank and net worth.
+    - Your own buildings: Tenants, Renovate, Refinance and Sell.
+  - "Move buildings" mode: drag your own buildings between the 19 green lots (`LAND`; dropping on one of yours swaps them, and civic lots are refused). Drag 10 decorations onto grass. Drag empty ground to look around.
+  - The layout is saved in `E.town` (`lots`, `deco`), so each company has its own town. Zoom out shows the whole town.
+  - Tested: arrow keys, tapping to buy a building, each kind of door, dragging a building, a refused drop, dragging a tree, and a reload. The ledger ties, there are no errors and the phone has no sideways scroll. The earlier tests still pass.
+
 ## Next
 - 
