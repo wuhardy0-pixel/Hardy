@@ -4,7 +4,11 @@
 // device); 🔊/🔇 still silences everything. Each player hears their own music, like in any game: it follows where *you* are.
 // 2026-11-26: the town and wild tunes change with the season (winter bells and sleigh bells, spring birds, summer drum, autumn minor), and on
 // holidays the town plays a festive tune with bells.
+// 2026-12-28 Barbara picked a real song for Elementum: "Epic Theme" by AtlasAudio (Pixabay, free for commercial use, no credit needed).
+// It plays while you explore — in town, in the wilds and at night. Fights and holidays keep their own made-up tunes.
 (()=>{
+const SONG_URL=new URL("music/epic-theme.mp3",document.currentScript&&document.currentScript.src||location.href).href,SONG_MOODS={town:1,wild:1,night:1},SONGV=.34;
+let songEl=null,songG=null;
 const NOTE=n=>440*Math.pow(2,(n-69)/12);
 // each mood: speed, chords (as note numbers of the root, 4 beats each), a scale the tune picks from, and how it's played
 const MOODS={
@@ -38,7 +42,9 @@ let A=null,out=null,mood=null,next=0,step=0,on=true,cur={},timer=0;
 try{on=localStorage.getItem("elementum.music")!=="0";}catch(e){}
 function ctx(){if(A)return A;try{A=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}out=A.createGain();out.gain.value=on?.11:0;
   const lp=A.createBiquadFilter();lp.type="lowpass";lp.frequency.value=5200;out.connect(lp);lp.connect(A.destination);
-  for(const k in MOODS){const g=A.createGain();g.gain.value=0;g.connect(out);cur[k]=g;}return A;}
+  for(const k in MOODS){const g=A.createGain();g.gain.value=0;g.connect(out);cur[k]=g;}
+  songG=A.createGain();songG.gain.value=0;songG.connect(A.destination);songEl=new Audio(SONG_URL);songEl.loop=true;songEl.preload="auto";try{A.createMediaElementSource(songEl).connect(songG);}catch(e){}
+  return A;}
 function tone(bus,type,f,t,len,v,att=.01,cut=0){const o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.value=f;let last=o;
   if(cut){const lp=A.createBiquadFilter();lp.type="lowpass";lp.frequency.value=cut;o.connect(lp);last=lp;}
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+len);last.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.05);}
@@ -61,20 +67,22 @@ function play(k,t,s){const M=variant(k,season()),bus=cur[k],e8=60/M.bpm/2,bar=Ma
 function want(){try{const {P,ENEMIES,inArena,isNight,inTown}=window.__world;if(P.down)return "night";if(inArena(P.pos)||ENEMIES.some(d=>!d.down&&d.g.position.distanceTo(P.pos)<22))return "fight";
   if(isNight())return "night";if(inTown(P.pos)&&window.__world.holiday())return "fest";return inTown(P.pos)?"town":"wild";}catch(e){return "wild";}}
 function tick(){if(!A||A.state!=="running")return;const w=want();
-  if(w!==mood){const t=A.currentTime;for(const k in cur){cur[k].gain.cancelScheduledValues(t);cur[k].gain.setValueAtTime(cur[k].gain.value,t);cur[k].gain.linearRampToValueAtTime(k===w?MOODS[k].vol:0,t+(w==="fight"?1.2:3.5));}
+  if(w!==mood){const t=A.currentTime;for(const k in cur){cur[k].gain.cancelScheduledValues(t);cur[k].gain.setValueAtTime(cur[k].gain.value,t);cur[k].gain.linearRampToValueAtTime(k===w&&!SONG_MOODS[w]?MOODS[k].vol:0,t+(w==="fight"?1.2:3.5));}
+    songG.gain.cancelScheduledValues(t);songG.gain.setValueAtTime(songG.gain.value,t);songG.gain.linearRampToValueAtTime(SONG_MOODS[w]&&on?SONGV:0,t+(w==="fight"?1.2:3.5));
     if(!mood)next=t+.1;mood=w;}
+  if(songEl){if(SONG_MOODS[mood]&&on){if(songEl.paused){const pr=songEl.play();if(pr&&pr.catch)pr.catch(()=>{});}}else if(!songEl.paused&&songG.gain.value<.005)songEl.pause();}
   // the tune moves on in eighth notes at the speed of the mood that's playing; the fading one keeps going until it's quiet
-  while(next<A.currentTime+.25){const M=variant(mood,season());for(const k in cur)if(k===mood||cur[k].gain.value>.01)play(k,next,step);step++;next+=60/M.bpm/2;}}
+  while(next<A.currentTime+.25){const M=variant(mood,season());for(const k in cur)if((k===mood&&!SONG_MOODS[k])||cur[k].gain.value>.01)play(k,next,step);step++;next+=60/M.bpm/2;}}
 function start(){if(!ctx())return;if(A.state==="suspended")A.resume();if(!timer)timer=setInterval(tick,90);}
-function setOn(v){on=v;try{localStorage.setItem("elementum.music",v?"1":"0");}catch(e){}if(out)out.gain.setTargetAtTime(v?.11:0,A.currentTime,.3);paint();if(v)start();}
+function setOn(v){on=v;try{localStorage.setItem("elementum.music",v?"1":"0");}catch(e){}if(out)out.gain.setTargetAtTime(v?.11:0,A.currentTime,.3);if(songG)songG.gain.setTargetAtTime(v&&SONG_MOODS[mood]?SONGV:0,A.currentTime,.3);paint();if(v)start();}
 let b=null;const paint=()=>{if(!b)return;b.textContent=on?"🎵":"🎵";b.style.opacity=on?"1":".45";b.style.textDecoration=on?"none":"line-through";b.title=on?"Music on — click to turn the music off":"Music off — click to turn it on";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",on);};
 b=document.createElement("button");b.id="musicBtn";b.type="button";b.style.cssText="position:fixed;left:10px;top:calc(46% + 48px);z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;font-size:18px;line-height:1;cursor:pointer";
 b.addEventListener("click",e=>{e.stopPropagation();setOn(!on);b.blur();});["pointerdown","mousedown","touchstart"].forEach(k=>b.addEventListener(k,e=>e.stopPropagation()));document.body.appendChild(b);paint();
 // browsers only let sound start after a click or a key, so the music begins with the first one (the Start button counts)
 const first=()=>{start();["pointerdown","keydown","touchstart"].forEach(k=>removeEventListener(k,first,true));};["pointerdown","keydown","touchstart"].forEach(k=>addEventListener(k,first,true));
-document.addEventListener("visibilitychange",()=>{if(!A)return;if(document.hidden)A.suspend();else start();});
+document.addEventListener("visibilitychange",()=>{if(!A)return;if(document.hidden){A.suspend();if(songEl)songEl.pause();}else start();});
 // for checking: play a few seconds of one mood into a recording (no speakers needed) and say how loud it was
 async function render(k,secs){const keep=[A,cur,noise],O=new OfflineAudioContext(1,44100*secs,44100);A=O;noise=null;cur={};const bus=O.createGain();bus.connect(O.destination);cur[k]=bus;
   let t=0,s=0;while(t<secs-.3){play(k,t,s);s++;t+=60/variant(k,season()).bpm/2;}[A,cur,noise]=keep;const buf=await O.startRendering(),d=buf.getChannelData(0);let q=0,pk=0;for(const v of d){q+=v*v;pk=Math.max(pk,Math.abs(v));}return {rms:+Math.sqrt(q/d.length).toFixed(3),peak:+pk.toFixed(2),notes:s};}
-window.__music={want,render,variant,season,get mood(){return mood;},get on(){return on;},setOn,get ctx(){return A;}};
+window.__music={want,render,variant,season,get mood(){return mood;},get on(){return on;},setOn,get ctx(){return A;},get song(){return songEl&&{paused:songEl.paused,t:+songEl.currentTime.toFixed(1),vol:songG&&+songG.gain.value.toFixed(2)};}};
 })();
