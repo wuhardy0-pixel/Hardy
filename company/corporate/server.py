@@ -3092,7 +3092,7 @@ def play_blocks():
 
 @app.get("/play/blocks/<path:name>")
 def play_blocks_asset(name):
-    if not name.endswith((".js", ".png", ".webp", ".json")) or ".." in name:
+    if not name.endswith((".js", ".png", ".webp", ".json", ".mp3", ".wav")) or ".." in name:   # .mp3: the explore music (2026-12-29 fix)
         return jsonify(error="Not found."), 404
     return _nocache(send_from_directory(BLOCKS_DIR, name, max_age=0))
 
@@ -4367,6 +4367,12 @@ if __package__:
 else:
     from invest_leagues import register as register_invest_leagues
 register_invest_leagues(app, visitor, public_name, db, _nocache)
+# 2026-12-29 Barbara: "make lantern keep multiplayer" — host/guest rooms for Lantern Keep (keep_rooms.py, in memory only)
+if __package__:
+    from .keep_rooms import register as register_keep_rooms
+else:
+    from keep_rooms import register as register_keep_rooms
+register_keep_rooms(app, public_name, _nocache)
 
 # ============================ News Tracker ====================================
 # A small app: follow topics, see the latest headlines for each (Google News RSS,

@@ -2282,6 +2282,10 @@ const STATIONS=[{n:'Off'},{n:'🚨 Siren FM',bpm:150},{n:'🌙 Chill 88.4',bpm:8
 let radio=4;try{const v=localStorage.getItem('sirenrun.radio');if(localStorage.getItem('sirenrun.song')&&v!==null&&+v>=0&&+v<STATIONS.length)radio=+v;localStorage.setItem('sirenrun.song','1');}catch(e){}
 let songEl=null,songSrc=null,songSeen=0;
 function songPause(){if(songEl&&!songEl.paused)songEl.pause();}
+function songMake(){if(songEl||!AC)return;musInit();songEl=new Audio(STATIONS.find(x=>x.song).song);songEl.loop=true;songEl.preload='auto';try{songSrc=AC.createMediaElementSource(songEl);songSrc.connect(musGain);}catch(e){songEl.volume=.6;}}
+// Safari and phones only let a song start from a tap or key press: start it right inside the first one, then the radio takes over
+function songUnlock(){if(!AC||muted||!radio||!STATIONS[radio].song)return;songMake();if(songEl&&songEl.paused){songSeen=performance.now();const pr=songEl.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+addEventListener('pointerdown',()=>{audioInit();songUnlock();},true);addEventListener('keydown',()=>{audioInit();songUnlock();},true);
 setInterval(()=>{if(performance.now()-songSeen>1000)songPause();},400);addEventListener('visibilitychange',()=>{if(document.hidden)songPause();});
 let musGain=null,NB=null,mStep=0,mNext=0,djT=30,tickT=0;
 function musInit(){if(musGain||!AC)return;musGain=AC.createGain();musGain.gain.value=save.music??.55;musGain.connect(AC.destination);NB=noiseBuf();mNext=AC.currentTime+.1;}
@@ -2303,8 +2307,8 @@ const DJ=['Breaking news: a masked getaway driver is tearing up the town — sta
 function radioSay(t){const el=$('radioT');el.textContent=t;tickT=6;}
 function setRadio(i){radio=(i+STATIONS.length)%STATIONS.length;try{localStorage.setItem('sirenrun.radio',radio);}catch(e){}radioSay(radio?`📻 ${STATIONS[radio].n} — ${['','chase beats all night','smooth tunes for slow cruising','bleeps and bloops from the arcade','a real song with a big beat'][radio]}`:'📻 Radio off');}
 function updateRadio(dt){if(!AC||muted){songPause();return;}musInit();if(!musGain)return;
-  const song=radio&&STATIONS[radio].song&&state!=='title';
-  if(song){songSeen=performance.now();if(!songEl){songEl=new Audio(STATIONS[radio].song);songEl.loop=true;songEl.preload='auto';try{songSrc=AC.createMediaElementSource(songEl);songSrc.connect(musGain);}catch(e){songEl.volume=.6;}}
+  const song=radio&&STATIONS[radio].song;   // 2026-12-29: the song plays on the title and garage screens too (Barbara heard nothing there)
+  if(song){songSeen=performance.now();songMake();
     if(songEl.paused){const pr=songEl.play();if(pr&&pr.catch)pr.catch(()=>{});}} else songPause();
   if(radio&&!STATIONS[radio].song&&state!=='title'){const sp=60/STATIONS[radio].bpm/4;if(mNext<AC.currentTime)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.2){musicStep(mStep,mNext);mStep++;mNext+=sp;}}
   djT-=dt;if(radio&&djT<=0&&Math.ceil(heat-.001)>=3){djT=40;const w=snow>.3?'snow is falling':fogW>.3?'thick fog rolling in':rain>.3?'rain, rain and more rain':'clear skies';radioSay('📻 '+DJ[Math.floor(Math.random()*DJ.length)].replace('{w}',w));}}
