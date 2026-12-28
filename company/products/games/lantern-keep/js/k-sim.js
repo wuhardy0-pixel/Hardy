@@ -190,8 +190,8 @@
       for (const b of S.bld) { if (b.f !== f || !b.done) continue; const BD = B[b.type]; if (!BD.workers || !b.workers) { b.noRes = 0; continue; }
         let r = BD.rate * b.workers * eco; if (b.type === "farm") { if (b.meadow === undefined) b.meadow = depositNear(S, T.MEADOW, b.x + 1, b.y + 1, 1.5) >= 2; if (b.meadow) r *= 1.3; }
         if (harv && (b.type === "farm" || b.type === "lumber")) r *= 1.25;
-        if (BD.needs) { const got = takeDeposit(S, BD.needs, cen(b), BD.reach, r * dt); b.noRes = got === 0 ? (b.noRes || 0) + dt : 0; if (!got) r = 0; }
-        k.res[BD.res] += r * dt; k.rate[BD.res] += r; }
+        if (BD.needs) { const c = cen(b), any = depositNear(S, BD.needs, c.x, c.y, BD.reach) > 0; b.noRes = any ? 0 : (b.noRes || 0) + dt; if (!any) r = 0; }
+        b.rpw = r / b.workers; k.rate[BD.res] += r; }   // 2026-12-28 the villagers now carry it home themselves (see gather)
       // eating and growing
       const eat = k.pop * K.EAT; k.res.food -= eat * dt; k.rate.food -= eat;
       if (k.res.food < 0) { k.res.food = 0; k.starve += dt; if (k.starve > 10) { k.starve = 0; const v = vill[0]; if (v) { v.hp = 0; v.killedBy = -1; if (f === 0) msg(S, "Not enough food! A villager left your kingdom.", "bad"); } } } else k.starve = 0;
@@ -279,12 +279,48 @@
       if (!u.fly) { const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (K.BLOCKED(S.map.t[i])) { u.x = u.px ?? u.x; u.y = u.py ?? u.y; } } u.px = u.x; u.py = u.y; }
   }
   function villager(S, u, dt) {
-    // run home if a monster or enemy soldier is close; otherwise walk around the workplace
-    u.think = (u.think || 0) - dt; const k = S.k[u.f];
-    if (u.think <= 0) { u.think = 0.8 + rnd() * 0.6; const danger = S.near(u.x, u.y, 3.5, v => v.f !== u.f && v.hp > 0 && v.kind !== "villager")[0]; const home = get(S, k.castle);
-      if (danger && home) { const c = cen(home); u.goal = { x: c.x + (rnd() - .5) * 2, y: c.y + 1.8 }; u.flee = 1; }
-      else { u.flee = 0; const w = get(S, u.job); const c = w ? cen(w) : home ? cen(home) : u; if (rnd() < 0.6) u.goal = { x: c.x + (rnd() - .5) * (w ? 3 : 6), y: c.y + (rnd() - .5) * (w ? 3 : 6) }; } }
+    // run home if a monster or enemy soldier is close; otherwise go and work (or walk around the castle if there is no job)
+    u.think = (u.think || 0) - dt; const k = S.k[u.f], home = get(S, k.castle);
+    if (u.think <= 0) { u.think = 0.8 + rnd() * 0.6; const danger = S.near(u.x, u.y, 3.5, v => v.f !== u.f && v.hp > 0 && v.kind !== "villager")[0];
+      if (danger && home) { const c = cen(home); u.goal = { x: c.x + (rnd() - .5) * 2, y: c.y + 1.8 }; u.flee = 1; u.working = false; }
+      else if (u.flee) { u.flee = 0; u.goal = null; } }
+    const w = u.job ? get(S, u.job) : null;
+    if (!u.flee && w && w.done && B[w.type].workers) return gather(S, u, w, dt);
+    u.working = false; if (u.g) { u.g = null; u.carry = null; }
+    if (!u.flee && !u.goal && rnd() < dt * 0.6) { const c = home ? cen(home) : u; u.goal = { x: c.x + (rnd() - .5) * 6, y: c.y + (rnd() - .5) * 6 }; }
     if (u.goal) { if (Math.hypot(u.goal.x - u.x, u.goal.y - u.y) < 0.3) u.goal = null; else moveTo(S, u, u.goal.x, u.goal.y, dt, u.flee ? 1.5 : 0.7); }
+  }
+  // 2026-12-28 Barbara: "the peasants need to get resources". Each worker walks to a tree / rock / gold / a spot in the field, works there
+  // (chop, dig, hoe), carries the load back to their building and only then does it count. Same speed of earning as before on average.
+  K.WORK_T = 3.2;
+  function workSpot(S, b, BD, c) {
+    if (!BD.needs) { const n = B[b.type].size; return { x: b.x + 0.35 + rnd() * (n - 0.7), y: b.y + 0.35 + rnd() * (n - 0.7), ti: -1 }; }
+    const t = S.map.t, a = S.map.amt, list = [];
+    for (let y = Math.floor(c.y - BD.reach); y <= c.y + BD.reach; y++) for (let x = Math.floor(c.x - BD.reach); x <= c.x + BD.reach; x++) {
+      if (!K.inMap(x, y)) continue; const i = K.idx(x, y); if (t[i] !== BD.needs || !a[i]) continue; const d = Math.hypot(x + .5 - c.x, y + .5 - c.y); if (d <= BD.reach) list.push([d, x, y, i]); }
+    if (!list.length) return null; list.sort((p, q) => p[0] - q[0]); const [d, x, y, i] = list[Math.floor(rnd() * Math.min(4, list.length))];
+    const pull = Math.min(0.55, d) / (d || 1);   // stand at the near edge of the tile, facing it
+    return { x: x + .5 + (c.x - x - .5) * pull, y: y + .5 + (c.y - y - .5) * pull, ti: i, tx: x + .5, ty: y + .5 };
+  }
+  function gather(S, u, b, dt) {
+    const BD = B[b.type], c = cen(b), k = S.k[u.f];
+    let g = u.g; if (!g || g.b !== b.id) { g = u.g = { b: b.id, ph: "go", t0: S.time, spot: null }; u.carry = null; }
+    if (g.ph === "go") {
+      if (!g.spot || (g.spot.ti >= 0 && !S.map.amt[g.spot.ti])) { g.spot = workSpot(S, b, BD, c); if (!g.spot) { u.working = false; return; } }
+      if (Math.hypot(g.spot.x - u.x, g.spot.y - u.y) < 0.4) { g.ph = "work"; g.wt = K.WORK_T * (0.8 + rnd() * 0.4); } else moveTo(S, u, g.spot.x, g.spot.y, dt, 0.8);
+    } else if (g.ph === "work") {
+      u.working = true; if (g.spot.tx !== undefined) u.face = g.spot.tx >= u.x ? 1 : -1;
+      g.wt -= dt; if (g.wt <= 0) { u.working = false; g.ph = "back"; u.carry = BD.res; }
+    } else {
+      const dx = c.x, dy = c.y + BD.size / 2 + 0.15;
+      if (Math.hypot(dx - u.x, dy - u.y) < 0.5) {
+        let load = Math.min((b.rpw || 0) * (S.time - g.t0), (b.rpw || 0) * 40), got = load;
+        if (BD.needs) { const i = g.spot.ti, a = S.map.amt; if (i >= 0 && S.map.t[i] === BD.needs && a[i] > 0) { got = Math.min(a[i], load); a[i] = a[i] - got < 0.01 ? 0 : a[i] - got; if (!a[i]) { S.map.t[i] = T.GRASS; S.dirtyTiles.push(i); S.dirtyN = (S.dirtyN || 0) + 1; } }
+          else got = takeDeposit(S, BD.needs, c, BD.reach, load); }
+        k.res[BD.res] += got; if (u.f === 0 && got >= 0.5) S.fx.push({ kind: "txt", x: dx, y: dy - 0.6, t: 0, life: 1.1, text: "+" + Math.round(got), res: BD.res });
+        u.g = null; u.carry = null;
+      } else moveTo(S, u, dx, dy, dt, 0.8);
+    }
   }
   function moveTo(S, u, tx, ty, dt, mul) {
     let sp = u.speed * (mul || 1) * dt; const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (!u.fly && S.map.t[i] === T.FOREST) sp *= 0.7;

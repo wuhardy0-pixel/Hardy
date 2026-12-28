@@ -76,7 +76,18 @@
       if (u.kind === "soldier" || u.kind === "knight") { c.fillStyle = "#9aa7b4"; c.beginPath(); c.arc(x, y - sz - 1 + bob, sz * .66, Math.PI, 0); c.fill(); c.strokeStyle = "#e6eef5"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + sz, y + bob); c.lineTo(x + sz + 4, y - 7 + bob - (u.swing ? 4 : 0)); c.stroke(); }
       if (u.kind === "knight") { c.fillStyle = "#e0433a"; c.fillRect(x - 1, y - sz * 2 - 2 + bob, 2, 5); }
       if (u.kind === "archer") { c.fillStyle = "#4f8f4a"; c.beginPath(); c.arc(x, y - sz - 1 + bob, sz * .66, Math.PI, 0); c.fill(); c.strokeStyle = "#8a5a33"; c.lineWidth = 1.6; c.beginPath(); c.arc(x + sz, y + bob, 5, -1.2, 1.2); c.stroke(); }
-      if (v && u.job) { c.fillStyle = "#8a5a33"; c.fillRect(x + 4, y - 2 + bob, 2, 7); } }
+      if (v) { const fc = u.face < 0 ? -1 : 1, jb = u.job ? K.get(S, u.job) : null, ty = jb && jb.type;
+        if (u.working) { // swing the tool: axe at trees, pick at rocks and gold, hoe in the field
+          const sw = Math.sin(t * 11 + u.id) * 0.9 - 0.3, hx = x + fc * 3, hy = y - 3; c.save(); c.translate(hx, hy); c.rotate(fc * sw); c.strokeStyle = "#8a5a33"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(fc * 7, -6); c.stroke();
+            c.fillStyle = ty === "lumber" ? "#cfd6dc" : ty === "farm" ? "#9aa7b4" : "#7f8a94"; if (ty === "lumber") { c.fillRect(fc * 6 - 2, -9, 4, 5); } else if (ty === "farm") { c.fillRect(fc * 6 - 1, -7, fc * 4, 2); } else { c.beginPath(); c.moveTo(fc * 7 - 4, -8); c.quadraticCurveTo(fc * 7, -4, fc * 7 + 4, -8); c.lineWidth = 2; c.strokeStyle = "#7f8a94"; c.stroke(); }
+            c.restore();
+          if ((t * 11 + u.id) % 6.28 < 0.5) { c.fillStyle = ty === "lumber" ? "#c9a36a" : ty === "farm" ? "#a7d36b" : ty === "goldmine" ? "#f5c45c" : "#b9c0c6"; for (let i = 0; i < 3; i++) c.fillRect(x + fc * (9 + i * 2), y - 6 - i * 2, 2, 2); } }
+        else if (u.carry) { const cy = y - sz * 2 - 3 + bob; // carry the load home on the head
+          if (u.carry === "wood") { c.fillStyle = "#8a5a33"; c.fillRect(x - 6, cy - 1, 12, 3); c.fillRect(x - 5, cy - 4, 10, 3); c.fillStyle = "#c9a36a"; c.fillRect(x + 5, cy - 4, 1.5, 6); }
+          else if (u.carry === "stone") { c.fillStyle = "#9aa7b4"; c.beginPath(); c.arc(x - 2, cy, 3.2, 0, 7); c.arc(x + 2.5, cy - 1, 2.8, 0, 7); c.fill(); }
+          else if (u.carry === "gold") { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(x, cy, 3.4, 0, 7); c.fill(); c.fillStyle = "#fff3a6"; c.fillRect(x - 1, cy - 2, 2, 2); }
+          else { c.fillStyle = "#c98a3d"; c.beginPath(); c.ellipse(x, cy + 1, 5.5, 3, 0, 0, 7); c.fill(); c.fillStyle = "#e9c75b"; for (let i = -1; i <= 1; i++) c.fillRect(x + i * 3 - 1, cy - 4, 2, 4); } }
+        else if (u.job) { c.fillStyle = "#8a5a33"; c.fillRect(x + 4, y - 2 + bob, 2, 7); } } }
     c.globalAlpha = 1;
     if (u.hp < u.maxhp && u.kind !== "villager") { const w = u.boss ? 34 : u.hero ? 24 : 14; c.fillStyle = "#0007"; c.fillRect(x - w / 2, y - (u.boss ? 34 : u.hero ? 34 : 16), w, 3); c.fillStyle = u.f === 3 ? "#e0433a" : "#7fd36b"; c.fillRect(x - w / 2, y - (u.boss ? 34 : u.hero ? 34 : 16), w * u.hp / u.maxhp, 3); }
     if (u.stun > 0) { c.fillStyle = "#fff3a6"; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; c.beginPath(); c.arc(x + Math.cos(a) * 8, y - 14 + Math.sin(a) * 3, 2, 0, 7); c.fill(); } }
@@ -134,6 +145,7 @@
       else if (e.kind === "ring") { c.strokeStyle = "#fff3a6"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, e.r * TILE * p, 0, 7); c.stroke(); }
       else if (e.kind === "sun") { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(x, y, 60 + p * 260, 0, 7); c.fill(); }
       else if (e.kind === "dust") { c.fillStyle = "#b9ab9a"; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i) * p * 30 * e.r, y + Math.sin(i * 2) * p * 18, 10 * (1 - p) + 4, 0, 7); c.fill(); } }
+      else if (e.kind === "txt") { c.font = "bold 13px system-ui, sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#0008"; c.fillStyle = { food: "#ffe08a", wood: "#e7c28f", stone: "#e3e9ee", gold: "#ffd34d" }[e.res] || "#fff"; c.strokeText(e.text, x, y - p * 22); c.fillText(e.text, x, y - p * 22); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
     c.setTransform(1, 0, 0, 1, 0, 0);
