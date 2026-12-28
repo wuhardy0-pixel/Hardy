@@ -88,3 +88,4 @@
 - 
 
 - 2026-12-28 Factory round 3: two harder math levels (two-step money/time problems; fractions, rates and profit goals) with 4 new products (electric scooters, game consoles, wind turbines, electric cars), batteries and motors; materials about 60% cheaper; every factory gets a $5,000 starter budget for materials (old factories get it once). Tested 2,400 generated problems.
+- 2026-12-28 Friend leagues: "Play with friends" panel on the Empire page — start a league (4-letter code) or join a friend's; everyone's company ranked by net worth (buildings, toys, year, last played), toasts when a friend passes you or you pass them. Server: corporate/invest_leagues.py under /api/saves/invest/ (usernames only, never emails). Needs sign-in.

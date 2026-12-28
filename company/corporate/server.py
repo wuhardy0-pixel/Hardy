@@ -4361,6 +4361,13 @@ def game_save_put(game):
     con.commit(); con.close()
     return jsonify(ok=True, updated=now)
 
+# 2026-12-28 Barbara: "compete with friends' companies" — friend leagues for Investment Empire (invest_leagues.py)
+if __package__:
+    from .invest_leagues import register as register_invest_leagues
+else:
+    from invest_leagues import register as register_invest_leagues
+register_invest_leagues(app, visitor, public_name, db, _nocache)
+
 # ============================ News Tracker ====================================
 # A small app: follow topics, see the latest headlines for each (Google News RSS,
 # no key needed), keep track of what you have seen, save stories, and get a short
