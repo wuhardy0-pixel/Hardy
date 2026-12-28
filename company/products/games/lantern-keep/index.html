@@ -320,5 +320,21 @@ details.stats h4{margin:8px 0 4px} .stats .bar{display:grid;grid-template-column
  var played=0,last=Date.now(),idle=0;["keydown","pointerdown","touchstart"].forEach(function(e){addEventListener(e,function(){last=Date.now();},true);});
  setInterval(function(){if(document.hidden)return;var quiet=Date.now()-last;if(quiet<20000)played+=1;if(played>=300&&quiet>4000&&quiet<20000){played=-1e9;
    window.hwAsk("💬 How do you like it so far?","What's fun? What's boring or hard? What should Hardy add next?","after 5 minutes of playing","sofar",72);}},1000);})();</script>
+<script>/* 2026-12-28 Barbara: background music. "Epic Medieval" by Nastelbom from Pixabay (Pixabay Content License:
+   free for commercial use, no credit needed). Starts on the first tap; the note button (under the mute button) turns only the music off. */
+(function(){var KEY="lk-music",on=true;try{on=localStorage.getItem(KEY)!=="off"}catch(e){}
+ var a=new Audio("music/epic.mp3"),playing=false,ft=null,VOL=.32,b=document.createElement("button");a.loop=true;a.preload="auto";a.volume=0;
+ b.id="lkMusic";b.type="button";b.style.cssText="position:fixed;left:10px;top:calc(46% + 48px);z-index:90;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,24,.62);color:#fff;cursor:pointer;display:grid;place-items:center";
+ function fade(to,ms,done){clearInterval(ft);var from=a.volume,t0=Date.now();ft=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(ft);if(done)done()}},50)}
+ function start(){if(!on||playing)return;playing=true;a.play().then(function(){fade(VOL,2000)}).catch(function(){playing=false})}
+ function stop(){playing=false;fade(0,400,function(){a.pause()})}
+ function paint(){b.title=on?"Music on (tap to turn it off)":"Music off (tap to turn it on)";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",on?"true":"false");
+  b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="16" r="3" fill="currentColor"/>'+(on?"":'<path d="M3 3l18 18" stroke="#ff7a6e" stroke-width="2.6" stroke-linecap="round"/>')+'</svg>'}
+ b.addEventListener("click",function(e){e.stopPropagation();on=!on;try{localStorage.setItem(KEY,on?"on":"off")}catch(err){}paint();on?start():stop();b.blur()});
+ ["pointerdown","mousedown","touchstart"].forEach(function(k){b.addEventListener(k,function(e){e.stopPropagation()})});paint();document.body.appendChild(b);
+ ["pointerdown","keydown"].forEach(function(k){addEventListener(k,start,{passive:true})});
+ document.addEventListener("visibilitychange",function(){if(document.hidden)a.pause();else if(playing)a.play().catch(function(){})});
+ window.__lkMusic=function(){return {on:on,playing:playing,paused:a.paused,muted:a.muted,vol:+a.volume.toFixed(2)}};
+})();</script>
 <script src="/track.js" defer></script>
 </body></html>
