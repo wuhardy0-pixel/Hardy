@@ -5580,6 +5580,7 @@ const TUNES=[[[0,1],[4,1],[7,1],[12,2],[11,1],[7,1],[4,2],[5,1],[9,1],[12,1],[14
  [[7,.5],[7,.5],[9,1],[7,1],[12,1],[11,2],[7,.5],[7,.5],[9,1],[7,1],[14,1],[12,2],[7,.5],[7,.5],[19,1],[16,1],[12,1],[11,1],[9,2],[17,.5],[17,.5],[16,1],[12,1],[14,1],[12,3]],
  [[12,1.5],[10,.5],[8,1],[7,1],[5,1],[7,1],[8,2],[3,1],[5,1],[7,2],[8,1],[10,1],[12,1],[15,1],[14,2],[12,1],[10,1],[8,1],[7,1],[5,1],[3,1],[5,1],[7,4]]];
 const JUKE={k:null,x:0,y:0,z:0,gain:null,timer:0,n:0};
+window.__bwJuke=()=>!!JUKE.gain; // 2026-12-28: the background song in index.html goes quiet while a jukebox plays
 function useJukebox(t,k){if(JUKE.k===k){stopMusic();give(ID.MUSICDISC,1);if(MODE==="creative")addTo(SL,ALLI,{id:ID.MUSICDISC,n:1});toast("The disc pops out.",1200);return;}
   if(heldId()!==ID.MUSICDISC){toast("Put a music disc in (right-click holding one).",1800);return;}if(JUKE.k)stopMusic();takeHeld(1);Object.assign(JUKE,{k,x:t.x+.5,y:t.y+.5,z:t.z+.5});JUKE.n=(JUKE.n+1)%TUNES.length;playTune();toast(`♪ Now playing: Blockwild song ${JUKE.n+1}`,2200);}
 function playTune(){if(!AC||!JUKE.k)return;if(AC.state==="suspended")AC.resume();const g=AC.createGain();g.gain.value=0;g.connect(AC.destination);JUKE.gain=g;let t=AC.currentTime+.05;const beat=.26;
