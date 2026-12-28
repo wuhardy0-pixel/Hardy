@@ -12,8 +12,10 @@ behind the body; you walk relative to where the camera looks.
 
 **Step 2 — guns, a shooting range, health bars.** A gun in the body's hands (the three types from the design document in gray-world form): the **Magna Rifle** (automatic, 30 rounds), the **Chaos Shotgun** (10 pellets, 6 shells, short range) and the **Orator Staff** (a slow glowing bolt that explodes where it lands, 4 charges). Click / FIRE shoots where the crosshair points; every shot has a muzzle flash, a tracer, impact sparks, recoil on the gun and the camera. **R** / RELOAD reloads with a hand animation and a progress bar; an empty magazine reloads by itself. Six **dummies** with floating health bars stand on the range; hits flash, flinch and pop damage numbers (head hits count 1.5×, in gold); at 0 they fall over and get back up after 3 s. A **turret** on the right lobs red orbs when you are near, so your own **HP bar** (top-left) takes damage, flashes the screen edge red, refills after 4 s out of fire, and at 0 shows a respawn screen.
 
+**Your power (2026-12-27; replaces spells that wore out).** You awaken one of eight powers at the start, eat the crystals monsters leave to level it up, and learn techniques that never run out. The code is the "your power" block in `game.js`; the 25 techniques and 8 abilities are the `SPELLS` table.
+
 Controls
-- Computer: W A S D / arrows walk, Shift runs, Space jumps, click the world to lock the mouse and look, click to shoot (hold for the rifle), R reloads, G drops what you hold, 1 / 2 / 3 pick the gun, Esc frees the mouse, P pauses.
+- Computer: Z or right-click uses your power, N picks the next one, W A S D / arrows walk, Shift runs, Space jumps, click the world to lock the mouse and look, click to shoot (hold for the rifle), R reloads, G drops what you hold, 1 / 2 / 3 pick the gun, Esc frees the mouse, P pauses.
 - Emotes (2026-12-08): J or 😀 opens 👋 😂 ❤️ 👍 🎉 😮 🎆 — everyone in the room sees them; wave at someone who waves back for a high five.
 - Phone: left joystick walks, drag on the right half looks, FIRE (hold for the rifle), RELOAD, GUN switches, JUMP and RUN. ⇄ swaps the camera shoulder.
 

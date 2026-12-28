@@ -223,6 +223,21 @@ html[data-theme=space] #bag .bagbox,html[data-theme=space] #design .dbox,html[da
 html[data-theme=space] .slot{background:rgba(8,12,38,.6);border-color:rgba(74,242,255,.35);box-shadow:inset 0 0 8px rgba(74,242,255,.15)}
 html[data-theme=space] .slot.sel{border-color:#ff5ce1;background:rgba(255,92,225,.2);box-shadow:0 0 12px rgba(255,92,225,.6)}
 html[data-theme=space] #bar button{box-shadow:0 0 8px rgba(74,242,255,.4)}
+/* 2026-12-27: your power — the awakening, the round power buttons, the Powers tab */
+#awGem{background:none;border:0;padding:0;margin:14px auto 0;display:block;width:200px;height:200px;cursor:pointer;border-radius:50%}#awGem img{width:100%;height:100%;animation:awFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 26px var(--el,#cfd6e6))}#awGem.wake img{animation:awShake .9s linear}
+@keyframes awFloat{50%{transform:translateY(-10px)}}@keyframes awShake{0%,100%{transform:none}15%{transform:rotate(-7deg)}35%{transform:rotate(8deg) scale(1.05)}55%{transform:rotate(-9deg) scale(1.1)}75%{transform:rotate(9deg) scale(1.16)}90%{transform:scale(1.35);filter:brightness(3) drop-shadow(0 0 60px #fff)}}
+#awaken p{font-size:17px;color:var(--ink);min-height:52px}#awBtns.hidden{display:none}
+#powers{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:4;display:grid;justify-items:end;gap:6px;pointer-events:none}#powers.hidden,body:has(.overlay:not(.hidden)) #powers{display:none}
+#powers .pr{display:flex;gap:5px;align-items:flex-end}#powers button{pointer-events:auto;position:relative;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--el);background:rgba(20,20,24,.72);color:#fff;font-size:21px;line-height:1;cursor:pointer;overflow:hidden;touch-action:none}#powers button.ab{width:56px;height:56px;font-size:27px}
+#powers button img{width:74%;height:74%;object-fit:contain;display:block;margin:auto;pointer-events:none}#powers button.on{box-shadow:0 0 0 3px #fff,0 0 16px 4px var(--el)}#powers button i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.66)}#powers button b{position:absolute;inset:0;display:grid;place-items:center;font:800 16px system-ui;text-shadow:0 1px 3px #000}
+#powers .pl{pointer-events:auto;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 9px;font:700 12px system-ui;color:#fff}#powers .pl u{display:block;height:5px;margin-top:3px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}#powers .pl u s{display:block;height:100%;background:var(--el)}#powers .pl em{font-style:normal;color:#ffe08a}
+@media (max-width:1060px){body:not(.touch) #powers{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}}
+body.touch #powers{right:auto;left:54px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);justify-items:start}body.touch #powers .pr{display:grid;grid-template-columns:56px 38px 38px;gap:4px;align-items:center}body.touch #powers .pl{max-width:140px}body.touch #powers .pl em{display:block}body.touch #powers button{width:38px;height:38px;font-size:18px}body.touch #powers button.ab{width:56px;height:56px;grid-row:span 2}
+@media (max-width:389px){body.touch #powers{transform:scale(.84);transform-origin:left bottom}}@media (max-height:500px){body.touch #powers{left:172px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}}
+body:has(#awaken:not(.hidden)) :is(#hwMute,#musicBtn,#travelBtn,#seasonBtn,#keysBtn,#online,#projBtn,#botBtn,#emoBtn,#hwfb){display:none!important}
+@media (max-width:640px){#bag .tabs{flex-wrap:wrap}#bag .tabs button{padding:8px 9px;font-size:13px}}
+#bag .pow{display:flex;gap:12px;align-items:center;text-align:left}#bag .pow img{width:64px;height:64px}#bag .pow .xp{height:10px;border-radius:9px;background:rgba(0,0,0,.4);overflow:hidden;margin:5px 0}#bag .pow .xp i{display:block;height:100%;background:var(--el)}#bag .pow>div{flex:1}
+#bag .pwl button span{flex:1;text-align:left;margin-left:8px}#bag .list button.lit{outline:2px solid var(--gold)}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="law" class="hidden"></div><div id="vig"></div><div id="nums"></div><div id="bars"></div><div id="xh"><i></i></div>
@@ -251,15 +266,17 @@ html[data-theme=space] #bar button{box-shadow:0 0 8px rgba(74,242,255,.4)}
     <p id="welcomeBack" style="display:none">👋 Welcome back! Your bag, house and goals are where you left them.</p>
   <button id="startBtn">Play</button><br>
   <details id="howTo" open><summary>How to play</summary>
-  <p><b>Computer:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> run, <kbd>Space</kbd> jump, mouse looks. <b>Click uses what is in your hand.</b> <kbd>1</kbd>–<kbd>9</kbd> hotbar, <kbd>E</kbd> bag &amp; forge, <kbd>T</kbd> trade at the stall, <kbd>R</kbd> reload, <kbd>Q</kbd> crystal. <b>Phone:</b> joystick, drag to look, FIRE, tap the hotbar, 🎒 bag.</p>
-  <p>You start in <b>Oppidum</b> with <b>nothing</b> — just your fists. Punch or chop trees 🌳 for wood and grey rocks for iron. Villagers with a ❗ need help and pay you in coins 🪙. Walk up to things and press <kbd>T</kbd>: Mercator 🪙 sells your first gun and buys what you find, the Popina 🍞 sells food, and your house 🏠 (your name over the door; lock it so only you can get in) has a bed and a chest. Build the training center 🔨 to practise against dummies that shoot back.</p>
-  <p>Other players show up with their name tags. Go out through a gate into <b>the wilds</b>: nine kinds of monsters roam in packs of four (a chief and three followers) with their own spells, glowing crystal veins and iron rocks to mine. Health only comes back from healing spells and potions. The forge hides every recipe in math problems — cores are numbered 🟠 2 · 🔵 3 · 🟤 5 · ⚪ 7 · 🟡 11.</p>
+  <p><b>Computer:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> run, <kbd>Space</kbd> jump, mouse looks. <b>Click uses what is in your hand.</b> <kbd>1</kbd>–<kbd>9</kbd> hotbar, <kbd>E</kbd> bag &amp; forge, <kbd>T</kbd> trade at the stall, <kbd>R</kbd> reload, <kbd>Q</kbd> crystal. <kbd>Z</kbd> or right-click uses your power, <kbd>N</kbd> picks the next one. <b>Phone:</b> joystick, drag to look, FIRE, tap the round power buttons, tap the hotbar, 🎒 bag.</p>
+  <p>First you <b>awaken a power</b>. It never runs out; it only needs a moment to recharge. Monsters leave <b>crystals</b>: eat them and your power gets stronger. On the way you learn <b>techniques</b>, special skills you keep forever. You start in <b>Oppidum</b> with nothing in your bag. Punch or chop trees 🌳 for wood and grey rocks for iron. Villagers with a ❗ need help and pay you in coins 🪙. Walk up to things and press <kbd>T</kbd>: Mercator 🪙 sells your first gun and buys what you find, the Popina 🍞 sells food, and your house 🏠 (your name over the door; lock it so only you can get in) has a bed and a chest. Build the training center 🔨 to practise against dummies that shoot back.</p>
+  <p>Other players show up with their name tags. Go out through a gate into <b>the wilds</b>: nine kinds of monsters roam in packs of four (a chief and three followers) with their own spells, glowing crystal veins and iron rocks to mine. Health only comes back from healing techniques, food, sleep and potions. The forge hides every recipe in math problems — cores are numbered 🟠 2 · 🔵 3 · 🟤 5 · ⚪ 7 · 🟡 11.</p>
   </details>
 
   <a href="/games">← back to Hardy Wu</a>
 </div></div>
+<div class="overlay hidden" id="awaken"><div><h1 id="awTitle">Awaken your power</h1><button id="awGem" type="button" aria-label="Touch the crystal"><img alt="" draggable="false"></button><p id="awText"></p><div id="awBtns" class="hidden"><button id="awYes">This is my power!</button><br><button id="awNo" class="g">Touch the crystal again</button></div></div></div>
+<div id="powers" class="hidden"></div>
 <div class="overlay hidden" id="bag"><div class="bagbox">
-  <div class="tabs"><button data-tab="items" class="on">🎒 Bag</button><button data-tab="forge">⚒️ Forge</button><button data-tab="guide">📖 Guide</button><button data-tab="market" id="ctxTab" class="hidden">🪙 Market</button><button id="bagClose">✕ Close</button></div>
+  <div class="tabs"><button data-tab="items" class="on">🎒 Bag</button><button data-tab="powers">✨ Powers</button><button data-tab="forge">⚒️ Forge</button><button data-tab="guide">📖 Guide</button><button data-tab="market" id="ctxTab" class="hidden">🪙 Market</button><button id="bagClose">✕ Close</button></div>
   <div id="bagBody"></div>
 </div></div>
 <div class="overlay hidden" id="design"><div class="dbox"><div id="designBody"></div></div></div>

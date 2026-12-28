@@ -267,8 +267,9 @@ function wallHit(b,p0,n0,power){if(!b||!b.mesh.material.visible)return;if(b.city
   for(let i=0;i<7;i++){const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.05,.1)),mat(0xc9b896));rk.position.copy(c);scene.add(rk);const v=n.clone().multiplyScalar(rnd(1.5,3)).add(rnd3(1.2));v.y=Math.abs(v.y)+1;tween(.8,t=>{rk.position.copy(c).addScaledVector(v,t).add(new THREE.Vector3(0,-5*t*t,0));rk.rotation.x+=.2;},()=>scene.remove(rk));}
   for(let i=0;i<14;i++)PUFF.emit(c,rnd3(1),C(0xb8a888).multiplyScalar(.55),.8,{drag:2});shake(.05);}
 
-// ---------------- spells: 25 of them, from the elements of the design document ----------------
-// You find spells as drops (dummies, monsters) and hold them in the hotbar; click (or FIRE) casts the one in your hand.
+// ---------------- techniques: 25 of them, from the elements of the design document (they were spells that wore out until 2026-12-27) ----------------
+// You learn one for good (from a level of your power, or by reading a scroll) and it never runs out: it only recharges. See "your power" further down.
+// The "basic" ones are the abilities you awaken at the start, one per element.
 // Monsters cast spells from the same table at you: theirs hit for 25% (EK), never hurt other monsters, and walls stop them.
 const SPELLS={
   murus:{name:"Murus Terrae",what:"stone wall",el:"earth",uses:3,icon:"🪨",kind:"wall"},
@@ -299,8 +300,17 @@ const SPELLS={
   tenebrae:{name:"Tenebrae",what:"darkness that slows",el:"shadow",uses:3,icon:"🌫️",kind:"zone",r:4.5,life:5,dmg:7,slow:2.5},
   radius:{name:"Radius Solis",what:"sun ray",el:"light",uses:3,icon:"☀️",kind:"ray",range:30,dmg:75},
   stella:{name:"Stella Cadens",what:"falling star",el:"gold",uses:1,icon:"🌠",kind:"strike",style:"meteor",r:5,dmg:150,delay:1.1},
+  ictus_ignis:{name:"Ictus Ignis",what:"fire blast",el:"fire",basic:true,icon:"🔥",kind:"bolt",speed:26,size:2,r:2.2,dmg:45,power:2},
+  ictus_aquae:{name:"Ictus Aquae",what:"water blast",el:"water",basic:true,icon:"💧",kind:"bolt",speed:28,size:2,r:2.6,dmg:44,power:2},
+  ictus_glaciei:{name:"Ictus Glaciei",what:"ice shard that slows",el:"ice",basic:true,icon:"❄️",kind:"bolt",speed:40,size:1.5,r:1.5,dmg:40,power:1,slow:2},
+  ictus_terrae:{name:"Ictus Terrae",what:"flying rock",el:"earth",basic:true,icon:"🪨",kind:"bolt",speed:24,size:2,r:2,dmg:55,power:3,grav:5},
+  ictus_venti:{name:"Ictus Venti",what:"wind blades",el:"air",basic:true,icon:"🌪️",kind:"bolt",count:3,fan:.1,speed:36,size:1,r:1.2,dmg:18,power:1},
+  ictus_fulminis:{name:"Ictus Fulminis",what:"lightning that jumps",el:"lightning",basic:true,icon:"⚡",kind:"chain",range:16,jumps:2,dmg:42},
+  ictus_umbrae:{name:"Ictus Umbrae",what:"shadow blast that slows",el:"shadow",basic:true,icon:"🌑",kind:"bolt",speed:30,size:1.6,r:1.9,dmg:42,power:1,slow:1},
+  ictus_lucis:{name:"Ictus Lucis",what:"beam of light",el:"light",basic:true,icon:"🌟",kind:"ray",range:26,dmg:46},
 };
-const DROP_SPELLS=Object.keys(SPELLS);
+const DROP_SPELLS=Object.keys(SPELLS).filter(k=>!SPELLS[k].basic);
+const scrollOf=id=>({t:"spell",id,uses:1});   // a technique scroll: read it once and you know the technique for good
 const EK=.25;   // enemy spells hit for 25% of the player's version
 const SPELL_ANIM={ray:"Spellcast_Long",bolt:"Spellcast_Shoot",strike:"Spellcast_Long",nova:"Spellcast_Raise",cone:"Spellcast_Shoot",zone:"Spellcast_Long",aura:"Spellcast_Raise",wave:"Spellcast_Shoot",shield:"Spellcast_Raise",heal:"Spellcast_Raise",line:"Spellcast_Raise",tornado:"Spellcast_Shoot",buff:"Spellcast_Raise",chain:"Spellcast_Long",orb:"Spellcast_Shoot",blink:"Spellcast_Shoot",invuln:"Spellcast_Raise",wall:"Spellcast_Raise",spring:"Spellcast_Raise"};
 const ACTIVE=[];   // spells that last a while: {t, life, step(dt,e), end(e)}
@@ -318,7 +328,7 @@ function casterOf(d){if(!d){const a=aimPoint(80);return {enemy:null,pos:P.pos.cl
 const PLAYER_C=()=>({enemy:null,pos:P.pos.clone(),fwd:fwdFlat()});
 // everything a spell hits: an enemy's spell hits only you; yours hit dummies and monsters
 function hitArea(c,p,r,dmg,el,o){o=o||{};const hits=[];if(c&&c.ghost)return hits;
-  if(!c.enemy)for(const id in MP.others){const a=MP.others[id];if(o.skip&&o.skip.has(a))continue;const q=a.g.position;const dist=Math.hypot(q.x-p.x,q.z-p.z);if(dist<r&&Math.abs(p.y-q.y-1)<r+1.5){if(o.skip)o.skip.add(a);hitPlayer(a,Math.max(1,Math.round(dmg*.5*(o.falloff?(1-dist/r)*.6+.4:1))),q.clone().add(new THREE.Vector3(0,1.2,0)));}}
+  if(!c.enemy)for(const id in MP.others){const a=MP.others[id];if(o.skip&&o.skip.has(a))continue;const q=a.g.position;const dist=Math.hypot(q.x-p.x,q.z-p.z);if(dist<r&&Math.abs(p.y-q.y-1)<r+1.5){if(o.skip)o.skip.add(a);hitPlayer(a,Math.max(1,Math.round(dmg/(c.k||1)*.5*(o.falloff?(1-dist/r)*.6+.4:1))),q.clone().add(new THREE.Vector3(0,1.2,0)));}}
   if(!c.enemy)PEOPLE.forEach(pp=>{if(pp.down||(o.skip&&o.skip.has(pp)))return;const q=pp.o.g.position;const dist=Math.hypot(q.x-p.x,q.z-p.z);if(dist>=r||Math.abs(p.y-1)>r+1.5)return;if(o.skip)o.skip.add(pp);hurtPerson(pp,Math.max(1,Math.round(dmg*.5)),q.clone().add(new THREE.Vector3(0,1.2,0)));});
   if(c.enemy){if(o.skip&&o.skip.has(P)||inTown(P.pos))return hits;   // the town is a safe zone   // a spike line or a wave hits you once, not once per spike
     if(!P.down&&P.pos.clone().add(new THREE.Vector3(0,.9,0)).distanceTo(p)<r+.3){if(o.skip)o.skip.add(P);hurt(Math.max(2,Math.round(dmg*EK)));if(o.slow)P.slowT=Math.max(P.slowT,o.slow);if(o.push){const v=P.pos.clone().sub(p);v.y=0;v.normalize();P.vel.addScaledVector(v,o.push);P.vel.y=Math.max(P.vel.y,3);P.dash=.25;}hits.push(P);}return hits;}
@@ -422,9 +432,9 @@ const KINDS={
     hitArea(c,P.pos.clone().addScaledVector(f,2.5).add(new THREE.Vector3(0,.8,0)),3,22,"air",{push:6});},
 };
 function removeBlock(b){const i=BLOCKS.indexOf(b);if(i>=0)BLOCKS.splice(i,1);const j=SOLIDS.indexOf(b.mesh);if(j>=0)SOLIDS.splice(j,1);scene.remove(b.mesh);(b.fx||[]).forEach(o=>scene.remove(o));}
-// the player casts the spell in hand; true when it went off
-function castSpell(id,mul,rng){const s0=SPELLS[id],s=s0&&(mul>1||rng>1)?Object.assign({},s0,s0.dmg?{dmg:Math.round(s0.dmg*(mul||1))}:{},rng>1?{life:3*rng}:{}):s0;if(!s||P.down||!started||paused||bagOpen||G.spellCool>0)return false;
-  const c0=casterOf(null);if(KINDS[s.kind](c0,s)===false){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"no room","burn");return false;}
+// the player casts; own = the spell already made stronger by your power (powerSpell). True when it went off
+function castSpell(id,mul,rng,own){const s0=SPELLS[id],s=own?own:s0&&(mul>1||rng>1)?Object.assign({},s0,s0.dmg?{dmg:Math.round(s0.dmg*(mul||1))}:{},rng>1?{life:3*rng}:{}):s0;if(!s||P.down||!started||paused||bagOpen||G.spellCool>0)return false;
+  const c0=casterOf(null);c0.k=own?own.k:1;if(KINDS[s.kind](c0,s)===false){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"no room","burn");return false;}
   share({k:"cast",s:id,p:V3r(c0.pos),f:V3r(c0.from),m:V3r(c0.aim),w:V3r(c0.fwd)});G.spellCool=.6;mpFx(id);if(RIG&&s.kind!=="leap")RIG.up(SPELL_ANIM[s.kind]||"Spellcast_Shoot",{once:true,dur:.6,restart:true,then:()=>RIG.up("2H_Ranged_Aiming")});
   FX.stars(muzzleWorld(),s.el,2,.8);return true;}
 function castAs(d,id){const s=SPELLS[id];if(!s||d.down)return;KINDS[s.kind](casterOf(d),s);}
@@ -432,7 +442,7 @@ function castAs(d,id){const s=SPELLS[id];if(!s||d.down)return;KINDS[s.kind](cast
 const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.15,24,16),new THREE.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:.22,depthWrite:false}));bubble.position.y=1;bubble.visible=false;body.add(bubble);
 const halo=new THREE.Mesh(new THREE.SphereGeometry(1.25,24,16),new THREE.MeshBasicMaterial({color:0xfff4c2,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=1;halo.visible=false;body.add(halo);
 const mightGlow=new THREE.Mesh(new THREE.TorusGeometry(.7,.05,8,32),new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));mightGlow.rotation.x=Math.PI/2;mightGlow.position.y=.15;mightGlow.visible=false;body.add(mightGlow);
-function stepMagic(dt){G.spellCool=Math.max(0,(G.spellCool||0)-dt);
+function stepMagic(dt){G.spellCool=Math.max(0,(G.spellCool||0)-dt);stepPower(dt);
   for(let i=ACTIVE.length-1;i>=0;i--){const e=ACTIVE[i];e.t+=dt;e.step(dt,e);if(e.t>=e.life){ACTIVE.splice(i,1);e.end&&e.end(e);}}
   ["shieldT","invulnT","buffT","slowT","regenT","toughT","strongT","jumpT","mightT"].forEach(k=>{if(P[k]>0)P[k]=Math.max(0,P[k]-dt);});if(!P.shieldT)P.shield=0;
   bubble.visible=P.shield>0;mightGlow.visible=P.mightT>0;if(P.mightT>0){mightGlow.rotation.y+=dt*2;if(Math.random()<dt*12)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.8),rnd(-.5,.5))),new THREE.Vector3(0,1.2,0),C(0xffd36a),.6,{grav:-.5});}bubble.material.opacity=.15+.08*Math.sin(tAcc*6);halo.visible=P.invulnT>0;halo.material.opacity=.2+.12*Math.sin(tAcc*10);
@@ -440,7 +450,7 @@ function stepMagic(dt){G.spellCool=Math.max(0,(G.spellCool||0)-dt);
   if(P.slowT>0&&Math.random()<dt*10)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.4,.4),rnd(.2,1.6),rnd(-.4,.4))),new THREE.Vector3(0,-.3,0),C(0xa9f1ff),.5);}
 
 // ---------------- items: a Minecraft-style inventory — 9 hotbar slots (0-8) + 27 in the bag ----------------
-// item = {t:"weapon",id,ammo} | {t:"spell",id,uses} | {t:"mat",id,n} | {t:"potion",id:"potion",n}
+// item = {t:"weapon",id,ammo} | {t:"spell",id} (a technique scroll) | {t:"vis",id:element,n} (a monster crystal) | {t:"mat",id,n} | {t:"potion",id:"potion",n}
 const MAT=CRAFT.MATERIALS;for(const k in MAT)MAT[k].id=k;const INV=new Array(36).fill(null);let SEL=0;
 const WICON={rifle:"🔫",shotgun:"💥",staff:"🪄",repeater:"⚡",cannon:"💣",arcus:"🏹"};
 // how to get each item: shown in the bag under the item, and all together in the 📖 Guide tab
@@ -455,9 +465,10 @@ function howToGet(it){if(!it)return "";const make=id=>CRAFT.RECIPES.some(r=>r.gi
   if(it.t==="weapon")return "Make it at the ⚒️ Forge"+(it.id==="rifle"?" · or buy it from Mercator for 30 🪙.":".");
   if(it.t==="potion")return "Make it at the ⚒️ Forge · or buy it from Mercator.";
   if(it.t==="food")return "Buy it from the cook's 🍞 stall · or cook it at the ⚒️ Forge (Cook food).";
-  if(it.t==="spell")return `Monsters drop spell scrolls · Mercator sells a few · make a ${SPELLS[it.id].el} scroll at the ⚒️ Forge.`;return "";}
+  if(it.t==="vis")return `Beat the ${Object.keys(ENEMY_TYPES).filter(k=>mobEl(k)===it.id).map(k=>ENEMY_TYPES[k].name).join(", ")||"monsters"}. Eat it to make your power stronger.`;
+  if(it.t==="spell")return `Mercator sells a few · make a ${SPELLS[it.id].el} scroll at the ⚒️ Forge · arena chests · monsters now and then.`;return "";}
 // every thing you can hold has a real picture (product-photo style, made with Gemini 2026-11-20, in items/): bag, shop, forge, the ground, your hand
-const PIC=k=>String(k).startsWith("data:")?k:"/play/elementum/items/"+k+".webp";
+const PIC=k=>String(k).startsWith("data:")?k:String(k).startsWith("vis_")?visPic(String(k).slice(4)):"/play/elementum/items/"+k+".webp";
 const EMOJI_PIC={};const emojiPic=e=>{if(!EMOJI_PIC[e]){const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d");x.font='72px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';x.textAlign="center";x.textBaseline="middle";x.fillText(e,48,54);EMOJI_PIC[e]=c.toDataURL();}return EMOJI_PIC[e];};
 const picKey=it=>it.t==="egg"?emojiPic("🥚"):it.t==="food"&&FOODS[it.id]&&FOODS[it.id].emoji?emojiPic(FOODS[it.id].icon):it.t==="build"?(it.thumb||emojiPic((BUILD.ITEMS[it.id]||{icon:"🛠️"}).icon)):it.t==="coin"?"coin":it.t==="weapon"?"weapon_"+it.id:it.t==="spell"?"scroll_"+SPELLS[it.id].el:it.t+"_"+it.id;
 const img=(k,cls)=>`<img class="${cls||"ii"}" src="${PIC(k)}" alt="" draggable="false">`;
@@ -466,26 +477,26 @@ const recPic=r=>r.give?(r.give.t==="food"?"food_"+r.give.id:r.id):r.id==="potion
 const fnOf=it=>it&&it.t==="build"?it.fn||BUILD.ITEMFN[it.id]||null:null;
 function itemInfo(it){let f=itemInfo0(it);if(f){f.pic=picKey(it);if(it.water>0){f=Object.assign({},f,{name:`${f.name} — 💧 ×${it.water}`});}const sn=Array.isArray(it.store)?it.store.filter(Boolean).length:0;if(sn)f=Object.assign({},f,{name:`${f.name} — 📦 ${sn} inside`});}return f;}
 function itemInfo0(it){if(!it)return null;if(it.t==="build"&&it.id==="sign"){const n=String(it.nm||"");return {icon:"🪧",name:`Sign: "${n.length>24?n.slice(0,22)+"…":n}"`,what:"Hold it and click to set it down — everyone can read it",count:1};}if(it.t==="build"){const I=BUILD.ITEMS[it.id]||{icon:"🛠️",name:"thing"};const fk=fnOf(it);if(fk&&BUILD.FNS[fk])return {icon:it.id==="invention"?BUILD.FNS[fk].icon:I.icon,name:it.nm||`${I.name[0].toUpperCase()+I.name.slice(1)} you built`,what:`${it.ef&&BUILD.badEf(it.ef)?"🤢":BUILD.FNS[fk].icon} ${BUILD.FNS[fk].what}`,count:1};if(it.id==="book")return {icon:I.icon,name:"Book you made",what:"Hold it and click to read how things are built — sizes and all",count:1};if(it.nm){const T=BUILD.thingOf(it.id);return {icon:I.icon,name:it.nm,what:T.what[0].toUpperCase()+T.what.slice(1),count:1};}return it.id==="house"?{icon:"🏠",name:"House plans",what:"Take them to your empty house plot to build your house",count:1}:{icon:I.icon,name:`${I.name[0].toUpperCase()+I.name.slice(1)} you built`,what:it.id==="house"?"Hold the plans and click to build your house right there — or take them to your house plot":it.id==="horn"?"Hold it and click to blow it: soldiers come and fight the monsters near you":it.id==="bed"||it.id==="chest"?"Put it in your house, hold it and click to set it down anywhere — or give it to whoever ordered one":"Hold it and click to set it down — or give it to whoever ordered one",count:1};}if(it.t==="coin")return {icon:"🪙",name:"Denarii",what:"coins",count:it.n};if(it.t==="weapon")return {icon:WICON[it.id]||"🔫",name:WEAPONS[it.id].name,what:WEAPONS[it.id].what||""};
-  if(it.t==="spell"){const s=SPELLS[it.id];return {icon:s.icon,name:s.name,what:s.what,count:it.uses,el:s.el};}
+  if(it.t==="spell"){const s=SPELLS[it.id];return {icon:s.icon,name:s.name+" scroll",what:`${VIS.tech.includes(it.id)?"you already know this one":"read it to learn this technique for good"}: ${s.what}`,count:1,el:s.el};}
+  if(it.t==="vis")return {icon:"💎",name:`${ELN[it.id]} monster crystal`,what:it.id===VIS.el?"eat it: your own element counts double for your power":"eat it: it makes your power stronger",count:it.n,el:it.id};
   if(it.t==="potion")return it.id==="fortis"?{icon:"⚗️",name:"Potio Fortis",what:"you + players near you: +50% damage and fast feet, 40 s",count:it.n}:{icon:"🧪",name:"Potio Sanans",what:"drink: +50 HP",count:it.n};
   if(it.t==="food"){const f=FOODS[it.id];return {icon:f.icon,name:f.name,what:f.what,count:it.n};}
   if(it.t==="egg"){const E=EGGS[it.id]||EGGS.forest;return {icon:"🥚",name:E.name,what:`hold it by your pet house and click: it hatches into a ${E.baby}`,count:1};}
   const m=MAT[it.id];return {icon:m.icon,name:m.name,what:m.what,count:it.n,num:m.num};}
 const held=()=>INV[SEL];
 function addItem(it){it=Object.assign({},it);if(it.t==="build"&&!it.thumb&&it.parts&&it.parts.length)it.thumb=BUILD.snap(it.parts,96);if(it.t==="coin"){COINS+=it.n;coinHud();return true;}
-  if(it.t==="mat"||it.t==="potion"||it.t==="food"){for(const s of INV)if(s&&s.t===it.t&&s.id===it.id&&s.n<64&&!s.sp&&!it.sp){const k=Math.min(64-s.n,it.n);s.n+=k;it.n-=k;if(!it.n)break;}if(!it.n){invHud();return true;}}
-  if(it.t==="spell"){const s=INV.find(s=>s&&s.t==="spell"&&s.id===it.id);if(s){s.uses=Math.min(12,s.uses+it.uses);invHud();return true;}}
+  if(it.t==="mat"||it.t==="potion"||it.t==="food"||it.t==="vis"){for(const s of INV)if(s&&s.t===it.t&&s.id===it.id&&s.n<64&&!s.sp&&!it.sp){const k=Math.min(64-s.n,it.n);s.n+=k;it.n-=k;if(!it.n)break;}if(!it.n){invHud();return true;}}
   const i=freeSlot();if(i<0)return false;INV[i]=it;if(i===SEL)select(SEL);invHud();return true;}
 // a new item never lands in the slot in your hand: the nearest free hotbar slot beside it (right, then left, further out), then the bag; your hand only if nothing else is free
 function freeSlot(){for(let k=1;k<9;k++)for(const i of [SEL+k,SEL-k])if(i>=0&&i<9&&!INV[i])return i;
   for(let i=9;i<INV.length;i++)if(!INV[i])return i;return INV[SEL]?-1:SEL;}
-function canAdd(it){if(freeSlot()>=0)return true;if(it.t==="spell")return INV.some(s=>s&&s.t==="spell"&&s.id===it.id);return INV.some(s=>s&&s.t===it.t&&s.id===it.id&&s.n<64);}
+function canAdd(it){if(freeSlot()>=0)return true;return INV.some(s=>s&&s.t===it.t&&s.id===it.id&&s.n<64);}
 function countMat(id){return INV.reduce((a,s)=>a+(s&&s.t==="mat"&&s.id===id?s.n:0),0);}
 function takeMat(id,n){for(let i=0;i<INV.length&&n>0;i++){const s=INV[i];if(s&&s.t==="mat"&&s.id===id){const k=Math.min(s.n,n);s.n-=k;n-=k;if(!s.n)INV[i]=null;}}invHud();}
 // what is in your hand decides what click / FIRE does
 function select(i){SEL=(i+9)%9;const it=held();gunMount.visible=!!(it&&it.t==="weapon");
   if(it&&it.t==="weapon"&&G.item!==it)equip(it.id,it);G.firing=false;invHud();hud();}
-function useHeld(first){const it=held();if(P.inCar&&!(it&&(it.t==="weapon"||it.t==="spell"||(it.t==="build"&&it.id==="horn"))))return;if(!it){if(first)punch();return;}
+function useHeld(first){const it=held();if(P.inCar&&!(it&&(it.t==="weapon"||(it.t==="build"&&it.id==="horn"))))return;if(!it){if(first)punch();return;}
   if(it.t==="weapon"){if(WEAPONS[G.id].auto||first)fire();return;}
   if(!first)return;
   if(it.t==="build"&&it.id==="horn"){blowHorn();return;}
@@ -494,7 +505,8 @@ function useHeld(first){const it=held();if(P.inCar&&!(it&&(it.t==="weapon"||it.t
   if(it.t==="egg"){hatchEgg(SEL);return;}
   if(it.t==="build"&&HOLDW[it.id]){waterUse(it);return;}
   if(it.t==="build"){placeThing(SEL);return;}
-  if(it.t==="spell"){if(castSpell(it.id)){it.uses--;if(it.uses<=0)INV[SEL]=null;invHud();hud();}return;}
+  if(it.t==="spell"){readScroll(SEL);return;}
+  if(it.t==="vis"){eatCrystals(it.id,1);return;}
   if(it.t==="food"){if(eat(it)){it.n--;if(!it.n)INV[SEL]=null;invHud();hud();}return;}
   if(it.t==="potion"&&it.id==="fortis"){drinkFortis();mpFx("fortis");it.n--;if(!it.n)INV[SEL]=null;invHud();hud();return;}
   if(it.t==="potion"){if(P.hp>=P.maxHp){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"already full","burn");return;}KINDS.heal(null,{amount:50});it.n--;if(!it.n)INV[SEL]=null;invHud();hud();return;}
@@ -511,7 +523,7 @@ function punch(K,RX){K=K||1;const RR=(K>1?.6:0)+(RX||0);if(P.down||!started||pau
     if(!hit)NODES.forEach(n=>{if(n.down||hit)return;const v=n.g.position.clone().sub(P.pos);v.y=0;if(v.length()<2.3&&v.normalize().dot(f)>.4){hit=true;mineHit(n,Math.round(7*Math.min(2.5,K)),n.g.position.clone().add(new THREE.Vector3(0,.8,0)));}});
     if(hit){shake(.05);for(let i=0;i<8;i++)PUFF.emit(at,rnd3(1.2),C(0xffffff).multiplyScalar(.4),.35,{drag:3});}},150);}
 function invHud(){const hb=$("#hotbar");if(!hb)return;let h="";for(let i=0;i<9;i++){const it=INV[i],f=itemInfo(it);
-    h+=`<div class="slot${i===SEL?" sel":""}" data-i="${i}"><i>${i+1}</i>${f?`<span>${ico(f)}</span>${f.count>1||it.t==="spell"?`<b>${f.count}</b>`:""}${f.num?`<em>${f.num}</em>`:""}`:""}</div>`;}
+    h+=`<div class="slot${i===SEL?" sel":""}" data-i="${i}"><i>${i+1}</i>${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}${f.num?`<em>${f.num}</em>`:""}`:""}</div>`;}
   hb.innerHTML=h;}
 // things lying in the world: walk close and they fly to you (a full bag leaves them on the ground)
 const PICKUPS=[];
@@ -520,7 +532,7 @@ function picSprite(k){return new THREE.Sprite(new THREE.SpriteMaterial({map:picT
 function iconSprite(text,px){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.font=`${px||88}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(text,64,70);
   const t=new THREE.CanvasTexture(c);if("colorSpace" in t)t.colorSpace=THREE.SRGBColorSpace;return new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,transparent:true}));}
 const DROP_ITEM=(...a)=>dropItem(...a);
-function dropItem(at,it,life,sid,exact){if(it.t==="build"&&!it.thumb&&it.parts&&it.parts.length)it.thumb=BUILD.snap(it.parts,96);const f=itemInfo(it);const hex=it.t==="spell"?FX.HEX[SPELLS[it.id].el]:it.t==="weapon"?0xffd27a:0xffffff;
+function dropItem(at,it,life,sid,exact){if(it.t==="build"&&!it.thumb&&it.parts&&it.parts.length)it.thumb=BUILD.snap(it.parts,96);const f=itemInfo(it);const hex=it.t==="spell"?FX.HEX[SPELLS[it.id].el]:it.t==="vis"?FX.HEX[it.id]:it.t==="weapon"?0xffd27a:0xffffff;
   const g=new THREE.Group();if(exact)g.position.set(at.x,at.y||0,at.z);else g.position.set(at.x+rnd(-.8,.8),at.drop?at.y:0,at.z+rnd(-.8,.8));let bob;
   if(it.t==="spell"){bob=picSprite(f.pic);bob.scale.setScalar(.8);const lb=label(f.name,hex);lb.position.y=1.65;g.add(lb);}
   else{bob=picSprite(f.pic);bob.scale.setScalar(.75);if((it.n||0)>1){const lb=label("×"+it.n,0xffffff);lb.scale.set(1.2,.22,1);lb.position.y=1.5;g.add(lb);}}
@@ -575,12 +587,12 @@ function wallBetween(a,b){const d=b.clone().sub(a);const len=d.length();const r=
 // ---------------- coins and the market: the merchant's stall in town buys what you find and sells what you need ----------------
 let COINS=0;
 const WPRICE={rifle:8,shotgun:25,staff:30,repeater:45,cannon:50,arcus:45};
-function sellPrice(it){if(!it||it.t==="build"||it.t==="egg")return 0;if(it.t==="food")return Math.max(1,Math.floor(FOODS[it.id].price/2));if(it.t==="mat")return MAT[it.id].sell||1;if(it.t==="potion")return it.id==="fortis"?12:8;if(it.t==="spell")return 3*Math.max(1,it.uses);if(it.t==="weapon")return WPRICE[it.id]||10;return 0;}
+function sellPrice(it){if(!it||it.t==="build"||it.t==="egg")return 0;if(it.t==="food")return Math.max(1,Math.floor(FOODS[it.id].price/2));if(it.t==="mat")return MAT[it.id].sell||1;if(it.t==="potion")return it.id==="fortis"?12:8;if(it.t==="spell")return 15;if(it.t==="vis")return 3;if(it.t==="weapon")return WPRICE[it.id]||10;return 0;}
 let OFFERS=[];let offersT=0;let HAG=null;const HAGNO=new Set();   // HAG: the deal Mercator is offering right now; HAGNO: stacks he won't haggle over again
 const offerSlot=()=>Math.floor(Date.now()/120000);
 function refreshOffers(){HAGNO.clear();HAG=null;refreshOffers.slot=offerSlot();const R0=seedRnd(refreshOffers.slot*7919+5);const sp=DROP_SPELLS.map(id=>[R0(),id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]);
   OFFERS=[{t:"weapon",id:"rifle",price:30},{t:"potion",id:"potion",n:1,price:20},{t:"potion",id:"fortis",n:1,price:30},{t:"mat",id:"ferrum",n:1,price:MAT.ferrum.buy},{t:"mat",id:"lignum",n:1,price:MAT.lignum.buy},
-    ...CRAFT.CORES.map(c=>({t:"mat",id:c,n:1,price:MAT[c].buy})),...sp.map(id=>({t:"spell",id,uses:SPELLS[id].uses,price:6*SPELLS[id].uses+8})),{t:"build",id:"invention",fn:"shovel",nm:"Shovel",n:1,parts:[{shape:"cylinder",r:1.6,h:95,y:62,mat:"wood"},{shape:"box",w:22,h:26,d:2,y:13,mat:"metal"},{shape:"box",w:14,h:3,d:3,y:110,mat:"wood"}],price:15}];}
+    ...CRAFT.CORES.map(c=>({t:"mat",id:c,n:1,price:MAT[c].buy})),...sp.map(id=>Object.assign(scrollOf(id),{price:80-10*SPELLS[id].uses})),{t:"build",id:"invention",fn:"shovel",nm:"Shovel",n:1,parts:[{shape:"cylinder",r:1.6,h:95,y:62,mat:"wood"},{shape:"box",w:22,h:26,d:2,y:13,mat:"metal"},{shape:"box",w:14,h:3,d:3,y:110,mat:"wood"}],price:15}];}
 refreshOffers();
 function coinHud(){$("#coins").textContent="🪙 "+COINS;}
 $("#coins").addEventListener("click",e=>{e.stopPropagation();dropMoneyAsk();});$("#coins").title="Click to drop money";
@@ -598,7 +610,7 @@ const MERCHANT={pos:new THREE.Vector3(2,.4,13.2),rig:null};
   {const m=block(2,12,3.6,1.4,1,0x8a5a32);m.material.visible=false;m.castShadow=false;}}   // the counter: you bump into it, shots stop at it
 const nearMerchant=()=>P.pos.distanceTo(MERCHANT.pos)<4.2;
 function sell(i){const it=INV[i];if(!it||it.t==="build"||!nearMerchant())return;const pr=sellPrice(it);COINS+=pr;goalNote("trade");
-  if(it.t==="mat"||it.t==="potion"||it.t==="food"){it.n--;if(!it.n)INV[i]=null;}else INV[i]=null;
+  if(it.t==="mat"||it.t==="potion"||it.t==="food"||it.t==="vis"){it.n--;if(!it.n)INV[i]=null;}else INV[i]=null;
   if(i===SEL)select(SEL);invHud();hud();coinHud();if(MERCHANT.rig)MERCHANT.rig.full("Interact",{once:true,restart:true,dur:.8,then:()=>MERCHANT.rig.clearFull()});return pr;}
 function buy(k,price){const o=OFFERS[k];if(!o||!nearMerchant())return "far";price=price===undefined?o.price:price;if(COINS<price)return "poor";const it=Object.assign({},o);delete it.price;delete it.deal;delete it.noHag;if(!addItem(it))return "full";
   COINS-=price;goalNote("trade");if(o.t==="spell")OFFERS.splice(k,1);coinHud();hud();if(MERCHANT.rig)MERCHANT.rig.full("Cheer",{once:true,restart:true,dur:1,then:()=>MERCHANT.rig.clearFull()});return "ok";}
@@ -865,7 +877,7 @@ function contestAnswer(ans,why){const q=CONTEST.q;if(!q||q.done)return {ok:false
   if(String(why||"").trim().split(/\s+/).filter(w=>/\w/.test(w)).length<8)return {ok:false,msg:"✍️ First explain how you solved it — at least one or two full sentences (8 words or more). In the contest, your writing counts as much as the answer!"};
   if(ans===null||isNaN(ans))return {ok:false,msg:"Type your answer as a number."};
   if(ans===q.a){q.done=true;q.won=true;const T=CRAFT.TIERS[CONTEST.tier];COINS+=T.pay;coinHud();CONTEST.solved++;let extra="";
-    if(CONTEST.tier==="mathcounts"){const id=pick(DROP_SPELLS);if(addItem({t:"spell",id,uses:SPELLS[id].uses}))extra=` and a ${SPELLS[id].icon} ${SPELLS[id].name} scroll`;}
+    if(CONTEST.tier==="mathcounts"){const id=pick(DROP_SPELLS);if(addItem(scrollOf(id)))extra=` and a ${SPELLS[id].icon} ${SPELLS[id].name} scroll`;}
     FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.6,0)),"gold",7,1.6);return {ok:true,msg:`🏆 Correct${q.tries===0?" on the first try":""}! You earned ${T.pay} 🪙${extra}. ${q.why}`};}
   q.tries++;if(q.tries>=3){q.done=true;return {ok:false,msg:`Not this time — the answer is ${q.a}. ${q.why} Try another one: every hard problem you meet makes the next one easier.`};}
   return {ok:false,msg:`Not quite — ${3-q.tries} ${3-q.tries===1?"try":"tries"} left. Hint: ${q.hint}`};}
@@ -1677,7 +1689,7 @@ const inArena=p=>Math.hypot(p.x-ARENA.x,p.z-ARENA.z)<ARENA.r+2;
 const STORM=new THREE.Mesh(new THREE.CylinderGeometry(1,1,60,64,1,true),new THREE.MeshBasicMaterial({color:0x8a3ab0,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));STORM.position.y=30;STORM.visible=false;scene.add(STORM);
 // loot chests
 function arenaLoot(){const r=Math.random();if(r<.3)return {t:"weapon",id:pick(["shotgun","repeater","cannon","arcus","staff"])};if(r<.5)return {t:"potion",id:Math.random()<.5?"potion":"fortis",n:1};
-  if(r<.75){const id=pick(DROP_SPELLS);return {t:"spell",id,uses:SPELLS[id].uses};}if(r<.9)return {t:"food",id:pick(Object.keys(FOODS)),n:2};return {t:"coin",n:ri(5,15)};}
+  if(r<.75){const id=pick(DROP_SPELLS);return scrollOf(id);}if(r<.9)return {t:"food",id:pick(Object.keys(FOODS)),n:2};return {t:"coin",n:ri(5,15)};}
 for(let i=0;i<10;i++){const a=i/10*6.28+.3,r=10+(i%3)*9,x=ARENA.x+Math.cos(a)*r,z=ARENA.z+Math.sin(a)*r;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-a;scene.add(g);
   const box=LOOK.M(new THREE.BoxGeometry(1.2,.7,.8),LOOK.toon(0x7a4a28),.02);box.position.y=.35;g.add(box);const lid=LOOK.M(new THREE.BoxGeometry(1.24,.22,.84),LOOK.toon(0xd8ac4a),.02);lid.position.y=.81;g.add(lid);
   const ch={g,lid,pos:new THREE.Vector3(x,0,z),open:false};ARENA.chests.push(ch);ACTS.push({pos:ch.pos,r:1.8,label:"Open the chest",hidden:()=>ch.open,run:()=>{ch.open=true;lid.rotation.x=-1.1;lid.position.z=-.3;setKey("box:"+i,{n:stormAt(Date.now()).n});const it=arenaLoot();
@@ -1821,6 +1833,7 @@ function mpApply(list){const seen=new Set();
       else if(k==="shot"){if(o.rig)o.rig.up("2H_Ranged_Shoot",{once:true,dur:.35,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});muzzle(at.clone().add(new THREE.Vector3(-Math.sin(o.yaw)*.6,0,-Math.cos(o.yaw)*.6)),new THREE.Vector3(-Math.sin(o.yaw),0,-Math.cos(o.yaw)),0xffd27a,.4);}
       else if(k==="punch"){if(o.rig)o.rig.up("Unarmed_Melee_Attack_Punch_A",{once:true,dur:.4,restart:true,then:()=>o.rig.up("Unarmed_Idle")});}
       else if(k==="emo"||k==="fw")emoRemote(o,k,id);   // 2026-12-08 emotes and fireworks
+      else if(k==="vis"){const [el,lv]=String(id).split("-");if(FX.HEX[el]!==undefined)visBurst(o.g.position,el,lv==="t"?"learned a technique!":lv?`Level ${+lv||1}!`:`${ELN[el]||""} awakened!`);}
       else if(SPELLS[k]){const el=SPELLS[k].el;if(o.rig)o.rig.up(SPELL_ANIM[SPELLS[k].kind]||"Spellcast_Shoot",{once:true,dur:.6,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});FX.stars(at,el,3,1.2);flash(at,FX.HEX[el],4,.25);popNum(at.clone().add(new THREE.Vector3(0,1.2,0)),SPELLS[k].name,"spell","scroll_"+SPELLS[k].el);}}}
   for(const id in MP.others)if(!seen.has(id)){if(MP.others[id].car)scene.remove(MP.others[id].car.g);scene.remove(MP.others[id].g);delete MP.others[id];}
   const n=Object.keys(MP.others).length;$("#online").textContent=`👥 ${MP.room==="PUBLIC"?"Public":(MP.roomName&&!/^Room /.test(MP.roomName)?MP.roomName:"Room "+MP.room)} · ${MP.ok?n+1:"…"}`;}
@@ -1901,7 +1914,7 @@ function ghostCast(ev){const s=SPELLS[ev.s];if(!s)return;const pos=V3(ev.p);if(p
 // the whole picture of the room arrived (you just came in, were away, or the server restarted). Take it — and if the server lost its memory,
 // give back what this room had; things that are gone from a room that was never lost are really gone.
 function worldSnapshot(keys,wid){const pend=new Set(WORLD.out.filter(e=>e.k==="key").map(e=>e.key)),lost=!!(WORLD.wid&&wid&&WORLD.wid!==wid),old=Object.keys(WORLD.known).filter(k=>!(k in keys)&&!pend.has(k));
-  const again=lost?old.filter(k=>!/^(law|hold):/.test(k)).map(k=>[k,WORLD.known[k]]):[];
+  const again=lost?old.filter(k=>!/^(law|hold|vis):/.test(k)).map(k=>[k,WORLD.known[k]]):[];
   worldApply(()=>{if(!lost)old.forEach(k=>applyKey(k,null));for(const k in keys)if(!pend.has(k))applyKey(k,keys[k]);});
   again.forEach(([k,v])=>{keys[k]=v;setKey(k,v);});
   const gone=placedGone();for(const k in keys)if(k.startsWith("pl:")&&gone.includes(k.slice(3))){worldApply(()=>applyKey(k,null));setKey(k,null);}
@@ -1918,7 +1931,7 @@ function stepMP(dt){for(const id in MP.others){const o=MP.others[id];o.g.positio
     o.glow.visible=!!o.might;if(o.might){o.glow.rotation.z+=dt*2;if(Math.random()<dt*10)SPARK.emit(o.g.position.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.8),rnd(-.5,.5))),new THREE.Vector3(0,1.2,0),C(0xffd36a),.6,{grav:-.5});}
     if(o.rig&&SIT_CLIP&&!o.rig.clips.Sit_Chair_Idle)o.rig.clips.Sit_Chair_Idle=SIT_CLIP;
     {const rb=o.bo?Object.values(REMOTE_BOATS).find(b=>b.d===o.id):null,bk=o.bo?(rb?rb.k:"std"):"";if(bk!==(o.boatK||"")){o.boatK=bk;if(o.boatG)o.g.remove(o.boatG);o.boatG=null;if(bk){o.boatG=rb&&rb.parts?furnitureMesh(rb.parts):placedMesh({id:"boat"});o.boatG.rotation.y=Math.PI;o.g.add(o.boatG);}}}
-    mpLook(o,dt);
+    visLook(o);mpLook(o,dt);
     if(o.rig){if(o.hp<=0){if(o.rig.fullName!=="Death_A")o.rig.full("Death_A",{once:true});}else if(o.rig.fullName==="Death_A")o.rig.clearFull();
       o.rig.root.position.y=o.po==="ride"?RIDE_Y:0;o.rig.base((o.po==="sit"||o.po==="ride")&&o.rig.clips.Sit_Chair_Idle?"Sit_Chair_Idle":o.po==="climb"||o.po==="sleep"||o.bo?"Idle":o.air?"Jump_Idle":o.sp>5?"Running_A":o.sp>.4?"Walking_A":"Idle");o.rig.update(dt);}}
   MP.t-=dt;if(MP.t>0||MP.busy||!started)return;MP.t=.15;MP.busy=true;
@@ -2017,7 +2030,7 @@ function spawnEnemy(key,chief,i,pack){const T=ENEMY_TYPES[key];const k=chief?1.2
   const hitM=new THREE.MeshBasicMaterial({visible:false});   // simple shapes the shots test against (the animated model itself is not ray-tested)
   const bodyP=new THREE.Mesh(new THREE.CylinderGeometry(.45*k,.45*k,1.2*k,10),hitM);bodyP.position.y=.65*k;g.add(bodyP);
   const headP=new THREE.Mesh(new THREE.SphereGeometry(.42*k,10,8),hitM);headP.position.y=1.55*k;g.add(headP);
-  const hp=Math.round(T.hp*(chief?2.8:1));   // tough: the starter rifle can't beat them — craft a weapon or use spells
+  const hp=Math.round(T.hp*(chief?2.8:1));   // tough: the starter rifle can't beat them — craft a weapon or make your power stronger
   const d={g,name:chief?T.name+" chief":T.name,hp,max:hp,down:false,parts:[bodyP,headP],mats:[],bar:null,barY:T.barY*k,rig:null,enemy:key,T,anim:T.anim,cool:rnd(1,3),punchCool:0,casting:0,wander:null,wanderT:0,strafe:1,alert:0,
     chief,home,pack,keep:chief?T.keep:2.2,speed:T.speed*(chief?1:1.15),castK:chief?1:3};pack.push(d);
   bodyP.userData={dummy:d,part:"body"};headP.userData={dummy:d,part:"head"};makeBar(d);DUMMIES.push(d);ENEMIES.push(d);
@@ -2055,7 +2068,8 @@ function enemyDown(d){const T=d.T;const at=d.g.position.clone();const loot=!d.pa
   const dropItem=(a,it)=>{if(!loot)return;const dp=DROP_ITEM(a,it);if(MP.ok)shareDrop(dp);return dp;};
   if(!d.chief){dropItem(at,{t:"coin",n:ri(2,5)});if(Math.random()<.4)dropItem(at,{t:"mat",id:T.core,n:1});if(Math.random()<.3)dropItem(at,{t:"mat",id:pick(T.drops),n:1});}
   else{dropItem(at,{t:"mat",id:T.core,n:ri(1,2)});dropItem(at,{t:"coin",n:ri(8,15)});T.drops.forEach(id=>dropItem(at,{t:"mat",id,n:ri(1,2)}));}
-  if(Math.random()<(d.chief?.7:.2))dropItem(at,{t:"spell",id:pick(T.spells),uses:SPELLS[pick(T.spells)].uses});
+  dropItem(at,{t:"vis",id:mobEl(d.enemy),n:d.chief?4:1});   // every monster leaves a crystal: eat it and your power grows
+  if(Math.random()<(d.chief?.3:.04))dropItem(at,scrollOf(pick(T.spells)));
   if(d.rig)d.rig.full(d.anim.death,{once:true,restart:true});
   setTimeout(()=>tween(.8,t=>{d.g.position.y=-t*1.5;}),2200);
   setTimeout(()=>{d.hp=d.max;d.g.position.copy(d.home);d.slowT=d.stunT=0;d.pushV=null;d.casting=0;
@@ -2116,7 +2130,7 @@ function damage(d,n,at,headshot,o){o=o||{};if(d.down)return;if(P.mightT>0)n=Math
   if(!o.chain)status(d,el,at);
   if(d.hp<=0){d.down=true;P.downed++;questKill(d);$("#sub").textContent=`Oppidum and the wilds · knocked down: ${P.downed}`;
     if(d.enemy){goalNote("mob");enemyDown(d);return;}
-    dropItem(d.g.position,{t:"mat",id:"lignum",n:2});dropItem(d.g.position,{t:"coin",n:ri(1,3)});if(Math.random()<.4){const id=pick(DROP_SPELLS);dropItem(d.g.position,{t:"spell",id,uses:SPELLS[id].uses});}
+    dropItem(d.g.position,{t:"mat",id:"lignum",n:2});dropItem(d.g.position,{t:"coin",n:ri(1,3)});if(Math.random()<.05)dropItem(d.g.position,scrollOf(pick(DROP_SPELLS)));
     if(TRAIN.dummies.includes(d))share({k:"dummy",i:TRAIN.dummies.indexOf(d)});dummyFall(d);}}
 function dummyFall(d){tween(.45,t=>{d.g.rotation.x=-t*t*Math.PI/2;},()=>{setTimeout(()=>{d.hp=d.max;tween(.4,t=>{d.g.rotation.x=-(1-t)*Math.PI/2;},()=>{d.down=false;d.g.rotation.x=0;});},3000);});}
 // what the crystal does on a hit, beyond the damage
@@ -2141,7 +2155,7 @@ function hurt(n){if(P.down||n<=0)return;if(P.sleeping)endSleep(false,"something 
   if(P.shield>0){const a=Math.min(P.shield,n);P.shield-=a;n-=a;popNum(at,"shield -"+a,"spell");if(n<=0)return;}
   {const a=armorOn();if(a)n=Math.max(1,Math.round(n*(1-a.p/100)));}
   if(P.toughT>0)n=Math.max(1,Math.round(n*.75));   // cheese
-  P.hp=Math.max(0,P.hp-n);P.lastHit=tAcc;$("#vig").classList.add("on");setTimeout(()=>$("#vig").classList.remove("on"),160);shake(.08);hud();   // no healing by itself: only spells and potions heal
+  P.hp=Math.max(0,P.hp-n);P.lastHit=tAcc;$("#vig").classList.add("on");setTimeout(()=>$("#vig").classList.remove("on"),160);shake(.08);hud();   // no healing by itself: only healing techniques and potions heal
   if(P.hp<=0&&LAW.wanted){P.hp=1;return;}
   if(P.hp<=0)fallDown();}
 function fallDown(why){if(P.down)return;if(P.sleeping)endSleep(false,"");P.hp=0;hud();P.down=true;toggleBag(false);const n=dropAll();$("#downMsg").textContent=(why?why+" ":"")+(n?`Everything you carried (${n} ${n===1?"stack":"stacks"}) is lying where you fell — go back for it within 5 minutes. Your coins and your chest are safe.`:"Health is back to full when you come back.");$("#down").classList.remove("hidden");if(document.exitPointerLock)document.exitPointerLock();}
@@ -2149,8 +2163,8 @@ function respawn(){if(P.inCar)exitCar();P.climbing=null;P.sitting=null;P.swing=n
 function hud(){const w=WEAPONS[G.id];const c=CRYSTALS[G.crystal];const it=held(),f=itemInfo(it);
   $("#wep").classList.toggle("noweap",!(it&&it.t==="weapon"));
   if(it&&it.t==="weapon"){$("#wname").textContent=w.name;$("#ammo").textContent=`${G.ammo} / ${w.mag}`;$("#crys").textContent=`${c.name} crystal · ${c.el}`;$("#crys").style.color="#"+FX.HEX[c.el].toString(16).padStart(6,"0");}
-  else{$("#wname").innerHTML=f?`${img(f.pic,"in")} ${esc(f.name)}`:`${img("hand_fist","in")} Fists`;$("#ammo").textContent=f?(it.t==="spell"?"●".repeat(Math.min(12,f.count)):"× "+f.count):"—";
-    $("#crys").textContent=f?(it.t==="spell"?`${f.what} · click to cast`:it.t==="potion"?(it.id==="fortis"?"click to drink · shared with players near you":"click to drink · +50 HP"):it.t==="food"?`click to eat · ${f.what}`:`${f.what}${f.num?` · number ${f.num}`:""} · craft with E`):"click to punch · rocks break slowly";$("#crys").style.color="";}
+  else{$("#wname").innerHTML=f?`${img(f.pic,"in")} ${esc(f.name)}`:`${img("hand_fist","in")} Fists`;$("#ammo").textContent=f?("× "+f.count):"—";
+    $("#crys").textContent=f?(it.t==="spell"?`click to read · ${f.what}`:it.t==="vis"?`click to eat · ${f.what}`:it.t==="potion"?(it.id==="fortis"?"click to drink · shared with players near you":"click to drink · +50 HP"):it.t==="food"?`click to eat · ${f.what}`:`${f.what}${f.num?` · number ${f.num}`:""} · craft with E`):"click to punch · rocks break slowly";$("#crys").style.color="";}
   $("#rlbar").style.width=G.reloading?((1-G.reloading/G.reloadT)*100)+"%":"0%";$("#wep").classList.toggle("empty",!!(it&&it.t==="weapon"&&G.ammo===0&&!G.reloading));
   $("#hpn").textContent=Math.round(P.hp)+(P.shield>0?` + 🫧${Math.round(P.shield)}`:"");$("#hpbar").style.width=(100*P.hp/P.maxHp)+"%";$("#hpbar").classList.toggle("low",P.hp<35);}
 
@@ -2317,11 +2331,12 @@ function toggleBag(open,tab){if(!started||P.down)return;bagOpen=open===undefined
   const ct=$("#ctxTab");ct.classList.toggle("hidden",!CTX_TABS[bagTab]);if(CTX_TABS[bagTab]){ct.dataset.tab=bagTab;ct.textContent=CTX_TABS[bagTab];}$("#bag").classList.toggle("hidden",!bagOpen);G.firing=false;bagPick=-1;
   if(bagOpen){if(document.exitPointerLock)document.exitPointerLock();renderBag();}}
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-function slot(i){const it=INV[i],f=itemInfo(it);return `<div class="slot${i===bagPick?" pick":""}${i===SEL?" sel":""}" data-slot="${i}">${f?`<span>${ico(f)}</span>${f.count>1||(it&&it.t==="spell")?`<b>${f.count}</b>`:""}${f.num?`<em>${f.num}</em>`:""}`:""}</div>`;}
+function slot(i){const it=INV[i],f=itemInfo(it);return `<div class="slot${i===bagPick?" pick":""}${i===SEL?" sel":""}" data-slot="${i}">${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}${f.num?`<em>${f.num}</em>`:""}`:""}</div>`;}
 function renderBag(){const box=$("#bagBody");document.querySelectorAll("#bag .tabs button[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===bagTab));
   if(bagTab==="items"){let h=`<p class="tip">Tap an item, then tap another slot to move or swap it. The bottom row is your hotbar (keys 1–9).</p><div class="grid">`;
     for(let i=9;i<36;i++)h+=slot(i);h+=`</div><div class="grid hot">`;for(let i=0;i<9;i++)h+=slot(i);h+=`</div>`;
     const fi=bagPick>=0?bagPick:SEL,f=itemInfo(INV[fi]);h+=`<p class="info">${f?`${img(f.pic,"in")} <b>${esc(f.name)}</b> — ${esc(f.what||"")}${f.num?` · crystal number <b>${f.num}</b>`:""} <button class="drop" data-drop="${fi}">⬇️ Drop</button><br><small class="how">How to get it: ${esc(howToGet(INV[fi]))}</small>`:"&nbsp;"}</p>`;box.innerHTML=h;return;}
+  if(bagTab==="powers"){powersTab(box);return;}
   if(bagTab==="quest"){const v=QV;if(!v||P.pos.distanceTo(v.pos)>4){box.innerHTML=`<p class="tip">Villagers with a ❗ over their head need help. Walk up to one and press T.</p>`;return;}
     const q=v.q;let h=`<h3>${esc(v.name)}</h3><p class="say">“${esc(q.text)}”</p><p>Reward: <b>${q.pay} 🪙</b></p>`;
     if(!q.accepted)h+=`<button class="go" id="qAccept">👍 I'll help</button>`;
@@ -2368,19 +2383,19 @@ function renderBag(){const box=$("#bagBody");document.querySelectorAll("#bag .ta
     h+=`<h4>Weapons</h4><ul>${Object.keys(WEAPONS).map(k=>row({t:"weapon",id:k})).join("")}</ul>`;
     h+=`<h4>Potions</h4><ul>${row({t:"potion",id:"potion",n:1})}${row({t:"potion",id:"fortis",n:1})}</ul>`;
     h+=`<h4>Food</h4><ul>${Object.keys(FOODS).map(k=>row({t:"food",id:k,n:1})).join("")}</ul>`;
-    h+=`<h4>Spells</h4><ul>${Object.keys(SPELLS).map(k=>row({t:"spell",id:k,uses:SPELLS[k].uses})).join("")}</ul>`;
+    h+=`<h4>Monster crystals</h4><ul>${Object.keys(ABILITY).map(k=>row({t:"vis",id:k,n:1})).join("")}</ul><h4>Technique scrolls</h4><ul>${DROP_SPELLS.map(k=>row(scrollOf(k))).join("")}</ul>`;
     h+=`<h4>Coins</h4><ul>${row({t:"coin",n:1})}</ul></div>`;box.innerHTML=h;return;}
   if(bagTab==="market"){const near=nearMerchant();let h=`<p class="purse">🪙 <b>${COINS}</b> denarii</p>`;
     if(!near){box.innerHTML=h+`<p class="tip">The merchant's stall 🪙 is in town, on the platform north of the start. Walk up to the counter to trade.</p>`;return;}
     if(HAG)h+=`<div class="haggle"><p class="say">🪙 Mercator: “${esc(HAG.d.t)}”</p><p>${HAG.sell?"How many coins does he pay you for all of them?":"How many coins do you pay?"} <small class="tip">(Right → the deal is yours. Wrong → no deal.)</small></p><div class="answer"><input id="hagIn" type="number" min="0" inputmode="numeric" placeholder="?" autocomplete="off"><button class="go" id="hagGo">🤝 Deal</button><button id="hagNo">✖ Never mind</button></div></div>`;
     h+=`<div class="market"><div><h3>Sell to Mercator</h3><p class="tip">Tap an item to sell one. 🤝 = haggle to sell the whole stack.</p><div class="list">`;
     INV.forEach((it,i)=>{if(!it)return;const f=itemInfo(it);const hg=it.t==="mat"&&it.n>=3&&!HAGNO.has(it);h+=`<div class="deal"><button data-sell="${i}">${img(f.pic,"in")} ${esc(f.name)}${f.count>1?` ×${f.count}`:""}<b>+${sellPrice(it)} 🪙</b></button>${hg?`<button class="hag" data-hsell="${i}" title="Haggle for the whole stack">🤝</button>`:""}</div>`;});
-    h+=`</div></div><div><h3>Buy</h3><p class="tip">New spells arrive every 2 minutes. 🤝 = haggle: work out Mercator's deal.</p><div class="list">`;
-    OFFERS.forEach((o,k)=>{const f=itemInfo(o);if(o.t==="weapon"&&INV.some(s=>s&&s.t==="weapon"&&s.id===o.id))return;const hg=o.price>=10&&!o.noHag;h+=`<div class="deal"><button data-buy="${k}" class="${COINS<o.price?"poor":""}">${img(f.pic,"in")} ${esc(f.name)}${o.t==="spell"?` (${o.uses} uses)`:""}<b>${o.price} 🪙</b></button>${hg?`<button class="hag" data-haggle="${k}" title="Haggle">🤝</button>`:""}</div>`;});
+    h+=`</div></div><div><h3>Buy</h3><p class="tip">New technique scrolls arrive every 2 minutes. 🤝 = haggle: work out Mercator's deal.</p><div class="list">`;
+    OFFERS.forEach((o,k)=>{const f=itemInfo(o);if(o.t==="weapon"&&INV.some(s=>s&&s.t==="weapon"&&s.id===o.id))return;const hg=o.price>=10&&!o.noHag;h+=`<div class="deal"><button data-buy="${k}" class="${COINS<o.price?"poor":""}">${img(f.pic,"in")} ${esc(f.name)}<b>${o.price} 🪙</b></button>${hg?`<button class="hag" data-haggle="${k}" title="Haggle">🤝</button>`:""}</div>`;});
     h+=`</div></div></div><p class="msg ${forgeOk?"ok":""}">${esc(forgeMsg)}</p>`;box.innerHTML=h;return;}
   const rec=recipe(forgeId),dr=drawFor(forgeId);
   let h=`<div class="level">🧠 Math level: <b>${CRAFT.levelName(MATH.lv)}</b> <span class="meter">${[1,2,3,4,5,6,7,8].map(l=>`<i class="${l<=MATH.lv?"on":""}"></i>`).join("")}</span>${MATH.moved==="up"?` <em class="up">⬆ level up!</em>`:MATH.moved==="down"?` <em class="down">⬇ a little easier</em>`:""}<small>Right on the first try → harder. Stuck twice → easier.</small><div class="book">📚 Math book: <button data-book="us" class="${CRAFT.style==="us"?"on":""}">🇺🇸 US</button><button data-book="china" class="${CRAFT.style==="china"?"on":""}">🇨🇳 China standard</button></div></div><div class="forge"><div class="recipes">`;
-  let grp=null;CRAFT.RECIPES.forEach(r=>{const g=r.group||"gear";if(g!==grp){grp=g;h+=`<b class="grp">${{gear:"⚔️ Weapons & potions",food:"🍳 Cook food",scroll:"📜 Spell scrolls"}[g]}</b>`;}h+=`<button data-rec="${r.id}" class="${r.id===forgeId?"on":""}">${img(recPic(r),"in")} ${esc(r.name)}<small>${esc(r.what)}</small></button>`;});h+=`</div><div class="card">`;
+  let grp=null;CRAFT.RECIPES.forEach(r=>{const g=r.group||"gear";if(g!==grp){grp=g;h+=`<b class="grp">${{gear:"⚔️ Weapons & potions",food:"🍳 Cook food",scroll:"📜 Technique scrolls"}[g]}</b>`;}h+=`<button data-rec="${r.id}" class="${r.id===forgeId?"on":""}">${img(recPic(r),"in")} ${esc(r.name)}<small>${esc(r.what)}</small></button>`;});h+=`</div><div class="card">`;
   h+=`<h3>${img(recPic(rec),"in big")} ${esc(rec.name)}</h3><p class="tip">The forge never says what it needs. Solve each problem: the answer is how many of that material to put in, or which crystal core. Wrong mix? It only tells you how many parts are right.</p><ol>`;
   dr.parts.forEach(pt=>{const m=pt.m&&MAT[pt.m];
     if(pt.kind==="amount"){if(pt.steps.length===1)h+=`<li>${esc(pt.steps[0])}<i>→ put in that many ${matIco(m.id)} ${esc(m.name)}.</i></li>`;
@@ -2397,12 +2412,12 @@ function forgeNow(){const rec=recipe(forgeId),dr=drawFor(forgeId);const res=CRAF
     else forgeMsg=`The forge sputters — ${res.right} of ${res.total} parts are right. Check your math!`;renderBag();return;}
   const out=rec.out||rec.id,gv=rec.give;let it;
   if(gv&&gv.t==="food")it={t:"food",id:gv.id,n:1};
-  else if(gv&&gv.t==="scroll"){const ids=Object.keys(SPELLS).filter(k=>SPELLS[k].el===gv.el);const id=pick(ids);it={t:"spell",id,uses:SPELLS[id].uses};}
+  else if(gv&&gv.t==="scroll"){const ids=Object.keys(SPELLS).filter(k=>SPELLS[k].el===gv.el&&!SPELLS[k].basic),nw=ids.filter(k=>!VIS.tech.includes(k));it=scrollOf(pick(nw.length?nw:ids));}   // one you don't know yet, if there is one
   else it=out==="potion"||out==="fortis"?{t:"potion",id:out,n:rec.gives||1}:{t:"weapon",id:out};
   if(!canAdd(it)){forgeOk=false;forgeMsg="Your bag is full — make room first.";renderBag();return;}
   Object.entries(tray).forEach(([k,n])=>{if(n>0)takeMat(k,n);});addItem(it);const first=MATH.wrong===0;tray={};delete DRAWS[forgeId];forgeOk=true;
   const up=first&&MATH.lv<8&&setLevel(MATH.lv+1);if(!up){MATH.wrong=0;MATH.moved="";}
-  goalNote("forge");forgeMsg=`✨ You made ${it.t==="spell"?`${SPELLS[it.id].icon} ${SPELLS[it.id].name}`:rec.name}!`+(up?` Right on the first try — the problems are now ${CRAFT.levelName(MATH.lv)}.`:" A new set of problems is ready for the next one.");
+  goalNote("forge");forgeMsg=`✨ You made ${it.t==="spell"?`${SPELLS[it.id].icon} ${SPELLS[it.id].name} scroll — hold it and click to learn it`:rec.name}!`+(up?` Right on the first try — the problems are now ${CRAFT.levelName(MATH.lv)}.`:" A new set of problems is ready for the next one.");
   FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.4,0)),"gold",5,1.4);renderBag();}
 // buying at a shop, the food stall or Mercator's stall asks first: no money is taken unless you say yes
 function buyAsk(t){let name,price;
@@ -2410,8 +2425,9 @@ function buyAsk(t){let name,price;
   else if(t.dataset.food){const f=FOODS[t.dataset.food];if(!f)return null;name=f.name;price=f.price;}
   else if(t.dataset.buy!==undefined){const o=OFFERS[+t.dataset.buy];if(!o)return null;name=itemInfo(o).name;price=o.price;}
   else return null;return COINS<price?null:{name,price};}
-function bagClick(e){const t=e.target.closest("[data-slot],[data-mbuy],[data-mbuy5],[data-msell],[data-msellall],[data-mpred],#mGo,[data-shopitem],[data-job],[data-jobquit],#jobGo,[data-bizstart],[data-bizbuy],[data-bizsign],[data-bizclose],#bizSetPrice,[data-rec],[data-mat],[data-tray],[data-sell],[data-buy],[data-food],[data-tochest],[data-fromchest],[data-drop],[data-book],[data-tier],#conGo,#conNew,[data-haggle],[data-hsell],#hagGo,#hagNo,#workGo,#forgeGo,#buildGo,#qAccept,#qHand");if(!t)return;
+function bagClick(e){const t=e.target.closest("[data-eat],[data-learn],[data-pw],#eatAll,[data-slot],[data-mbuy],[data-mbuy5],[data-msell],[data-msellall],[data-mpred],#mGo,[data-shopitem],[data-job],[data-jobquit],#jobGo,[data-bizstart],[data-bizbuy],[data-bizsign],[data-bizclose],#bizSetPrice,[data-rec],[data-mat],[data-tray],[data-sell],[data-buy],[data-food],[data-tochest],[data-fromchest],[data-drop],[data-book],[data-tier],#conGo,#conNew,[data-haggle],[data-hsell],#hagGo,#hagNo,#workGo,#forgeGo,#buildGo,#qAccept,#qHand");if(!t)return;
   if(!e.ok){const w=buyAsk(t);if(w){ask(`Buy ${w.name} for ${w.price} denarii?`,[[`Buy it (${w.price})`,()=>bagClick({target:t,ok:true})],["No thanks",null]]);return;}}
+  if(powersClick(t))return;
   if(t.dataset.slot!==undefined){const i=+t.dataset.slot;if(bagPick<0){if(INV[i])bagPick=i;}else{const a=INV[bagPick];INV[bagPick]=INV[i];INV[i]=a;bagPick=-1;select(SEL);}renderBag();return;}
   if(t.dataset.book){setBook(t.dataset.book);forgeMsg=t.dataset.book==="china"?"📚 China standard: the problems now follow what Chinese schools teach in each grade.":"📚 US math book.";forgeOk=true;renderBag();return;}
   if(t.dataset.tier){contestNew(t.dataset.tier);renderBag();return;}
@@ -2450,14 +2466,100 @@ $("#online").addEventListener("click",()=>toggleRoom());$("#projBtn").addEventLi
 $("#trade").addEventListener("click",()=>useAct());
 $("#hotbar").addEventListener("pointerdown",e=>{const s=e.target.closest("[data-i]");if(!s)return;e.preventDefault();e.stopPropagation();select(+s.dataset.i);});
 
+// ---------------- your power (2026-12-27, instead of spells that wear out) ----------------
+// At the start you touch a crystal and awaken one of eight powers. Its ability never runs out; it only recharges. Monsters leave crystals: eating
+// them fills your power (your own element counts double) and each level makes it hit harder. Every second level you learn a technique of your
+// choice from your own element; scrolls teach any technique. What you know stays yours: it isn't in the bag, so you can't lose it when you fall.
+// Shared with the room: your element and level (key "vis:<player>"), the awakening and level-ups ("fx" vis:…), and every cast, as before.
+const ABILITY={fire:"ictus_ignis",water:"ictus_aquae",ice:"ictus_glaciei",earth:"ictus_terrae",air:"ictus_venti",lightning:"ictus_fulminis",shadow:"ictus_umbrae",light:"ictus_lucis"};
+const ELN={fire:"Fire",water:"Water",ice:"Ice",earth:"Earth",air:"Wind",lightning:"Lightning",shadow:"Shadow",light:"Light"};
+const KIN={fire:"gold",light:"heal"};   // the falling star belongs to Fire, healing to Light
+const VIS={el:"",lv:1,xp:0,pts:0,tech:[],bar:[],sel:0,cd:{}},VIS_MAX=20,VIS_SLOTS=4;
+try{const j=JSON.parse(localStorage.getItem("elementum.power")||"{}"),n=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v)||0));
+  if(j&&ABILITY[j.el]){const ok=a=>Array.isArray(a)?[...new Set(a)].filter(k=>DROP_SPELLS.includes(k)):[];VIS.el=j.el;VIS.lv=n(j.lv,1,VIS_MAX);VIS.xp=n(j.xp,0,999);VIS.pts=n(j.pts,0,VIS_MAX);VIS.tech=ok(j.tech);VIS.bar=ok(j.bar).filter(k=>VIS.tech.includes(k)).slice(0,VIS_SLOTS);}}catch(e){}
+function powerSave(){try{localStorage.setItem("elementum.power",JSON.stringify({el:VIS.el,lv:VIS.lv,xp:VIS.xp,pts:VIS.pts,tech:VIS.tech,bar:VIS.bar}));}catch(e){}}
+const elCss=el=>"#"+(FX.HEX[el]||0xcfd6e6).toString(16).padStart(6,"0");
+// the crystal's picture, drawn here: a cut gem in the element's colour
+function visPic(el){const M=visPic.m||(visPic.m={});if(M[el])return M[el];const cv=document.createElement("canvas");cv.width=cv.height=192;const x=cv.getContext("2d"),b=new THREE.Color(elCss(el)),sh=(k,w)=>"#"+b.clone().multiplyScalar(k).lerp(new THREE.Color(0xffffff),w||0).getHexString();
+  const T=[96,10],L=[42,66],R1=[150,66],B=[96,184],l=[74,78],r=[122,78];
+  [[[T,L,l],.8,.2],[[T,l,r],1,.65],[[T,r,R1],.75,.05],[[L,l,B],.62,0],[[l,r,B],.95,.25],[[r,R1,B],.45,0]].forEach(([p,k,w])=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fillStyle=x.strokeStyle=sh(k,w);x.lineWidth=1.5;x.fill();x.stroke();});
+  x.beginPath();[T,R1,B,L].forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.lineWidth=6;x.lineJoin="round";x.strokeStyle="#1d2440";x.stroke();
+  x.fillStyle="rgba(255,255,255,.9)";x.beginPath();x.ellipse(70,60,5,13,.7,0,7);x.fill();return M[el]=cv.toDataURL();}
+// which crystal a monster leaves: the element it fights with
+const mobEl=k=>k==="shade"?"light":SPELLS[ENEMY_TYPES[k].spells[0]].el;
+const powerNeed=lv=>2+lv;   // crystals' worth to the next level: 3, 4, 5…
+const powerRow=()=>VIS.el?[ABILITY[VIS.el],...VIS.bar]:[];
+const RECHARGE={lux:20,fons:20,aqua:18,bulla:16};   // the ones that keep you safe take longer
+const powerCd=id=>SPELLS[id].basic?1.6:RECHARGE[id]||{1:20,2:11,3:7,4:5}[SPELLS[id].uses]||8;
+const isKin=id=>SPELLS[id].el===VIS.el||SPELLS[id].el===KIN[VIS.el];
+// the spell as strong as your power makes it: +10% a level for your own element, +5% for the others
+function powerSpell(id){const o=Object.assign({},SPELLS[id]),k=1+(isKin(id)?.1:.05)*(VIS.lv-1);["dmg","amount","heal"].forEach(q=>{if(o[q])o[q]=Math.round(o[q]*k);});o.k=k;return o;}
+function usePower(i,again){const id=powerRow()[i];if(!id||!started||paused||bagOpen||roomOpen||designOpen()||P.down||P.sleeping)return false;if(VIS.sel!==i){VIS.sel=i;powerHud();}
+  const w=VIS.cd[id]||0;if(w>0){if(!again&&w>.6)popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),`ready in ${Math.ceil(w)} s`,"burn");return false;}
+  if(!castSpell(id,1,1,powerSpell(id)))return false;VIS.cd[id]=powerCd(id);goalNote("power");return true;}
+function nextPower(){const n=powerRow().length;if(n){VIS.sel=(VIS.sel+1)%n;powerHud();}}
+function powerHud(){const el=$("#powers"),row=powerRow();el.classList.toggle("hidden",!started||!row.length);if(!row.length)return;VIS.sel=Math.min(VIS.sel,row.length-1);el.style.setProperty("--el",elCss(VIS.el));
+  const need=powerNeed(VIS.lv),max=VIS.lv>=VIS_MAX;
+  el.innerHTML=`<div class="pl" title="Your power (E → Powers)">${ELN[VIS.el]} · Level ${VIS.lv}${VIS.pts?` · <em>learn a technique!</em>`:""}<u><s style="width:${max?100:100*VIS.xp/need}%"></s></u></div><div class="pr">${row.map((id,i)=>`<button type="button" data-p="${i}" class="${i?"":"ab"}${i===VIS.sel?" on":""}" style="--el:${elCss(SPELLS[id].el)}" title="${SPELLS[id].name}: ${SPELLS[id].what}">${i?SPELLS[id].icon:img("vis_"+VIS.el)}<i></i><b></b></button>`).join("")}</div>`;powerCool();}
+function powerCool(){const row=powerRow();document.querySelectorAll("#powers button").forEach((b,i)=>{const w=VIS.cd[row[i]]||0,c=w>0?Math.ceil(100*w/powerCd(row[i]))+"%":"0";if(b.dataset.c!==c){b.dataset.c=c;b.querySelector("i").style.height=c;b.querySelector("b").textContent=w>1.6?Math.ceil(w):"";}});}
+function stepPower(dt){let on=false;for(const k in VIS.cd)if(VIS.cd[k]>0){VIS.cd[k]=Math.max(0,VIS.cd[k]-dt);on=true;}if(on)powerCool();
+  if(MP.ok&&VIS.el&&(VIS.tellT=(VIS.tellT||0)-dt)<=0){VIS.tellT=2;const k=WORLD.known["vis:"+MP.id];if(!k||k.e!==VIS.el||k.l!==VIS.lv)setKey("vis:"+MP.id,{e:VIS.el,l:VIS.lv});}}
+// a ring of light and a column of sparks: an awakening or a new level (yours, or another player's)
+function visBurst(pos,el,text){const hex=FX.HEX[el],p=pos.clone(),mid=p.clone().add(new THREE.Vector3(0,1.2,0));groundRing(p,4.5,hex,.8);groundRing(p,2.6,0xffffff,.6,.6);flash(mid,hex,9,.6);FX.stars(mid,el,7,1.8);
+  for(let i=0;i<50;i++){const a=Math.random()*6.3;SPARK.emit(p.clone().add(new THREE.Vector3(Math.cos(a)*.7,rnd(0,.5),Math.sin(a)*.7)),new THREE.Vector3(0,rnd(2,6),0),C(i%3?hex:0xffffff),rnd(.6,1.1),{drag:.6});}
+  if(text)popNum(p.clone().add(new THREE.Vector3(0,2.6,0)),text,"spell");}
+// another player's power: their ring takes its colour, and their element and level stand over their name
+function visLook(o){const v=WORLD.known["vis:"+o.id],k=v&&ELN[v.e]?v.e+"-"+(Math.max(1,Math.min(VIS_MAX,v.l|0))):"";if(k===(o.visK||""))return;o.visK=k;if(o.visTag){o.g.remove(o.visTag);o.visTag.material.map.dispose();o.visTag.material.dispose();o.visTag=null;}
+  o.ring.material.color.setHex(k?FX.HEX[v.e]:0x7fd3ff);if(k){const s=o.visTag=label(`${ELN[v.e]} · Level ${k.split("-")[1]}`,FX.HEX[v.e]);s.scale.set(1.7,.32,1);s.position.y=2.92;s.material.depthTest=false;s.renderOrder=10;o.g.add(s);}}
+function powerSay(big,small){const b=$("#goalDone");b.innerHTML=`${big}<small>${small}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on");goalTone();}
+function eatCrystals(el,n){if(P.down||!VIS.el)return 0;if(VIS.lv>=VIS_MAX){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"your power is at its highest","spell");return 0;}
+  let ate=0,got=0;const lv0=VIS.lv;for(let i=0;i<INV.length&&ate<n;i++){const s=INV[i];if(!s||s.t!=="vis"||s.id!==el)continue;
+    while(s.n>0&&ate<n&&VIS.lv<VIS_MAX){s.n--;ate++;const v=el===VIS.el?2:1;VIS.xp+=v;got+=v;while(VIS.lv<VIS_MAX&&VIS.xp>=powerNeed(VIS.lv)){VIS.xp-=powerNeed(VIS.lv);VIS.lv++;if(VIS.lv%2===0)VIS.pts++;}}if(s.n<=0)INV[i]=null;}
+  if(!ate)return 0;if(VIS.lv>=VIS_MAX)VIS.xp=0;goalNote("crys");powerSave();select(SEL);powerHud();
+  popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),`+${got} power`,"spell","vis_"+el);for(let i=0;i<16;i++)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.4,1.8),rnd(-.5,.5))),new THREE.Vector3(0,1.5,0),C(FX.HEX[el]),.7,{grav:-.5});
+  if(VIS.lv>lv0){visBurst(P.pos,VIS.el);mpFx(`vis:${VIS.el}-${VIS.lv}`);powerSay(`⬆️ ${ELN[VIS.el]} power, level ${VIS.lv}!`,VIS.pts?"You can learn a technique: open your bag → ✨ Powers":"Your power hits harder now");}
+  return ate;}
+function learn(id){if(!DROP_SPELLS.includes(id)||VIS.tech.includes(id))return false;VIS.tech.push(id);if(VIS.bar.length<VIS_SLOTS)VIS.bar.push(id);goalNote("tech");powerSave();powerHud();
+  const s=SPELLS[id];visBurst(P.pos,s.el);mpFx("vis:"+s.el+"-t");powerSay(`${s.icon} You learned ${s.name}!`,`${s.what} · yours for good, it never runs out`);return true;}
+function readScroll(i){const it=INV[i];if(!it||it.t!=="spell"||P.down)return false;if(VIS.tech.includes(it.id)){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"you know this one — sell it or share it","burn");return false;}
+  if(!learn(it.id))return false;INV[i]=null;select(SEL);return true;}
+// what a level lets you choose from: your own element first; once you know all of those, any other
+function learnable(){const a=DROP_SPELLS.filter(k=>!VIS.tech.includes(k)),own=a.filter(isKin);return own.length?own:a;}
+function powersTab(box){if(!VIS.el){box.innerHTML="";return;}const need=powerNeed(VIS.lv),max=VIS.lv>=VIS_MAX,ab=SPELLS[ABILITY[VIS.el]],num=id=>{const s=powerSpell(id);return `${s.dmg?`${s.dmg} damage a hit${s.count>1?` ×${s.count}`:""} · `:""}ready again after ${powerCd(id)} s`;};
+  let h=`<div class="pow" style="--el:${elCss(VIS.el)}">${img("vis_"+VIS.el)}<div><h3>${ELN[VIS.el]} power · Level ${VIS.lv}</h3><div class="xp"><i style="width:${max?100:100*VIS.xp/need}%"></i></div><small>${max?"The highest level!":`${VIS.xp} of ${need} to level ${VIS.lv+1}`}</small><br><small>${ab.icon} <b>${ab.name}</b> — ${ab.what} · ${num(ABILITY[VIS.el])}</small></div></div>`;
+  const cr={};INV.forEach(s=>{if(s&&s.t==="vis")cr[s.id]=(cr[s.id]||0)+s.n;});const ks=Object.keys(cr);
+  h+=`<h3>💎 Eat crystals</h3>`+(ks.length?`<div class="list pwl">${ks.map(k=>`<button data-eat="${k}">${img("vis_"+k,"in")} <span>${ELN[k]} monster crystal ×${cr[k]}<small>${k===VIS.el?"your element: +2 power each":"+1 power each"}</small></span><b>Eat one</b></button>`).join("")}</div><button class="go" id="eatAll">Eat them all</button>`:`<p class="tip">Every monster you beat leaves a crystal. ${ELN[VIS.el]} crystals count double for you.</p>`);
+  if(VIS.pts&&learnable().length)h+=`<h3>📜 Learn a technique (${VIS.pts} to choose)</h3><div class="list pwl">${learnable().map(k=>`<button data-learn="${k}">${SPELLS[k].icon} <span>${SPELLS[k].name}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>Learn</b></button>`).join("")}</div>`;
+  h+=`<h3>✨ Your techniques</h3>`+(VIS.tech.length?`<p class="tip">They never run out. Up to ${VIS_SLOTS} sit beside your power; tap one to put it there or take it away.</p><div class="list pwl">${VIS.tech.map(k=>`<button data-pw="${k}" class="${VIS.bar.includes(k)?"lit":""}">${SPELLS[k].icon} <span>${SPELLS[k].name}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>${VIS.bar.includes(k)?"✓ ready to use":"put it in"}</b></button>`).join("")}</div>`:`<p class="tip">None yet. You choose one at level 2, 4, 6 and so on. Technique scrolls teach you more.</p>`);
+  box.innerHTML=h+`<p class="msg ${forgeOk?"ok":""}">${esc(forgeMsg)}</p>`;}
+function powersClick(t){const say=(ok,m)=>{forgeOk=ok;forgeMsg=m;renderBag();return true;};
+  if(t.dataset.eat){eatCrystals(t.dataset.eat,1);return say(true,"");}
+  if(t.id==="eatAll"){[...new Set(INV.filter(s=>s&&s.t==="vis").map(s=>s.id))].sort((a,b)=>(b===VIS.el)-(a===VIS.el)).forEach(k=>{if(VIS.lv<VIS_MAX)eatCrystals(k,1e4);});return say(true,"");}
+  if(t.dataset.learn){const id=t.dataset.learn;if(VIS.pts>0&&learnable().includes(id)&&learn(id)){VIS.pts--;powerSave();powerHud();}return say(true,"");}
+  if(t.dataset.pw){const id=t.dataset.pw,i=VIS.bar.indexOf(id);if(i>=0)VIS.bar.splice(i,1);else if(VIS.bar.length>=VIS_SLOTS)return say(false,`${VIS_SLOTS} are ready already. Tap one of those to take it away first.`);else if(VIS.tech.includes(id))VIS.bar.push(id);powerSave();powerHud();return say(true,"");}
+  return false;}
+// the awakening: touch the crystal and it shows you a power; keep it, or touch again (every power comes up once before any comes back)
+const AWAKE={left:[],el:"",busy:false};
+function awakenOpen(){$("#awaken").classList.remove("hidden");$("#awBtns").classList.add("hidden");const im=$("#awGem img");im.src=visPic("none");$("#awaken").style.removeProperty("--el");$("#awTitle").textContent="Awaken your power";$("#awText").textContent="Touch the crystal. It will show you the power inside you.";$("#awGem").focus({preventScroll:true});}
+function awakenTouch(){if(AWAKE.busy)return;AWAKE.busy=true;$("#awBtns").classList.add("hidden");$("#awText").textContent="…";const b=$("#awGem");b.classList.remove("wake");void b.offsetWidth;b.classList.add("wake");
+  setTimeout(()=>{if(!AWAKE.left.length)AWAKE.left=Object.keys(ABILITY).filter(k=>k!==AWAKE.el).sort(()=>Math.random()-.5);const el=AWAKE.el=AWAKE.left.pop(),s=SPELLS[ABILITY[el]];AWAKE.busy=false;b.classList.remove("wake");
+    $("#awGem img").src=visPic(el);$("#awaken").style.setProperty("--el",elCss(el));$("#awTitle").textContent=`${s.icon} ${ELN[el]}!`;$("#awText").textContent=`${s.name}: ${s.what}. It never runs out.`;$("#awBtns").classList.remove("hidden");goalTone();},900);}
+$("#awGem").onclick=awakenTouch;$("#awNo").onclick=awakenTouch;
+$("#awYes").onclick=()=>{if(AWAKE.busy||!AWAKE.el)return;VIS.el=AWAKE.el;powerSave();$("#awaken").classList.add("hidden");beginPlay();visBurst(P.pos,VIS.el,`${ELN[VIS.el]} awakened!`);setTimeout(()=>mpFx("vis:"+VIS.el),1500);};   // a moment later, so the others have seen you arrive
+$("#powers").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();const b=e.target.closest("[data-p]");if(b)usePower(+b.dataset.p);});
+$("#powers").addEventListener("click",e=>{if(e.target.closest(".pl"))toggleBag(true,"powers");});   // on the click, not the press: otherwise the same tap also lands on the tab that just opened
+canvas.addEventListener("contextmenu",e=>e.preventDefault());canvas.addEventListener("mousedown",e=>{if(e.button===2)usePower(VIS.sel);});
+addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||(e.target&&e.target.matches&&e.target.matches("input,textarea"))||!started||bagOpen||designOpen())return;if(e.code==="KeyZ")usePower(VIS.sel,e.repeat);else if(e.code==="KeyN"&&!e.repeat)nextPower();});
+
 // ---------------- flow ----------------
 function togglePause(){if(!started)return;paused=!paused;$("#pause").classList.toggle("hidden",!paused);if(paused&&document.exitPointerLock)document.exitPointerLock();G.firing=false;}
 document.querySelectorAll("#grades button").forEach(b=>{b.classList.toggle("on",+b.dataset.lv===MATH.lv);b.onclick=()=>{setLevel(+b.dataset.lv);MATH.moved="";document.querySelectorAll("#grades button").forEach(x=>x.classList.toggle("on",x===b));};});
-$("#startBtn").onclick=()=>{$("#start").classList.add("hidden");started=true;try{localStorage.setItem("elementum.seen","1");}catch(e){}setTimeout(()=>goalHud(true),1200);setTimeout(()=>$("#hint").classList.add("off"),5000);};
+$("#startBtn").onclick=()=>{$("#start").classList.add("hidden");if(VIS.el)beginPlay();else awakenOpen();};
+function beginPlay(){started=true;powerHud();try{localStorage.setItem("elementum.seen","1");}catch(e){}setTimeout(()=>goalHud(true),1200);setTimeout(()=>$("#hint").classList.add("off"),5000);}
 $("#pauseBtn").onclick=togglePause;$("#resumeBtn").onclick=togglePause;$("#respawnBtn").onclick=respawn;
 $("#resetBtn").onclick=()=>{respawn();look.yaw=0;look.pitch=.22;paused=false;$("#pause").classList.add("hidden");};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!paused)togglePause();});
-if(!touch)$("#hint").textContent="WASD walk · click to use · 1–9 hotbar · E bag & forge · G drop · T trade · R reload · Q crystal";
+if(!touch)$("#hint").textContent="WASD walk · Z or right-click: your power · click to use · 1–9 hotbar · E bag & forge · G drop · T trade · R reload · Q crystal";
 equip("rifle",null);select(0);   // you start with nothing: fists only — chop trees, mine rocks, help the villagers, buy your first guncoinHud();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());tAcc+=dt;
@@ -3432,6 +3534,7 @@ function callForBall(){if(!onPitch(P.pos))return;popNum(P.pos.clone().add(new TH
   if(fieldOwner()===MP.id)SOC.call={n:meName(),t:performance.now()};else share({k:"inv",f:"call",a:[LUD.x,0,LUD.z]});}
 // the keys (2026-11-27, Barbara: "add a menu to tell users what keys do what"): ⌨️ button or H; on the pitch a small soccer box shows its keys
 var KEYS_HTML=`<h3>⌨️ Keys</h3><div class="kc"><div><b>Moving</b><p><kbd>W A S D</kbd> walk<br><kbd>Shift</kbd> run<br><kbd>Space</kbd> jump<br>Mouse: look around</p>
+<b>✨ Your power</b><p><kbd>Z</kbd> or right-click: use the glowing power<br><kbd>N</kbd> next power · <kbd>E</kbd> → Powers: learn techniques</p>
 <b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>B</kbd> give your robots a job (from anywhere)<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)<br><kbd>J</kbd> emotes &amp; fireworks — everyone in the room sees them<br>Wave 👋 at someone who waves back: high five!</p></div>
 <div><b>⚽ Soccer</b><p>Walk to the ball: it stays at your feet (dribbling)<br><kbd>T</kbd> shoot where you look<br><kbd>V</kbd> pass to your team<br><kbd>V</kbd> without the ball: call for a pass<br><kbd>Shift</kbd> sprint with the ball</p>
 <b>🛝 Playground</b><p><kbd>T</kbd> get on / off<br><kbd>W</kbd> swing, spin, rock harder · <kbd>S</kbd> slow down<br><kbd>Space</kbd> jump off / push the see-saw</p>
@@ -3728,7 +3831,7 @@ function stepNightMobs(){const night=isNight();if(MOBNIGHT.was!==null&&MOBNIGHT.
 // used from the hand
 function inventUse(it){const f=fnOf(it),at=P.pos.clone().add(new THREE.Vector3(0,1,0));if(P.inCar&&f!=="wand")return;
   const am=BUILD.atkMul(it.st);
-  if(f==="wand"){if(!cool("wand",2.5/am.s))return;const ids=Object.keys(SPELLS).filter(k=>SPELLS[k].kind==="bolt"),id=ids[strHash(it.nm||"")%ids.length];G.spellCool=0;castSpell(id,am.d,am.r);return;}
+  if(f==="wand"){if(!cool("wand",2.5/am.s))return;const ids=Object.keys(SPELLS).filter(k=>SPELLS[k].kind==="bolt"&&!SPELLS[k].basic),id=ids[strHash(it.nm||"")%ids.length];G.spellCool=0;castSpell(id,am.d,am.r);return;}
   if(f==="sword"){if(G.cool>0)return;punch(5*am.d,(am.r-1)*2);G.cool=.45/am.s;return;}
   if(f==="armor"){const a=armorOn();lawSay(`🛡️ You're wearing ${itemInfo(it).name}: things hurt you ${a.p}% less${a.w?`, and you're ${Math.round(a.w*100)}% slower`:""}. Keep it in your bag to keep wearing it.`);return;}
   if(f==="take"||f==="bomb"){ask(itemInfo(it).name,[f==="take"?[`${BUILD.badEf(it.ef)?"🤢":"✨"} Take some`,()=>takeSome(it)]:["💣 Throw it",()=>{if(cool("bomb",10/am.s))throwBomb(it);}],...(f==="take"?spikeChoices(it):[]),["Set it down",()=>placeThing(SEL)],["Cancel",null]]);return;}
@@ -3848,9 +3951,12 @@ const GOALS=[
   {k:"iron",t:"🔩 Break a grey rock for iron",pay:5,ok:()=>countMat("ferrum")>0},
   {k:"trade",t:"🪙 Sell or buy something at Mercator's stall (walk up, press T)",pay:6},
   {k:"job",t:"📜 Take a job from a villager with a ❗",pay:6,ok:()=>VILLAGERS.some(v=>v.q&&v.q.accepted)},
+  {k:"power",t:touch?"✨ Use your power — tap the big round button":"✨ Use your power — press Z or right-click",pay:5},
   {k:"forge",t:"⚒️ Make something at the forge (E → Forge)",pay:10},
   {k:"wild",t:"🚪 Go out through a gate into the wilds",pay:5,ok:()=>started&&!P.down&&!inTown(P.pos,2)},
   {k:"mob",t:"⚔️ Knock down a monster — they wake up at night",pay:15},
+  {k:"crys",t:"💎 Eat a monster crystal to make your power stronger",pay:10},
+  {k:"tech",t:"📜 Learn a technique — reach power level 2 or read a scroll",pay:15},
   {k:"sleep",t:"🛏️ Sleep a whole night in a bed",pay:10}];
 const GOAL={done:{},hide:false,noted:{}};
 try{Object.assign(GOAL,JSON.parse(localStorage.getItem("elementum.goals")||"{}"));}catch(e){}
@@ -3927,5 +4033,5 @@ addEventListener("keydown",e=>{if(e.target&&e.target.matches&&e.target.matches("
   new MutationObserver(()=>{if(box.className==="on"){for(const k in keys)keys[k]=false;stick.x=stick.y=0;runBtn=false;G.firing=false;emoPick(false);if(started&&!paused){togglePause();mine=true;}}
     else if(mine){mine=false;if(paused)togglePause();}}).observe(box,{attributes:true,attributeFilter:["class"]});};hook();}
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;G.firing=false;});   // switching windows while holding W no longer keeps you walking
-window.__el={EMO,EMOTES,emote,emoPick,goalFind,GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
+window.__el={VIS,ABILITY,powerRow,usePower,nextPower,eatCrystals,readScroll,learn,powerSpell,powerNeed,mobEl,enemyDown,itemInfo,EMO,EMOTES,emote,emoPick,goalFind,GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
 })();
