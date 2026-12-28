@@ -631,7 +631,7 @@ EARN.shop={who:"customers",one:"customer",title:"Run the store",unit:()=>"store"
 const isStore=p=>p&&p.kind==="Corner store";
 function shopSales(p,cust,sale){return (cust===undefined?p.cust:cust)*(sale===undefined?p.sale:sale)*SHOP_DAYS}
 function shopSync(p){p.expense=p.bexp+SHOP_WAGES+SHOP_OTHER+Math.round(shopSales(p)*(1-SHOP_KEEP))}
-function shopSetup(p){if(!Number.isFinite(p.bexp))p.bexp=p.expense;if(!Number.isFinite(p.cust)){const r=seeded(p.id+":store");p.cust=120+Math.floor(r()*61);p.sale=9+Math.floor(r()*4)}}
+function shopSetup(p){if(!Number.isFinite(p.bexp))p.bexp=p.expense;if(!Number.isFinite(p.cust)){const r=seeded((E.coId||"x")+":"+p.id+":"+p.name+":store");p.cust=120+Math.floor(r()*61);p.sale=9+Math.floor(r()*4)}}
 function shopProfit(p){return shopSales(p)*SHOP_KEEP-SHOP_WAGES-SHOP_OTHER-p.bexp}
 function storeChoice(p,fresh){if(!isStore(p))return;earnFix(p);shopSetup(p);const run=p.mode==="run",leaseYear=run?0:annualFor({...p,mode:"rent",earn:"lease"},1,p.psf),rentCash=leaseYear-p.bexp,locked=p.modeYear===E.year&&!fresh;
  openDeal("CORNER STORE",escapeHtml(p.name)+": run it or rent it out?",'<p>'+(fresh?"You own a corner store. The shopkeeper who rents it is happy to stay, or ready to retire if you want to take over. ":"")+'You can rent the store to a shopkeeper, or run it yourself.</p>'
