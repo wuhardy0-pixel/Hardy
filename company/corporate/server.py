@@ -123,7 +123,7 @@ PORTFOLIO = {
                 "desc": "A cartoon getaway driver: pick up bandits, outrun the police and reach the hideout. Gadgets, trains, street races, day and night, 14 cars to buy and customise, and a big town with docks, desert and bridges.",
                 "link": "/play/siren/", "link_label": "Play"},
             "lantern-keep": {"name": "Lantern Keep", "emoji": "🏰",
-                "desc": "A strategy tower defense: pick a hero, 10 towers with 3 upgrade paths each, damage types and tower combos, research and blessings, 13 kinds of enemies including diggers, hidden ones and siege rams, 8 maps (night, snow, river, castle siege), endless mode and challenges.",
+                "desc": "Rule a kingdom in real time: build houses and farms so people move in, gather wood, stone and gold, claim land with outposts, train an army, recruit heroes, pick gods at altars, and hold off monster waves and two clever rival kings.",
                 "link": "/play/keep/", "link_label": "Play"},
             "board-games": {"name": "Board Games", "emoji": "🎲",   # 2026-12-24
                 "desc": "Five board games in one: Four in a Row, Tic-Tac-Toe, Chess, Sea Battle and Town Tycoon (buy streets, build houses, collect rent). Play the computer on Easy, Medium or Hard, 2 players on one screen, or online with friends.",
