@@ -182,10 +182,10 @@
       k.res.gold += K.TAX * dt * eco;
       // jobs: fill workplaces with villagers (closest first)
       const need = b => B[b.type].res === "food" && k.res.food < 120 + k.pop * 4 ? -1 : k.res[B[b.type].res];
-      if (!k.jobT || S.time - k.jobT > 1) { k.jobT = S.time; const places = S.bld.filter(b => b.f === f && b.done && B[b.type].workers).sort((p, q) => need(p) - need(q)); // the thing we have least of gets workers first (food first when it runs low)
-        const slots = new Map(places.map(b => { const BD = B[b.type], c = cen(b); return [b.id, BD.needs && !depositNear(S, BD.needs, c.x, c.y, BD.reach) ? 0 : BD.workers]; })); // nothing left to dig: workers leave
+      if (!k.jobT || S.time - k.jobT > 1) { k.jobT = S.time; const places = S.bld.filter(b => b.f === f && b.done && B[b.type].workers).sort((p, q) => (q.want !== undefined) - (p.want !== undefined) || need(p) - need(q)); // places the king set by hand come first // the thing we have least of gets workers first (food first when it runs low)
+        const slots = new Map(places.map(b => { const BD = B[b.type], c = cen(b); return [b.id, BD.needs && !depositNear(S, BD.needs, c.x, c.y, BD.reach) ? 0 : b.want !== undefined ? Math.min(b.want, BD.workers) : BD.workers]; })); // nothing left to dig: workers leave
         vill.forEach(v => { if (v.job && slots.has(v.job) && slots.get(v.job) > 0) slots.set(v.job, slots.get(v.job) - 1); else v.job = 0; });
-        if (k.idle === 0 && places.length) { const lo = places[0], hi = places[places.length - 1]; if ((need(lo) < 0 && slots.get(lo.id) > 0 || k.res[B[lo.type].res] < 50) && k.res[B[hi.type].res] > k.res[B[lo.type].res] + 120 && B[hi.type].res !== B[lo.type].res) { const v = vill.find(v => v.job === hi.id); if (v) { v.job = 0; slots.set(hi.id, slots.get(hi.id) + 1); } } } // move a worker from a full store to an empty one
+        if (k.idle === 0 && places.length) { const lo = places[0], hi = places[places.length - 1]; if (hi.want === undefined && (need(lo) < 0 && slots.get(lo.id) > 0 || k.res[B[lo.type].res] < 50) && k.res[B[hi.type].res] > k.res[B[lo.type].res] + 120 && B[hi.type].res !== B[lo.type].res) { const v = vill.find(v => v.job === hi.id); if (v) { v.job = 0; slots.set(hi.id, slots.get(hi.id) + 1); } } } // move a worker from a full store to an empty one
         for (const b of places) { let free = slots.get(b.id); while (free > 0) { const c = cen(b); let best = null, bd = 1e9; for (const v of vill) if (!v.job) { const d = Math.hypot(v.x - c.x, v.y - c.y); if (d < bd) { bd = d; best = v; } } if (!best) break; best.job = b.id; free--; } }
         places.forEach(b => { b.workers = vill.filter(v => v.job === b.id).length; }); k.idle = vill.filter(v => !v.job).length; }
       // production

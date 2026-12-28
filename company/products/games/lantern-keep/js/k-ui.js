@@ -46,6 +46,7 @@
   }
   function howTo() { modal('<h2>How to rule Lantern Keep</h2><ul class="how">'
     + '<li>' + ICON.people + '<span><b>People</b> arrive at your castle when there is room and food. Build <b>houses</b> for room and <b>farms</b> for food. Everyone eats!</span></li>'
+    + '<li>' + ICON.people + '<span><b>Jobs:</b> tap the people count (or the pick button, or press J) to choose how many work at farms, camps, quarries and mines. Tap one building to use its − and + buttons.</span></li>'
     + '<li>' + ICON.wood + '<span><b>Villagers work by themselves.</b> Build a <b>lumber camp</b> next to trees, a <b>quarry</b> next to grey rocks and a <b>gold mine</b> next to gold. Empty jobs fill up as your kingdom grows.</span></li>'
     + '<li>' + ICON.flag + '<span><b>Grow your land.</b> You can only build inside your border. An <b>outpost</b> can be built just past it and claims new land.</span></li>'
     + '<li>' + ICON.sword + '<span><b>Barracks</b> turn villagers into soldiers, archers and knights. Tap your castle to tell the army to <b>defend</b> or to <b>attack</b> something.</span></li>'
@@ -87,7 +88,7 @@
   function hud() {
     const k = S.k[0], r = k.rate || {};
     $("res").innerHTML = K.RES.map(x => '<span class="r" title="' + x + '">' + ICON[x] + '<b>' + fmt(k.res[x]) + '</b><small class="' + ((r[x] || 0) < 0 ? "neg" : "") + '">' + ((r[x] || 0) >= 0 ? "+" : "") + (r[x] || 0).toFixed(1) + '/s</small></span>').join("")
-      + '<span class="r" title="People">' + ICON.people + '<b>' + k.pop + '/' + k.cap + '</b><small>' + (k.idle ? k.idle + " idle" : "all busy") + '</small></span>';
+      + '<span class="r jobs" id="peopleBtn" title="People — tap to choose jobs">' + ICON.people + '<b>' + k.pop + '/' + k.cap + '</b><small>' + (k.idle ? k.idle + " idle" : "all busy") + '</small></span>';
     const wt = Math.max(0, Math.ceil(S.waveT)); $("wave").innerHTML = ICON.monster + '<span>Wave ' + S.waveN + ' in <b>' + Math.floor(wt / 60) + ':' + String(wt % 60).padStart(2, "0") + '</b></span>'; $("wave").classList.toggle("soon", wt <= 15);
     $("pause").innerHTML = S.paused ? ICON.play : ICON.pause; $("speed").textContent = S.speed + "×";
     const g = K.GOALS.find(x => !S.goals[x.id]); $("goal").innerHTML = g ? ICON.scroll + '<span>' + esc(g.text) + '</span>' : ICON.crown + '<span>High King!</span>';
@@ -123,7 +124,7 @@
       return h; }
     h += '<p>' + esc(D.desc) + '</p>';
     if (!b.done) return h + '<div class="row"><button data-act="demolish">Cancel (get 80% back)</button></div>';
-    if (D.workers) { const rate = b.workers ? D.rate * b.workers : 0; h += '<p>' + ICON.people + ' Workers: <b>' + b.workers + ' / ' + D.workers + '</b>' + (b.workers < D.workers ? ' <em>(more people needed)</em>' : "") + '</p><p>' + ICON[D.res] + ' Makes about <b>' + rate.toFixed(1) + '</b> ' + D.res + ' a second</p>' + (b.noRes > 3 ? '<p class="bad">Nothing left to gather here! Build a new one next to more ' + (D.needs === 1 ? "trees" : D.needs === 2 ? "rocks" : "gold") + '.</p>' : ""); }
+    if (D.workers) { const rate = b.workers ? D.rate * b.workers : 0; const want = b.want !== undefined ? Math.min(b.want, D.workers) : D.workers; h += '<div class="jobrow">' + ICON.people + ' Workers: <b>' + b.workers + ' / ' + want + '</b><button data-act="wless" ' + (want > 0 ? "" : "disabled") + ' aria-label="Fewer workers">−</button><button data-act="wmore" ' + (want < D.workers ? "" : "disabled") + ' aria-label="More workers">+</button>' + (b.want !== undefined ? '<button class="auto" data-act="wauto">Auto</button>' : "") + '</div>' + (b.workers < want ? '<p class="sub">Needs ' + (want - b.workers) + ' more ' + (want - b.workers > 1 ? "people" : "person") + (S.k[0].idle ? " (coming now)" : " — no one is free. Open Jobs (tap the people count) or build houses.") + '</p>' : "") + '<p><p>' + ICON[D.res] + ' Makes about <b>' + rate.toFixed(1) + '</b> ' + D.res + ' a second</p>' + (b.noRes > 3 ? '<p class="bad">Nothing left to gather here! Build a new one next to more ' + (D.needs === 1 ? "trees" : D.needs === 2 ? "rocks" : "gold") + '.</p>' : ""); }
     if (b.type === "castle") { h += '<p>' + ICON.people + ' ' + k.pop + ' people · room for ' + k.cap + ' · land: ' + S.landN[0] + ' tiles</p>' + armyBox(k); }
     if (b.type === "barracks") { h += '<h4>Train (each one uses a villager)</h4><div class="row">' + ["soldier", "archer", "knight"].map(t => '<button data-act="train" data-k="' + t + '" ' + (K.afford(k, K.U[t].cost) && b.q.length < 5 ? "" : "disabled") + '><b>' + K.U[t].name + '</b><span class="cost">' + cost(K.U[t].cost) + '</span></button>').join("") + '</div>'
       + (b.q.length ? '<p class="sub">Training: ' + b.q.map((q, i) => K.U[q.kind].name + (i ? "" : " (" + Math.ceil(q.t) + "s)")).join(", ") + '</p>' : "") + armyBox(k); }
@@ -163,6 +164,8 @@
     else if (a === "uMove") { ui.mode = { kind: "move", who: o.id }; hint(); }
     else if (a === "uAttack") { ui.mode = { kind: "attack", who: o.id }; hint(); }
     else if (a === "uDefend") { o.order = { type: "defend" }; }
+    else if (a === "wless" || a === "wmore") { setWant(o, a === "wmore" ? 1 : -1); }
+    else if (a === "wauto") { delete o.want; S.k[0].jobT = 0; }
     panel(true); hud();
   }
   function orderAttack(who, t) {
@@ -183,6 +186,26 @@
   function kingdoms() { const rows = S.k.map(k => { const army = S.units.filter(u => u.f === k.f && u.kind !== "villager").length;
       return '<tr class="' + (k.f === 0 ? "me" : "") + '"><td><i class="dot" style="background:' + k.col + '"></i>' + esc(k.name) + (k.alive ? "" : " <em>(fallen)</em>") + (k.style !== "player" ? '<small>' + esc(K.RIVALS[k.f - 1].say) + '</small>' : "") + '</td><td>' + (k.alive ? k.pop : 0) + '</td><td>' + (k.alive ? S.landN[k.f] : 0) + '</td><td>' + (k.alive ? army : 0) + '</td><td>' + (k.alive ? S.bld.filter(b => b.f === k.f).length : 0) + '</td></tr>'; }).join("");
     modal('<h2>The kingdoms</h2><table class="kt"><thead><tr><th>Kingdom</th><th>People</th><th>Land</th><th>Army</th><th>Buildings</th></tr></thead><tbody>' + rows + '</tbody></table><p class="sub">Monster lairs left: ' + S.bld.filter(b => b.type === "lair").length + ' · waves survived: ' + (S.waveN - 1) + '</p>', [["Close", close]]); }
+  // ---------- jobs: the king chooses how many people work where (2026-12-28) ----------
+  function setWant(b, d) { const D = B[b.type], cur = b.want !== undefined ? Math.min(b.want, D.workers) : D.workers; b.want = Math.max(0, Math.min(D.workers, cur + d)); S.k[0].jobT = 0; }
+  const JOBS = ["farm", "lumber", "quarry", "goldmine"];
+  function jobs() {
+    const k = S.k[0], mine = S.bld.filter(b => b.f === 0 && b.done && B[b.type].workers), vill = S.units.filter(u => u.f === 0 && u.kind === "villager").length;
+    const wantOf = b => b.want !== undefined ? Math.min(b.want, B[b.type].workers) : B[b.type].workers;
+    const types = JOBS.filter(t => mine.some(b => b.type === t)).concat([...new Set(mine.map(b => b.type))].filter(t => !JOBS.includes(t)));
+    const rows = types.map(t => { const list = mine.filter(b => b.type === t), D = B[t], want = list.reduce((n, b) => n + wantOf(b), 0), now = list.reduce((n, b) => n + b.workers, 0), max = list.length * D.workers;
+      return '<tr><td><img src="' + K.iconB(t) + '" alt=""><b>' + (list.length !== 1 ? D.name.replace(/y$/, "ie") + "s" : D.name) + '</b><small>' + list.length + ' built · ' + ICON[D.res] + ' ' + D.res + '</small></td><td class="n">' + now + '<small>working</small></td><td class="ctl"><button data-j="' + t + '" data-d="-1" ' + (want > 0 ? "" : "disabled") + ' aria-label="Fewer">−</button><b>' + want + '</b><small>of ' + max + '</small><button data-j="' + t + '" data-d="1" ' + (want < max ? "" : "disabled") + ' aria-label="More">+</button></td></tr>'; }).join("");
+    const wanted = mine.reduce((n, b) => n + wantOf(b), 0), manual = mine.some(b => b.want !== undefined);
+    modal('<h2>Jobs</h2><p class="sub">Choose how many villagers work at each kind of place. Soldiers you train come from villagers too.</p>'
+      + (types.length ? '<table class="jt"><thead><tr><th>Workplace</th><th>Now</th><th>Wanted</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p>You have no farms, camps, quarries or mines yet. Build some first!</p>')
+      + '<p>' + ICON.people + ' Villagers: <b>' + vill + '</b> · jobs wanted: <b>' + wanted + '</b> · ' + (vill > wanted ? '<b>' + (vill - wanted) + '</b> resting at home' : vill < wanted ? '<em>' + (wanted - vill) + ' jobs will stay empty — build houses and farms for more people</em>' : "everyone has a job") + '</p>'
+      + '<p class="sub">Tip: tap one building to change only that one.' + (manual ? "" : " Right now your people choose for themselves (food first when it runs low).") + '</p>',
+      (manual ? [["Let them choose", () => { mine.forEach(b => { delete b.want; }); k.jobT = 0; jobs(); }]] : []).concat([["Done", close]]));
+    $("modal").querySelectorAll("[data-j]").forEach(btn => btn.onclick = () => { K.sfx("click"); const t = btn.dataset.j, d = +btn.dataset.d, list = mine.filter(b => b.type === t);
+      list.forEach(b => { if (b.want === undefined) b.want = B[t].workers; }); // first change: take the current plan as the starting point
+      const pick = d > 0 ? list.filter(b => b.want < B[t].workers).sort((p, q) => p.want - q.want)[0] : list.filter(b => b.want > 0).sort((p, q) => q.want - p.want)[0];
+      if (pick) setWant(pick, d); jobs(); });
+  }
   function goals() { modal('<h2>Goals</h2><ul class="goals">' + K.GOALS.map(g => '<li class="' + (S.goals[g.id] ? "done" : "") + '">' + (S.goals[g.id] ? "✓" : "○") + ' ' + esc(g.text) + (g.gold ? ' <small>+' + g.gold + ' gold</small>' : "") + '</li>').join("") + '</ul>', [["Close", close]]); }
   function menu() { modal('<h2>Lantern Keep</h2><p class="sub">Your kingdom saves by itself.</p>', [["How to play", howTo], ["Title screen", () => { close(); save(); title(); }], ["Keep playing", close]]); }
   function ending() { const w = S.over.win; save();
@@ -227,6 +250,7 @@
     cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
     cv.addEventListener("contextmenu", e => e.preventDefault());
     const keys = new Set(); addEventListener("keydown", e => { if (!S || !$("game").classList.contains("on")) return; if (e.target.tagName === "INPUT") return;
+      if ((e.key === "j" || e.key === "J") && !e.ctrlKey && !e.metaKey) { if ($("modal").classList.contains("on")) close(); else jobs(); return; }
       if (e.key === "Escape") { if (ui.place) stopPlacing(); else if (ui.mode) { ui.mode = null; hint(); } else { ui.sel = 0; panel(true); } }
       else if (e.key === " ") { e.preventDefault(); S.paused = !S.paused; hud(); } else if (e.key === "+" || e.key === "=") zoomAt(view.w / 2, view.h / 2, cam.z * 1.15); else if (e.key === "-") zoomAt(view.w / 2, view.h / 2, cam.z / 1.15);
       else keys.add(e.key.toLowerCase()); }); addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
@@ -234,7 +258,7 @@
     $("mini").addEventListener("pointerdown", e => { const r = $("mini").getBoundingClientRect(); const go = ev => { centerOn((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }; go(e); const mv = ev => go(ev); const end = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", end); }; addEventListener("pointermove", mv); addEventListener("pointerup", end); });
     $("panel").addEventListener("pointerdown", () => { panelHold = Date.now() + 700; }); $("panel").addEventListener("pointermove", () => { panelHold = Math.max(panelHold, Date.now() + 350); });
     $("pause").onclick = () => { S.paused = !S.paused; hud(); }; $("speed").onclick = () => { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 3 : 1; hud(); };
-    $("kBtn").onclick = kingdoms; $("goal").onclick = goals; $("menuBtn").onclick = menu; $("homeBtn").onclick = () => { const c = K.cen(K.get(S, S.k[0].castle)); centerOn(c.x, c.y); ui.sel = S.k[0].castle; panel(true); };
+    $("kBtn").onclick = kingdoms; $("jobsBtn").onclick = jobs; $("res").onclick = e => { if (e.target.closest("#peopleBtn")) { K.sfx("click"); jobs(); } }; $("goal").onclick = goals; $("menuBtn").onclick = menu; $("homeBtn").onclick = () => { const c = K.cen(K.get(S, S.k[0].castle)); centerOn(c.x, c.y); ui.sel = S.k[0].castle; panel(true); };
     addEventListener("resize", resize);
   }
   function zoomAt(sx, sy, z) { z = Math.max(0.45, Math.min(2.2, z)); const w = toWorld(sx, sy); cam.z = z; cam.x = w.x * TILE - sx / z; cam.y = w.y * TILE - sy / z; clampCam(); }
