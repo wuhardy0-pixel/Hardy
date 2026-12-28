@@ -7,3 +7,4 @@
   - **First 2 minutes:** a short goal card for new players (how cards stack, free cells, double-tap, Hint/Undo), closable with ×, gone after the first win; a "Tap Hint" nudge if nothing moves for 25 s. A line under the header shows the deal and a cards-home bar (e.g. 12/52 home).
   - **New:** every deal has a number (same number = same cards; `?deal=123` opens one); ☀️ Today's deal — one shared deal per day; badges on the win screen (First win, No undo, Under 5 minutes, Under 100 moves, Today's deal, 3/5 wins in a row, 3 days of daily deals) plus a wins-in-a-row count. Saved in the browser (`fc.stats`).
   - Tested headless (Playwright, 1280×800 and 390×844, both looks): hint moves by tap, feedback box pauses the clock, Today's deal, a finished board shows the win screen with badges, goal card hides after a win. No page errors.
+- 2026-12-28: background music "Lo-fi Chillhop" by AtlasAudio (Pixabay, free for commercial use) with a music on/off button in the top bar.

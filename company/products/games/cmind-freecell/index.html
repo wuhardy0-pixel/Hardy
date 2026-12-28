@@ -161,6 +161,7 @@ document.documentElement.dataset.theme=(t==="space"?"space":"cozy");})();</scrip
   <div class="tag">a quiet moment</div>
   <div class="sp"></div>
   <div class="stat" id="stat">moves 0 · 0:00</div>
+  <button id="music" type="button" title="Music on/off" aria-pressed="true"></button>
   <button id="themeBtn" onclick="toggleTheme()" title="Change the look"></button>
   <button onclick="showHint()">Hint</button>
   <button id="undo" onclick="undo()">Undo</button>
@@ -438,5 +439,20 @@ window.__fc={state:()=>({free,found,tab,moves,dealNo,isDaily,usedUndo,secs:elaps
  var played=0,last=Date.now(),idle=0;["keydown","pointerdown","touchstart"].forEach(function(e){addEventListener(e,function(){last=Date.now();},true);});
  setInterval(function(){if(document.hidden)return;var quiet=Date.now()-last;if(quiet<20000)played+=1;if(played>=300&&quiet>4000&&quiet<20000){played=-1e9;
    window.hwAsk("💬 How do you like it so far?","What's fun? What's boring or hard? What should Hardy add next?","after 5 minutes of playing","sofar",72);}},1000);})();</script>
+<script>/* 2026-12-28 Barbara: background music. "Lo-fi Chillhop" by AtlasAudio from Pixabay (Pixabay Content License:
+   free for commercial use, no credit needed). Starts on the first tap; the note button turns only the music off (remembered);
+   the page's mute button still silences everything. */
+(function(){var KEY="fc-music",on=true;try{on=localStorage.getItem(KEY)!=="off"}catch(e){}
+ var a=new Audio("music/lofi.mp3"),playing=false,ft=null,VOL=.3,b=document.getElementById("music");a.loop=true;a.preload="auto";a.volume=0;
+ function fade(to,ms,done){clearInterval(ft);var from=a.volume,t0=Date.now();ft=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(ft);if(done)done()}},50)}
+ function start(){if(!on||playing)return;playing=true;a.play().then(function(){fade(VOL,1500)}).catch(function(){playing=false})}
+ function stop(){playing=false;fade(0,400,function(){a.pause()})}
+ function paint(){b.setAttribute("aria-pressed",on?"true":"false");b.title=on?"Music on (tap to turn it off)":"Music off (tap to turn it on)";b.setAttribute("aria-label",b.title);
+  b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="16" r="3" fill="currentColor"/>'+(on?"":'<path d="M3 3l18 18" stroke="#e5484d" stroke-width="2.6" stroke-linecap="round"/>')+'</svg>'}
+ b.addEventListener("click",function(e){e.stopPropagation();on=!on;try{localStorage.setItem(KEY,on?"on":"off")}catch(err){}paint();on?start():stop()});paint();
+ ["pointerdown","keydown"].forEach(function(k){addEventListener(k,start,{passive:true})});
+ document.addEventListener("visibilitychange",function(){if(document.hidden)a.pause();else if(playing)a.play().catch(function(){})});
+ window.__fcMusic=function(){return {on:on,playing:playing,paused:a.paused,muted:a.muted,vol:+a.volume.toFixed(2)}};
+})();</script>
 <script src="/track.js" defer></script>
 </body></html>
