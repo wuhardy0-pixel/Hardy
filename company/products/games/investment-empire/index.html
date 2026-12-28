@@ -57,6 +57,7 @@
 .co-form{margin-top:12px}.co-form label{display:block;font-weight:700;margin-bottom:6px}.co-line{display:flex;gap:8px}.co-line input{flex:1;min-width:0}
 .rival-row{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.rival-row.you b{color:var(--gold)}.rival-rank{font-weight:900;font-size:18px;color:var(--muted)}.rival-row.you .rival-rank{color:var(--gold)}
 .rival-main small{display:block;color:var(--muted);font-size:12px}.rival-bar{height:6px;background:#0d1c2b;border-radius:9px;margin-top:5px;overflow:hidden}.rival-bar i{display:block;height:100%;background:#5d7891}.rival-row.you .rival-bar i{background:var(--gold)}
+.rival-news{margin-top:12px;display:grid;gap:4px;font-size:13px;color:var(--muted)}.rival-news b{color:var(--text)}.rival-alert .secondary{margin-top:8px;min-height:34px;padding:6px 12px}
 .rival-alert,.rival-tag{background:#3a2a1a;border:1px solid #a7743a;color:#ffd9a0;border-radius:10px;padding:8px 10px;font-size:13px;margin:10px 0 0}.rival-tag{margin:6px 0}
 .co-name{display:inline-block;font-size:13px;color:var(--cyan);font-weight:800;letter-spacing:.04em;margin-left:6px}
 @media(max-width:650px){.co-line{flex-direction:column}}
@@ -205,15 +206,35 @@ const netWorth=()=>E.cash+assets()-debt();
 const log=(message)=>{E.journal.unshift({year:E.year,message});E.journal=E.journal.slice(0,100);save()};
 const record=(kind,data)=>{E.events.push({year:E.year,time:new Date().toISOString(),kind,...data});E.events=E.events.slice(-3000);save()};
 const L=(t,a,label)=>{if(a)E.ledger.push({y:E.year,t,a,l:label})};
-const marketNames=[["Maple Flats","Cedar Court","Harbor Towers"],["Riverstone Lofts","Pine Grove","Union Square"],["Brookside Homes","Market Commons","Summit Heights"],["Willow Park","Lakeview Flats","Grand Central"],["Elm Street Houses","Oakridge Court","Skyline Residence"]];
-function market(){
- const y=E.year,cycle=(y-1)%marketNames.length,shift=Math.floor((y-1)/marketNames.length),scale=1+Math.min(y-1,25)*.025;
- return [
- {id:"y"+y+"a",name:marketNames[cycle][0]+(shift?" "+(shift+1):""),kind:"Starter property",units:4,occupied:3+(y%2),rent:1250+25*(y-1),expense:15000+500*(y-1),asking:Math.round(320000*scale/5000)*5000,min:.9,art:0},
- {id:"y"+y+"b",name:marketNames[cycle][1]+(shift?" "+(shift+1):""),kind:"Apartment complex",units:10,occupied:8+(y%2),rent:1450+25*(y-1),expense:42000+1000*(y-1),asking:Math.round(660000*scale/5000)*5000,min:.925,art:1},
- {id:"y"+y+"c",name:marketNames[cycle][2]+(shift?" "+(shift+1):""),kind:"Major development",units:20,occupied:17+(y%2),rent:1600+30*(y-1),expense:100000+2000*(y-1),asking:Math.round(1220000*scale/5000)*5000,min:.95,art:2}
- ].filter(p=>!E.acquired.includes(p.id))
-}
+// 2026-12-27 (Barbara: "more listings each year and also not names like harbor towns 2"): 5–6 listings a year, many kinds, names never repeat.
+const NAME_A=["Maple","Juniper","Copper","Lantern","Sparrow","Bluebell","Granite","Saffron","Ember","Cobalt","Thistle","Marigold","Ironwood","Pebble","Kestrel","Hazel","Clover","Larkspur","Driftwood","Amber","Fernhill","Silverleaf","Honeycomb","Moonstone","Cardinal","Tamarack","Wren","Starling","Quarry","Orchard","Beacon","Foxglove","Teal","Cinder","Poppy","Sycamore","Magnolia","Otter","Lighthouse","Peregrine","Chestnut","Velvet","Canary","Rosewood","Tidewater","Hilltop","Bramble","Sunflower","Glacier","Pinecone","Riverbend","Hummingbird","Lavender","Bluejay","Cedar","Aspen","Coral","Indigo","Meadowlark","Willow"];
+const NAME_B=[["Cottages","House","Row","Place","Corner","Nook"],["Court","Terrace","Commons","Flats","Gardens","Yards","Lofts","Mews","Arms"],["Tower","Residences","Heights","Point","Plaza","Landing"]];
+const MKT_TYPES=[
+ {kind:"Duplex",units:2,rent:1350,art:0,min:.9,cap:[.13,.16],size:0},
+ {kind:"Triplex",units:3,rent:1300,art:0,min:.9,cap:[.13,.16],size:0},
+ {kind:"Starter apartments",units:4,rent:1250,art:0,min:.9,cap:[.13,.15],size:0},
+ {kind:"Fixer-upper apartments",units:8,rent:1150,art:1,min:.88,cap:[.15,.18],fixer:true,size:1},
+ {kind:"Shops with flats above",units:6,rent:1550,art:1,min:.92,cap:[.12,.15],size:1},
+ {kind:"Apartment complex",units:10,rent:1450,art:1,min:.925,cap:[.14,.18],size:1},
+ {kind:"Garden apartments",units:14,rent:1500,art:1,min:.93,cap:[.14,.17],size:2},
+ {kind:"Major development",units:20,rent:1600,art:2,min:.95,cap:[.15,.19],size:2},
+ {kind:"City tower",units:32,rent:1850,art:2,min:.95,cap:[.14,.17],size:2}];
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296}}
+function freshName(rnd,art){if(!Array.isArray(E.usedNames))E.usedNames=E.properties.map(p=>p.name);
+ for(let k=0;k<200;k++){const n=NAME_A[Math.floor(rnd()*NAME_A.length)]+" "+NAME_B[art][Math.floor(rnd()*NAME_B[art].length)];if(!E.usedNames.includes(n)){E.usedNames.push(n);E.usedNames=E.usedNames.slice(-400);return n}}
+ return NAME_A[Math.floor(rnd()*NAME_A.length)]+" "+NAME_B[art][0]+" #"+E.year}
+function makeListing(t,y,id,rnd){const rent=Math.round((t.rent+25*(y-1))*(.95+rnd()*.1)/5)*5,expense=Math.round(t.units*rent*12*(.24+rnd()*.06)/500)*500;
+ const occupied=t.fixer?Math.ceil(t.units*(.45+rnd()*.15)):(t.units<=3?t.units:t.units-(rnd()<.5?0:1)),noi=occupied*rent*12-expense,cap=t.cap[0]+rnd()*(t.cap[1]-t.cap[0]);
+ const asking=Math.max(60000,Math.round(noi/cap*(1+Math.min(y-1,25)*.015)/5000)*5000);
+ return {id,name:freshName(rnd,t.art),kind:t.kind,units:t.units,occupied,rent,expense,asking,min:t.min,art:t.art,fixer:!!t.fixer}}
+function allListings(){const y=E.year;if(E.mkt&&E.mkt.y===y&&Array.isArray(E.mkt.list))return E.mkt.list;
+ const rnd=seeded((E.coId||"x")+":"+y),pick=a=>a[Math.floor(rnd()*a.length)],T=MKT_TYPES,count=y===1?5:5+(rnd()<.5?1:0),chosen=[];
+ if(y===1)chosen.push(null,T[0]);else chosen.push(pick(T.filter(t=>t.size===0)));
+ const ok=T.filter(t=>t.kind!=="City tower"||y>=4);chosen.push(pick(ok.filter(t=>t.size===1)),pick(ok.filter(t=>t.size===2)));
+ while(chosen.length<count)chosen.push(pick(ok));
+ const letters="abcdefgh";let list=chosen.map((t,i)=>t?makeListing(t,y,"y"+y+letters[i],rnd):{id:"y"+y+"a",name:freshName(rnd,0),kind:"Starter apartments",units:4,occupied:4,rent:1250,expense:15000,asking:320000,min:.9,art:0});
+ list.sort((a,b)=>a.asking-b.asking);E.mkt={y,list};save();return list}
+function market(){return allListings().filter(p=>!E.acquired.includes(p.id))}
 const banks=[{name:"Community Bank",ltv:.6,rate:.05},{name:"Metro Credit",ltv:.7,rate:.055},{name:"Growth Bank",ltv:.75,rate:.06},{name:"Capital Partners",ltv:.8,rate:.0725}];
 const buyBanks=[...banks,{name:"No bank",ltv:0,rate:0,cash:true}];
 const illustration=(height=100,owned=true)=>'<div class="building '+(owned?"built":"")+'" style="--height:'+height+'px">'+Array.from({length:Math.floor(height/18)},()=>'<div class="window-row"><i></i><i></i></div>').join("")+'</div>';
@@ -233,7 +254,7 @@ function renderEmpire(){
  +'<section class="empire-section"><div class="section-head"><div><h2>Property market</h2><p>Listings change each year. Compare the numbers and negotiate.</p></div></div><div class="property-grid">'+(marketList.length?marketList.map(p=>'<article class="property-card">'+visual(p,p.kind)+'<div class="property-body"><h3>'+escapeHtml(p.name)+'</h3><div class="asking">'+dollar(p.asking)+'</div><p class="attr">Asking price · '+p.occupied+'/'+p.units+' units rented</p>'+propertyData("Monthly rent / unit",dollar(p.rent))+propertyData("Operating costs / year",dollar(p.expense))+(hotFor(p)?'<p class="rival-tag">'+escapeHtml(E.rivals[hotFor(p).r].name)+' offered '+dollar(hotFor(p).bid)+' for this one!</p>':'')+'<button class="market-btn" data-buy="'+p.id+'">Analyze & negotiate</button></div></article>').join(""):'<div class="empty-empire"><strong>All listings acquired</strong>Close the year to discover new opportunities.</div>')+'</div></section>'
  +'<section class="empire-section"><div class="section-head"><div><h2>Your portfolio</h2><p>Manage tenants, upgrade properties, or sell assets.</p></div></div>'+(props.length?'<div class="property-grid">'+props.map(p=>'<article class="property-card">'+visual(p,"Owned")+'<div class="property-body"><h3>'+escapeHtml(p.name)+'</h3><div class="asking">'+dollar(p.value)+'</div><p class="attr">Appraised value · '+p.occupied+'/'+p.units+' occupied ('+pct(p.occupied/p.units*100)+')</p>'+propertyData("Rent / unit / month",dollar(p.rent))+(p.loan?propertyData("Loan at "+pct(p.rate*100),dollar(p.loan)):propertyData("Loan","None — paid in cash"))+propertyData("Annual cash flow",dollar(cashFlow(p)))+'<div class="property-controls"><button class="management-btn" data-tenant="'+p.id+'" '+(p.tenantYear===E.year?"disabled":"")+'>Tenants</button><button class="management-btn" data-renovate="'+p.id+'" '+(p.renovated?"disabled":"")+'> '+(p.renovated?"Renovated":"Renovate")+'</button><button class="management-btn secondary-action" data-sell="'+p.id+'">Sell</button><button class="management-btn secondary-action" data-refinance="'+p.id+'" '+(p.refiYear===E.year?"disabled":"")+'>Refinance</button></div></div></article>').join("")+'</div>':'<div class="empty-empire"><strong>No properties yet</strong>Choose a listing above to build your first investment model.</div>')+'</section>'
  +'<div class="empire-bottom"><section class="empire-panel"><h2>Ownership & equity</h2><p>Capital can accelerate growth, but selling shares dilutes your ownership.</p><div class="ownership-bar"><i style="width:'+Math.max(0,Math.min(100,E.stake))+'%"></i></div><div class="ownership-labels"><span>Founder '+pct(E.stake)+'</span><span>Investors '+pct(100-E.stake)+'</span></div>'+propertyData("Your equity value",dollar(mw*E.stake/100))+propertyData("Outside equity raised",dollar(E.raised))+'<button class="secondary" id="fundAction2" '+(E.lastFunding===E.year?"disabled":"")+'>'+ (E.lastFunding===E.year?"Funding round completed this year":"Negotiate investor terms")+'</button></section><section class="empire-panel"><h2>Company activity</h2>'+(E.journal.length?E.journal.slice(0,5).map(r=>'<div class="log-entry"><span class="log-time">YEAR '+r.year+'</span><p>'+escapeHtml(r.message)+'</p></div>').join(""):'<p>Major business decisions and their financial results will appear here.</p>')+'</section></div>'+rivalsPanel()+agentPanel()+flipPanel()+trophiesPanel();
- eid("yearAction").onclick=yearConfig;{const ag=eid("agentAction");if(ag)ag.onclick=agentAction;const ra=eid("rentAction");if(ra)ra.onclick=rentStart;eid("flipAction").onclick=flipStart}eid("booksAction").onclick=()=>setTab("books");eid("townAction").onclick=()=>setTab("town");eid("coAction").onclick=()=>companiesDialog();eid("fundAction").onclick=fundConfig;eid("fundAction2").onclick=fundConfig;
+ eid("yearAction").onclick=yearConfig;{const ag=eid("agentAction");if(ag)ag.onclick=agentAction;const ra=eid("rentAction");if(ra)ra.onclick=rentStart;eid("flipAction").onclick=flipStart}eid("booksAction").onclick=()=>setTab("books");eid("townAction").onclick=()=>setTab("town");{const ro=eid("rivalOfferBtn");if(ro)ro.onclick=rivalOfferDialog}eid("coAction").onclick=()=>companiesDialog();eid("fundAction").onclick=fundConfig;eid("fundAction2").onclick=fundConfig;
  document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyConfig(market().find(p=>p.id===b.dataset.buy)));
  [["tenant",tenantConfig],["renovate",renovateConfig],["sell",sellConfig],["refinance",refiConfig]].forEach(([k,fn])=>document.querySelectorAll("[data-"+k+"]").forEach(b=>b.onclick=()=>fn(E.properties.find(p=>p.id===b.dataset[k]))));
 }
@@ -291,7 +312,7 @@ function buyConfig(p,carry={}){
  '<div class="deal-form-grid"><div class="form-row"><label for="offerInput">Your offer ($)</label><input class="deal-input" id="offerInput" inputmode="numeric" type="number" step="1000" min="1" max="'+(p.asking*2)+'" value="'+offer+'"></div><div class="form-row"><label for="loanSelect">How you pay</label><select class="deal-select" id="loanSelect">'+buyBanks.map((x,i)=>'<option value="'+i+'" '+(i===bank?'selected':'')+'>'+(x.cash?"No bank loan · pay all cash · no interest":x.name+' · '+pct(x.ltv*100)+' loan · '+pct(x.rate*100)+' interest')+'</option>').join("")+'</select></div></div>'+
  '<div class="deal-sub" id="mortgagePreview">Available cash: '+dollar(E.cash)+' · Mortgage: '+dollar(offer*b.ltv)+' · Required equity: '+dollar(offer*(1-b.ltv))+'</div>'+(b.cash?'<div class="calc-note" style="margin-top:12px"><b>Paying all cash:</b> no interest to pay, so each year you keep more of the rent, and nobody can take the building if times get hard. But all your money is stuck in one building, so your return on the cash you put in is lower and you can buy fewer buildings. Many investors buy with cash, then borrow later with a refinance.</div>':'')+
  (algebraPrice!==undefined?'<div class="calc-note" style="margin-top:12px">At a 20% target cash-on-cash return, your model found a price ceiling of '+dollar(algebraPrice)+'.</div>':"")+
- (hotFor(p)?'<p class="rival-tag"><b>Bidding war:</b> '+escapeHtml(E.rivals[hotFor(p).r].name)+' has offered '+dollar(hotFor(p).bid)+'. The seller will take the higher offer, so you must offer more than that to win — but don&#39;t pay more than the building is worth to you!</p>':'')+(bidMessage?'<p class="deal-feedback-text" role="status">'+escapeHtml(bidMessage)+'</p>':"")+
+ (hotFor(p)?lessonBox("biddingwar")+'<p class="rival-tag"><b>Bidding war:</b> '+escapeHtml(E.rivals[hotFor(p).r].name)+' has offered '+dollar(hotFor(p).bid)+'. The seller will take the higher offer, so you must offer more than that to win — but don&#39;t pay more than the building is worth to you!</p>':'')+(bidMessage?'<p class="deal-feedback-text" role="status">'+escapeHtml(bidMessage)+'</p>':"")+
  '<div class="deal-actions"><button class="secondary" id="ceilingBtn">Solve offer ceiling</button><button class="secondary" id="dealBack">Walk away</button><button class="primary" id="dealGo">Submit offer & model deal</button></div>');
  const o=eid("offerInput");o.oninput=()=>{let n=+o.value||0;eid("mortgagePreview").textContent="Available cash: "+dollar(E.cash)+" · Mortgage: "+dollar(n*b.ltv)+" · Required equity: "+dollar(n*(1-b.ltv))};eid("loanSelect").onchange=e=>{offer=Math.round(+o.value||p.asking);bank=+e.target.value;draw()};
  eid("ceilingBtn").onclick=()=>{offer=Math.round(+o.value||p.asking);const b=buyBanks[bank],noi=p.occupied*p.rent*12-p.expense,interest=b.ltv*b.rate,profit=.2*(1-b.ltv),ceiling=noi/(interest+profit);
@@ -300,7 +321,8 @@ function buyConfig(p,carry={}){
  handlers(closeDeal,()=>{
  offer=Math.round(+o.value||0);if(offer<=0||offer>p.asking*2){bidMessage="Enter a positive offer no higher than twice the asking price.";draw();return}
  const minimum=Math.ceil(p.asking*p.min/1000)*1000;if(offer<minimum){record("offer-rejected",{property:p.name,offer,counter:minimum});bidMessage="Seller rejected "+dollar(offer)+" and countered at "+dollar(minimum)+". You can revise your offer or walk away.";offer=minimum;draw();return}
- {const h=hotFor(p);if(h&&offer<=h.bid){record("offer-outbid",{property:p.name,offer,rival:h.bid});bidMessage=E.rivals[h.r].name+" offered "+dollar(h.bid)+", which beats your "+dollar(offer)+". Offer more or walk away.";offer=h.bid+5000;draw();return}}
+ {const h=hotFor(p);if(h){learn("biddingwar");if(offer<=h.bid){record("offer-outbid",{property:p.name,offer,rival:h.bid});bidMessage=E.rivals[h.r].name+" offered "+dollar(h.bid)+", which beats your "+dollar(offer)+". Offer more or walk away.";offer=h.bid+5000;draw();return}
+  if(!h.raised&&offer<h.max&&Math.random()<.65){h.raised=true;h.bid=Math.min(h.max,Math.round((offer+5000+Math.random()*10000)/1000)*1000);save();record("rival-raised",{property:p.name,offer,rival:h.bid});bidMessage=E.rivals[h.r].name+" heard about your offer and raised theirs to "+dollar(h.bid)+"! Offer more, or walk away if it is getting too expensive.";offer=h.bid+5000;draw();return}}}
  const b=buyBanks[bank],loan=Math.round(offer*b.ltv),equity=offer-loan,interest=loan*b.rate,cf=p.occupied*p.rent*12-p.expense-interest,roi=cf/equity*100;
  if(equity>E.cash){bidMessage="You need "+dollar(equity-E.cash)+" more cash"+(b.cash?" to pay all cash. Pick a bank loan, offer less, or raise capital.":" for this down payment. Change financing, offer, or raise capital.");draw();return}
  const ms=b.cash?[
@@ -754,39 +776,62 @@ function coNew(name){const c=coLoad();c.list.push(coPack());coStore(c);E=newGame
 function coSwitch(id){const c=coLoad(),o=c.list.find(x=>x.id===id);if(!o)return;let d;try{d=JSON.parse(o.data)}catch(e){companiesDialog("That company's save could not be read.");return}
  c.list=c.list.filter(x=>x.id!==id);c.list.push(coPack());coStore(c);E=d;coAfter("Now playing "+E.company+" (year "+E.year+").")}
 
-// Competitors: three rival companies grow every year, and each year one of them goes after a building on the market.
-const RIVALS=[{name:"Redbrick Capital",style:"Borrows a lot to grow fast — big wins, big losses in a downturn"},{name:"Harborline Homes",style:"Careful and steady — small loans, slow growth"},{name:"Quickturn Flips",style:"Flips houses — some years great, some years bad"}];
-function rivalsInit(){if(!Array.isArray(E.rivals))E.rivals=RIVALS.map(r=>({name:r.name,worth:300000,buildings:0}))}
-function rivalHot(){rivalsInit();if(E.rivalHot&&E.rivalHot.y===E.year)return E.rivalHot;
- const list=market().filter(p=>!(E.year===1&&p.art===0)),p=list[Math.floor(Math.random()*list.length)];
- E.rivalHot=p?{y:E.year,id:p.id,name:p.name,asking:p.asking,r:Math.floor(Math.random()*3),bid:Math.round(p.asking*(1+Math.random()*.04)/1000)*1000}:{y:E.year};save();return E.rivalHot}
-const hotFor=p=>{const h=rivalHot();return h.id===p.id&&!E.acquired.includes(p.id)?h:null};
-function rivalsYear(year,downturn){rivalsInit();const news=[],h=E.rivalHot;
- if(h&&h.y===year&&h.id&&!E.acquired.includes(h.id)){const r=E.rivals[h.r];r.buildings++;r.worth+=Math.round(h.bid*.2);news.push(r.name+" bought "+h.name+" for "+dollar(h.bid)+".")}
- E.rivals.forEach((r,i)=>{const x=Math.random(),g=i===0?(downturn?-.18:.12+x*.1):i===1?(downturn?-.02:.06+x*.04):(downturn?-.08:-.05+x*.25);r.worth=Math.round(r.worth*(1+g)+15000)});
+// Competitors: three rival companies with their own taste. Each year they bid on several listings, raise their bid once if you
+// outbid them, buy what you leave, sometimes offer to buy one of your buildings, and can get into trouble in a downturn.
+const RIVALS=[{name:"Redbrick Capital",style:"Borrows a lot to grow fast — big wins, big losses in a downturn",likes:t=>t.art>=1,bid:[1.02,1.06],max:1.12,down:.2,earn:.07,hit:-.12},
+ {name:"Harborline Homes",style:"Careful and steady — small loans, slow growth",likes:t=>!t.fixer&&t.art<=1,bid:[.99,1.02],max:1.05,down:.4,earn:.05,hit:-.01},
+ {name:"Quickturn Flips",style:"Hunts for fixer-uppers and small buildings to flip",likes:t=>t.fixer||t.art===0,bid:[1,1.05],max:1.1,down:.3,earn:.06,hit:-.05}];
+function rivalsInit(){if(!Array.isArray(E.rivals))E.rivals=RIVALS.map(r=>({name:r.name,worth:300000,buildings:0}));E.rivals.forEach(r=>{if(!Array.isArray(r.props))r.props=[];if(!Array.isArray(r.vals))r.vals=[]});if(!Array.isArray(E.rivalNews))E.rivalNews=[]}
+function rivalBids(){rivalsInit();if(E.rivalBids&&E.rivalBids.y===E.year)return E.rivalBids.b;
+ const L=allListings().filter(p=>!(E.year===1&&p===allListings()[0])),b={};
+ const busy=[];L.forEach(p=>{if(Math.random()>.5)return;const can=i=>!busy.includes(i)&&E.rivals[i].worth>=p.asking*RIVALS[i].down,fans=RIVALS.map((r,i)=>i).filter(i=>can(i)&&RIVALS[i].likes(p)),any=[0,1,2].filter(can),r=fans.length?fans[Math.floor(Math.random()*fans.length)]:any.length?any[Math.floor(Math.random()*any.length)]:-1;if(r<0)return;busy.push(r);const R=RIVALS[r];
+  b[p.id]={r,name:p.name,bid:Math.round(p.asking*(R.bid[0]+Math.random()*(R.bid[1]-R.bid[0]))/1000)*1000,max:Math.round(p.asking*R.max/1000)*1000,raised:false}});
+ if(!Object.keys(b).length&&L.length){const p=L[L.length>1?1:0],r=[0,1,2].find(i=>E.rivals[i].worth>=p.asking*RIVALS[i].down);if(r!==undefined)b[p.id]={r,name:p.name,bid:Math.round(p.asking*1.02/1000)*1000,max:Math.round(p.asking*RIVALS[r].max/1000)*1000,raised:false}}
+ const ids=Object.keys(b);while(ids.length>3)delete b[ids.splice(Math.floor(Math.random()*ids.length),1)[0]];
+ E.rivalBids={y:E.year,b};save();return b}
+const hotFor=p=>{if(!p||E.acquired.includes(p.id))return null;return rivalBids()[p.id]||null};
+function rivalNews(t){rivalsInit();E.rivalNews.unshift({y:E.year,t});E.rivalNews=E.rivalNews.slice(0,8)}
+function rivalsYear(year,downturn){rivalsInit();const news=[],bids=E.rivalBids&&E.rivalBids.y===year?E.rivalBids.b:{};
+ Object.entries(bids).forEach(([id,h])=>{if(E.acquired.includes(id))return;const r=E.rivals[h.r];r.buildings++;r.props.push(h.name);r.vals.push(h.bid);r.props=r.props.slice(-30);r.vals=r.vals.slice(-30);const m=r.name+" bought "+h.name+" for "+dollar(h.bid)+".";news.push(m);rivalNews(m)});
+ // a rival's buildings earn rent profit each year (or lose value in a downturn); its other money grows a little too
+ E.rivals.forEach((r,i)=>{const R=RIVALS[i],x=Math.random(),own=r.vals.reduce((n,v)=>n+v,0),rate=downturn?R.hit:i===2?R.earn*(.2+x*1.6):R.earn*(.8+x*.4);r.worth=Math.round(r.worth*(downturn?.99:1.03+x*.03)+own*rate+10000)});
+ if(downturn){const r=E.rivals[0];if(r.buildings>0){r.buildings--;const n=r.props.pop()||"a building",v=r.vals.pop()||0;r.worth=Math.round(r.worth-v*.08);const m=r.name+" had to sell "+n+" cheaply: it borrowed too much before the downturn.";news.push(m);rivalNews(m)}}
+ // sometimes a rival wants one of your buildings
+ E.rivalOffer=null;
+ if(E.properties.length&&Math.random()<.35){const p=E.properties[Math.floor(Math.random()*E.properties.length)],r=Math.floor(Math.random()*3),price=Math.round(p.value*(1.08+Math.random()*.1)/1000)*1000;
+  E.rivalOffer={y:year+1,id:p.id,r,price};const m=E.rivals[r].name+" offered "+dollar(price)+" for your "+p.name+".";news.push(m);rivalNews(m)}
  const rk=rankOf();news.push(rk===1?"You are the #1 company in the city!":"You are #"+rk+" of 4 companies.");return news.join(" ")}
+function rivalOfferNow(){const o=E.rivalOffer;if(!o||o.y!==E.year)return null;const p=E.properties.find(q=>q.id===o.id);return p?{...o,p}:null}
+function rivalOfferDialog(){const o=rivalOfferNow();if(!o)return;const p=o.p,r=E.rivals[o.r];learn("rivaloffer");
+ openDeal("OFFER FROM A RIVAL",escapeHtml(r.name)+" wants "+escapeHtml(p.name),'<p>'+escapeHtml(r.name)+' offers <b>'+dollar(o.price)+'</b> for your building. That is '+pct((o.price/p.value-1)*100)+' more than its appraised value.</p>'+lessonBox("rivaloffer")
+  +facts([["Their offer",dollar(o.price)],["Appraised value",dollar(p.value)],["Your loan on it",dollar(p.loan)],["Cash flow you'd give up each year",dollar(cashFlow(p))]])+buttons("No thanks","Sell it to them"));
+ handlers(()=>{E.rivalOffer=null;rivalNews("You turned down "+r.name+"'s offer for "+p.name+".");save();closeDeal();renderEmpire()},()=>{const diff=o.price-p.value;E.rivalOffer=null;if(diff)L("reval",diff,r.name+"'s offer: "+p.name+" is worth more");p.value=o.price;save();sellConfig(p)})}
 function rankings(){rivalsInit();return [{name:E.company,worth:netWorth(),buildings:E.properties.length,you:true},...E.rivals.map((r,i)=>({...r,style:RIVALS[i].style}))].sort((a,b)=>b.worth-a.worth)}
 const rankOf=()=>rankings().findIndex(r=>r.you)+1;
-function rivalsPanel(){const R=rankings(),top=Math.max(1,...R.map(r=>r.worth)),me=R.findIndex(r=>r.you),above=me>0?R[me-1]:null,h=rivalHot();
+function rivalsPanel(){const R=rankings(),top=Math.max(1,...R.map(r=>r.worth)),me=R.findIndex(r=>r.you),above=me>0?R[me-1]:null,bids=Object.entries(rivalBids()).filter(([id])=>!E.acquired.includes(id)),off=rivalOfferNow();
  return '<section class="empire-panel rival-panel"><h2>City rankings</h2><p>'+(me===0?"You lead the city! Keep growing to stay ahead.":"You are #"+(me+1)+". Grow your net worth by "+dollar(above.worth-R[me].worth)+" to pass "+escapeHtml(above.name)+".")+'</p>'
   +R.map((r,i)=>'<div class="rival-row'+(r.you?" you":"")+'"><span class="rival-rank">#'+(i+1)+'</span><div class="rival-main"><b>'+escapeHtml(r.name)+(r.you?" (you)":"")+'</b><small>'+(r.you?"Your company":escapeHtml(r.style))+' · '+r.buildings+' buildings</small><div class="rival-bar"><i style="width:'+Math.max(2,Math.min(100,r.worth/top*100))+'%"></i></div></div><strong>'+dollar(r.worth)+'</strong></div>').join("")
-  +(h.id&&!E.acquired.includes(h.id)?'<p class="rival-alert">'+escapeHtml(E.rivals[h.r].name)+' has offered '+dollar(h.bid)+' for '+escapeHtml(h.name)+'. Beat their offer before the year ends, or they get it.</p>':"")+'</section>'}
+  +(off?'<div class="rival-alert"><b>'+escapeHtml(E.rivals[off.r].name)+'</b> wants to buy your '+escapeHtml(off.p.name)+' for '+dollar(off.price)+'. <button class="secondary" id="rivalOfferBtn">Look at the offer</button></div>':"")
+  +(bids.length?'<p class="rival-alert">Rival bids this year: '+bids.map(([id,h])=>escapeHtml(E.rivals[h.r].name)+' → '+escapeHtml(h.name)+' ('+dollar(h.bid)+')').join("; ")+'. Beat them before the year ends, or they get those buildings.</p>':"")
+  +(E.rivalNews.length?'<div class="rival-news"><b>City news</b>'+E.rivalNews.slice(0,4).map(n=>'<span>Year '+n.y+': '+escapeHtml(n.t)+'</span>').join("")+'</div>':"")+'</section>'}
+Object.assign(LESSONS,{rivaloffer:["When someone offers to buy your building","An offer above the appraisal is tempting. Compare the extra money (and the cash you get back after paying off the loan and the broker) with the rent profit you would give up every year from now on. Owners also ask: could I buy something better with this cash?"],
+ biddingwar:["Bidding wars","When two buyers want the same building, the seller takes the higher offer. Decide your top price before you start, using the building's numbers, and walk away if the bidding goes past it. Winning at any price is how buyers overpay."]});
 
 // ---- 2026-12-27 (Barbara: "make a thing that i can move around" — a person walking round town, and buildings you drag to lay out your town) ----
 const TW=39,TH=24,ROADR=[7,13,19],ROADC=[9,19,29],RB=[2,8,14,20],CB=[0,10,20,30];
 const LOTS=[];RB.forEach(r0=>CB.forEach(c0=>[c0+1,c0+5].forEach(x=>LOTS.push({x,y:r0+1,dx:x+1,dy:r0+3}))));
 const CIVIC={10:{id:"hall",name:"City Hall",sub:"Close the year",col:"#c9b98f",roof:"#8d7a52"},11:{id:"bank",name:"Town Bank",sub:"Loans & refinancing",col:"#9fb6c9",roof:"#4f6c86"},12:{id:"inv",name:"Investors' Office",sub:"Raise money",col:"#c7a3d8",roof:"#7a4f91"},13:{id:"realtor",name:"Realtor Office",sub:"Buyers & sellers",col:"#f0b38a",roof:"#b4643a"},18:{id:"rentals",name:"Rental Office",sub:"Help renters",col:"#a9d8b8",roof:"#4f8f66"},19:{id:"flip",name:"Fix-up Yard",sub:"Flip a house",col:"#d8c48a",roof:"#9a7d2f"},20:{id:"books",name:"Accountant",sub:"Your books",col:"#b9c3d6",roof:"#5d6a85"}};
-const SALE=[9,21,17],RIVLOT=[7,31,24],RIVCOL=[["#c98a7a","#8a3f2e"],["#8fb3cf","#2f5f86"],["#d9b97a","#8f6a22"]];
+const SALE=[9,21,17,8,16,22],RIVLOT=[7,31,24],RIVCOL=[["#c98a7a","#8a3f2e"],["#8fb3cf","#2f5f86"],["#d9b97a","#8f6a22"]];
 const LAND=LOTS.map((l,i)=>i).filter(i=>!CIVIC[i]&&!SALE.includes(i)&&!RIVLOT.includes(i));
 const isRoad=(x,y)=>ROADR.includes(y)||ROADC.includes(x);
 let town=null;
 function townState(){if(!E.town||typeof E.town!=="object")E.town={};const t=E.town;if(!t.lots||typeof t.lots!=="object")t.lots={};
  if(!Array.isArray(t.deco))t.deco=[{k:"tree",x:4.5,y:5},{k:"tree",x:24.5,y:5},{k:"fountain",x:14.5,y:17.5},{k:"flowers",x:34.5,y:11.5},{k:"bench",x:24.5,y:17.5},{k:"tree",x:34.5,y:23},{k:"lamp",x:14.5,y:11.5},{k:"flowers",x:4.5,y:17.5},{k:"tree",x:14.5,y:2},{k:"flowers",x:24.5,y:11.5}];
- const ids=E.properties.map(p=>p.id);Object.keys(t.lots).forEach(k=>{if(!ids.includes(k))delete t.lots[k]});
+ const ids=E.properties.map(p=>p.id);Object.keys(t.lots).forEach(k=>{if(!ids.includes(k)||!LAND.includes(t.lots[k]))delete t.lots[k]});
  const used=Object.values(t.lots);E.properties.forEach(p=>{if(t.lots[p.id]===undefined){const f=LAND.find(i=>!used.includes(i));if(f!==undefined){t.lots[p.id]=f;used.push(f)}}});return t}
 function places(){const t=townState(),P=[],mk=market();
  Object.entries(CIVIC).forEach(([i,c])=>P.push({lot:+i,kind:"civic",...c}));
- ["a","b","c"].forEach((s,k)=>{const p=mk.find(m=>m.id==="y"+E.year+s);P.push({lot:SALE[k],kind:"sale",p,name:p?p.name:"Sold",col:p?"#e8e2d0":"#9aa3ad",roof:p?"#a1928a":"#6b737c"})});
+ allListings().slice(0,SALE.length).forEach((L,k)=>{const p=mk.find(m=>m.id===L.id);P.push({lot:SALE[k],kind:"sale",p,name:p?p.name:"Sold",col:p?"#e8e2d0":"#9aa3ad",roof:p?"#a1928a":"#6b737c"})});
  (E.rivals||[]).forEach((r,k)=>P.push({lot:RIVLOT[k],kind:"rival",r,k,name:r.name,sub:"Rival company",col:RIVCOL[k][0],roof:RIVCOL[k][1]}));
  E.properties.forEach(p=>{const l=t.lots[p.id];if(l!==undefined)P.push({lot:l,kind:"own",p,name:p.name,col:["#f2d49b","#e9b48d","#c9d7ea"][p.art||0],roof:["#b8863a","#a5583a","#5a7ba3"][p.art||0]})});
  return P}
@@ -861,7 +906,7 @@ function enterPlace(i){const pl=places().find(p=>p.lot===i);if(!pl)return;const 
  const busy=m=>{setTimeout(()=>{if(!eid("dealDialog").open)townSay(m)},30)};
  if(pl.kind==="sale"){if(!pl.p){townSay("This building has been sold. New buildings come up for sale next year.");return}buyConfig(pl.p);return}
  if(pl.kind==="own")return ownMenu(pl.p);
- if(pl.kind==="rival"){const R=rankings(),rk=R.findIndex(x=>x.name===pl.r.name)+1;openDeal("RIVAL COMPANY",escapeHtml(pl.r.name),'<p>'+escapeHtml(RIVALS[pl.k].style)+'.</p>'+facts([["City rank","#"+rk+" of 4"],["Net worth",dollar(pl.r.worth)],["Buildings",String(pl.r.buildings)],["Your net worth",dollar(netWorth())]])+'<p>'+(rk<rankOf()?"They are ahead of you. Grow your net worth to pass them.":"You are ahead of them. Keep it up!")+'</p>'+buttons("","Back to town"));handlers(closeDeal,closeDeal);eid("dealBack").remove();return}
+ if(pl.kind==="rival"){const R=rankings(),rk=R.findIndex(x=>x.name===pl.r.name)+1;openDeal("RIVAL COMPANY",escapeHtml(pl.r.name),'<p>'+escapeHtml(RIVALS[pl.k].style)+'.</p>'+facts([["City rank","#"+rk+" of 4"],["Net worth",dollar(pl.r.worth)],["Buildings",String(pl.r.buildings)],["Your net worth",dollar(netWorth())]])+'<p>'+(pl.r.props&&pl.r.props.length?"<b>Their buildings:</b> "+pl.r.props.slice(-8).map(escapeHtml).join(", "):"They have not bought any buildings yet.")+'</p><p>'+(rk<rankOf()?"They are ahead of you. Grow your net worth to pass them.":"You are ahead of them. Keep it up!")+'</p>'+buttons("","Back to town"));handlers(closeDeal,closeDeal);eid("dealBack").remove();return}
  const id=pl.id;
  if(id==="hall"){if(!E.properties.length){townSay("City Hall: buy your first building before you can close the year.");return}yearConfig();return}
  if(id==="bank"){bankMenu();return}
@@ -906,7 +951,8 @@ function drawBuilding(c,p,x,y,s,now){const w=3*s,h=2*s,lift=s*(p.kind==="own"?[.
  if(p.kind==="civic")drawIcon(c,p.id,x+1.5*s,y-lift+s*.05,s);
  // name sign (too small to read when the whole town is squeezed onto a phone)
  if(s<20)return;
- const label=p.kind==="sale"?(p.p?"FOR SALE "+dollar(p.p.asking):"SOLD"):p.name,sub=p.kind==="sale"?(p.p&&hotFor(p.p)?"A rival bid "+dollar(hotFor(p.p).bid)+"!":p.p?p.p.kind:"New listings next year"):p.kind==="own"?"Yours · "+p.p.occupied+"/"+p.p.units+" rented":p.sub||"";
+ const short=n=>n>=1e6?"$"+(n/1e6).toFixed(n>=1e7?0:2).replace(/\.?0+$/,"")+"M":"$"+Math.round(n/1000)+"K";
+ const label=p.kind==="sale"?(p.p?"FOR SALE "+short(p.p.asking):"SOLD"):p.name,sub=p.kind==="sale"?(p.p&&hotFor(p.p)?"Rival bid "+short(hotFor(p.p).bid)+"!":p.p?p.p.units+(p.p.units===1?" home":" homes")+(p.p.fixer?" · fixer":""):"Next year"):p.kind==="own"?"Yours · "+p.p.occupied+"/"+p.p.units+" rented":p.sub||"";
  c.font="700 "+Math.max(10,s*.3)+"px system-ui,sans-serif";c.textAlign="center";const tw=Math.max(c.measureText(label).width,(c.font="500 "+Math.max(9,s*.24)+"px system-ui,sans-serif",c.measureText(sub).width))+s*.4;
  const sy=y-lift-s*.95;c.fillStyle=p.kind==="sale"&&p.p?"#f5c45c":p.kind==="own"?"#5bd9c0":p.kind==="rival"?"#3a2a1a":"rgba(11,20,34,.85)";rr(c,x+1.5*s-tw/2,sy-s*.42,tw,s*.78,s*.15);c.fill();
  c.fillStyle=p.kind==="sale"&&p.p||p.kind==="own"?"#17232b":p.kind==="rival"?"#ffd9a0":"#f1f5fb";c.font="700 "+Math.max(10,s*.3)+"px system-ui,sans-serif";c.fillText(label,x+1.5*s,sy-s*.07);

@@ -55,5 +55,19 @@
   - Zoomed out on a phone, the name signs are hidden and the map box fits the town.
   - Tested: the cars and people move, a car stops in front of the player, nobody walks into a building, tapping a person shows their line, and traffic keeps flowing over 20 s. The town test passes and there are no errors.
 
+- Better rivals, more listings, new names (Barbara: "make the rivals more better and more listings each year and also not names like harbor towns 2"):
+  - The market (`allListings`, cached in `E.mkt`) now has 5–6 listings a year (5 in year 1), drawn from 9 kinds (`MKT_TYPES`): duplex, triplex, starter apartments, fixer-upper (half empty, cheap), shops with flats, apartment complex, garden apartments, major development, and city tower (from year 4).
+    - Each year has at least one small, one medium and one big listing. Prices come from rent profit ÷ a 12–19% cap rate (the yield buyers expect), and the list is sorted cheapest first.
+    - Year 1 always includes the old $320K 4-unit starter.
+    - Names are made from two word lists (`freshName`), are never reused (`E.usedNames`), and contain no numbers. The listings for a year come from a random seed based on company and year, so they stay the same after a reload.
+  - Rivals (`RIVALS`) each have a taste, a bid range, a top price and a down payment they must afford (`rivalBids`). Each rival bids on at most one listing a year, with up to 3 bids in all.
+    - If Hardy beats a bid, the rival can raise once (65% chance), up to its top price.
+    - At year end they buy whatever Hardy left (`r.props`, `r.vals`). Their net worth grows from the rent profit on what they own, rather than jumping when they buy.
+    - In a downturn Redbrick has to sell a building.
+    - 35% of years a rival offers 8–18% above appraisal for one of Hardy's buildings (`E.rivalOffer`, "Look at the offer" on the rankings panel). Accepting books a `reval` line for the higher value, then runs the normal sale.
+    - City news (`E.rivalNews`). Rival headquarters in town list their buildings. Two new lessons: bidding wars, and when someone offers to buy your building.
+  - Town: 6 FOR SALE lots, so there are 16 green lots for Hardy. Short signs ("FOR SALE $510K", "Rival bid $183K!").
+  - Tested over 8 years: 44 listings with 44 different names, a bidding war with a raise, a sale to a rival, and the ledger ties every year. After 8 years the rivals are worth $0.6–2.3M. All earlier tests pass.
+
 ## Next
 - 
