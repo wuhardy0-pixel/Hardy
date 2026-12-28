@@ -49,9 +49,11 @@
         [cnt("outpost") < Math.min(8, Math.floor(t / (raider ? 150 : 110))) && !pend("outpost") ? 55 : 0, "outpost", (x, y) => unclaimedValue(S, x, y, 5) - dHome(x, y) * 0.15 + rnd()],
         [k.pop >= 16 && cnt("altar") < (k.pop >= 30 ? 2 : 1) && !pend("altar") ? 57 : 0, "altar", (x, y) => -Math.abs(dHome(x, y) - 4) + rnd()],
         [k.pop >= 20 && cnt("herohall") < 1 && cnt("altar") > 0 ? 56 : 0, "herohall", (x, y) => -Math.abs(dHome(x, y) - 5) + rnd()],
+        [k.pop >= (raider ? 22 : 26) && t > 300 && cnt("barracks") && !mine.some(b => b.type === "barracks" && (b.lvl || b.up)) ? 71 : 0, "camp", null],   // War Camp upgrade
       ].filter(w => w[0] > 0).sort((a, b) => b[0] - a[0]);
       ai.saving = null;
       for (const [pri, type, score] of wants) {
+        if (type === "camp") { const bk = mine.find(b => b.type === "barracks" && b.done); if (bk && K.upgradeCamp(S, bk)) break; ai.saving = "camp"; break; }
         if (!K.afford(k, B[type].cost)) { if (pri >= 70) { ai.saving = type; break; } continue; }   // save up for an important building
         if (try_(type, score)) { const nb = S.bld[S.bld.length - 1];
           if (type === "altar") { const order = raider ? ["storm", "harvest", "sun"] : ["sun", "harvest", "storm"]; for (const g of order) if (K.setGod(S, nb, g)) break; } break; }
@@ -71,10 +73,17 @@
     const target = Math.floor((t / 60) * 1.1 * D.army * (raider ? 1.4 : 1) + S.waveN * 0.8), cap = Math.floor(k.pop * (raider ? 0.5 : 0.4));
     const queued = mine.reduce((n, b) => n + (b.q ? b.q.length : 0), 0), bars = mine.filter(b => b.type === "barracks" && b.done);
     if (bars.length && army.length + queued < Math.min(target, cap) && vill.length > 4 && !(ai.saving === "farm" || ai.saving === "house")) {
-      const mix = raider ? [["soldier", .5], ["archer", .3], ["knight", .2]] : [["archer", .45], ["soldier", .35], ["knight", .2]];
+      const camp = bars.some(b => b.lvl);
+      const mix = camp ? (raider ? [["soldier", .2], ["rider", .25], ["spear", .15], ["archer", .15], ["knight", .1], ["healer", .05], ["catapult", .1]] : [["archer", .25], ["mage", .2], ["spear", .15], ["soldier", .1], ["healer", .1], ["knight", .1], ["catapult", .1]])
+        : raider ? [["soldier", .4], ["spear", .2], ["archer", .25], ["knight", .15]] : [["archer", .4], ["soldier", .25], ["spear", .15], ["healer", .1], ["knight", .1]];
       let r = rnd(), kind = mix[0][0]; for (const [kk, p] of mix) { if (r < p) { kind = kk; break; } r -= p; }
-      if (!K.afford(k, U[kind].cost)) kind = ["soldier", "archer", "knight"].find(x => K.afford(k, U[x].cost));
-      const b = bars.sort((a, c) => a.q.length - c.q.length)[0]; if (kind && b.q.length < 2) K.queue(S, b, kind);
+      if (!K.afford(k, U[kind].cost)) kind = ["soldier", "spear", "archer", "knight"].find(x => K.afford(k, U[x].cost));
+      const b = bars.filter(b => !b.up).sort((a, c) => (c.lvl || 0) - (a.lvl || 0) || a.q.length - c.q.length)[0]; if (kind && b && b.q.length < 2) K.queue(S, b, kind);
+    }
+    // the War Camp upgrade once the kingdom is doing well, and the war horn when the army is in a big fight
+    if (bars.length && !bars.some(b => b.lvl || b.up) && k.pop >= 18 && t > 240 && K.afford(k, { wood: K.CAMP.cost.wood + 30, stone: K.CAMP.cost.stone + 10, gold: K.CAMP.cost.gold + 10 })) K.upgradeCamp(S, bars[0]);
+    if (!(k.hornCd > 0) && army.filter(u => u.tgt && K.get(S, u.tgt) && !K.get(S, u.tgt).type).length >= Math.max(4, army.length * 0.4)) K.warHorn(S, f);
+    {
     }
     k.rally = { x: hc.x, y: hc.y + 2 };
     // ---- attacking ----

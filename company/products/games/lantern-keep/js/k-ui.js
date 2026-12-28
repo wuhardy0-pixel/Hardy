@@ -49,7 +49,7 @@
     + '<li>' + ICON.people + '<span><b>Jobs:</b> tap the people count (or the pick button, or press J) to choose how many work at farms, camps, quarries and mines. Tap one building to use its − and + buttons.</span></li>'
     + '<li>' + ICON.wood + '<span><b>Villagers work by themselves.</b> Build a <b>lumber camp</b> next to trees, a <b>quarry</b> next to grey rocks and a <b>gold mine</b> next to gold. Empty jobs fill up as your kingdom grows.</span></li>'
     + '<li>' + ICON.flag + '<span><b>Grow your land.</b> You can only build inside your border. An <b>outpost</b> can be built just past it and claims new land.</span></li>'
-    + '<li>' + ICON.sword + '<span><b>Barracks</b> turn villagers into soldiers, archers and knights. Tap your castle to tell the army to <b>defend</b> or to <b>attack</b> something.</span></li>'
+    + '<li>' + ICON.sword + '<span><b>Barracks</b> turn villagers into soldiers, spearmen, archers, healers and knights. Upgrade one to a <b>War Camp</b> for riders, battle mages and catapults. Soldiers who win fights earn <b>★ ranks</b>, and the <b>War Horn</b> (press H) makes the whole army charge. Tap your castle to tell the army to <b>defend</b> or to <b>attack</b> something.</span></li>'
     + '<li>' + godIcon("sun") + '<span><b>Altars</b>: pick the Sun, the Storm or the Harvest. Each gives a blessing that is always on and a power button.</span></li>'
     + '<li>' + heroIcon("knight") + '<span><b>Heroes</b> from the Hero Hall are very strong and have a special power. Tap a hero, then tap the map to send them.</span></li>'
     + '<li>' + ICON.monster + '<span><b>Monsters</b> come out of their lairs every minute or so and attack every kingdom. Destroy a lair for gold.</span></li>'
@@ -114,8 +114,9 @@
   }
   const bar = (v, m, col) => '<div class="hpb"><i style="width:' + Math.max(0, Math.min(100, v / m * 100)) + '%;background:' + (col || "#7fd36b") + '"></i></div>';
   function armyBox(k) { const army = S.units.filter(u => u.f === 0 && u.kind !== "villager" && !u.hero), o = k.armyOrder;
-    return '<h4>' + ICON.sword + ' Your army: ' + army.length + ' (' + ["soldier", "archer", "knight"].map(t => army.filter(u => u.kind === t).length + " " + t + "s").join(", ") + ')</h4><p class="sub">Now: ' + (o.type === "attack" ? "attacking" : o.type === "hold" ? "holding a spot" : "defending home") + '</p>'
-      + '<div class="row"><button data-act="defend">Defend home</button><button data-act="attackMode">Attack…</button><button data-act="moveMode">Move to…</button></div>'; }
+    return '<h4>' + ICON.sword + ' Your army: ' + army.length + (army.length ? ' (' + K.TROOPS.filter(t => army.some(u => u.kind === t)).map(t => army.filter(u => u.kind === t).length + " " + K.U[t].name.toLowerCase() + (army.filter(u => u.kind === t).length > 1 ? "s" : "")).join(", ") + ')' : "") + '</h4><p class="sub">Now: ' + (o.type === "attack" ? "attacking" : o.type === "hold" ? "holding a spot" : "defending home") + '</p>'
+      + '<div class="row"><button data-act="defend">Defend home</button><button data-act="attackMode">Attack…</button><button data-act="moveMode">Move to…</button><button data-act="horn" class="horn" ' + ((k.hornCd || 0) > 0 || !army.length ? "disabled" : "") + '>' + ((k.hornCd || 0) > 0 ? (k.hornT > 0 ? "Charging! " + Math.ceil(k.hornT) + "s" : "Horn in " + Math.ceil(k.hornCd) + "s") : '<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path d="M3 14c6 0 10-3 13-8l3 1-1 13-3 1c-2-3-6-5-12-5z" fill="#f5c45c" stroke="#c9962e" stroke-width="1.3"/><path d="M3 13v3" stroke="#8a5a33" stroke-width="2.4" stroke-linecap="round"/></svg> War Horn') + '</button></div>'
+      + (army.some(u => u.rank) ? '<p class="sub">Veterans: ' + [3, 2, 1].map(r => { const n = army.filter(u => u.rank === r).length; return n ? n + " " + "★".repeat(r) : ""; }).filter(Boolean).join(" · ") + '</p>' : ""); }
   function bldPanel(b, k) {
     const D = B[b.type], mine = b.f === 0, who = b.f < 3 ? S.k[b.f].name : "Monsters";
     let h = '<h3>' + (b.type === "altar" && b.god ? K.GOD[b.god].name : D.name) + '</h3><p class="sub">' + esc(who) + (b.done ? "" : " · being built " + Math.floor(b.prog / D.build * 100) + "%") + '</p>' + bar(b.hp, b.maxhp) + '<p class="sub">' + fmt(b.hp) + ' / ' + fmt(b.maxhp) + ' health</p>';
@@ -126,7 +127,9 @@
     if (!b.done) return h + '<div class="row"><button data-act="demolish">Cancel (get 80% back)</button></div>';
     if (D.workers) { const rate = b.workers ? D.rate * b.workers : 0; const want = b.want !== undefined ? Math.min(b.want, D.workers) : D.workers; h += '<div class="jobrow">' + ICON.people + ' Workers: <b>' + b.workers + ' / ' + want + '</b><button data-act="wless" ' + (want > 0 ? "" : "disabled") + ' aria-label="Fewer workers">−</button><button data-act="wmore" ' + (want < D.workers ? "" : "disabled") + ' aria-label="More workers">+</button>' + (b.want !== undefined ? '<button class="auto" data-act="wauto">Auto</button>' : "") + '</div>' + (b.workers < want ? '<p class="sub">Needs ' + (want - b.workers) + ' more ' + (want - b.workers > 1 ? "people" : "person") + (S.k[0].idle ? " (coming now)" : " — no one is free. Open Jobs (tap the people count) or build houses.") + '</p>' : "") + '<p><p>' + ICON[D.res] + ' Makes about <b>' + rate.toFixed(1) + '</b> ' + D.res + ' a second</p>' + (b.noRes > 3 ? '<p class="bad">Nothing left to gather here! Build a new one next to more ' + (D.needs === 1 ? "trees" : D.needs === 2 ? "rocks" : "gold") + '.</p>' : ""); }
     if (b.type === "castle") { h += '<p>' + ICON.people + ' ' + k.pop + ' people · room for ' + k.cap + ' · land: ' + S.landN[0] + ' tiles</p>' + armyBox(k); }
-    if (b.type === "barracks") { h += '<h4>Train (each one uses a villager)</h4><div class="row">' + ["soldier", "archer", "knight"].map(t => '<button data-act="train" data-k="' + t + '" ' + (K.afford(k, K.U[t].cost) && b.q.length < 5 ? "" : "disabled") + '><b>' + K.U[t].name + '</b><span class="cost">' + cost(K.U[t].cost) + '</span></button>').join("") + '</div>'
+    if (b.type === "barracks") { h += (b.lvl ? '<p class="camp">' + ICON.sword + ' <b>War Camp</b> · trains 30% faster</p>' : "") + '<h4>Train (each one uses a villager)</h4><div class="row troops">' + K.TROOPS.map(t => { const T2 = K.U[t], locked = T2.camp && !b.lvl;
+        return '<button data-act="train" data-k="' + t + '" title="' + esc(T2.desc || "") + '" ' + (!locked && !b.up && K.afford(k, T2.cost) && b.q.length < 5 ? "" : "disabled") + '><img src="' + K.iconU(t) + '" alt=""><b>' + T2.name + '</b><span class="cost">' + (locked ? "War Camp" : cost(T2.cost)) + '</span></button>'; }).join("") + '</div>'
+      + (!b.lvl ? (b.up ? '<p class="sub">Upgrading to a War Camp… ' + Math.ceil(b.up) + 's</p>' : '<div class="row"><button class="primary" data-act="camp" ' + (K.afford(k, K.CAMP.cost) ? "" : "disabled") + '><b>Upgrade to War Camp</b><span class="cost">' + cost(K.CAMP.cost) + '</span></button></div><p class="sub">Unlocks riders, battle mages and catapults.</p>') : "")
       + (b.q.length ? '<p class="sub">Training: ' + b.q.map((q, i) => K.U[q.kind].name + (i ? "" : " (" + Math.ceil(q.t) + "s)")).join(", ") + '</p>' : "") + armyBox(k); }
     if (b.type === "herohall") { h += '<h4>Heroes</h4><div class="heroes">' + Object.entries(K.HERO).map(([key, H2]) => { const have = S.units.find(u => u.f === 0 && u.hero === key), fallen = (k.fallen || []).find(x => x.hero === key);
         return '<div class="hero">' + heroIcon(key) + '<div><b>' + H2.name + '</b><span>' + esc(H2.power) + ': ' + esc(H2.pdesc) + '</span><span>' + esc(H2.aura) + '</span>' + (have ? '<em>In your kingdom · level ' + have.lvl + '</em>' : fallen ? '<em>Back in ' + Math.ceil(fallen.t) + 's</em>' : '<button data-act="recruit" data-h="' + key + '" ' + (k.res.gold >= H2.gold ? "" : "disabled") + '>Recruit · ' + ICON.gold + H2.gold + '</button>') + '</div></div>'; }).join("") + '</div>'; }
@@ -164,6 +167,8 @@
     else if (a === "uMove") { ui.mode = { kind: "move", who: o.id }; hint(); }
     else if (a === "uAttack") { ui.mode = { kind: "attack", who: o.id }; hint(); }
     else if (a === "uDefend") { o.order = { type: "defend" }; }
+    else if (a === "camp") { if (!K.upgradeCamp(S, o)) toast("Not enough to upgrade yet.", "bad"); }
+    else if (a === "horn") { const r = K.warHorn(S, 0); if (r) toast(r, "bad"); }
     else if (a === "wless" || a === "wmore") { setWant(o, a === "wmore" ? 1 : -1); }
     else if (a === "wauto") { delete o.want; S.k[0].jobT = 0; }
     panel(true); hud();
@@ -250,6 +255,7 @@
     cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
     cv.addEventListener("contextmenu", e => e.preventDefault());
     const keys = new Set(); addEventListener("keydown", e => { if (!S || !$("game").classList.contains("on")) return; if (e.target.tagName === "INPUT") return;
+      if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !$("modal").classList.contains("on")) { const r = K.warHorn(S, 0); if (r) toast(r, "bad"); hud(); panel(true); return; }
       if ((e.key === "j" || e.key === "J") && !e.ctrlKey && !e.metaKey) { if ($("modal").classList.contains("on")) close(); else jobs(); return; }
       if (e.key === "Escape") { if (ui.place) stopPlacing(); else if (ui.mode) { ui.mode = null; hint(); } else { ui.sel = 0; panel(true); } }
       else if (e.key === " ") { e.preventDefault(); S.paused = !S.paused; hud(); } else if (e.key === "+" || e.key === "=") zoomAt(view.w / 2, view.h / 2, cam.z * 1.15); else if (e.key === "-") zoomAt(view.w / 2, view.h / 2, cam.z / 1.15);

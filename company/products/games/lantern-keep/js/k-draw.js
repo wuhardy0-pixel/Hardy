@@ -45,7 +45,9 @@
       case "lumber": roofHouse(c, x + 4, y + 6, s - 8, s - 8, "#c9a27a", roof); c.fillStyle = "#8a5a33"; c.fillRect(x + 1, y + s - 9, 12, 4); c.fillRect(x + 3, y + s - 13, 10, 4); break;
       case "quarry": c.fillStyle = "#9aa3ad"; c.beginPath(); c.moveTo(x + 2, y + s - 3); c.lineTo(x + s / 2, y + 6); c.lineTo(x + s - 2, y + s - 3); c.fill(); c.fillStyle = "#6b4a2f"; c.fillRect(x + s / 2 - 5, y + s - 13, 10, 10); c.fillStyle = roof; c.fillRect(x + 4, y + s - 6, s - 8, 3); break;
       case "goldmine": c.fillStyle = "#8c7f72"; c.beginPath(); c.arc(x + s / 2, y + s - 4, s / 2 - 2, Math.PI, 0); c.fill(); c.fillStyle = "#2a1e14"; c.beginPath(); c.arc(x + s / 2, y + s - 4, 7, Math.PI, 0); c.fill(); c.fillStyle = "#f5c45c"; c.fillRect(x + 3, y + s - 9, 7, 5); c.fillStyle = roof; c.fillRect(x + s / 2 - 9, y + s - 13, 18, 3); break;
-      case "barracks": roofHouse(c, x + 4, y + 6, s - 8, s - 10, "#d9c8ad", roof); c.strokeStyle = "#555"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 10, y + s - 6); c.lineTo(x + 20, y + s - 18); c.moveTo(x + 20, y + s - 6); c.lineTo(x + 10, y + s - 18); c.stroke(); c.fillStyle = col; c.fillRect(x + s - 14, y + 2, 2, 16); c.fillRect(x + s - 12, y + 2, 9, 6); break;
+      case "barracks": roofHouse(c, x + 4, y + 6, s - 8, s - 10, "#d9c8ad", roof); c.strokeStyle = "#555"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 10, y + s - 6); c.lineTo(x + 20, y + s - 18); c.moveTo(x + 20, y + s - 6); c.lineTo(x + 10, y + s - 18); c.stroke(); c.fillStyle = col; c.fillRect(x + s - 14, y + 2, 2, 16); c.fillRect(x + s - 12, y + 2, 9, 6);
+        if (b.lvl) { c.fillStyle = "#8a7a6a"; c.fillRect(x + 2, y + s - 16, 7, 14); c.fillRect(x + 1, y + s - 19, 3, 4); c.fillRect(x + 7, y + s - 19, 3, 4); c.fillStyle = col; c.fillRect(x + 4, y - 4, 2, 14); c.beginPath(); c.moveTo(x + 6, y - 4); c.lineTo(x + 16, y); c.lineTo(x + 6, y + 4); c.fill(); }
+        if (b.up) { c.fillStyle = "#0006"; c.fillRect(x + 4, y - 8, s - 8, 5); c.fillStyle = "#c79bff"; c.fillRect(x + 4, y - 8, (s - 8) * (1 - b.up / K.CAMP.time), 5); } break;
       case "tower": case "outpost": { const big = b.type === "tower"; c.fillStyle = "#b9ab9a"; c.fillRect(x + 8, y + (big ? 4 : 10), s - 16, s - (big ? 6 : 12)); c.fillStyle = "#c9bba9"; for (let i = 0; i < 3; i++) c.fillRect(x + 7 + i * 7, y + (big ? 0 : 6), 5, 5);
         c.fillStyle = "#3a3150"; c.fillRect(x + s / 2 - 2, y + 12, 4, 6); c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 10, 2, 12); c.fillRect(x + s / 2 + 1, y - 10, 8, 5); break; }
       case "altar": { const g = b.god ? K.GOD[b.god].col : "#ddd"; c.fillStyle = "#d9d2c5"; c.fillRect(x + 8, y + s - 20, s - 16, 14); c.fillRect(x + 14, y + s - 26, s - 28, 6);
@@ -70,11 +72,22 @@
     else if (u.hero) { const img = heroImg[u.hero]; c.fillStyle = k.col; c.globalAlpha = .5; c.beginPath(); c.ellipse(x, y + 7, 11, 4, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
       if (img.complete && img.naturalWidth) { const h = 34, w = h * img.naturalWidth / img.naturalHeight; c.save(); c.translate(x, 0); if (u.face < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, y - h + 8 + bob, w, h); c.restore(); }
       else { c.fillStyle = k.col; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); } }
-    else { const v = u.kind === "villager", sz = u.kind === "knight" ? 7.5 : v ? 5 : 6.2;
-      c.fillStyle = v ? shade(k.col, 30) : k.col; c.beginPath(); c.ellipse(x, y + bob, sz, sz * 1.15, 0, 0, 7); c.fill();
-      c.fillStyle = "#f3d2b3"; c.beginPath(); c.arc(x, y - sz + bob, sz * .62, 0, 7); c.fill();
+    else if (u.kind === "catapult") { const fc = u.face < 0 ? -1 : 1, arm = u.cd > 1 / u.rate - 0.5 ? -0.2 : 0.9; // wooden thrower on wheels
+      c.fillStyle = "#8a5a33"; c.fillRect(x - 11, y - 4, 22, 6); c.fillStyle = "#5a3d24"; c.beginPath(); c.arc(x - 7, y + 3, 4, 0, 7); c.arc(x + 7, y + 3, 4, 0, 7); c.fill(); c.fillStyle = "#c9a36a"; c.beginPath(); c.arc(x - 7, y + 3, 1.5, 0, 7); c.arc(x + 7, y + 3, 1.5, 0, 7); c.fill();
+      c.fillStyle = k.col; c.fillRect(x - 3, y - 10, 6, 7); c.save(); c.translate(x, y - 8); c.rotate(-fc * arm); c.strokeStyle = "#6b4626"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -14); c.stroke(); c.fillStyle = "#7f8a94"; c.beginPath(); c.arc(0, -15, 3, 0, 7); c.fill(); c.restore(); }
+    else { const v = u.kind === "villager", sz = u.kind === "knight" ? 7.5 : v ? 5 : u.kind === "healer" || u.kind === "mage" ? 5.8 : 6.2;
+      if (u.kind === "rider") { const fc = u.face < 0 ? -1 : 1, gal = Math.sin(t * 14 + u.id) * (u.goal || u.path ? 2 : 0); c.fillStyle = "#8b5a3c"; c.beginPath(); c.ellipse(x, y + 4, 11, 5.5, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + fc * 11, y - 1, 4.5, 3.5, fc * -0.5, 0, 7); c.fill();
+        c.strokeStyle = "#6b4626"; c.lineWidth = 2.5; c.beginPath(); for (const lx of [-7, -3, 4, 8]) { c.moveTo(x + lx, y + 7); c.lineTo(x + lx + (lx % 2 ? gal : -gal), y + 13); } c.stroke(); c.fillStyle = "#3b2a1c"; c.fillRect(x - fc * 12, y + 1, fc * -3, 6); }
+      if (u.kind !== "rider") { c.fillStyle = v ? shade(k.col, 30) : k.col; c.beginPath(); c.ellipse(x, y + bob, sz, sz * 1.15, 0, 0, 7); c.fill();
+      c.fillStyle = "#f3d2b3"; c.beginPath(); c.arc(x, y - sz + bob, sz * .62, 0, 7); c.fill(); }
       if (u.kind === "soldier" || u.kind === "knight") { c.fillStyle = "#9aa7b4"; c.beginPath(); c.arc(x, y - sz - 1 + bob, sz * .66, Math.PI, 0); c.fill(); c.strokeStyle = "#e6eef5"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + sz, y + bob); c.lineTo(x + sz + 4, y - 7 + bob - (u.swing ? 4 : 0)); c.stroke(); }
       if (u.kind === "knight") { c.fillStyle = "#e0433a"; c.fillRect(x - 1, y - sz * 2 - 2 + bob, 2, 5); }
+      const yb = y + bob - (u.kind === "rider" ? 7 : 0);
+      if (u.kind === "rider") { c.fillStyle = k.col; c.beginPath(); c.ellipse(x, yb, sz, sz * 1.1, 0, 0, 7); c.fill(); c.fillStyle = "#f3d2b3"; c.beginPath(); c.arc(x, yb - sz, sz * .62, 0, 7); c.fill(); c.fillStyle = "#9aa7b4"; c.beginPath(); c.arc(x, yb - sz - 1, sz * .66, Math.PI, 0); c.fill();
+        c.strokeStyle = "#e6eef5"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + sz, yb + 2); c.lineTo(x + sz + 9, yb - 6 - (u.swing ? 3 : 0)); c.stroke(); c.fillStyle = k.col; c.beginPath(); c.moveTo(x + sz + 9, yb - 6); c.lineTo(x + sz + 4, yb - 9); c.lineTo(x + sz + 5, yb - 4); c.fill(); }
+      if (u.kind === "spear") { c.fillStyle = "#c98a3d"; c.beginPath(); c.arc(x, y - sz - 1 + bob, sz * .66, Math.PI, 0); c.fill(); c.strokeStyle = "#8a5a33"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + sz + 1, y + 6 + bob); c.lineTo(x + sz + 1, y - sz * 2 - 6 + bob - (u.swing ? 3 : 0)); c.stroke(); c.fillStyle = "#e6eef5"; c.beginPath(); c.moveTo(x + sz - 2, y - sz * 2 - 5 + bob); c.lineTo(x + sz + 1, y - sz * 2 - 11 + bob); c.lineTo(x + sz + 4, y - sz * 2 - 5 + bob); c.fill(); }
+      if (u.kind === "healer") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y - sz - 1 + bob, sz * .7, Math.PI, 0); c.fill(); c.fillStyle = "#e0433a"; c.fillRect(x - 1, y - 2 + bob, 2, 6); c.fillRect(x - 3, y + bob, 6, 2); c.strokeStyle = "#8a5a33"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + sz + 1, y + 6 + bob); c.lineTo(x + sz + 1, y - sz - 4 + bob); c.stroke(); c.fillStyle = "#7fd36b"; c.beginPath(); c.arc(x + sz + 1, y - sz - 5 + bob, 2.4, 0, 7); c.fill(); }
+      if (u.kind === "mage") { c.fillStyle = "#6a4fb0"; c.beginPath(); c.moveTo(x - sz, y - sz + bob); c.lineTo(x, y - sz * 2.6 + bob); c.lineTo(x + sz, y - sz + bob); c.fill(); c.fillStyle = "#f5c45c"; c.fillRect(x - 1, y - sz * 1.9 + bob, 2, 2); c.strokeStyle = "#8a5a33"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + sz + 1, y + 6 + bob); c.lineTo(x + sz + 1, y - sz - 3 + bob); c.stroke(); c.fillStyle = "#c79bff"; c.beginPath(); c.arc(x + sz + 1, y - sz - 4 + bob, 2.8 + Math.sin(t * 6) * 0.6, 0, 7); c.fill(); }
       if (u.kind === "archer") { c.fillStyle = "#4f8f4a"; c.beginPath(); c.arc(x, y - sz - 1 + bob, sz * .66, Math.PI, 0); c.fill(); c.strokeStyle = "#8a5a33"; c.lineWidth = 1.6; c.beginPath(); c.arc(x + sz, y + bob, 5, -1.2, 1.2); c.stroke(); }
       if (v) { const fc = u.face < 0 ? -1 : 1, jb = u.job ? K.get(S, u.job) : null, ty = jb && jb.type;
         if (u.working) { // swing the tool: axe at trees, pick at rocks and gold, hoe in the field
@@ -89,6 +102,8 @@
           else { c.fillStyle = "#c98a3d"; c.beginPath(); c.ellipse(x, cy + 1, 5.5, 3, 0, 0, 7); c.fill(); c.fillStyle = "#e9c75b"; for (let i = -1; i <= 1; i++) c.fillRect(x + i * 3 - 1, cy - 4, 2, 4); } }
         else if (u.job) { c.fillStyle = "#8a5a33"; c.fillRect(x + 4, y - 2 + bob, 2, 7); } } }
     c.globalAlpha = 1;
+    if (u.rank) { c.font = "bold 9px system-ui, sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd34d"; c.strokeStyle = "#0008"; c.lineWidth = 2; const st = "★".repeat(u.rank); c.strokeText(st, x, y - 19); c.fillText(st, x, y - 19); }
+    if (u.f < 3 && k.hornT > 0 && u.kind !== "villager") { c.strokeStyle = "rgba(255,120,60," + (0.35 + Math.sin(t * 10) * 0.2) + ")"; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y + 7, 9, 3.5, 0, 0, 7); c.stroke(); }
     if (u.hp < u.maxhp && u.kind !== "villager") { const w = u.boss ? 34 : u.hero ? 24 : 14; c.fillStyle = "#0007"; c.fillRect(x - w / 2, y - (u.boss ? 34 : u.hero ? 34 : 16), w, 3); c.fillStyle = u.f === 3 ? "#e0433a" : "#7fd36b"; c.fillRect(x - w / 2, y - (u.boss ? 34 : u.hero ? 34 : 16), w * u.hp / u.maxhp, 3); }
     if (u.stun > 0) { c.fillStyle = "#fff3a6"; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; c.beginPath(); c.arc(x + Math.cos(a) * 8, y - 14 + Math.sin(a) * 3, 2, 0, 7); c.fill(); } }
   }
@@ -158,6 +173,7 @@
     // shots
     for (const s of S.shots) { const x = s.x * TILE, y = s.y * TILE;
       if (s.kind === "arrow") { const a = Math.atan2(s.ty - s.y, s.tx - s.x); c.strokeStyle = "#5a3d24"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9); c.stroke(); }
+      else if (s.kind === "rock") { c.fillStyle = "#7f8a94"; c.beginPath(); c.arc(x, y - Math.sin(Math.min(1, Math.hypot(s.tx - s.x, s.ty - s.y) / 7) * Math.PI) * 30, 5, 0, 7); c.fill(); }
       else { c.fillStyle = s.kind === "bolt" ? "#c79bff" : "#ff8a3d"; c.beginPath(); c.arc(x, y, s.kind === "fireball" ? 8 : 4.5, 0, 7); c.fill(); c.fillStyle = "#fff8"; c.beginPath(); c.arc(x, y, s.kind === "fireball" ? 4 : 2, 0, 7); c.fill(); } }
     // effects
     for (const e of S.fx) { const p = e.t / e.life, x = e.x * TILE, y = e.y * TILE; c.globalAlpha = 1 - p;
@@ -167,6 +183,8 @@
       else if (e.kind === "sun") { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(x, y, 60 + p * 260, 0, 7); c.fill(); }
       else if (e.kind === "dust") { c.fillStyle = "#b9ab9a"; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i) * p * 30 * e.r, y + Math.sin(i * 2) * p * 18, 10 * (1 - p) + 4, 0, 7); c.fill(); } }
       else if (e.kind === "txt") { c.font = "bold 13px system-ui, sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#0008"; c.fillStyle = { food: "#ffe08a", wood: "#e7c28f", stone: "#e3e9ee", gold: "#ffd34d" }[e.res] || "#fff"; c.strokeText(e.text, x, y - p * 22); c.fillText(e.text, x, y - p * 22); }
+      else if (e.kind === "shout") { c.font = "bold 11px system-ui, sans-serif"; c.textAlign = "center"; const w = c.measureText(e.text).width + 8, yy = y - 26 - p * 10; c.globalAlpha = Math.min(1, (1 - p) * 2); c.fillStyle = "#fff"; c.strokeStyle = "#22325e"; c.lineWidth = 1.5; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy - 10, w, 14, 6) : c.rect(x - w / 2, yy - 10, w, 14); c.fill(); c.stroke(); c.fillStyle = "#22325e"; c.fillText(e.text, x, yy + 1); }
+      else if (e.kind === "heal") { c.fillStyle = "#7fd36b"; c.fillRect(x - 1.5, y - 14 - p * 10, 3, 8); c.fillRect(x - 4, y - 11.5 - p * 10, 8, 3); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -174,6 +192,8 @@
 
   K.iconB = function (type) { const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
     drawB(c, { k: [K.PLAYER_COL] }, { type, x: 0, y: 0, done: true, hp: 1, maxhp: 1, f: 0, god: type === "altar" ? "sun" : null, id: 1, workers: 1, q: [] }, 0.5); return cv.toDataURL(); };
+  const uIcons = {}; K.iconU = function (kind) { if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
+    drawU(c, { k: [K.PLAYER_COL] }, { kind, x: 0, y: 0, f: 0, id: 0, hp: 1, maxhp: 1, face: 1, cd: 9, rate: 1 }, 0); return (uIcons[kind] = cv.toDataURL()); };
   K.drawMini = function (S, c, size, cam, view) {
     const s = size / W; c.clearRect(0, 0, size, size);
     const col = { 0: "#8fcf6a", 1: "#3f8f4a", 2: "#9aa3ad", 3: "#5fb3e0", 4: "#8c7f72", 5: "#f5c45c", 6: "#b6e37f" };

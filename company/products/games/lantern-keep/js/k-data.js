@@ -24,7 +24,7 @@ K.B = {
   lumber:   { name: "Lumber Camp", size: 1, hp: 260, claim: 2, build: 6, cost: { wood: 35 }, workers: 3, res: "wood", rate: 0.45, needs: 1, reach: 4, desc: "Chops wood. Build it next to a forest." },
   quarry:   { name: "Quarry", size: 1, hp: 300, claim: 2, build: 8, cost: { wood: 50 }, workers: 3, res: "stone", rate: 0.26, needs: 2, reach: 4, desc: "Cuts stone. Build it next to grey rocks." },
   goldmine: { name: "Gold Mine", size: 1, hp: 320, claim: 2, build: 10, cost: { wood: 60, stone: 30 }, workers: 2, res: "gold", rate: 0.22, needs: 5, reach: 2, desc: "Digs gold. Build it right next to a gold deposit." },
-  barracks: { name: "Barracks", size: 2, hp: 750, claim: 2, build: 14, cost: { wood: 100, stone: 40 }, desc: "Trains soldiers, archers and knights." },
+  barracks: { name: "Barracks", size: 2, hp: 750, claim: 2, build: 14, cost: { wood: 100, stone: 40 }, desc: "Trains your army. Upgrade it to a War Camp for riders, mages and catapults." },
   tower:    { name: "Watchtower", size: 1, hp: 650, claim: 3, build: 12, cost: { wood: 30, stone: 70 }, range: 6, dmg: 17, rate: 1, desc: "Shoots arrows at monsters and enemy soldiers." },
   outpost:  { name: "Outpost", size: 1, hp: 520, claim: 6, build: 12, cost: { wood: 70, stone: 40 }, range: 4.5, dmg: 7, rate: 0.9, edge: 4, desc: "Claims new land. Can be built up to 4 tiles past your border." },
   altar:    { name: "Altar", size: 2, hp: 650, claim: 2, build: 16, cost: { stone: 120, gold: 60 }, desc: "Pick a god. Each altar gives a blessing and a power you can call on." },
@@ -39,7 +39,17 @@ K.U = {
   soldier: { name: "Soldier", hp: 125, dmg: 10, range: 0.85, rate: 1, speed: 1.8, cost: { food: 30, gold: 10 }, time: 6 },
   archer:  { name: "Archer", hp: 70, dmg: 8, range: 5, rate: 0.9, speed: 1.8, cost: { food: 25, wood: 25, gold: 10 }, time: 7, shoots: 1 },
   knight:  { name: "Knight", hp: 320, dmg: 18, range: 0.9, rate: 0.9, speed: 2.4, cost: { food: 60, gold: 45 }, time: 10 },
+  // 2026-12-29 Barbara: "like the anime there will be soldiers more and stuff" — more kinds of troops, a War Camp upgrade, ranks and a war horn
+  spear:   { name: "Spearman", hp: 140, dmg: 9, range: 1.1, rate: 1, speed: 1.8, cost: { food: 30, wood: 20 }, time: 6, vsBig: 2.5, desc: "Cheap. Hits big things (knights, trolls, golems, bosses) 2.5× as hard." },
+  healer:  { name: "Healer", hp: 80, dmg: 3, range: 0.8, rate: 1, speed: 1.9, cost: { food: 35, gold: 30 }, time: 8, heals: 9, desc: "Heals hurt friends close by. Keep them behind the fighters." },
+  rider:   { name: "Rider", hp: 230, dmg: 14, range: 0.9, rate: 1, speed: 3.5, cost: { food: 55, gold: 35 }, time: 9, camp: 1, desc: "Fast horse rider. First to every fight." },
+  mage:    { name: "Battle Mage", hp: 90, dmg: 15, range: 4.5, rate: 0.8, speed: 1.8, cost: { food: 30, gold: 55 }, time: 10, shoots: 2, aoe: 1.1, camp: 1, desc: "Magic bolts that splash and go straight through armour." },
+  catapult:{ name: "Catapult", hp: 260, dmg: 45, range: 7.5, rate: 0.3, speed: 1.1, cost: { wood: 120, stone: 60, gold: 20 }, time: 14, shoots: 3, aoe: 1.3, vsBld: 3, camp: 1, desc: "Throws big rocks very far. Smashes buildings 3× as hard." },
 };
+K.TROOPS = ["soldier", "spear", "archer", "healer", "knight", "rider", "mage", "catapult"];
+K.CAMP = { cost: { wood: 150, stone: 150, gold: 100 }, time: 20, fast: 0.7 }; // barracks → War Camp: riders, mages, catapults, and 30% quicker training
+K.RANKS = [0, 3, 7, 12];   // kills for ★ ★★ ★★★ — each star is +15% health and damage
+K.HORN = { cd: 60, len: 12, dmg: 1.3, speed: 1.3 };  // war horn: the whole army charges
 // heroes: same names as the old Lantern Keep
 K.HERO = {
   knight: { name: "Captain Pip", img: "art/hero_knight_cozy.png", gold: 150, hp: 950, dmg: 28, range: 0.95, rate: 1, speed: 2.2,
