@@ -356,7 +356,9 @@ function drawHouses(){
 /* ---------- state ---------- */
 let area,map,player,party,bag,coins,caught,state,battle,msg,msgT,steps,dialog,shopSel,fade=0,starter=0;
 
-/* ---- music: tiny built-in synth loops (no files), with an on/off button ---- */
+/* ---- music: tiny built-in synth loops, with an on/off button ----
+   2026-12-28 Barbara picked a real song for walking around: "Happy Funny Adventure (Happy Place)" by BombinSound (Pixabay, free for
+   commercial use, no credit needed). It plays out in the world; battles keep the fast built-in tune. */
 const Music=(()=>{
   const N={C2:65.41,D2:73.42,E2:82.41,F2:87.31,G2:98,A2:110,B2:123.47,C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196,A3:220,B3:246.94,
            C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880};
@@ -370,7 +372,13 @@ const Music=(()=>{
   function tone(f,t,d,type,g){const o=ctx.createOscillator(),a=ctx.createGain();o.type=type;o.frequency.value=f;
     a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.012);a.gain.exponentialRampToValueAtTime(.0008,t+d);
     o.connect(a);a.connect(master);o.start(t);o.stop(t+d+.05);}
+  let song=null;const SONGV=.4;
+  function songTo(want){if(!song){song=new Audio("music/happy.mp3");song.loop=true;song.preload="auto";song.volume=SONGV;}
+    if(want&&song.paused){const pr=song.play();if(pr&&pr.catch)pr.catch(()=>{});}else if(!want&&!song.paused)song.pause();}
+  M.song=()=>song&&{paused:song.paused,t:+song.currentTime.toFixed(1)};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)songTo(false);else if(playing&&M.mode==="world")songTo(true);});
   function tick(){const q=P[M.mode]||P[Object.keys(P)[0]],st=60/q.bpm/2;
+    songTo(M.mode==="world"&&!document.hidden);if(M.mode==="world"){next=Math.max(next,ctx.currentTime);return;}
     while(next<ctx.currentTime+.3){const i=step%q.lead.length;
       if(q.lead[i])tone(N[q.lead[i]],next,st*.9,q.leadWave,.045);
       const b=q.bass[step%q.bass.length]; if(b)tone(N[b],next,st*1.7,"triangle",.08);
@@ -379,7 +387,7 @@ const Music=(()=>{
     if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);}
     if(ctx.state==="suspended")ctx.resume();
     next=ctx.currentTime+.05;playing=true;timer=setInterval(tick,90);paint();}
-  function stop(){playing=false;clearInterval(timer);paint();}
+  function stop(){playing=false;clearInterval(timer);songTo(false);paint();}
   function paint(){const b=document.getElementById("music");if(b){b.textContent=on?"🔊":"🔇";b.title=on?"music on — click to mute":"music off — click to play";}}
   M.start=start;M.stop=stop;
   // 2026-12-08: little sound effects (same mute button as the music)
