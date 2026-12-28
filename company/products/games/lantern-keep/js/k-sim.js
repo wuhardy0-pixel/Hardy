@@ -1,0 +1,331 @@
+/* Lantern Keep — Kingdom: the simulation (people, jobs, building, fighting, monsters, altars, heroes) and the rival kings' AI. */
+"use strict";
+(function () {
+  const { W, H, T, B, U, M } = K;
+  B.lair = { name: "Monster Lair", size: 2, hp: K.LAIR_HP, claim: 0 };
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const cen = b => { const s = B[b.type].size; return { x: b.x + s / 2, y: b.y + s / 2 }; };
+  K.cen = cen;
+  const rnd = Math.random;
+
+  // ---------------- new game ----------------
+  K.newGame = function (diff, seed) {
+    seed = seed || Math.floor(rnd() * 1e9);
+    const S = { v: 1, seed, diff: diff || "normal", time: 0, speed: 1, paused: false, map: K.makeMap(seed), bld: [], units: [], shots: [], fx: [], msgs: [],
+      nextId: 1, waveN: 1, waveT: K.FIRST_WAVE, warned: false, stats: { lairs: 0, kills: 0, waves: 0, lost: 0 }, goals: {}, over: null, dirtyTiles: [] };
+    const kings = [{ name: "Your kingdom", short: "You", col: K.PLAYER_COL.col, roof: K.PLAYER_COL.roof }, ...K.RIVALS];
+    S.k = kings.map((r, f) => ({ f, name: r.name, short: r.short, col: r.col, roof: r.roof, style: r.style || "player", res: { ...K.START }, pop: 0, cap: 0, alive: true,
+      growT: 0, starve: 0, pcd: {}, ai: f ? { t: rnd(), atkCd: 0, attacking: null, launch: 0 } : null, castle: 0, armyOrder: { type: "defend" } }));
+    K.HOMES.forEach(([x, y], f) => { const b = addB(S, f, "castle", x - 1, y - 1, true); S.k[f].castle = b.id; });
+    K.LAIRS.forEach(([x, y]) => addB(S, 3, "lair", x - 1, y - 1, true));
+    K.claimLand(S); occ(S);
+    S.k.forEach(k => { for (let i = 0; i < 4; i++) spawnUnit(S, k.f, "villager", cen(get(S, k.castle))); });
+    return S;
+  };
+  K.load = function (S) { // after JSON: typed arrays back, paths cleared
+    S.map.t = Uint8Array.from(S.map.t); S.map.amt = Float32Array.from(S.map.amt);
+    S.units.forEach(u => { u.path = null; }); S.shots = []; S.fx = []; S.dirtyTiles = []; S.paused = false;
+    K.claimLand(S); occ(S); return S;
+  };
+  K.saveable = S => JSON.stringify({ ...S, own: undefined, occ: undefined, idMap: undefined, map: { t: Array.from(S.map.t), amt: Array.from(S.map.amt, v => Math.round(v * 10) / 10) }, shots: [], fx: [], dirtyTiles: [],
+    units: S.units.map(u => ({ ...u, path: null })) });
+
+  function get(S, id) { if (!S.idMap || S.idMapVer !== S.nextId + ":" + S.bld.length + ":" + S.units.length) { S.idMap = new Map(); S.bld.forEach(b => S.idMap.set(b.id, b)); S.units.forEach(u => S.idMap.set(u.id, u)); S.idMapVer = S.nextId + ":" + S.bld.length + ":" + S.units.length; } return S.idMap.get(id); }
+  K.get = get;
+  function addB(S, f, type, x, y, done) {
+    const D = B[type], b = { id: S.nextId++, f, type, x, y, hp: done ? D.hp : D.hp * 0.15, maxhp: D.hp, done: !!done, prog: done ? D.build || 0 : 0, q: [], cd: 0, workers: 0 };
+    S.bld.push(b); return b;
+  }
+  function occ(S) { const o = S.occ || (S.occ = new Int32Array(W * H)); o.fill(0); for (const b of S.bld) { if (b.dead) continue; const s = B[b.type].size; for (let y = b.y; y < b.y + s; y++) for (let x = b.x; x < b.x + s; x++) if (K.inMap(x, y)) o[K.idx(x, y)] = b.id; } }
+  function spawnUnit(S, f, kind, at, hero) {
+    const D = hero ? K.HERO[hero] : (U[kind] || M[kind]);
+    const u = { id: S.nextId++, f, kind, x: at.x + (rnd() - 0.5) * 1.5, y: at.y + (rnd() - 0.5) * 1.5, hp: D.hp, maxhp: D.hp, dmg: D.dmg, range: D.range, rate: D.rate, speed: D.speed, cd: rnd(), path: null, job: 0, stun: 0 };
+    if (hero) { u.hero = hero; u.lvl = 1; u.xp = 0; u.pcd = 3; }
+    if (f === 3) { u.armor = D.armor || 0; u.fly = D.fly || 0; u.boss = D.boss || 0; }
+    S.units.push(u); return u;
+  }
+  K.count = (S, f, type) => S.bld.filter(b => !b.dead && b.f === f && b.type === type).length;
+  K.afford = (k, cost) => Object.entries(cost || {}).every(([r, n]) => k.res[r] >= n);
+  K.pay = (k, cost) => Object.entries(cost || {}).forEach(([r, n]) => { k.res[r] -= n; });
+
+  // ---------------- placing buildings ----------------
+  K.canPlace = function (S, f, type, x, y) {
+    const D = B[type], s = D.size, t = S.map.t;
+    let ownAll = true, any = false;
+    for (let yy = y; yy < y + s; yy++) for (let xx = x; xx < x + s; xx++) {
+      if (!K.inMap(xx, yy) || xx < 1 || yy < 1 || xx >= W - 1 || yy >= H - 1) return { ok: false, why: "Off the map" };
+      const i = K.idx(xx, yy), v = t[i];
+      if (v !== T.GRASS && v !== T.MEADOW) return { ok: false, why: v === T.FOREST ? "Trees are in the way" : v === T.ROCK || v === T.GOLD ? "Rocks are in the way" : "You can't build on water or mountains" };
+      if (S.occ[i]) return { ok: false, why: "Something is already there" };
+      if (S.own[i] !== f) ownAll = false; if (S.own[i] >= 0 && S.own[i] !== f) return { ok: false, why: "That is another kingdom's land" };
+    }
+    if (type === "outpost") {
+      if (!ownAll) { const e = D.edge; for (let yy = y - e; yy <= y + e && !any; yy++) for (let xx = x - e; xx <= x + e; xx++) if (K.inMap(xx, yy) && S.own[K.idx(xx, yy)] === f && Math.hypot(xx - x, yy - y) <= e) { any = true; break; } if (!any) return { ok: false, why: "Too far from your land (4 tiles at most)" }; }
+      for (const b of S.bld) if (!b.dead && b.f !== f && Math.hypot(b.x - x, b.y - y) < 4) return { ok: false, why: "Too close to someone else's building" };
+    } else if (!ownAll) return { ok: false, why: "Build inside your own land (or use an outpost)" };
+    if (D.needs) { if (!depositNear(S, D.needs, x + s / 2, y + s / 2, D.reach)) return { ok: false, why: D.needs === T.FOREST ? "No trees close enough" : D.needs === T.ROCK ? "No grey rocks close enough" : "Must be right next to gold" }; }
+    if (type === "castle" || type === "lair") return { ok: false, why: "" };
+    return { ok: true };
+  };
+  function depositNear(S, kind, cx, cy, reach) { const t = S.map.t, a = S.map.amt; let n = 0;
+    for (let y = Math.floor(cy - reach); y <= cy + reach; y++) for (let x = Math.floor(cx - reach); x <= cx + reach; x++) if (K.inMap(x, y) && t[K.idx(x, y)] === kind && a[K.idx(x, y)] > 0 && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= reach) n++;
+    return n; }
+  K.depositNear = depositNear;
+  K.place = function (S, f, type, x, y) {
+    const k = S.k[f], D = B[type]; if (!K.canPlace(S, f, type, x, y).ok || !K.afford(k, D.cost)) return null;
+    if (type === "altar" && K.count(S, f, "altar") >= 3) return null;
+    if (type === "herohall" && K.count(S, f, "herohall") >= 1) return null;
+    K.pay(k, D.cost); const b = addB(S, f, type, x, y, false); K.claimLand(S); occ(S); if (f === 0) K.sfx && K.sfx("build"); return b;
+  };
+  K.demolish = function (S, b) { if (b.type === "castle") return; const D = B[b.type]; Object.entries(D.cost).forEach(([r, n]) => { S.k[b.f].res[r] += Math.floor(n * (b.done ? 0.3 : 0.8)); }); kill(S, b, true); };
+  K.queue = function (S, b, kind) { // barracks training
+    const k = S.k[b.f], D = U[kind]; if (!b.done || b.q.length >= 5 || !K.afford(k, D.cost)) return false;
+    K.pay(k, D.cost); b.q.push({ kind, t: D.time }); return true;
+  };
+  K.recruit = function (S, f, hero) {
+    const k = S.k[f], hall = S.bld.find(b => !b.dead && b.f === f && b.type === "herohall" && b.done), D = K.HERO[hero];
+    if (!hall || k.res.gold < D.gold || S.units.some(u => u.f === f && u.hero === hero) || (k.fallen || []).some(x => x.hero === hero)) return false;
+    k.res.gold -= D.gold; const u = spawnUnit(S, f, "hero", cen(hall), hero); u.order = { type: "defend" }; if (f === 0) msg(S, D.name + " joins your kingdom!", "good"); return u;
+  };
+  K.setGod = (S, b, god) => { if (b.type !== "altar" || b.god) return false; if (S.bld.some(x => !x.dead && x.f === b.f && x.type === "altar" && x.god === god)) return false; b.god = god; return true; };
+  K.hasGod = (S, f, god) => S.bld.some(b => !b.dead && b.f === f && b.type === "altar" && b.done && b.god === god);
+  K.trade = function (S, f, from, to) { const k = S.k[f]; if (!K.count(S, f, "market") && f === 0) return false; if (k.res[from] < 100) return false; k.res[from] -= 100; k.res[to] += 50; return true; };
+
+  function msg(S, text, kind) { S.msgs.push({ text, kind: kind || "", t: S.time }); if (S.msgs.length > 30) S.msgs.shift(); K.onMsg && K.onMsg(text, kind); }
+  K.msg = msg;
+
+  // ---------------- powers ----------------
+  function enemyClusterNear(S, f, maxOut) {
+    let best = null, bestN = 0; const foes = S.units.filter(u => u.f !== f && u.hp > 0 && u.kind !== "villager");
+    for (const a of foes) { const i = K.idx(Math.floor(a.x), Math.floor(a.y)); if (!(S.own[i] === f || nearOwn(S, f, a.x, a.y, maxOut))) continue;
+      let n = 0; for (const b of foes) if (Math.abs(a.x - b.x) < 3 && Math.abs(a.y - b.y) < 3) n += b.boss ? 4 : 1; if (n > bestN) { bestN = n; best = a; } }
+    return best ? { x: best.x, y: best.y, n: bestN } : null;
+  }
+  function nearOwn(S, f, x, y, r) { for (let yy = Math.floor(y - r); yy <= y + r; yy++) for (let xx = Math.floor(x - r); xx <= x + r; xx++) if (K.inMap(xx, yy) && S.own[K.idx(xx, yy)] === f) return true; return false; }
+  K.usePower = function (S, f, god) {
+    const k = S.k[f]; if (!K.hasGod(S, f, god) || (k.pcd[god] || 0) > 0) return "Not ready";
+    if (god === "sun") { S.units.forEach(u => { if (u.f === f) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.4); }); S.bld.forEach(b => { if (b.f === f && !b.dead) b.hp = Math.min(b.maxhp, b.hp + b.maxhp * 0.4); });
+      const c = cen(get(S, k.castle)); S.fx.push({ kind: "sun", x: c.x, y: c.y, t: 0, life: 1.4 }); }
+    else if (god === "storm") { const at = enemyClusterNear(S, f, 8); if (!at) return "No enemies near your land";
+      for (let i = 0; i < 12; i++) setTimeout(() => { const foes = S.units.filter(u => u.f !== f && u.hp > 0 && Math.hypot(u.x - at.x, u.y - at.y) < 4.5); const v = foes[Math.floor(rnd() * foes.length)]; const p = v ? { x: v.x, y: v.y } : { x: at.x + (rnd() - .5) * 6, y: at.y + (rnd() - .5) * 6 };
+        S.fx.push({ kind: "bolt", x: p.x, y: p.y, t: 0, life: 0.4 }); S.units.forEach(u => { if (u.f !== f && Math.hypot(u.x - p.x, u.y - p.y) < 1.4) hurt(S, u, 90, f, null); }); K.sfx && f === 0 && K.sfx("zap"); }, i * 160); }
+    else if (god === "harvest") { k.res.food += 250; k.res.wood += 150; }
+    k.pcd[god] = K.GOD[god].cd; if (f === 0) K.sfx && K.sfx("power"); return "";
+  };
+  K.heroPower = function (S, u) {
+    if (!u.hero || u.pcd > 0 || u.hp <= 0) return "Not ready";
+    const foes = S.units.filter(v => v.f !== u.f && v.hp > 0 && v.kind !== "villager");
+    if (u.hero === "knight") { const near = foes.filter(v => dist(u, v) < 2.2); if (!near.length) return "No enemies close to Captain Pip";
+      near.forEach(v => { v.stun = 2; hurt(S, v, 70 * (1 + (u.lvl - 1) * 0.12), u.f, u); }); S.fx.push({ kind: "ring", x: u.x, y: u.y, t: 0, life: 0.5, r: 2.2 }); }
+    else { const R = u.hero === "mage" ? 7 : 8; let best = null, bn = 0; for (const a of foes) { if (dist(u, a) > R) continue; let n = 0; for (const b of foes) if (dist(a, b) < 2) n++; if (n > bn) { bn = n; best = a; } }
+      if (!best) return "No enemies in range";
+      const at = { x: best.x, y: best.y }, mul = 1 + (u.lvl - 1) * 0.12;
+      if (u.hero === "mage") { S.shots.push({ kind: "fireball", x: u.x, y: u.y, tx: at.x, ty: at.y, sp: 9, f: u.f, src: u.id, aoe: 2.2, dmg: 160 * mul });
+      } else { for (let i = 0; i < 14; i++) { const px = at.x + (rnd() - .5) * 4, py = at.y + (rnd() - .5) * 4; S.shots.push({ kind: "arrow", x: px, y: py - 6, tx: px, ty: py, sp: 10 + rnd() * 4, f: u.f, src: u.id, aoe: 0.9, dmg: 25 * mul }); } } }
+    u.pcd = K.HERO[u.hero].cd; if (u.f === 0) K.sfx && K.sfx("power"); return "";
+  };
+
+  // ---------------- damage, death ----------------
+  function hurt(S, v, dmg, byF, by) {
+    if (v.hp <= 0 || v.dead) return; let d = dmg; if (v.armor && !(by && by.hero === "mage")) d *= 1 - v.armor;
+    v.hp -= d; v.hitT = 0.15; if (v.type) v.lastHitBy = byF; else v.lastHitBy = byF;
+    if (v.hp <= 0) { if (v.type) kill(S, v); else { v.hp = 0; v.killedBy = byF; if (by && by.hero) { by.xp += v.boss ? 120 : v.f === 3 ? 10 : 15; levelCheck(S, by); if (by.hero === "ranger" && v.f === 3) S.k[by.f].res.gold += 3; } } }
+  }
+  K.hurt = hurt;
+  function levelCheck(S, u) { while (u.xp >= u.lvl * 100) { u.xp -= u.lvl * 100; u.lvl++; u.maxhp *= 1.12; u.dmg *= 1.12; u.hp = u.maxhp; if (u.f === 0) msg(S, K.HERO[u.hero].name + " reached level " + u.lvl + "!", "good"); } }
+  function kill(S, b, quiet) {
+    if (b.dead) return; b.dead = true; b.hp = 0; const k = b.f < 3 ? S.k[b.f] : null;
+    const c = cen(b); S.fx.push({ kind: "dust", x: c.x, y: c.y, t: 0, life: 0.9, r: B[b.type].size });
+    if (b.type === "lair") { const by = b.lastHitBy; if (by >= 0 && by < 3) { S.k[by].res.gold += K.LAIR_GOLD; if (by === 0) { S.stats.lairs++; msg(S, "You destroyed a monster lair! +" + K.LAIR_GOLD + " gold", "good"); } else msg(S, S.k[by].short + " destroyed a monster lair."); } }
+    else if (b.type === "castle") {
+      k.alive = false; S.bld.forEach(x => { if (x.f === b.f && !x.dead) { x.dead = true; } }); S.units.forEach(u => { if (u.f === b.f) u.hp = 0; });
+      if (b.f === 0) { S.over = { win: false }; msg(S, "Your castle has fallen…", "bad"); }
+      else { const by = b.lastHitBy; msg(S, k.name + " has fallen" + (by === 0 ? " to your army!" : by === 3 ? " to the monsters!" : " to " + S.k[by].short + "!"), by === 0 ? "good" : "");
+        if (by >= 0 && by < 3 && S.k[by].alive) { K.RES.forEach(r => { S.k[by].res[r] += Math.floor(k.res[r] * 0.5); }); } }
+      if (S.k[0].alive && !S.k[1].alive && !S.k[2].alive) S.over = { win: true };
+    } else if (!quiet && b.f === 0) msg(S, "Your " + B[b.type].name.toLowerCase() + " was destroyed!", "bad");
+    S.bld = S.bld.filter(x => !x.dead); K.claimLand(S); occ(S);
+  }
+
+  // ---------------- main step ----------------
+  K.step = function (S, dt) {
+    if (S.over) return; S.time += dt;
+    const D = K.DIFF[S.diff];
+    // spatial buckets of units (4×4 tiles)
+    const BW = Math.ceil(W / 4), buckets = new Array(BW * Math.ceil(H / 4)); for (let i = 0; i < buckets.length; i++) buckets[i] = [];
+    for (const u of S.units) if (u.hp > 0) buckets[Math.floor(u.y / 4) * BW + Math.floor(u.x / 4)]?.push(u);
+    S.near = (x, y, r, pred) => { const out = []; for (let by = Math.floor((y - r) / 4); by <= Math.floor((y + r) / 4); by++) for (let bx = Math.floor((x - r) / 4); bx <= Math.floor((x + r) / 4); bx++) { if (bx < 0 || by < 0 || bx >= BW || by * BW + bx >= buckets.length) continue; for (const u of buckets[by * BW + bx]) if (Math.hypot(u.x - x, u.y - y) <= r && (!pred || pred(u))) out.push(u); } return out; };
+
+    economy(S, dt, D);
+    buildingsStep(S, dt);
+    unitsStep(S, dt);
+    shotsStep(S, dt);
+    wavesStep(S, dt, D);
+    for (const k of S.k) { for (const g in k.pcd) if (k.pcd[g] > 0) k.pcd[g] -= dt; if (k.ai && k.alive) { k.ai.t -= dt; if (k.ai.t <= 0) { k.ai.t = 1; K.think(S, k, D); } } }
+    // dead units leave
+    const before = S.units.length; S.units = S.units.filter(u => { if (u.hp > 0) return true; if (u.hero && S.k[u.f] && S.k[u.f].alive) { const k = S.k[u.f]; (k.fallen || (k.fallen = [])).push({ hero: u.hero, t: K.HERO_REVIVE, lvl: u.lvl, xp: u.xp }); if (u.f === 0) msg(S, K.HERO[u.hero].name + " has fallen! Back at the Hero Hall in " + K.HERO_REVIVE + " s.", "bad"); }
+      if (u.f === 0 && u.kind !== "villager" && !u.hero) S.stats.lost++; if (u.f === 3 && u.killedBy >= 0 && u.killedBy < 3) { S.k[u.killedBy].res.gold += M[u.kind].gold; if (u.killedBy === 0) S.stats.kills++; }
+      S.fx.push({ kind: "poof", x: u.x, y: u.y, t: 0, life: 0.5 }); return false; });
+    if (before !== S.units.length) S.idMap = null;
+    S.fx = S.fx.filter(e => (e.t += dt) < e.life);
+    // goals
+    if (!S.goalT || S.time - S.goalT > 1) { S.goalT = S.time; const api = { k: S.k, units: S.units, stats: S.stats, waveN: S.waveN, count: (f, t) => K.count(S, f, t), land: f => S.landN[f] };
+      for (const g of K.GOALS) if (!S.goals[g.id] && g.test(api)) { S.goals[g.id] = 1; if (g.gold) S.k[0].res.gold += g.gold; msg(S, "Goal done: " + g.text + (g.gold ? " (+" + g.gold + " gold)" : ""), "goal"); K.sfx && K.sfx("goal"); } }
+  };
+
+  function economy(S, dt, D) {
+    for (const k of S.k) {
+      if (!k.alive) continue; const f = k.f, mine = S.units.filter(u => u.f === f && u.hp > 0), vill = mine.filter(u => u.kind === "villager");
+      k.pop = mine.filter(u => !u.hero).length; k.cap = S.bld.filter(b => b.f === f && b.done && B[b.type].cap).reduce((n, b) => n + B[b.type].cap, 0);
+      const eco = f ? D.eco : 1, sun = K.hasGod(S, f, "sun"), harv = K.hasGod(S, f, "harvest");
+      k.res.gold += K.TAX * dt * eco;
+      // jobs: fill workplaces with villagers (closest first)
+      if (!k.jobT || S.time - k.jobT > 1) { k.jobT = S.time; const places = S.bld.filter(b => b.f === f && b.done && B[b.type].workers).sort((p, q) => k.res[B[p.type].res] - k.res[B[q.type].res]); // the thing we have least of gets workers first
+        const slots = new Map(places.map(b => { const BD = B[b.type], c = cen(b); return [b.id, BD.needs && !depositNear(S, BD.needs, c.x, c.y, BD.reach) ? 0 : BD.workers]; })); // nothing left to dig: workers leave vill.forEach(v => { if (v.job && slots.has(v.job) && slots.get(v.job) > 0) slots.set(v.job, slots.get(v.job) - 1); else v.job = 0; });
+        if (k.idle === 0 && places.length) { const lo = places[0], hi = places[places.length - 1]; if (k.res[B[lo.type].res] < 50 && k.res[B[hi.type].res] > k.res[B[lo.type].res] + 120 && B[hi.type].res !== B[lo.type].res) { const v = vill.find(v => v.job === hi.id); if (v) { v.job = 0; slots.set(hi.id, slots.get(hi.id) + 1); } } } // move a worker from a full store to an empty one
+        for (const b of places) { let free = slots.get(b.id); while (free > 0) { const c = cen(b); let best = null, bd = 1e9; for (const v of vill) if (!v.job) { const d = Math.hypot(v.x - c.x, v.y - c.y); if (d < bd) { bd = d; best = v; } } if (!best) break; best.job = b.id; free--; } }
+        places.forEach(b => { b.workers = vill.filter(v => v.job === b.id).length; }); k.idle = vill.filter(v => !v.job).length; }
+      // production
+      k.rate = { food: 0, wood: 0, stone: 0, gold: K.TAX * eco };
+      for (const b of S.bld) { if (b.f !== f || !b.done) continue; const BD = B[b.type]; if (!BD.workers || !b.workers) { b.noRes = 0; continue; }
+        let r = BD.rate * b.workers * eco; if (b.type === "farm") { if (b.meadow === undefined) b.meadow = depositNear(S, T.MEADOW, b.x + 1, b.y + 1, 1.5) >= 2; if (b.meadow) r *= 1.3; }
+        if (harv && (b.type === "farm" || b.type === "lumber")) r *= 1.25;
+        if (BD.needs) { const got = takeDeposit(S, BD.needs, cen(b), BD.reach, r * dt); b.noRes = got === 0 ? (b.noRes || 0) + dt : 0; if (!got) r = 0; }
+        k.res[BD.res] += r * dt; k.rate[BD.res] += r; }
+      // eating and growing
+      const eat = k.pop * K.EAT; k.res.food -= eat * dt; k.rate.food -= eat;
+      if (k.res.food < 0) { k.res.food = 0; k.starve += dt; if (k.starve > 10) { k.starve = 0; const v = vill[0]; if (v) { v.hp = 0; v.killedBy = -1; if (f === 0) msg(S, "Not enough food! A villager left your kingdom.", "bad"); } } } else k.starve = 0;
+      if (k.pop < k.cap && k.res.food >= K.GROW_FOOD) { k.growT += dt * (sun ? 1.2 : 1) * (f ? D.eco : 1); if (k.growT >= K.GROW_EVERY) { k.growT = 0; k.res.food -= K.GROW_FOOD; const c = get(S, k.castle); if (c) spawnUnit(S, f, "villager", cen(c)); } } else k.growT = Math.min(k.growT, K.GROW_EVERY - 0.5);
+      if (sun) { for (const u of mine) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.006 * dt); for (const b of S.bld) if (b.f === f && b.done) b.hp = Math.min(b.maxhp, b.hp + b.maxhp * 0.004 * dt); }
+      if (K.hasGod(S, f, "storm")) { k.stormT = (k.stormT || 0) + dt; if (k.stormT >= 6) { k.stormT = 0; const foes = S.units.filter(u => u.f === 3 && u.hp > 0 && (S.own[K.idx(Math.floor(u.x), Math.floor(u.y))] === f || nearOwn(S, f, u.x, u.y, 3)));
+        const v = foes[Math.floor(rnd() * foes.length)]; if (v) { S.fx.push({ kind: "bolt", x: v.x, y: v.y, t: 0, life: 0.4 }); hurt(S, v, 70, f, null); } } }
+      // fallen heroes come back
+      (k.fallen || []).forEach(h => { h.t -= dt; }); const back = (k.fallen || []).filter(h => h.t <= 0); if (back.length) { k.fallen = k.fallen.filter(h => h.t > 0); const hall = S.bld.find(b => b.f === f && b.type === "herohall" && b.done);
+        if (hall) back.forEach(h => { const u = spawnUnit(S, f, "hero", cen(hall), h.hero); for (let i = 1; i < h.lvl; i++) { u.maxhp *= 1.12; u.dmg *= 1.12; } u.lvl = h.lvl; u.xp = h.xp; u.hp = u.maxhp; u.order = { type: "defend" }; if (f === 0) msg(S, K.HERO[h.hero].name + " is back!", "good"); }); }
+    }
+  }
+  function takeDeposit(S, kind, c, reach, want) {
+    const t = S.map.t, a = S.map.amt; let best = -1, bd = 1e9;
+    for (let y = Math.floor(c.y - reach); y <= c.y + reach; y++) for (let x = Math.floor(c.x - reach); x <= c.x + reach; x++) { if (!K.inMap(x, y)) continue; const i = K.idx(x, y); if (t[i] !== kind || !a[i]) continue; const d = Math.hypot(x + .5 - c.x, y + .5 - c.y); if (d <= reach && d < bd) { bd = d; best = i; } }
+    if (best < 0) return 0; const got = Math.min(a[best], want); a[best] = a[best] - got < 0.01 ? 0 : a[best] - got;
+    if (a[best] === 0) { t[best] = T.GRASS; S.dirtyTiles.push(best); S.dirtyN = (S.dirtyN || 0) + 1; } return got;
+  }
+
+  function buildingsStep(S, dt) {
+    for (const b of S.bld) {
+      const D = B[b.type];
+      if (!b.done) { b.prog += dt; b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.85 * dt / D.build); if (b.prog >= D.build) { b.done = true; b.hp = Math.max(b.hp, D.hp * 0.95); if (b.f === 0) { K.sfx && K.sfx("done"); if (b.type === "altar" && !b.god) K.onAltar && K.onAltar(b); } } continue; }
+      if (b.type === "barracks" && b.q.length) { const it = b.q[0]; it.t -= dt; if (it.t <= 0) {
+          const v = S.units.filter(u => u.f === b.f && u.kind === "villager" && u.hp > 0).sort((p, q) => (!!p.job - !!q.job))[0];
+          if (v) { b.q.shift(); const c = cen(b), Ud = U[it.kind]; Object.assign(v, { kind: it.kind, hp: Ud.hp, maxhp: Ud.hp, dmg: Ud.dmg, range: Ud.range, rate: Ud.rate, speed: Ud.speed, job: 0, x: c.x, y: c.y + 1.2, path: null, order: { ...S.k[b.f].armyOrder } }); S.idMap = null; }
+          else it.t = 0.5; } }
+      if (D.dmg) { b.cd -= dt; if (b.cd <= 0) { const c = cen(b), foes = S.near(c.x, c.y, D.range, u => u.f !== b.f && u.kind !== "villager" || (u.f === 3)); let v = null, bd = 1e9; for (const u of foes) { const d = Math.hypot(u.x - c.x, u.y - c.y); if (d < bd) { bd = d; v = u; } }
+        if (v) { b.cd = 1 / D.rate; S.shots.push({ kind: "arrow", x: c.x, y: c.y - 0.6, tx: v.x, ty: v.y, tid: v.id, sp: 14, f: b.f, dmg: D.dmg }); } else b.cd = 0.3; } }
+    }
+  }
+
+  // which enemy should this unit go after?
+  function pickTarget(S, u, R) {
+    const foes = S.near(u.x, u.y, R, v => v.f !== u.f && v.hp > 0 && (u.f !== 3 || true));
+    let best = null, bs = 1e9; for (const v of foes) { const s = Math.hypot(v.x - u.x, v.y - u.y) + (v.kind === "villager" ? 2.5 : 0) - (v.hero ? 0.5 : 0); if (s < bs) { bs = s; best = v; } }
+    return best;
+  }
+  function nearestBld(S, u, pred, R) { let best = null, bd = R || 1e9; for (const b of S.bld) { if (b.dead || !pred(b)) continue; const c = cen(b), d = Math.hypot(c.x - u.x, c.y - u.y) - B[b.type].size / 2; if (d < bd) { bd = d; best = b; } } return best; }
+
+  function unitsStep(S, dt) {
+    for (const u of S.units) {
+      if (u.hp <= 0) continue; if (u.hitT) u.hitT = Math.max(0, u.hitT - dt); u.cd -= dt; if (u.pcd > 0) u.pcd -= dt;
+      if (u.stun > 0) { u.stun -= dt; continue; }
+      const k = S.k[u.f];
+      if (u.kind === "villager") { villager(S, u, dt); continue; }
+      // choose a target every half second
+      u.think = (u.think || 0) - dt;
+      if (u.think <= 0) { u.think = 0.4 + rnd() * 0.2; u.goal = null; const o = u.order || (u.order = { type: "defend" });
+        if (u.f === 3) { // monsters: fight what is close, otherwise march at their kingdom
+          const tgtU = pickTarget(S, u, u.boss ? 3 : 4); const tb = get(S, u.tb);
+          let near = nearestBld(S, u, b => b.f < 3 && b.f !== u.f, M[u.kind].wrecker ? 6 : 2.5);
+          if (tgtU && !(M[u.kind].wrecker && near)) u.tgt = tgtU.id; else if (near) u.tgt = near.id;
+          else { if (!tb || tb.dead) { const kk = S.k[u.home] && S.k[u.home].alive ? u.home : [0, 1, 2].find(i => S.k[i].alive); const nb = kk === undefined ? null : nearestBld(S, u, b => b.f === kk); u.tb = nb ? nb.id : 0; }
+            u.tgt = u.tb; }
+        } else {
+          const home = get(S, k.castle), hc = home ? cen(home) : { x: u.x, y: u.y };
+          const at = o.type === "attack" ? get(S, o.tid) : null; if (o.type === "attack" && (!at || at.dead || at.hp <= 0)) { u.order = { type: "defend" }; }
+          const R = o.type === "move" ? 2.5 : 6; const v = pickTarget(S, u, u.range > 2 ? Math.max(R, u.range + 0.5) : R);
+          const inLand = v && (S.own[K.idx(Math.floor(v.x), Math.floor(v.y))] === u.f || Math.hypot(v.x - hc.x, v.y - hc.y) < 12);
+          if (v && (u.order.type !== "defend" || inLand || dist(u, v) < 3)) u.tgt = v.id;
+          else if (u.order.type === "defend") { // go to threats in our land, otherwise stand near the rally point
+            const threat = S.units.find(e => e.f !== u.f && e.hp > 0 && e.kind !== "villager" && S.own[K.idx(Math.floor(e.x), Math.floor(e.y))] === u.f);
+            if (threat) u.tgt = threat.id; else { u.tgt = 0; const rp = k.rally || hc; if (Math.hypot(u.x - rp.x, u.y - rp.y) > 3.5) u.goal = { x: rp.x + (rnd() - .5) * 4, y: rp.y + 2 + (rnd() - .5) * 3 }; }
+          } else if (u.order.type === "attack") { const t2 = get(S, u.order.tid); if (t2) { const nb = t2.type ? null : null; u.tgt = t2.id; const eb = nearestBld(S, u, b => b.f !== u.f && b.f < 4 && b.f !== -1 && (b.f === t2.f), 3); if (eb && t2.type) u.tgt = eb.id; } }
+          else if (u.order.type === "move") { u.tgt = 0; if (Math.hypot(u.x - o.x, u.y - o.y) > 1.2) u.goal = { x: o.x, y: o.y }; else u.order = { type: "hold", x: o.x, y: o.y }; }
+          else if (u.order.type === "hold") { u.tgt = 0; if (Math.hypot(u.x - o.x, u.y - o.y) > 2) u.goal = { x: o.x, y: o.y }; }
+        }
+        // AI heroes use their power by themselves
+        if (u.hero && u.f !== 0 && u.pcd <= 0) K.heroPower(S, u);
+      }
+      const t = u.tgt ? get(S, u.tgt) : null;
+      if (t && !t.dead && t.hp > 0) {
+        const tc = t.type ? cen(t) : t, reach = u.range + (t.type ? B[t.type].size / 2 : 0.3), d = Math.hypot(tc.x - u.x, tc.y - u.y);
+        if (d <= reach) { u.path = null; if (u.cd <= 0) { u.cd = 1 / u.rate; let dm = u.dmg; if (!u.hero && u.f !== 3 && S.units.some(h => h.hero === "knight" && h.f === u.f && Math.abs(h.x - u.x) < 3 && Math.abs(h.y - u.y) < 3)) dm *= 1.2;
+            const shoot = u.hero ? K.HERO[u.hero].shoots : (U[u.kind] || {}).shoots || (M[u.kind] && M[u.kind].splash);
+            if (shoot) S.shots.push({ kind: u.hero === "mage" ? "bolt" : u.kind === "wyrm" ? "fire" : "arrow", x: u.x, y: u.y - 0.3, tx: tc.x, ty: tc.y, tid: t.id, sp: u.kind === "wyrm" ? 8 : 12, f: u.f, src: u.id, dmg: dm, aoe: M[u.kind] && M[u.kind].splash });
+            else { hurt(S, t, dm, u.f, u); u.swing = 0.2; } } }
+        else moveTo(S, u, tc.x, tc.y, dt);
+      } else if (u.goal) moveTo(S, u, u.goal.x, u.goal.y, dt);
+      if (u.swing) u.swing = Math.max(0, u.swing - dt);
+    }
+    // keep units from standing on top of each other
+    for (const u of S.units) { if (u.hp <= 0) continue; const ns = S.near(u.x, u.y, 0.6); for (const v of ns) { if (v === u) continue; const dx = u.x - v.x, dy = u.y - v.y, d = Math.hypot(dx, dy) || 0.01; if (d < 0.55) { const p = (0.55 - d) * 0.5; u.x += dx / d * p; u.y += dy / d * p; } }
+      if (!u.fly) { const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (K.BLOCKED(S.map.t[i])) { u.x = u.px ?? u.x; u.y = u.py ?? u.y; } } u.px = u.x; u.py = u.y; }
+  }
+  function villager(S, u, dt) {
+    // run home if a monster or enemy soldier is close; otherwise walk around the workplace
+    u.think = (u.think || 0) - dt; const k = S.k[u.f];
+    if (u.think <= 0) { u.think = 0.8 + rnd() * 0.6; const danger = S.near(u.x, u.y, 3.5, v => v.f !== u.f && v.hp > 0 && v.kind !== "villager")[0]; const home = get(S, k.castle);
+      if (danger && home) { const c = cen(home); u.goal = { x: c.x + (rnd() - .5) * 2, y: c.y + 1.8 }; u.flee = 1; }
+      else { u.flee = 0; const w = get(S, u.job); const c = w ? cen(w) : home ? cen(home) : u; if (rnd() < 0.6) u.goal = { x: c.x + (rnd() - .5) * (w ? 3 : 6), y: c.y + (rnd() - .5) * (w ? 3 : 6) }; } }
+    if (u.goal) { if (Math.hypot(u.goal.x - u.x, u.goal.y - u.y) < 0.3) u.goal = null; else moveTo(S, u, u.goal.x, u.goal.y, dt, u.flee ? 1.5 : 0.7); }
+  }
+  function moveTo(S, u, tx, ty, dt, mul) {
+    let sp = u.speed * (mul || 1) * dt; const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (!u.fly && S.map.t[i] === T.FOREST) sp *= 0.7;
+    let wx = tx, wy = ty; const far = Math.hypot(tx - u.x, ty - u.y);
+    if (!u.fly && far > 1.5) {
+      if (!u.path || !u.pathTo || Math.hypot(u.pathTo.x - tx, u.pathTo.y - ty) > 1.5 || (u.pathAge = (u.pathAge || 0) + dt) > 4) { u.path = K.path(S, u.x, u.y, tx, ty); u.pathTo = { x: tx, y: ty }; u.pathAge = 0; }
+      while (u.path.length && Math.hypot(u.path[0][0] - u.x, u.path[0][1] - u.y) < 0.4) u.path.shift();
+      if (u.path.length) { wx = u.path[0][0]; wy = u.path[0][1]; }
+    }
+    const d = Math.hypot(wx - u.x, wy - u.y); if (d < 0.01) return; const s = Math.min(sp, d); u.x += (wx - u.x) / d * s; u.y += (wy - u.y) / d * s; u.face = wx < u.x ? -1 : 1;
+  }
+
+  function shotsStep(S, dt) {
+    for (const s of S.shots) {
+      const t = s.tid ? get(S, s.tid) : null; if (t && !t.dead && t.hp > 0) { const c = t.type ? cen(t) : t; s.tx = c.x; s.ty = c.y; }
+      const d = Math.hypot(s.tx - s.x, s.ty - s.y), m = s.sp * dt;
+      if (d <= m) { s.done = true;
+        if (s.aoe) { S.units.forEach(v => { if (v.f !== s.f && v.hp > 0 && Math.hypot(v.x - s.tx, v.y - s.ty) <= s.aoe) hurt(S, v, s.dmg, s.f, get(S, s.src)); });
+          if (s.kind !== "arrow") S.bld.forEach(b => { if (b.f !== s.f && !b.dead) { const c = cen(b); if (Math.hypot(c.x - s.tx, c.y - s.ty) <= s.aoe + B[b.type].size / 2) hurt(S, b, s.dmg * 0.6, s.f, null); } });
+          if (s.kind === "fireball" || s.kind === "fire") S.fx.push({ kind: "boom", x: s.tx, y: s.ty, t: 0, life: 0.5, r: s.aoe }); }
+        else if (t && !t.dead && t.hp > 0) hurt(S, t, s.dmg, s.f, get(S, s.src));
+      } else { s.x += (s.tx - s.x) / d * m; s.y += (s.ty - s.y) / d * m; }
+    }
+    S.shots = S.shots.filter(s => !s.done);
+  }
+
+  // ---------------- monster waves ----------------
+  function wavesStep(S, dt, D) {
+    S.waveT -= dt;
+    if (S.waveT <= 15 && !S.warned) { S.warned = true; msg(S, "Monsters are coming in 15 seconds! (wave " + S.waveN + ")", "warn"); K.sfx && K.sfx("horn"); }
+    if (S.waveT > 0) return;
+    const n = S.waveN, list = K.wave(n), lairs = S.bld.filter(b => b.type === "lair" && !b.dead);
+    S.k.forEach(k => { if (!k.alive) return; const home = get(S, k.castle); if (!home) return; const hc = cen(home);
+      let from; if (lairs.length) { const L = lairs.slice().sort((a, b) => Math.hypot(cen(a).x - hc.x, cen(a).y - hc.y) - Math.hypot(cen(b).x - hc.x, cen(b).y - hc.y))[0]; from = cen(L); }
+      else { const e = [[2, hc.y], [W - 3, hc.y], [hc.x, 2], [hc.x, H - 3]].sort((a, b) => Math.hypot(a[0] - hc.x, a[1] - hc.y) - Math.hypot(b[0] - hc.x, b[1] - hc.y))[1]; from = { x: e[0], y: e[1] }; }
+      const many = Math.max(1, Math.round(list.length * D.mon * (lairs.length ? 1 : 0.8)));
+      for (let i = 0; i < many; i++) { const m = spawnUnit(S, 3, list[i % list.length], { x: from.x + (rnd() - .5) * 2, y: from.y + (rnd() - .5) * 2 }); m.home = k.f;
+        const hpMul = 1 + Math.max(0, n - 6) * 0.06; m.hp *= hpMul; m.maxhp *= hpMul; }
+    });
+    msg(S, "Wave " + n + ": monsters are attacking every kingdom!", "warn"); K.sfx && K.sfx("horn");
+    S.stats.waves = n; S.waveN++; S.waveT = Math.max(55, K.WAVE_EVERY - n * 1.5); S.warned = false;
+  }
+  K.spawnUnit = spawnUnit; K.addB = addB; K.occRefresh = occ; K.killB = kill; K.nearestBld = nearestBld; K.enemyClusterNear = enemyClusterNear; K.nearOwn = nearOwn;
+})();
