@@ -2277,8 +2277,12 @@ function updateTow(c,d,dt){const P=player;if(hooked===c){if(c.spin>0||c.stall>0|
 function unhook(t){hooked=null;cable.visible=false;if(t)msg(t,1.4);}
 
 // ---- radio: three stations made in code (N switches) ----
-const STATIONS=[{n:'Off'},{n:'🚨 Siren FM',bpm:150},{n:'🌙 Chill 88.4',bpm:84},{n:'👾 Retro 8-bit',bpm:128}];
-let radio=2;try{const v=localStorage.getItem('sirenrun.radio');if(v!==null&&+v>=0&&+v<4)radio=+v;}catch(e){}
+const STATIONS=[{n:'Off'},{n:'🚨 Siren FM',bpm:150},{n:'🌙 Chill 88.4',bpm:84},{n:'👾 Retro 8-bit',bpm:128},{n:'🎵 Road Trip 101.5',song:'music/car.mp3'}];
+// 2026-12-28 Barbara picked "Car Music" by ikoliks_aj (Pixabay, free for commercial use) for Siren Run: it is the new 5th station and the one everybody starts on
+let radio=4;try{const v=localStorage.getItem('sirenrun.radio');if(localStorage.getItem('sirenrun.song')&&v!==null&&+v>=0&&+v<STATIONS.length)radio=+v;localStorage.setItem('sirenrun.song','1');}catch(e){}
+let songEl=null,songSrc=null,songSeen=0;
+function songPause(){if(songEl&&!songEl.paused)songEl.pause();}
+setInterval(()=>{if(performance.now()-songSeen>1000)songPause();},400);addEventListener('visibilitychange',()=>{if(document.hidden)songPause();});
 let musGain=null,NB=null,mStep=0,mNext=0,djT=30,tickT=0;
 function musInit(){if(musGain||!AC)return;musGain=AC.createGain();musGain.gain.value=save.music??.55;musGain.connect(AC.destination);NB=noiseBuf();mNext=AC.currentTime+.1;}
 function mNote(f,t,d,type,v,lp){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
@@ -2297,9 +2301,12 @@ function musicStep(s,t){const st=radio,bar=Math.floor(s/16)%4,b=s%16;
 const DJ=['Breaking news: a masked getaway driver is tearing up the town — stay off the roads, folks!','Police chief says: "We\'ll catch that car… eventually."','Traffic report: very heavy police traffic around… oh, wherever you are. Heh.',
   'Our helicopter reporter says the suspect drives "really, really fast".','Weather update: {w}. Drive careful out there!','Callers say a mysterious car keeps squeezing through the storm drain.','The Grabber Gang has been seen sniffing around for loot bags tonight.'];
 function radioSay(t){const el=$('radioT');el.textContent=t;tickT=6;}
-function setRadio(i){radio=(i+4)%4;try{localStorage.setItem('sirenrun.radio',radio);}catch(e){}radioSay(radio?`📻 ${STATIONS[radio].n} — ${['','chase beats all night','smooth tunes for slow cruising','bleeps and bloops from the arcade'][radio]}`:'📻 Radio off');}
-function updateRadio(dt){if(!AC||muted)return;musInit();if(!musGain)return;
-  if(radio&&state!=='title'){const sp=60/STATIONS[radio].bpm/4;if(mNext<AC.currentTime)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.2){musicStep(mStep,mNext);mStep++;mNext+=sp;}}
+function setRadio(i){radio=(i+STATIONS.length)%STATIONS.length;try{localStorage.setItem('sirenrun.radio',radio);}catch(e){}radioSay(radio?`📻 ${STATIONS[radio].n} — ${['','chase beats all night','smooth tunes for slow cruising','bleeps and bloops from the arcade','a real song with a big beat'][radio]}`:'📻 Radio off');}
+function updateRadio(dt){if(!AC||muted){songPause();return;}musInit();if(!musGain)return;
+  const song=radio&&STATIONS[radio].song&&state!=='title';
+  if(song){songSeen=performance.now();if(!songEl){songEl=new Audio(STATIONS[radio].song);songEl.loop=true;songEl.preload='auto';try{songSrc=AC.createMediaElementSource(songEl);songSrc.connect(musGain);}catch(e){songEl.volume=.6;}}
+    if(songEl.paused){const pr=songEl.play();if(pr&&pr.catch)pr.catch(()=>{});}} else songPause();
+  if(radio&&!STATIONS[radio].song&&state!=='title'){const sp=60/STATIONS[radio].bpm/4;if(mNext<AC.currentTime)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.2){musicStep(mStep,mNext);mStep++;mNext+=sp;}}
   djT-=dt;if(radio&&djT<=0&&Math.ceil(heat-.001)>=3){djT=40;const w=snow>.3?'snow is falling':fogW>.3?'thick fog rolling in':rain>.3?'rain, rain and more rain':'clear skies';radioSay('📻 '+DJ[Math.floor(Math.random()*DJ.length)].replace('{w}',w));}}
 
 // ---- daily challenges (3 a day, new ones each date) ----
@@ -6092,7 +6099,7 @@ window.__sr={get district(){return district},cityDrive,entrances,get indoor(){re
   stars:GOLD,collectStar,addXP,levelOf,ach:()=>save.ach,stats:()=>save.stats,spawnK9(){k9cd=0;spawnK9();},openProg,closeProg,
   setWeather(t,v){rain=rainWant=t==='rain'?v:0;fogW=fogWant=t==='fog'?v:0;snow=snowWant=t==='snow'?v:0;rainT=999;applyDay();},get snow(){return snow;},get fog(){return fogW;},
   TRAIN,CROSS,DB,setDB(phase,ang){DB.phase=phase;DB.ang=ang;DB.t=99;updateDB(0);},get dbBlocked(){return dbBlocked;},startRace,get race(){return race;},endRace,RACE_STARTS,CAMS,ZONES,
-  spawnRival(){rivalT=0;spawnRival();},get rival(){return rival;},get hooked(){return hooked;},spawnBoss,modsOf,applyModsNow(){buildPlayer(true);},get radio(){return radio;},setRadio,daily:dailyNow,DAILY,checkDaily,
+  spawnRival(){rivalT=0;spawnRival();},get rival(){return rival;},get hooked(){return hooked;},spawnBoss,modsOf,applyModsNow(){buildPlayer(true);},get radio(){return radio;},get song(){return songEl&&{paused:songEl.paused,t:songEl.currentTime,src:songEl.src};},get muted(){return muted;},get ac(){return !!AC;},setRadio,daily:dailyNow,DAILY,checkDaily,
   stat,get snowPts(){return snowPts;},get cam(){return camera.position;},GN,gNearest,gNext,routeTo,get others(){return others;},ROOFS,heightAt,
   get net(){return net;},netQuit,netEnter,netBots,netApply,jobTarget,onBoard,stuntDone,setStuntRamp(r){job.ramp=r;job.need=r.h>=2.4?20:18;},get ramps(){return ramps;},trackJump,BAY,LOOP0,LOOP1,WORLD,get hideouts(){return hideouts;},renderGadgetBar,checkAch,setXP(v){save.xp=v;persist();}};
 window.__srR=()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,chunks:chunkMeshes.length,geos:renderer.info.memory.geometries});
