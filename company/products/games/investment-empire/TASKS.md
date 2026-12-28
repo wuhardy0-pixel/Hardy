@@ -86,3 +86,5 @@
 
 ## Next
 - 
+
+- 2026-12-28 Factory round 3: two harder math levels (two-step money/time problems; fractions, rates and profit goals) with 4 new products (electric scooters, game consoles, wind turbines, electric cars), batteries and motors; materials about 60% cheaper; every factory gets a $5,000 starter budget for materials (old factories get it once). Tested 2,400 generated problems.
