@@ -76,5 +76,7 @@
   - Rent now rises 1.8% a year. Town signs stay inside the map.
   - Tested: 10 years of listings (52 names, all different), a picture of every drawing, and all earlier tests. The worksheet test now walks away when a rival outbids it.
 
+- 2026-12-28 · Factory tab (Barbara: "a new part of this game to make the products if you have a factory", from her Draw the X design). Buy a factory for $150,000 cash (balance sheet asset, Town building with sawtooth roof; its door opens the tab). Product lines unlock in order: toy blocks (adding/taking away) → bicycles (equal groups) → toy robots (comparing) → solar panels (percents and shares); 5 orders scoring 5+ unlock the next. Each order is a fresh word problem (FAC_T templates, seeded by company + order number): Hardy writes what x is, draws with x bars / number bars / labels / brackets / pen, writes the equation (checked without eval, answer-only refused), then solves. Score out of 7 (x named 1, numbers shown 1, relationship 1, total 1, equation 2/1/0 by tries, answer 1); good products = batch × score / 7, booked as ledger kind "factory" (sales + materials) in the income statement and cash flow. "I'm stuck" shows a drawing but drops the 2 drawing points. 8 new trophies, 2 lessons. Phones get a squarer board.
+
 ## Next
 - 
