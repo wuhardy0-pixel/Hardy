@@ -101,6 +101,27 @@
     else if (u.kind === "mole") { c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y - 4, 11, 13, 0, 0, 7); c.fill(); c.fillStyle = "#ffb3a8"; c.beginPath(); c.ellipse(x, y - 6, 4, 3, 0, 0, 7); c.fill(); c.fillStyle = "#222"; c.fillRect(x - 6, y - 12, 3, 2); c.fillRect(x + 3, y - 12, 3, 2); c.fillStyle = "#c08a3e"; c.beginPath(); c.arc(x, y - 16, 7, Math.PI, 0); c.fill(); }
     else if (u.kind === "golem") { c.fillStyle = D.col; c.fillRect(x - 14, y - 26, 28, 26); c.fillRect(x - 22, y - 22, 8, 18); c.fillRect(x + 14, y - 22, 8, 18); c.fillStyle = "#7d8794"; c.fillRect(x - 10, y - 36, 20, 12); c.fillStyle = "#5bd9c0"; c.fillRect(x - 7, y - 32, 4, 3); c.fillRect(x + 3, y - 32, 4, 3); }
     else if (u.kind === "wyrm") { const f = Math.sin(t * 9) * 6; c.fillStyle = "#b8442a"; c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x - 26, y - 26 + f); c.lineTo(x - 8, y - 6); c.lineTo(x + 8, y - 6); c.lineTo(x + 26, y - 26 + f); c.fill(); c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y - 10, 12, 9, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + 12, y - 18, 7, 0, 7); c.fill(); c.fillStyle = "#ffd27a"; c.fillRect(x + 13, y - 21, 3, 3); }
+    else if (u.kind === "boar") { const run = Math.sin(t * 14 + u.id) * 1.5, fc = u.face < 0 ? -1 : 1;
+      c.fillStyle = "#3a2a1a"; c.fillRect(x - 7, y + 2 + run, 2.5, 5); c.fillRect(x + 4, y + 2 - run, 2.5, 5);
+      c.fillStyle = "#5e3c20"; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(x + k * 3 - 2, y - 6); c.lineTo(x + k * 3, y - 11); c.lineTo(x + k * 3 + 2, y - 6); c.fill(); }
+      c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y - 1, 10, 7, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + fc * 9, y, 5, 0, 7); c.fill();
+      c.fillStyle = "#e6b8a0"; c.beginPath(); c.ellipse(x + fc * 13, y + 1, 2.4, 2, 0, 0, 7); c.fill(); c.fillStyle = "#fff8e8"; c.beginPath(); c.moveTo(x + fc * 11, y + 3); c.lineTo(x + fc * 14, y - 1); c.lineTo(x + fc * 12, y + 4); c.fill();
+      c.fillStyle = "#222"; c.beginPath(); c.arc(x + fc * 10, y - 2, 1.2, 0, 7); c.fill(); }
+    else if (u.kind === "spider") { c.strokeStyle = "#2b3a22"; c.lineWidth = 1.6; for (let k = 0; k < 4; k++) { const w = Math.sin(t * 16 + k + u.id) * 1.5; for (const s2 of [-1, 1]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + s2 * (6 + k), y - 5 + k * 3 + w); c.lineTo(x + s2 * (10 + k), y + k * 2 + 2 - w); c.stroke(); } }
+      c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y + 1, 6.5, 5.5, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x, y - 4, 4, 0, 7); c.fill();
+      c.fillStyle = "#9fe36b"; c.fillRect(x - 2, y - 1, 4, 3); c.fillStyle = "#ffdd55"; for (const s2 of [-1.6, 0, 1.6]) { c.beginPath(); c.arc(x + s2, y - 5, 0.9, 0, 7); c.fill(); } }
+    else if (u.kind === "crab") { const sn = Math.sin(t * 9 + u.id) * 2;
+      c.strokeStyle = "#6b5d50"; c.lineWidth = 1.6; for (let k = 0; k < 3; k++) for (const s2 of [-1, 1]) { c.beginPath(); c.moveTo(x + s2 * 5, y + k * 2); c.lineTo(x + s2 * (11 + k), y + 3 + k * 2); c.stroke(); }
+      c.fillStyle = "#8a7b6c"; for (const s2 of [-1, 1]) { c.beginPath(); c.arc(x + s2 * 12, y - 6 + (s2 > 0 ? sn : -sn), 4.2, 0, 7); c.fill(); c.fillStyle = "#6b5d50"; c.fillRect(x + s2 * 12 - 0.5, y - 9 + (s2 > 0 ? sn : -sn), 1, 4); c.fillStyle = "#8a7b6c"; }
+      c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y, 10, 7, 0, Math.PI, 0); c.lineTo(x + 10, y + 3); c.lineTo(x - 10, y + 3); c.fill(); c.fillStyle = "#c9bcae"; c.fillRect(x - 5, y - 5, 3, 3); c.fillRect(x + 1, y - 4, 4, 2);
+      c.strokeStyle = "#6b5d50"; c.beginPath(); c.moveTo(x - 3, y - 6); c.lineTo(x - 4, y - 11); c.moveTo(x + 3, y - 6); c.lineTo(x + 4, y - 11); c.stroke(); eyes(c, x, y - 11, 4, 1.6); }
+    else if (u.kind === "troll") { const sw = u.swing ? -0.9 : Math.sin(t * 2 + u.id) * 0.15, fc = u.face < 0 ? -1 : 1;
+      c.fillStyle = "#4d6b48"; c.fillRect(x - 9, y + 2, 6, 9); c.fillRect(x + 3, y + 2, 6, 9);
+      c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y - 8, 14, 15, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x, y - 25, 8, 0, 7); c.fill();
+      c.fillStyle = "#8a6b4a"; c.fillRect(x - 10, y - 4, 20, 6);
+      c.save(); c.translate(x + fc * 13, y - 12); c.rotate(fc * (0.5 + sw)); c.fillStyle = "#6b4a2e"; c.fillRect(-2, -16, 5, 20); c.beginPath(); c.arc(0.5, -17, 5, 0, 7); c.fill(); c.restore();
+      c.fillStyle = "#fff8e8"; c.beginPath(); c.moveTo(x - 4, y - 21); c.lineTo(x - 3, y - 26); c.lineTo(x - 2, y - 21); c.moveTo(x + 2, y - 21); c.lineTo(x + 3, y - 26); c.lineTo(x + 4, y - 21); c.fill();
+      c.fillStyle = "#3f5a3b"; c.beginPath(); c.arc(x - 7, y - 30, 3, 0, 7); c.arc(x + 7, y - 30, 3, 0, 7); c.fill(); eyes(c, x, y - 27, 3, 1.8); }
   }
 
   K.render = function (S, c, cam, view, ui, t) {

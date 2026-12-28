@@ -18,7 +18,7 @@
       growT: 0, starve: 0, pcd: {}, ai: f ? { t: rnd(), atkCd: 0, attacking: null, launch: 0 } : null, castle: 0, armyOrder: { type: "defend" } }));
     K.HOMES.forEach(([x, y], f) => { const b = addB(S, f, "castle", x - 1, y - 1, true); S.k[f].castle = b.id; });
     K.LAIRS.forEach(([x, y]) => addB(S, 3, "lair", x - 1, y - 1, true));
-    K.claimLand(S); occ(S);
+    K.claimLand(S); occ(S); for (let i = 0; i < K.WILD.start; i++) spawnWild(S);
     S.k.forEach(k => { for (let i = 0; i < 4; i++) spawnUnit(S, k.f, "villager", cen(get(S, k.castle))); });
     return S;
   };
@@ -161,6 +161,7 @@
     unitsStep(S, dt);
     shotsStep(S, dt);
     wavesStep(S, dt, D);
+    S.wildT = (S.wildT || 0) + dt; if (S.wildT >= K.WILD.every) { S.wildT = 0; const n = S.units.filter(u => u.wild && u.hp > 0).length; if (n < Math.min(K.WILD.max, K.WILD.start + S.waveN * 1.5)) spawnWild(S); }
     for (const k of S.k) { for (const g in k.pcd) if (k.pcd[g] > 0) k.pcd[g] -= dt; if (k.ai && k.alive) { k.ai.t -= dt; if (k.ai.t <= 0) { k.ai.t = 1; K.think(S, k, D); } } }
     // dead units leave
     const before = S.units.length; S.units = S.units.filter(u => { if (u.hp > 0) return true; if (u.hero && S.k[u.f] && S.k[u.f].alive) { const k = S.k[u.f]; (k.fallen || (k.fallen = [])).push({ hero: u.hero, t: K.HERO_REVIVE, lvl: u.lvl, xp: u.xp }); if (u.f === 0) msg(S, K.HERO[u.hero].name + " has fallen! Back at the Hero Hall in " + K.HERO_REVIVE + " s.", "bad"); }
@@ -180,9 +181,11 @@
       const eco = f ? D.eco : 1, sun = K.hasGod(S, f, "sun"), harv = K.hasGod(S, f, "harvest");
       k.res.gold += K.TAX * dt * eco;
       // jobs: fill workplaces with villagers (closest first)
-      if (!k.jobT || S.time - k.jobT > 1) { k.jobT = S.time; const places = S.bld.filter(b => b.f === f && b.done && B[b.type].workers).sort((p, q) => k.res[B[p.type].res] - k.res[B[q.type].res]); // the thing we have least of gets workers first
-        const slots = new Map(places.map(b => { const BD = B[b.type], c = cen(b); return [b.id, BD.needs && !depositNear(S, BD.needs, c.x, c.y, BD.reach) ? 0 : BD.workers]; })); // nothing left to dig: workers leave vill.forEach(v => { if (v.job && slots.has(v.job) && slots.get(v.job) > 0) slots.set(v.job, slots.get(v.job) - 1); else v.job = 0; });
-        if (k.idle === 0 && places.length) { const lo = places[0], hi = places[places.length - 1]; if (k.res[B[lo.type].res] < 50 && k.res[B[hi.type].res] > k.res[B[lo.type].res] + 120 && B[hi.type].res !== B[lo.type].res) { const v = vill.find(v => v.job === hi.id); if (v) { v.job = 0; slots.set(hi.id, slots.get(hi.id) + 1); } } } // move a worker from a full store to an empty one
+      const need = b => B[b.type].res === "food" && k.res.food < 120 + k.pop * 4 ? -1 : k.res[B[b.type].res];
+      if (!k.jobT || S.time - k.jobT > 1) { k.jobT = S.time; const places = S.bld.filter(b => b.f === f && b.done && B[b.type].workers).sort((p, q) => need(p) - need(q)); // the thing we have least of gets workers first (food first when it runs low)
+        const slots = new Map(places.map(b => { const BD = B[b.type], c = cen(b); return [b.id, BD.needs && !depositNear(S, BD.needs, c.x, c.y, BD.reach) ? 0 : BD.workers]; })); // nothing left to dig: workers leave
+        vill.forEach(v => { if (v.job && slots.has(v.job) && slots.get(v.job) > 0) slots.set(v.job, slots.get(v.job) - 1); else v.job = 0; });
+        if (k.idle === 0 && places.length) { const lo = places[0], hi = places[places.length - 1]; if ((need(lo) < 0 && slots.get(lo.id) > 0 || k.res[B[lo.type].res] < 50) && k.res[B[hi.type].res] > k.res[B[lo.type].res] + 120 && B[hi.type].res !== B[lo.type].res) { const v = vill.find(v => v.job === hi.id); if (v) { v.job = 0; slots.set(hi.id, slots.get(hi.id) + 1); } } } // move a worker from a full store to an empty one
         for (const b of places) { let free = slots.get(b.id); while (free > 0) { const c = cen(b); let best = null, bd = 1e9; for (const v of vill) if (!v.job) { const d = Math.hypot(v.x - c.x, v.y - c.y); if (d < bd) { bd = d; best = v; } } if (!best) break; best.job = b.id; free--; } }
         places.forEach(b => { b.workers = vill.filter(v => v.job === b.id).length; }); k.idle = vill.filter(v => !v.job).length; }
       // production
@@ -241,7 +244,12 @@
       // choose a target every half second
       u.think = (u.think || 0) - dt;
       if (u.think <= 0) { u.think = 0.4 + rnd() * 0.2; u.goal = null; const o = u.order || (u.order = { type: "defend" });
-        if (u.f === 3) { // monsters: fight what is close, otherwise march at their kingdom
+        if (u.wild) { // wild monsters: stay near home, bite whoever comes close, go back home if they wander too far
+          const h = u.wild, far = Math.hypot(u.x - h.x, u.y - h.y); u.calm = Math.max(0, (u.calm || 0) - 0.5);
+          if (far > K.WILD.leash) { u.tgt = 0; u.calm = 4; u.goal = { x: h.x, y: h.y }; }
+          else if (u.calm > 0) { u.tgt = 0; u.goal = { x: h.x, y: h.y }; }
+          else { const v = pickTarget(S, u, K.WILD.aggro); if (v) u.tgt = v.id; else { u.tgt = 0; if (rnd() < 0.25) u.wgoal = { x: h.x + (rnd() - .5) * 7, y: h.y + (rnd() - .5) * 7 }; if (u.wgoal && Math.hypot(u.wgoal.x - u.x, u.wgoal.y - u.y) > 0.4) u.goal = u.wgoal; } }
+        } else if (u.f === 3) { // monsters: fight what is close, otherwise march at their kingdom
           const tgtU = pickTarget(S, u, u.boss ? 3 : 4); const tb = get(S, u.tb);
           let near = nearestBld(S, u, b => b.f < 3 && b.f !== u.f, M[u.kind].wrecker ? 6 : 2.5);
           if (tgtU && !(M[u.kind].wrecker && near)) u.tgt = tgtU.id; else if (near) u.tgt = near.id;
@@ -363,5 +371,19 @@
     msg(S, "Wave " + n + ": monsters are attacking every kingdom!", "warn"); K.sfx && K.sfx("horn");
     S.stats.waves = n; S.waveN++; S.waveT = Math.max(55, K.WAVE_EVERY - n * 1.5); S.warned = false;
   }
+  function spawnWild(S) {
+    const t = S.map.t, castles = S.bld.filter(b => b.type === "castle" && !b.dead).map(cen);
+    for (let tries = 0; tries < 80; tries++) {
+      const x = 2 + Math.floor(rnd() * (W - 4)), y = 2 + Math.floor(rnd() * (H - 4)), i = K.idx(x, y), ty = t[i]; if (K.BLOCKED(ty) || S.occ[i]) continue;
+      let wild = true; for (let dy = -3; dy <= 3 && wild; dy++) for (let dx = -3; dx <= 3; dx++) { const j = K.idx(Math.max(0, Math.min(W - 1, x + dx)), Math.max(0, Math.min(H - 1, y + dy))); if (S.own[j] >= 0) { wild = false; break; } }
+      if (!wild || castles.some(c => Math.hypot(c.x - x, c.y - y) < 13)) continue;
+      let water = false; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (K.inMap(x + dx, y + dy) && t[K.idx(x + dx, y + dy)] === T.WATER) water = true;
+      const kind = water && S.time > 200 && rnd() < 0.4 ? "troll" : ty === T.FOREST ? (rnd() < 0.6 ? "spider" : "boar") : ty === T.ROCK || ty === T.GOLD ? "crab" : rnd() < 0.55 ? "boar" : "slime";
+      const u = spawnUnit(S, 3, kind, { x: x + .5, y: y + .5 }); u.x = x + .5; u.y = y + .5; u.wild = { x: x + .5, y: y + .5 };
+      const m = 1 + S.waveN * 0.04; u.hp *= m; u.maxhp *= m; return u;
+    }
+    return null;
+  }
+  K.spawnWild = spawnWild;
   K.spawnUnit = spawnUnit; K.addB = addB; K.occRefresh = occ; K.killB = kill; K.nearestBld = nearestBld; K.enemyClusterNear = enemyClusterNear; K.nearOwn = nearOwn;
 })();

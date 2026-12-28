@@ -8,3 +8,4 @@
 - More gods and heroes.
 - Peace deals / trading with rival kings.
 - 2026-12-28: villagers really gather: walk to a tree / rock / gold / field, chop or dig, carry the load home (log, stones, gold, basket on the head), +N pops up when it counts (Barbara: "the peasants need to get resources").
+- 2026-12-28: wild monsters (boar, moss spider, rock crab, bog troll + slimes) live out in the wild, bite anyone close, give gold; more turn up over time. Fixed job handing (farms got no workers, kingdoms starved).

@@ -52,6 +52,7 @@
     + '<li>' + godIcon("sun") + '<span><b>Altars</b>: pick the Sun, the Storm or the Harvest. Each gives a blessing that is always on and a power button.</span></li>'
     + '<li>' + heroIcon("knight") + '<span><b>Heroes</b> from the Hero Hall are very strong and have a special power. Tap a hero, then tap the map to send them.</span></li>'
     + '<li>' + ICON.monster + '<span><b>Monsters</b> come out of their lairs every minute or so and attack every kingdom. Destroy a lair for gold.</span></li>'
+    + '<li>' + ICON.monster + '<span><b>Wild monsters</b> live out in the wild: boars and spiders in the woods, rock crabs in the rocks, bog trolls by the water. They bite anyone who comes close, so guard your woodcutters. Beat them for gold.</span></li>'
     + '<li>' + ICON.crown + '<span><b>Two rival kingdoms</b> grow, build and attack too. Defeat both castles to become <b>High King</b>. If your castle falls, you lose.</span></li>'
     + '</ul><p class="sub">Drag to move the map, scroll or pinch to zoom, Space to pause.</p>', [["Got it", close]]); }
 

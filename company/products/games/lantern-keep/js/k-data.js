@@ -65,6 +65,15 @@ K.M = {
   golem:  { name: "Stone Golem", hp: 1300, dmg: 40, range: 1.1, rate: 0.6, speed: 0.8, gold: 60, col: "#9aa7b4", boss: 1, wrecker: 1, armor: 0.3 },
   wyrm:   { name: "Ember Wyrm", hp: 2600, dmg: 30, range: 3, rate: 0.7, speed: 1.4, gold: 120, col: "#e0603a", boss: 1, fly: 1, splash: 1.6 },
 };
+// 2026-12-28 Barbara: "add more monsters in the wild". They live out in the wild land (not in anyone's kingdom), wander near home,
+// attack anyone who comes close and give gold when beaten. New ones keep turning up, a few more as the waves go on.
+Object.assign(K.M, {
+  boar:   { name: "Thornback Boar", hp: 180, dmg: 11, range: 0.8, rate: 1, speed: 1.9, gold: 8, col: "#8b5a3c", wild: 1, desc: "Lives in the grass and woods. Charges at anyone who comes close." },
+  spider: { name: "Moss Spider", hp: 110, dmg: 9, range: 0.8, rate: 1.3, speed: 2.1, gold: 6, col: "#4d6b3a", wild: 1, desc: "Hides in forests and bites woodcutters." },
+  crab:   { name: "Rock Crab", hp: 300, dmg: 12, range: 0.8, rate: 0.8, speed: 0.9, armor: 0.4, gold: 12, col: "#a7988a", wild: 1, desc: "Sits in the rocks and gold. Its shell blocks a lot of damage." },
+  troll:  { name: "Bog Troll", hp: 900, dmg: 32, range: 1, rate: 0.6, speed: 1.1, gold: 45, col: "#6f8f6a", wild: 1, desc: "A big troll by the water. Bring an army." },
+});
+K.WILD = { start: 18, max: 36, every: 8, aggro: 3.2, leash: 8 };
 K.LAIR_HP = 1800; K.LAIR_GOLD = 250;
 K.FIRST_WAVE = 150; K.WAVE_EVERY = 90;
 // what comes in wave n (1, 2, 3 …)
