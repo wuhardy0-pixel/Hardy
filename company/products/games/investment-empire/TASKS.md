@@ -69,5 +69,12 @@
   - Town: 6 FOR SALE lots, so there are 16 green lots for Hardy. Short signs ("FOR SALE $510K", "Rival bid $183K!").
   - Tested over 8 years: 44 listings with 44 different names, a bidding war with a raise, a sale to a rival, and the ledger ties every year. After 8 years the rivals are worth $0.6–2.3M. All earlier tests pass.
 
+- Not just apartments (Barbara: "there are different kinds of buildings not just apartments"). 12 new kinds in `MKT_TYPES`: family house, townhouses, corner store, strip of shops, small offices, office tower (year 4+), medical clinic, restaurant building, warehouse, self-storage (120 units at about $110), motel (24 rooms, about half the income goes on costs) and parking garage (150 spots).
+  - Each kind has its own running-cost share (`exp`), cap-rate range, unit word (`word`: stores, office suites, rooms...), name endings (`names`: Market, Inn, Depot, Medical Center...), town drawing (`look`, drawn by `drawLook`) and lesson. New lessons: single-family rentals, commercial (NNN) leases, self-storage, hotels and motels, parking. The buy dialog shows the lesson and puts it in the handbook.
+  - The yearly market has 6–7 listings, always with at least two that are not apartments.
+  - Tenant and renovation steps now scale with the size of each unit's rent, so 120 storage units don't cost $6,500 each to renovate. The fill step is about 8% of the units.
+  - Rent now rises 1.8% a year. Town signs stay inside the map.
+  - Tested: 10 years of listings (52 names, all different), a picture of every drawing, and all earlier tests. The worksheet test now walks away when a rival outbids it.
+
 ## Next
 - 
