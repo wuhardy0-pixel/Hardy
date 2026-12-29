@@ -65,11 +65,14 @@
     let map = ""; const t = S.map.t; if (!N.mapStr || N.mapN !== (S.dirtyN || 0)) { N.mapStr = Array.from(t).join(""); N.mapN = S.dirtyN || 0; } map = N.mapStr;
     return { t: r1(S.time), wn: S.waveN, wt: r1(S.waveT), sp: S.speed, pz: !!S.paused, over: S.over, diff: S.diff, nid: S.nextId, map, landN: S.landN, lairs: S.stats.lairs, kills: S.stats.kills,
       k: S.k.map(k => ({ f: k.f, name: k.name, short: k.short, col: k.col, roof: k.roof, style: k.human || k.f === 0 ? "player" : k.style, alive: k.alive, human: !!k.human || k.f === 0, res: Object.fromEntries(Object.entries(k.res).map(([a, b]) => [a, r1(b)])),
-        rate: k.rate && Object.fromEntries(Object.entries(k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen })),
-      b: S.bld.map(b => ({ id: b.id, f: b.f, type: b.type, x: b.x, y: b.y, hp: Math.round(b.hp), maxhp: Math.round(b.maxhp), done: b.done, prog: r1(b.prog), q: b.q.map(q => ({ kind: q.kind, t: r1(q.t) })), workers: b.workers, want: b.want, lvl: b.lvl, up: b.up ? r1(b.up) : 0, god: b.god, noRes: b.noRes ? r1(b.noRes) : 0 })),
+        rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts,
+        st: k.st && (k.human || k.f === 0) ? { mood: k.st.mood, rep: k.st.rep, tax: k.st.tax, loy: k.st.loy, court: k.st.court.map(c => ({ ...c, x: undefined })), flags: { company: k.st.flags.company, shrine: k.st.flags.shrine, council: k.st.flags.council } } : undefined })),
+      chron: (S.chron || []).slice(-60), chars: (S.chars || []).filter(c => c.f < 3 && c.f >= 0 && (c.notes.length || c.role === "advisor")).slice(-40).map(c => ({ id: c.id, f: c.f, role: c.role, name: c.name, opinion: c.opinion, notes: c.notes.slice(-1), alive: c.alive })),
+      crisis: S.crisis ? { id: S.crisis.id, t: r1(S.crisis.t) } : null, pact: S.pact, routes: S.routes, truceT: S.truceT, crisesDone: S.crisesDone,
+      b: S.bld.map(b => ({ id: b.id, f: b.f, type: b.type, x: b.x, y: b.y, hp: Math.round(b.hp), maxhp: Math.round(b.maxhp), done: b.done, prog: r1(b.prog), q: b.q.map(q => ({ kind: q.kind, t: r1(q.t) })), workers: b.workers, want: b.want, lvl: b.lvl, up: b.up ? r1(b.up) : 0, god: b.god, noRes: b.noRes ? r1(b.noRes) : 0, fl: b.flooded ? 1 : 0 })),
       u: S.units.filter(u => u.hp > 0).map(u => { const o = { i: u.id, f: u.f, k: u.kind, x: r2(u.x), y: r2(u.y), h: Math.round(u.hp), m: Math.round(u.maxhp) };
         if (u.hero) { o.hero = u.hero; o.lvl = u.lvl; o.xp = Math.round(u.xp); o.pcd = r1(u.pcd); } if (u.rank) o.r = u.rank; if (u.working) o.w = 1; if (u.carry) o.c = u.carry; if (u.job) o.j = u.job;
-        if (u.face < 0) o.fc = -1; if (u.goal || u.path) o.mv = 1; if (u.swing > 0) o.s = 1; if (u.hitT > 0) o.ht = 1; if (u.boss) o.boss = 1; if (u.fly) o.fly = 1; if (u.order && u.f < 3) o.o = u.order; if (u.cd) o.cd = r1(u.cd); if (u.stun > 0) o.st = 1; return o; }),
+        if (u.face < 0) o.fc = -1; if (u.goal || u.path) o.mv = 1; if (u.swing > 0) o.s = 1; if (u.hitT > 0) o.ht = 1; if (u.boss) o.boss = 1; if (u.fly) o.fly = 1; if (u.order && u.f < 3) o.o = u.order; if (u.cd) o.cd = r1(u.cd); if (u.stun > 0) o.st = 1; if (u.general) o.gen = u.general; else if (u.named) o.nm = u.named; return o; }),
       s: S.shots.map(s => [s.kind, r2(s.x), r2(s.y), r2(s.tx), r2(s.ty)]),
       fx: fx.map(e => ({ kind: e.kind, x: r2(e.x), y: r2(e.y), life: e.life, r: e.r, text: e.text, res: e.res, f: e.f })),
       msgs: S.msgs.slice(-20).map(m => ({ n: m.n, text: m.text, kind: m.kind, f: m.f })) };
@@ -103,10 +106,13 @@
     S.over = sn.over ? { ...sn.over, win: sn.over.winner === me } : null;
     S.k = []; for (const k of sn.k) S.k[m(k.f)] = { ...k, f: m(k.f), rate: k.rate || {}, pcd: k.pcd || {}, starve: 0, growT: 0 };
     S.landN = [0, 1, 2, 3].map(f => (sn.landN || [])[m(f)] || 0);
-    S.bld = sn.b.map(b => ({ ...b, f: b.f >= 0 && b.f < 3 ? m(b.f) : b.f, cd: 0 }));
+    S.bld = sn.b.map(b => ({ ...b, f: b.f >= 0 && b.f < 3 ? m(b.f) : b.f, cd: 0, flooded: b.fl }));
+    const mf = f => f === undefined || f === null || f < 0 || f > 2 ? f : m(f);
+    S.chron = (sn.chron || []).map(e => ({ ...e, f: mf(e.f) })); S.chars = (sn.chars || []).map(c => ({ ...c, f: mf(c.f) })); S.crisis = sn.crisis; S.truceT = sn.truceT; S.crisesDone = sn.crisesDone || [];
+    const rk = o => { const r = {}; for (const key in o || {}) { const [a, b] = key.split("-").map(Number), x = mf(a), y = mf(b); r[x < y ? x + "-" + y : y + "-" + x] = o[key]; } return r; }; S.pact = rk(sn.pact); S.routes = rk(sn.routes);
     const old = new Map(S.units.map(u => [u.id, u]));
     S.units = sn.u.map(o => { const p = old.get(o.i), u = { id: o.i, f: o.f >= 0 && o.f < 3 ? m(o.f) : o.f, kind: o.k, hp: o.h, maxhp: o.m, hero: o.hero, lvl: o.lvl, xp: o.xp, pcd: o.pcd, rank: o.r || 0, working: !!o.w, carry: o.c || null, job: o.j || 0,
-        face: o.fc || 1, goal: o.mv ? {} : null, path: null, swing: o.s ? 0.2 : 0, hitT: o.ht ? 0.15 : 0, boss: o.boss, fly: o.fly, order: o.o, cd: o.cd || 0, rate: 1, stun: o.st ? 1 : 0 };
+        face: o.fc || 1, goal: o.mv ? {} : null, path: null, swing: o.s ? 0.2 : 0, hitT: o.ht ? 0.15 : 0, boss: o.boss, fly: o.fly, order: o.o, cd: o.cd || 0, rate: 1, stun: o.st ? 1 : 0, general: o.gen, named: o.nm };
       const D = (u.hero ? K.HERO[u.hero] : K.U[u.kind] || K.M[u.kind]) || {}; u.dmg = D.dmg; u.range = D.range; u.speed = D.speed; u.armor = D.armor;
       if (p) { u.x = p.x; u.y = p.y; } else { u.x = o.x; u.y = o.y; } u.nx = o.x; u.ny = o.y; u.lerp = 0; return u; });
     S.shots = sn.s.map(([kind, x, y, tx, ty]) => ({ kind, x, y, tx, ty, sp: kind === "rock" ? 7 : kind === "fire" ? 8 : 12 }));

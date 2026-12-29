@@ -46,6 +46,9 @@ K.U = {
   mage:    { name: "Battle Mage", hp: 90, dmg: 15, range: 4.5, rate: 0.8, speed: 1.8, cost: { food: 30, gold: 55 }, time: 10, shoots: 2, aoe: 1.1, camp: 1, desc: "Magic bolts that splash and go straight through armour." },
   catapult:{ name: "Catapult", hp: 260, dmg: 45, range: 7.5, rate: 0.3, speed: 1.1, cost: { wood: 120, stone: 60, gold: 20 }, time: 14, shoots: 3, aoe: 1.3, vsBld: 3, camp: 1, desc: "Throws big rocks very far. Smashes buildings 3× as hard." },
 };
+// 2026-12-29 Barbara: "make the barracks easier to train people" — for human rulers: troops cost 30% less, train 40% faster,
+// up to 10 in line, and new recruits come from outside (if there is room) instead of taking your workers.
+K.EASY_TRAIN = { cost: 0.7, time: 0.6, queue: 10 };
 K.TROOPS = ["soldier", "spear", "archer", "healer", "knight", "rider", "mage", "catapult"];
 K.CAMP = { cost: { wood: 150, stone: 150, gold: 100 }, time: 20, fast: 0.7 }; // barracks → War Camp: riders, mages, catapults, and 30% quicker training
 K.RANKS = [0, 3, 7, 12];   // kills for ★ ★★ ★★★ — each star is +15% health and damage

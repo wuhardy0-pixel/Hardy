@@ -37,7 +37,7 @@
         c.fillStyle = "#c9bba9"; c.fillRect(x + s / 2 - 13, y + 8, 26, 40); for (let i = 0; i < 4; i++) c.fillRect(x + s / 2 - 13 + i * 7, y + 3, 5, 6);
         c.fillStyle = "#6b4a2f"; c.beginPath(); c.arc(x + s / 2, y + s - 16, 9, Math.PI, 0); c.fill(); c.fillRect(x + s / 2 - 9, y + s - 16, 18, 12);
         c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 18, 2, 18); c.beginPath(); c.moveTo(x + s / 2 + 1, y - 18); c.lineTo(x + s / 2 + 14, y - 13); c.lineTo(x + s / 2 + 1, y - 8); c.fill();
-        const gl = 0.55 + Math.sin(t * 3) * 0.15; c.fillStyle = "rgba(255,200,90," + gl * .35 + ")"; c.beginPath(); c.arc(x + s / 2, y + 22, 14, 0, 7); c.fill(); c.fillStyle = "#ffd27a"; c.fillRect(x + s / 2 - 4, y + 17, 8, 10); break; }
+        const gl = 0.55 + Math.sin(t * 3) * 0.15; c.fillStyle = "rgba(255,200,90," + gl * .35 + ")"; c.beginPath(); c.arc(x + s / 2, y + 22, 14, 0, 7); c.fill(); c.fillStyle = "#ffd27a"; c.fillRect(x + s / 2 - 4, y + 17, 8, 10); K.story && K.story.castleExtra(c, S, b, x, y, s, t); break; }
       case "house": roofHouse(c, x + 5, y + 4, s - 10, s - 6, "#f1e2c8", roof); c.fillStyle = "#bfe3f5"; c.fillRect(x + s - 13, y + 17, 5, 5); break;
       case "farm": { c.fillStyle = "#c98f5a"; c.fillRect(x + 3, y + 3, s - 6, s - 6); c.strokeStyle = "#a4703f"; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + 4, y + 3 + i * (s - 6) / 6); c.lineTo(x + s - 4, y + 3 + i * (s - 6) / 6); c.stroke(); }
         c.fillStyle = b.workers ? "#e8c84a" : "#9bbf5a"; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(x + 10 + j * 9, y + 8 + i * 11, 2.6, 0, 7); c.fill(); }
@@ -110,6 +110,7 @@
   function eyes(c, x, y, gap, r) { c.fillStyle = "#fff"; c.beginPath(); c.arc(x - gap, y, r, 0, 7); c.arc(x + gap, y, r, 0, 7); c.fill(); c.fillStyle = "#222"; c.beginPath(); c.arc(x - gap, y, r * .5, 0, 7); c.arc(x + gap, y, r * .5, 0, 7); c.fill(); }
   function drawMon(c, u, x, y, t) {
     const D = K.M[u.kind];
+    if (K.story && K.story.drawMon(c, u, x, y, t)) return;
     if (u.kind === "slime") { const sq = 1 + Math.sin(t * 6 + u.id) * .08; c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y + 2, 8 * sq, 7 / sq, 0, Math.PI, 0); c.lineTo(x + 8 * sq, y + 4); c.lineTo(x - 8 * sq, y + 4); c.fill(); eyes(c, x, y - 1, 3, 1.8); }
     else if (u.kind === "beetle") { c.fillStyle = "#3a2a1a"; for (let i = -1; i <= 1; i++) { c.fillRect(x - 11, y + i * 4, 22, 1.5); } c.fillStyle = D.col; c.beginPath(); c.ellipse(x, y, 8, 9, 0, 0, 7); c.fill(); c.strokeStyle = "#5e3c20"; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x, y + 9); c.stroke(); c.fillStyle = "#2a1e14"; c.beginPath(); c.arc(x, y - 9, 4, 0, 7); c.fill(); }
     else if (u.kind === "bat") { const f = Math.sin(t * 18 + u.id) * 5; c.fillStyle = D.col; c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x - 13, y - 12 + f); c.lineTo(x - 5, y - 4); c.lineTo(x + 5, y - 4); c.lineTo(x + 13, y - 12 + f); c.closePath(); c.fill(); c.beginPath(); c.arc(x, y - 7, 5, 0, 7); c.fill(); eyes(c, x, y - 8, 2, 1.3); }
@@ -175,6 +176,7 @@
       if (s.kind === "arrow") { const a = Math.atan2(s.ty - s.y, s.tx - s.x); c.strokeStyle = "#5a3d24"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9); c.stroke(); }
       else if (s.kind === "rock") { c.fillStyle = "#7f8a94"; c.beginPath(); c.arc(x, y - Math.sin(Math.min(1, Math.hypot(s.tx - s.x, s.ty - s.y) / 7) * Math.PI) * 30, 5, 0, 7); c.fill(); }
       else { c.fillStyle = s.kind === "bolt" ? "#c79bff" : "#ff8a3d"; c.beginPath(); c.arc(x, y, s.kind === "fireball" ? 8 : 4.5, 0, 7); c.fill(); c.fillStyle = "#fff8"; c.beginPath(); c.arc(x, y, s.kind === "fireball" ? 4 : 2, 0, 7); c.fill(); } }
+    K.story && K.story.drawWorld(S, c, t);
     // effects
     for (const e of S.fx) { const p = e.t / e.life, x = e.x * TILE, y = e.y * TILE; c.globalAlpha = 1 - p;
       if (e.kind === "bolt") { c.strokeStyle = "#e8f4ff"; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 8, y - 120); for (let i = 1; i <= 6; i++) c.lineTo(x + (i % 2 ? -8 : 8) * (1 - i / 6), y - 120 + i * 20); c.stroke(); c.fillStyle = "#bfe3ff"; c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); }
@@ -189,6 +191,7 @@
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
     c.setTransform(1, 0, 0, 1, 0, 0);
+    K.story && K.story.drawSky(S, c, view, t);
   };
 
   K.iconB = function (type) { const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);

@@ -90,7 +90,7 @@
     ai.atkCd -= 1;
     if (ai.attacking) {
       const tgt = K.get(S, ai.attacking.tid), left = army.filter(u => u.order && u.order.type === "attack");
-      if (!tgt || tgt.dead || !left.length || strength(left) < ai.attacking.str * 0.35) {
+      if (!tgt || tgt.dead || !left.length || strength(left) < ai.attacking.str * 0.35 || (ai.attacking.f < 3 && K.peace && K.peace(S, f, ai.attacking.f))) {
         army.forEach(u => { u.order = { type: "defend" }; }); if (tgt && !tgt.dead && ai.attacking.f === 0 && left.length) K.msg(S, k.short + "'s army is retreating!", "good");
         ai.attacking = null; ai.atkCd = raider ? 60 : 100;
       }
@@ -102,7 +102,8 @@
       let best = null, bestR = 0;
       for (const e of S.k) { if (e.f === f || !e.alive) continue; const ec = K.get(S, e.castle); if (!ec) continue; const c = K.cen(ec);
         const def = strength(S.units.filter(u => u.f === e.f && u.kind !== "villager" && u.hp > 0 && Math.hypot(u.x - c.x, u.y - c.y) < 16)) + S.bld.filter(b => b.f === e.f && (b.type === "tower" || b.type === "outpost") && Math.hypot(b.x - c.x, b.y - c.y) < 14).length * 140 + 450;
-        const ratio = mineStr / def * (raider && Math.hypot(c.x - hc.x, c.y - hc.y) < 60 ? 1.15 : 1);
+        let ratio = mineStr / def * (raider && Math.hypot(c.x - hc.x, c.y - hc.y) < 60 ? 1.15 : 1) * (ai.grudge === e.f ? 1.4 : 1) * (S.routes && S.routes[f < e.f ? f + "-" + e.f : e.f + "-" + f] ? 0.75 : 1);
+        if (K.peace && K.peace(S, f, e.f) && !(raider && ratio > 2.6 && !(S.truceT > S.time) && K.betray(S, f, e.f))) continue;
         if (ratio > bestR) { bestR = ratio; best = { e, ec }; } }
       const need = S.diff === "hard" ? 1.15 : S.diff === "easy" ? 1.6 : 1.3;
       if (best && bestR > need) {

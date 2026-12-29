@@ -6,7 +6,7 @@ You are the ruler. Build houses and farms so people move in, put them to work at
 - **Queen Ilsa of Thornmere**, the builder: big economy, lots of towers, attacks later.
 - **Warlord Brakka of Ashfen**, the raider: bigger army, attacks sooner.
 
-Win by defeating both rivals (High King). Lose if your castle falls.
+Win by defeating both rivals (High King), or by a Golden Age, wealth, 4 artifacts, peace with everyone, or uniting the kings to slay the dragon (see the Court's "Ways to win"). Lose if your castle falls.
 
 Plain HTML + canvas, no build step, relative paths. Changes are live as soon as the files change.
 
@@ -15,6 +15,7 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
 - `js/k-data.js`: all the numbers. **Change the balance here.** It has the buildings, soldiers, heroes, gods, monsters, the wave maker, rivals, difficulty and goals.
 - `js/k-world.js`: the 80×80 map maker (forests, rocks, gold, meadows, water, mountains, lairs), land claiming and path finding.
 - `js/k-sim.js`: the simulation: jobs, resources, building, people growing and leaving, fighting, monsters, heroes, powers, saving.
+- `js/k-story.js`: the living kingdom (2026-12-29): the Royal Court (visitors with choices, `EV`), the four groups and loyalty, taxes, named characters who remember you (`S.chars`), kingdom stages (`K.STAGES`), world crises (`CR`), treaties/trade routes (`S.pact`, `S.routes`, `K.peace`), artifacts (`K.ARTS`), the Chronicle (`S.chron`), extra ways to win (`K.WINS`) and their screens. Choices go through `K.cmd` (`court`, `tax`).
 - `js/k-ai.js`: the rival kings' brains: what to build next, saving up, training the army, using powers, attacking and retreating, raiding lairs.
 - `js/k-draw.js`: draws the map, buildings, units and minimap.
 - `js/k-ui.js`: title, HUD, build bar, info panel, modals, mouse/touch input, the game loop and the `window.__lkk` test hook.
