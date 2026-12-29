@@ -66,7 +66,8 @@
     return { t: r1(S.time), wn: S.waveN, wt: r1(S.waveT), sp: S.speed, pz: !!S.paused, over: S.over, diff: S.diff, nid: S.nextId, map, landN: S.landN, lairs: S.stats.lairs, kills: S.stats.kills,
       k: S.k.map(k => ({ f: k.f, name: k.name, short: k.short, col: k.col, roof: k.roof, style: k.human || k.f === 0 ? "player" : k.style, alive: k.alive, human: !!k.human || k.f === 0, res: Object.fromEntries(Object.entries(k.res).map(([a, b]) => [a, r1(b)])),
         rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts,
-        st: k.st && (k.human || k.f === 0) ? { mood: k.st.mood, rep: k.st.rep, tax: k.st.tax, loy: k.st.loy, court: k.st.court.map(c => ({ ...c, x: undefined })), flags: { company: k.st.flags.company, shrine: k.st.flags.shrine, council: k.st.flags.council } } : undefined })),
+        st: k.st && (k.human || k.f === 0) ? { mood: k.st.mood, rep: k.st.rep, tax: k.st.tax, loy: k.st.loy, court: k.st.court.map(c => ({ ...c, x: undefined })), flags: { company: k.st.flags.company, shrine: k.st.flags.shrine, council: k.st.flags.council }, spies: k.st.spies, ops: k.st.ops, captured: k.st.captured, intel: k.st.intel, biz: k.st.biz, bizGold: k.st.bizGold, loan: k.st.loan, lent: k.st.lent, contracts: k.st.contracts, mystery: k.st.mystery ? 1 : 0 } : undefined })),
+      prices: S.prices,
       chron: (S.chron || []).slice(-60), chars: (S.chars || []).filter(c => c.f < 3 && c.f >= 0 && (c.notes.length || c.role === "advisor")).slice(-40).map(c => ({ id: c.id, f: c.f, role: c.role, name: c.name, opinion: c.opinion, notes: c.notes.slice(-1), alive: c.alive })),
       crisis: S.crisis ? { id: S.crisis.id, t: r1(S.crisis.t) } : null, pact: S.pact, routes: S.routes, truceT: S.truceT, crisesDone: S.crisesDone,
       b: S.bld.map(b => ({ id: b.id, f: b.f, type: b.type, x: b.x, y: b.y, hp: Math.round(b.hp), maxhp: Math.round(b.maxhp), done: b.done, prog: r1(b.prog), q: b.q.map(q => ({ kind: q.kind, t: r1(q.t) })), workers: b.workers, want: b.want, lvl: b.lvl, up: b.up ? r1(b.up) : 0, god: b.god, noRes: b.noRes ? r1(b.noRes) : 0, fl: b.flooded ? 1 : 0 })),
@@ -87,7 +88,7 @@
     try { sessionStorage.setItem(SEAT, JSON.stringify({ code, token: r.token })); } catch (e) {}
     $("netErr") && ($("netErr").textContent = "Joining " + r.host + "'s game…"); guestLoop();
   }
-  N.send = c => { N.out.push(c); };
+  N.send = c => { if (c && c.a === "spy" && c.t !== undefined) { const me = N.seat, t = +c.t; c = { ...c, t: t === me ? 0 : t === 0 ? me : t }; } N.out.push(c); }; // kingdom numbers are turned round on a friend's screen
   function guestLoop() {
     clearTimeout(N.timer); if (!N.guest) return; N.timer = setTimeout(guestLoop, 200);
     if (N.busy) return; N.busy = true; const cmds = N.out.splice(0, 40);
@@ -108,6 +109,8 @@
     S.landN = [0, 1, 2, 3].map(f => (sn.landN || [])[m(f)] || 0);
     S.bld = sn.b.map(b => ({ ...b, f: b.f >= 0 && b.f < 3 ? m(b.f) : b.f, cd: 0, flooded: b.fl }));
     const mf = f => f === undefined || f === null || f < 0 || f > 2 ? f : m(f);
+    S.prices = sn.prices; const st0 = S.k[0] && S.k[0].st; if (st0) { // kingdom numbers inside the friend's court info are turned round too
+      if (st0.intel) { const o = {}; for (const key in st0.intel) o[mf(+key)] = st0.intel[key]; st0.intel = o; } (st0.ops || []).forEach(o => { o.tf = mf(o.tf); }); (st0.captured || []).forEach(c => { c.by = mf(c.by); }); (st0.lent || []).forEach(l => { l.to = mf(l.to); }); (st0.spies || []).forEach(sp => { if (sp.tf !== undefined) sp.tf = mf(sp.tf); }); }
     S.chron = (sn.chron || []).map(e => ({ ...e, f: mf(e.f) })); S.chars = (sn.chars || []).map(c => ({ ...c, f: mf(c.f) })); S.crisis = sn.crisis; S.truceT = sn.truceT; S.crisesDone = sn.crisesDone || [];
     const rk = o => { const r = {}; for (const key in o || {}) { const [a, b] = key.split("-").map(Number), x = mf(a), y = mf(b); r[x < y ? x + "-" + y : y + "-" + x] = o[key]; } return r; }; S.pact = rk(sn.pact); S.routes = rk(sn.routes);
     const old = new Map(S.units.map(u => [u.id, u]));

@@ -29,7 +29,7 @@
   K.WINS = {
     conquest: { name: "Conqueror", text: "Defeat both rival castles." },
     golden: { name: "Golden Age", text: "Become an Empire and keep your people's loyalty at 75 or more for 90 seconds." },
-    wealth: { name: "Merchant Monarch", text: "Run a trading company and hold 6,000 gold at once." },
+    wealth: { name: "Merchant Monarch", text: "Run a trading company or a bank, and hold 6,000 gold at once." },
     legend: { name: "Keeper of Legends", text: "Own 4 legendary artifacts." },
     peace: { name: "Peacemaker", text: "Have peace treaties with every rival kingdom at the same time, with fame of 80 or more." },
     unite: { name: "Uniter of the Realm", text: "Call the kings together against the Ancient Dragon, then defeat it." },
@@ -41,9 +41,9 @@
   const FIRST = ["Tam", "Wren", "Mira", "Odo", "Hessa", "Bram", "Lio", "Nell", "Elsa", "Garrick", "Pell", "Ysolde", "Fenn", "Rowan", "Ada", "Bertram", "Juna", "Kasimir", "Liesel", "Marek", "Orla", "Piet", "Runa", "Sable", "Tobin", "Una", "Vesna", "Wilmot", "Cora", "Dunstan", "Ivo", "Maud", "Osric", "Tilda", "Hugo", "Agnes"];
   const LAST = { farmer: ["Miller", "Barley", "Furrow", "Haybright", "Meadows"], merchant: ["Goldwater", "Cask", "Silverpenny", "Ledger", "Saltmarsh"], noble: ["of Highmoor", "of Ravensgate", "of Elmshire", "of Stonebrook", "of Wintervale", "of Ashby"],
     priest: ["of the Dawn", "the Kind", "of the Quiet Hill"], soldier: ["Ironhand", "Shieldbrook", "Oakheart", "Stonefist"], thief: ["Quickfingers", "the Fox", "Shadowstep"], wizard: ["the Grey", "Starweaver", "the Wanderer"],
-    advisor: ["Vale", "Thorne", "Ashcombe"], envoy: ["Swiftriver", "Larkspur", "Greymantle"], miner: ["Deepdelve", "Pickworth", "Coalby"], knight: ["Blackwood", "Redmane", "Ironvale"], steward: ["Goodbody", "Ladle"] };
-  const TITLE = { farmer: "Farmer", merchant: "Merchant", noble: "Lord", priest: "Sister", soldier: "Sergeant", thief: "", wizard: "", advisor: "Lord", envoy: "Envoy", miner: "Miner", knight: "Sir", steward: "Steward" };
-  const ROLE = { farmer: "a farmer", merchant: "a merchant", noble: "a noble", priest: "a priestess of the temple", soldier: "a soldier", thief: "a thief", wizard: "a wandering wizard", advisor: "your royal advisor", envoy: "an envoy", miner: "a miner", knight: "a captured knight", steward: "your steward" };
+    advisor: ["Vale", "Thorne", "Ashcombe"], envoy: ["Swiftriver", "Larkspur", "Greymantle"], miner: ["Deepdelve", "Pickworth", "Coalby"], knight: ["Blackwood", "Redmane", "Ironvale"], steward: ["Goodbody", "Ladle"], spy: ["Nightshade", "Whisper", "Ashveil", "Quietfoot", "Grey"], guild: ["Coinwright", "Brassbuckle", "Tallyman"], lender: ["Goldfinch", "Ledgerby"] };
+  const TITLE = { farmer: "Farmer", merchant: "Merchant", noble: "Lord", priest: "Sister", soldier: "Sergeant", thief: "", wizard: "", advisor: "Lord", envoy: "Envoy", miner: "Miner", knight: "Sir", steward: "Steward", spy: "", guild: "Guildmaster", lender: "Banker" };
+  const ROLE = { farmer: "a farmer", merchant: "a merchant", noble: "a noble", priest: "a priestess of the temple", soldier: "a soldier", thief: "a thief", wizard: "a wandering wizard", advisor: "your royal advisor", envoy: "an envoy", miner: "a miner", knight: "a captured knight", steward: "your steward", spy: "one of your spies", guild: "a guild master", lender: "a moneylender" };
 
   // ---------------- state helpers ----------------
   function init(S) {
@@ -389,7 +389,7 @@
       const s = st(S, f);
       s.court.forEach(c => { c.t -= dt; }); const gone = s.court.filter(c => c.t <= 0); if (gone.length) { s.court = s.court.filter(c => c.t > 0); gone.forEach(c => ignored(S, f, c)); }
       const due = s.later.filter(L2 => L2.at <= S.time); if (due.length) { s.later = s.later.filter(L2 => L2.at > S.time); due.forEach(L2 => happen(S, f, L2)); }
-      s.next -= dt; if (s.next <= 0) { s.next = 40 + rnd() * 35; if (s.court.length < 3) visitor(S, f, s, k); }
+      s.next -= dt; if (s.next <= 0) { s.next = (40 + rnd() * 35) * (s.biz && s.biz.inn ? 0.75 : 1); if (s.court.length < 3) visitor(S, f, s, k); }
       if (s.happyT > 0) s.happyT -= dt;
       if (s.promise && S.time > s.promise.until) { const ok = K.count(S, f, "tower") > s.promise.towers, ch = charOf(S, s.promise.who); mood(S, f, { folk: ok ? 10 : -14 }); remember(ch, ok ? 30 : -40, ok ? "You kept your promise." : "You broke your promise.");
         say(S, f, ok ? "You kept your promise! The villagers cheer for their new watchtower." : "You broke your promise to build a watchtower. The people are furious.", ok ? "good" : "bad"); s.promise = null; }
@@ -431,7 +431,7 @@
       if (s.low.temple >= 30) { s.low.temple = 0; for (const g in k.pcd) k.pcd[g] = (k.pcd[g] || 0) + 30; say(S, f, "The temple refuses to pray for you. Your altar powers are delayed.", "bad"); }
       // victories
       if (k.stage === 4 && loy >= 75) { s.goldenT = (s.goldenT || 0) + 2; if (s.goldenT >= 90) win(S, f, "golden"); } else s.goldenT = 0;
-      if (s.flags.company && k.res.gold >= 6000) win(S, f, "wealth");
+      if ((s.flags.company || (s.biz && s.biz.bank)) && k.res.gold >= 6000) win(S, f, "wealth");
       if ((k.arts || []).length >= 4) win(S, f, "legend");
       const others = S.k.filter(o => o.f !== f && o.alive); if (others.length && others.every(o => !human(S, o.f) && S.pact[pkey(f, o.f)] > S.time) && s.rep >= 80) win(S, f, "peace");
     }
@@ -470,6 +470,7 @@
   K.story.open = (S, f, id) => { init(S); return open(S, f, id); };
   K.story.startCrisis = (S, id) => { init(S); if (S.crisis) endCrisis(S); S.crisesDone.push(id); S.crisis = { id, t: CR[id].len }; CR[id].start(S); for (const k of S.k) if (k.alive) { if (human(S, k.f)) openCrisis(S, k.f, id); else if (CR[id].ai) CR[id].ai(S, k.f); } };
   K.story.EV = EV; K.story.CR = CR;
+  K.story.h = { st, mood, remember, chron, newChar, charOf, say, giveArt, freeArt, spawnRebels, makePact, breakPact, rivals, human, pkey, open, clamp, pick, esc, castleC, addVillagers, L };
   K.story.chron = chron; K.story.win = win; K.story.makePact = makePact;
   // called by the simulation
   K.story.lostBuilding = (S, b) => { if (b.f < 3 && human(S, b.f) && S.k[b.f].st) S.k[b.f].st.hurtT = S.time; };
@@ -477,7 +478,7 @@
   K.story.lair = (S, by) => { if (by >= 0 && by < 3) chron(S, by, S.k[by].name + " destroyed a monster lair.", "sword"); };
   K.story.progress = function (S, f) { const k = S.k[f], s = st(S, f), others = S.k.filter(o => o.f !== f && o.alive);
     return { conquest: (2 - others.length) + " of 2 rivals defeated", golden: K.STAGES[k.stage || 0].name + " · loyalty " + (s.loy || loyalty(s)) + (s.goldenT ? " · " + Math.floor(s.goldenT) + " of 90 s" : ""),
-      wealth: (s.flags.company ? "Company: yes" : "Company: not yet") + " · " + Math.floor(k.res.gold).toLocaleString("en-US") + " / 6,000 gold", legend: (k.arts || []).length + " of 4 artifacts",
+      wealth: (s.flags.company ? "Company: yes" : s.biz && s.biz.bank ? "Bank: yes" : "Company or bank: not yet") + " · " + Math.floor(k.res.gold).toLocaleString("en-US") + " / 6,000 gold", legend: (k.arts || []).length + " of 4 artifacts",
       peace: others.filter(o => S.pact[pkey(f, o.f)] > S.time).length + " of " + others.length + " treaties · fame " + Math.round(s.rep), unite: S.crisis && S.crisis.id === "dragon" ? (s.flags.council ? "The kings are united — now slay the dragon!" : "The dragon is awake!") : S.crisesDone && S.crisesDone.includes("dragon") ? "The dragon has come and gone" : "The dragon still sleeps…" }; };
 
   // ---------------- drawing ----------------
@@ -536,12 +537,12 @@
     court: '<path d="M6 21V9l6-5 6 5v12" fill="#c9a27a" stroke="#8a5a33" stroke-width="1.3"/><rect x="9" y="12" width="6" height="9" rx="1" fill="#e0433a"/><path d="M9 12l3-3 3 3" fill="#f5c45c"/>',
   };
   const svg = (k, sz) => '<svg viewBox="0 0 24 24" width="' + (sz || 18) + '" height="' + (sz || 18) + '" aria-hidden="true">' + (ic[k] || ic.scroll) + '</svg>';
-  K.story.icon = svg;
+  K.story.icon = svg; K.story.face = (look, seed, col) => face(look, seed, col);
   const RES_COL = { food: "#e8c84a", wood: "#a4703f", stone: "#9aa3ad", gold: "#f5c45c" };
   // a drawn portrait for each kind of visitor
   function face(look, seed, col) {
     const skin = ["#f3d2b3", "#e8b88f", "#c98f68", "#a46c4a", "#f6dcc4"][seed % 5], hair = ["#4a3020", "#2b2b2b", "#c98f3a", "#8a4a2a", "#ddd"][(seed >> 2) % 5];
-    const body = { farmer: "#8a6a4a", merchant: "#3a7a5a", noble: "#6a3a8a", priest: "#f1f1f1", soldier: "#7d8794", thief: "#3a3a4a", wizard: "#3a4a9a", advisor: "#5a2a3a", envoy: col || "#5d8fe0", miner: "#6b5d50", knight: "#9aa7b4", steward: "#a0522d" }[look] || "#777";
+    const body = { farmer: "#8a6a4a", merchant: "#3a7a5a", noble: "#6a3a8a", priest: "#f1f1f1", soldier: "#7d8794", thief: "#3a3a4a", spy: "#2f3550", wizard: "#3a4a9a", advisor: "#5a2a3a", envoy: col || "#5d8fe0", miner: "#6b5d50", knight: "#9aa7b4", steward: "#a0522d" }[look] || "#777";
     let hat = "";
     if (look === "noble" || look === "advisor") hat = '<path d="M26 22l4-8 5 6 5-8 5 8 5-6 4 8z" fill="#f5c45c" stroke="#c9962e"/>';
     else if (look === "wizard") hat = '<path d="M22 26L40 0l18 26z" fill="#3a4a9a"/><circle cx="36" cy="14" r="1.5" fill="#ffe08a"/><circle cx="44" cy="20" r="1.2" fill="#ffe08a"/>';
@@ -549,6 +550,7 @@
     else if (look === "soldier" || look === "knight") hat = '<path d="M24 30c0-12 7-18 16-18s16 6 16 18z" fill="#9aa7b4" stroke="#6b7684"/><rect x="38" y="10" width="4" height="8" fill="#e0433a"/>';
     else if (look === "farmer" || look === "miner") hat = '<ellipse cx="40" cy="20" rx="20" ry="5" fill="' + (look === "miner" ? "#c9962e" : "#d8b45a") + '"/><path d="M28 20c0-8 5-11 12-11s12 3 12 11z" fill="' + (look === "miner" ? "#c9962e" : "#d8b45a") + '"/>' + (look === "miner" ? '<circle cx="40" cy="14" r="3" fill="#fff6a6"/>' : "");
     else if (look === "merchant" || look === "envoy") hat = '<path d="M24 22c2-9 9-12 16-12s14 3 16 12z" fill="' + (look === "envoy" ? (col || "#5d8fe0") : "#2f5a44") + '"/><path d="M52 14c6-6 10-4 12-2-5 0-8 3-10 6z" fill="#e0433a"/>';
+    else if (look === "spy") hat = '<path d="M22 24c4-10 10-13 18-13s14 3 18 13z" fill="#2b2b3a"/><rect x="20" y="22" width="40" height="4" rx="2" fill="#2b2b3a"/>';
     else if (look === "thief") hat = '<path d="M22 34c0-16 8-22 18-22s18 6 18 22v20H22z" fill="#3a3a4a"/>';
     else if (look === "steward") hat = '<path d="M28 18c2-6 7-8 12-8s10 2 12 8z" fill="' + hair + '"/>';
     const mask = look === "thief" ? '<rect x="28" y="27" width="24" height="6" rx="3" fill="#222"/>' : "";
@@ -560,9 +562,11 @@
   function court(which) {
     const ui = K.ui, S = ui.state(); if (!S || !S.k[0]) return; init(S); const k = S.k[0], s = S.guest ? (k.st || { mood: {}, court: [], flags: {} }) : st(S, 0); if (which) tab = which;
     const n = (s.court || []).length;
-    const tabs = '<div class="ctabs">' + [["visitors", "Visitors" + (n ? " (" + n + ")" : "")], ["people", "Your people"], ["chron", "Chronicle"], ["wins", "Ways to win"]].map(([id, t]) => '<button data-tab="' + id + '" class="' + (tab === id ? "on" : "") + '">' + t + '</button>').join("") + '</div>';
+    const ext = K.story.tabs || [], ex = ext.find(e => e.id === tab);
+    const tabs = '<div class="ctabs">' + [["visitors", "Visitors" + (n ? " (" + n + ")" : "")], ["people", "Your people"]].concat(ext.map(e => [e.id, e.label(S, s)])).concat([["chron", "Chronicle"], ["wins", "Ways to win"]]).map(([id, t]) => '<button data-tab="' + id + '" class="' + (tab === id ? "on" : "") + '">' + t + '</button>').join("") + '</div>';
     let body = "";
-    if (tab === "visitors") {
+    if (ex) body = ex.body(S, k, s);
+    else if (tab === "visitors") {
       const c = (s.court || [])[0];
       if (!c) body = '<div class="cempty">' + svg("court", 48) + '<p>The throne room is quiet. Visitors come every minute or so — you will hear a bell.</p></div>';
       else { const rk = c.from >= 0 && S.k[c.from] ? S.k[c.from] : null;
@@ -592,6 +596,7 @@
     ui.modal('<h2>' + svg("court", 26) + ' The Royal Court</h2>' + tabs + '<div class="cbody">' + body + '</div>', [["Close", ui.close]]);
     const m = document.getElementById("modal"); m.querySelector(".mbox").classList.add("courtbox");
     m.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { K.sfx && K.sfx("click"); court(b.dataset.tab); });
+    if (ex && ex.bind) ex.bind(m, S, s, () => court());
     m.querySelectorAll("[data-tax]").forEach(b => b.onclick = () => { K.sfx && K.sfx("click"); ui.run({ a: "tax", v: +b.dataset.tax }); if (S.guest) setTimeout(() => court(), 450); else court(); });
     m.querySelectorAll("[data-opt]").forEach(b => b.onclick = () => { const c = s.court[0]; if (!c) return; K.sfx && K.sfx("click"); const r = ui.run({ a: "court", id: c.id, i: +b.dataset.opt }); if (r) ui.toast(r, "bad");
       if (S.guest) { m.querySelectorAll("[data-opt]").forEach(x => x.disabled = true); setTimeout(() => court(), 600); } else court(); });

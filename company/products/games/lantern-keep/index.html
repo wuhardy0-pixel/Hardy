@@ -81,6 +81,12 @@ body.lk-guest #pause,body.lk-guest #speed,body.lk-guest #goal{display:none}#room
 .chron{display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow:auto}.ce{display:grid;grid-template-columns:22px 74px 1fr;gap:6px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}.ce .tm{color:var(--soft);font-size:12px}
 .wins{display:flex;flex-direction:column;gap:6px}.win{display:flex;flex-direction:column;background:#fff8ea;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px}.win b{font-size:15px}.win em{color:#8a5a33;font-style:normal;font-weight:700}
 .many{font-size:11px;padding:2px 8px;margin-left:6px;vertical-align:1px}.many.on{background:#22325e;color:#fff}
+.spies{display:flex;flex-direction:column;gap:6px}.spy{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 8px;cursor:pointer;background:#fff8ea}.spy.on{border-color:#22325e;background:#e8ecf8}.spy.caught{opacity:.7;cursor:default;background:#f3e3e0}.spy .face{width:46px;height:46px;flex:none}.spy div{display:flex;flex-direction:column;font-size:13px}.spy em{font-style:normal;color:#5a4a35}.spy em button{font-size:11px;padding:1px 6px;margin-left:4px}
+.ops{display:flex;flex-direction:column;gap:6px}.op{border:1px solid var(--line);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;font-size:13px}.op span{color:var(--soft)}.op div{display:flex;gap:5px;flex-wrap:wrap}.op button{font-size:12px;padding:3px 9px}
+.intel{background:#eef3ff;border-radius:10px;padding:6px 9px;margin:4px 0;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.prices{display:flex;flex-direction:column;gap:5px}.pr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.pr b{min-width:70px}.pr button{font-size:12px;padding:3px 8px}.pr em{font-style:normal;font-size:11px;font-weight:700}.pr em.up{color:#c0392b}.pr em.dn{color:#3f8f4a}.rd{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 2px}
+.biz{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}.bz{border:1px solid var(--line);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;font-size:12px;background:#fff8ea}.bz b{font-size:14px}.bz span{color:var(--soft)}.bz .lv{color:#3f8f4a;font-size:12px}.bz button{font-size:12px;padding:3px 8px}.bz small{color:#b0632f}.bz em{color:#3f8f4a;font-style:normal}
+.ct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;margin:3px 0}.ct button{font-size:12px;padding:3px 9px}
 .msg.court{border-color:#c9962e;background:#fff3d6}
 @media(max-width:700px){#loyal em{display:none}.case .face{width:60px;height:60px}}
 </style>
@@ -100,6 +106,7 @@ body.lk-guest #pause,body.lk-guest #speed,body.lk-guest #goal{display:none}#room
 <script src="js/k-world.js"></script>
 <script src="js/k-sim.js"></script>
 <script src="js/k-story.js"></script>
+<script src="js/k-spy.js"></script>
 <script src="js/k-ai.js"></script>
 <script src="js/k-draw.js"></script>
 <script src="js/k-ui.js"></script>

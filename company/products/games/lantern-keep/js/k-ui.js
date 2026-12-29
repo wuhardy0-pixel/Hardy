@@ -146,7 +146,7 @@
     if (b.type === "herohall") { h += '<h4>Heroes</h4><div class="heroes">' + Object.entries(K.HERO).map(([key, H2]) => { const have = S.units.find(u => u.f === 0 && u.hero === key), fallen = (k.fallen || []).find(x => x.hero === key);
         return '<div class="hero">' + heroIcon(key) + '<div><b>' + H2.name + '</b><span>' + esc(H2.power) + ': ' + esc(H2.pdesc) + '</span><span>' + esc(H2.aura) + '</span>' + (have ? '<em>In your kingdom · level ' + have.lvl + '</em>' : fallen ? '<em>Back in ' + Math.ceil(fallen.t) + 's</em>' : '<button data-act="recruit" data-h="' + key + '" ' + (k.res.gold >= H2.gold ? "" : "disabled") + '>Recruit · ' + ICON.gold + H2.gold + '</button>') + '</div></div>'; }).join("") + '</div>'; }
     if (b.type === "altar") { if (!b.god) h += '<h4>Choose a god</h4>' + godPick(b); else { const G = K.GOD[b.god], cd = Math.ceil(k.pcd[b.god] || 0); h += '<p>' + godIcon(b.god) + ' <b>Blessing:</b> ' + esc(G.bless) + '</p><p><b>' + G.power + ':</b> ' + esc(G.pdesc) + '</p><div class="row"><button class="primary" data-act="power" data-g="' + b.god + '" ' + (cd > 0 ? "disabled" : "") + '>' + (cd > 0 ? "Ready in " + cd + "s" : "Call " + G.power) + '</button></div>'; } }
-    if (b.type === "market") { h += '<h4>Trade 100 for 50</h4><div class="trade">' + K.RES.map(a => K.RES.filter(c => c !== a).map(c => '<button data-act="trade" data-a="' + a + '" data-c="' + c + '" ' + (k.res[a] >= 100 ? "" : "disabled") + '>' + ICON[a] + '100 → ' + ICON[c] + '50</button>').join("")).join("") + '</div>'; }
+    if (b.type === "market") { if (K.econ) h += K.econ.marketHtml(S, k); h += '<h4>Swap 100 for 50</h4><div class="trade">' + K.RES.map(a => K.RES.filter(c => c !== a).map(c => '<button data-act="trade" data-a="' + a + '" data-c="' + c + '" ' + (k.res[a] >= 100 ? "" : "disabled") + '>' + ICON[a] + '100 → ' + ICON[c] + '50</button>').join("")).join("") + '</div>'; }
     if (b.type !== "castle") h += '<div class="row"><button data-act="demolish">Knock down (get 30% back)</button></div>';
     return h;
   }
@@ -170,6 +170,7 @@
     else if (a === "god") { run({ a: "god", b: o.id, g: d.g }); toast(K.GOD[d.g].name + " is blessing your kingdom!", "good"); }
     else if (a === "power") { const r = run({ a: "power", g: d.g }); if (r) toast(r, "bad"); }
     else if (a === "trade") run({ a: "trade", from: d.a, to: d.c });
+    else if (a === "mkt") { const r = run({ a: "mkt", r: d.r, buy: d.buy === "1" ? 1 : 0 }); if (r) toast(r, "bad"); }
     else if (a === "demolish") { if (confirm("Knock down this " + B[o.type].name.toLowerCase() + "?")) { run({ a: "demolish", b: o.id }); ui.sel = 0; } }
     else if (a === "defend") { run({ a: "army", o: { type: "defend" } }); toast("The army is defending home.", ""); }
     else if (a === "attackMode") { ui.mode = { kind: "attack", who: "army" }; hint(); }

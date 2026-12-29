@@ -16,6 +16,7 @@ Plain HTML + canvas, no build step, relative paths. Changes are live as soon as 
 - `js/k-world.js`: the 80×80 map maker (forests, rocks, gold, meadows, water, mountains, lairs), land claiming and path finding.
 - `js/k-sim.js`: the simulation: jobs, resources, building, people growing and leaving, fighting, monsters, heroes, powers, saving.
 - `js/k-story.js`: the living kingdom (2026-12-29): the Royal Court (visitors with choices, `EV`), the four groups and loyalty, taxes, named characters who remember you (`S.chars`), kingdom stages (`K.STAGES`), world crises (`CR`), treaties/trade routes (`S.pact`, `S.routes`, `K.peace`), artifacts (`K.ARTS`), the Chronicle (`S.chron`), extra ways to win (`K.WINS`) and their screens. Choices go through `K.cmd` (`court`, `tax`).
+- `js/k-spy.js`: spies and the economy (2026-12-29): spy network and missions (`K.OPS`), rival spies, market prices (`S.prices`), businesses (`K.BIZ`) incl. the Royal Bank, loans, lending to rivals, guild contracts; adds the Spies and Economy tabs to the Court (`K.story.tabs`). Orders: `hireSpy`, `spy`, `recall`, `biz`, `loan`, `repay`, `deliver`, `mkt`.
 - `js/k-ai.js`: the rival kings' brains: what to build next, saving up, training the army, using powers, attacking and retreating, raiding lairs.
 - `js/k-draw.js`: draws the map, buildings, units and minimap.
 - `js/k-ui.js`: title, HUD, build bar, info panel, modals, mouse/touch input, the game loop and the `window.__lkk` test hook.

@@ -178,6 +178,7 @@
     wavesStep(S, dt, D);
     raidStep(S, dt, D);
     K.story && K.story.step(S, dt);
+    K.econ && K.econ.step(S, dt);
     // 2026-12-29 Barbara: the "+0.6/s" next to food went down anyway. The old number left out food still being carried home and the
     // food each new person costs. Now we measure what really happened each second (smoothed) and show that.
     S.realT = (S.realT || 0) + dt; if (S.realT >= 1) { const w = S.realT; S.realT = 0;
@@ -411,7 +412,7 @@
   function raid(S, D, f) {
     const alive = [0, 1, 2].filter(i => S.k[i].alive && get(S, S.k[i].castle)); if (!alive.length) return null;
     if (f === undefined || !alive.includes(f)) { const w = alive.map(i => human(S, i) ? 3 : 1); let r = rnd() * w.reduce((x, y) => x + y, 0); f = alive[0]; for (let j = 0; j < alive.length; j++) { r -= w[j]; if (r <= 0) { f = alive[j]; break; } } } // players are picked more often; the computer kings defend badly
-    const k = S.k[f], hc = cen(get(S, k.castle)), n = S.waveN, mul = (D ? D.mon : 1) * (human(S, f) ? 1 : 0.6);
+    const k = S.k[f], hc = cen(get(S, k.castle)), n = S.waveN, mul = (D ? D.mon : 1) * (human(S, f) ? 1 : 0.6) * (K.econ ? K.econ.plantMul(S, f) : 1);
     let side = ["north", "east", "south", "west"][Math.floor(rnd() * 4)]; const dir = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }[side];
     // a spot outside their land, on that side
     let at = null; for (let r = 9; r < 30 && !at; r += 1.5) for (let tries = 0; tries < 6 && !at; tries++) {
@@ -478,6 +479,7 @@
       case "army": { const o = ord(c.o); if (!o) return ""; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } k.armyOrder = o.type === "move" ? { type: "hold", x: o.x, y: o.y } : { type: "defend" };
         S.units.forEach(v => { if (v.f === f && v.kind !== "villager" && !v.hero) v.order = { ...o }; }); return ""; }
       case "unit": { const o = ord(c.o); if (mineU && o) { u.order = o; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } } return ""; }
+      case "hireSpy": case "spy": case "recall": case "biz": case "loan": case "repay": case "deliver": case "mkt": return K.econ ? K.econ.cmd(S, f, c) : "";
       case "court": return K.decide ? K.decide(S, f, +c.id, +c.i) : "";
       case "tax": if (k.st && [0, 1, 2].includes(+c.v)) { k.st.tax = +c.v; } return "";
       case "chat": { const t = K.CHAT[+c.i]; if (t) msg(S, k.short + ": " + t, "chat"); return ""; }   // ready-made lines only, no typing
