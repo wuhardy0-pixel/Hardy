@@ -63,9 +63,9 @@
   function snapshot(S) {
     const fx = S.fx.filter(e => !e.sent && e.t < 0.3); fx.forEach(e => { e.sent = 1; });
     let map = ""; const t = S.map.t; if (!N.mapStr || N.mapN !== (S.dirtyN || 0)) { N.mapStr = Array.from(t).join(""); N.mapN = S.dirtyN || 0; } map = N.mapStr;
-    return { t: r1(S.time), wn: S.waveN, wt: r1(S.waveT), sp: S.speed, pz: !!S.paused, over: S.over, diff: S.diff, nid: S.nextId, map, landN: S.landN, lairs: S.stats.lairs, kills: S.stats.kills,
+    return { t: r1(S.time), calm: !!S.calm, wn: S.waveN, wt: r1(S.waveT), sp: S.speed, pz: !!S.paused, over: S.over, diff: S.diff, nid: S.nextId, map, landN: S.landN, lairs: S.stats.lairs, kills: S.stats.kills,
       k: S.k.map(k => ({ f: k.f, name: k.name, short: k.short, col: k.col, roof: k.roof, style: k.human || k.f === 0 ? "player" : k.style, alive: k.alive, human: !!k.human || k.f === 0, res: Object.fromEntries(Object.entries(k.res).map(([a, b]) => [a, r1(b)])),
-        rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts, heroes: k.heroes, look: k.look, bossKills: k.bossKills, kcd: k.kcd, fest: k.fest, festS: k.festS, wq: k.wq,
+        rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts, heroes: k.heroes, look: k.look, bossKills: k.bossKills, kcd: k.kcd, eq: k.eq, fest: k.fest, festS: k.festS, wq: k.wq,
         st: k.st && (k.human || k.f === 0) ? { mood: k.st.mood, rep: k.st.rep, tax: k.st.tax, loy: k.st.loy, court: k.st.court.map(c => ({ ...c, x: undefined })), flags: { company: k.st.flags.company, shrine: k.st.flags.shrine, council: k.st.flags.council }, spies: k.st.spies, ops: k.st.ops, captured: k.st.captured, intel: k.st.intel, biz: k.st.biz, bizGold: k.st.bizGold, loan: k.st.loan, lent: k.st.lent, contracts: k.st.contracts, mystery: k.st.mystery ? 1 : 0, exps: k.st.exps, items: k.st.items, spyWins: k.st.spyWins } : undefined })),
       prices: S.prices, mode: S.mode, sites: S.sites, spots: S.spots, trail: (!N.trailT || Date.now() - N.trailT > 3000) && K.life ? (N.trailT = Date.now(), K.life.pack(S.trail, 4)) : undefined,
       chron: (S.chron || []).slice(-60), chars: (S.chars || []).filter(c => c.f < 3 && c.f >= 0 && (c.notes.length || c.role === "advisor")).slice(-40).map(c => ({ id: c.id, f: c.f, role: c.role, name: c.name, opinion: c.opinion, notes: c.notes.slice(-1), alive: c.alive })),
@@ -103,7 +103,7 @@
     if (first) { S = N.S = { v: 1, mp: true, guest: true, map: { t: new Uint8Array(K.W * K.H), amt: new Float32Array(K.W * K.H) }, bld: [], units: [], shots: [], fx: [], msgs: [], goals: {}, stats: { lairs: 0, kills: 0, waves: 0, lost: 0 }, dirtyTiles: [], k: [] }; }
     // map: tiles that changed get redrawn
     const t = S.map.t, a = S.map.amt; for (let i = 0; i < t.length; i++) { const v = sn.map.charCodeAt(i) - 48; if (t[i] !== v) { t[i] = v; a[i] = K.DEPOSIT[v] ? 1 : 0; if (!first) S.dirtyTiles.push(i); } }
-    S.time = sn.t; S.waveN = sn.wn; S.waveT = sn.wt; S.speed = sn.sp; S.paused = sn.pz; S.diff = sn.diff; S.nextId = sn.nid; S.stats.lairs = sn.lairs; S.stats.kills = sn.kills; S.stats.waves = sn.wn - 1;
+    S.time = sn.t; S.calm = !!sn.calm; S.waveN = sn.wn; S.waveT = sn.wt; S.speed = sn.sp; S.paused = sn.pz; S.diff = sn.diff; S.nextId = sn.nid; S.stats.lairs = sn.lairs; S.stats.kills = sn.kills; S.stats.waves = sn.wn - 1;
     S.over = sn.over ? { ...sn.over, win: sn.over.winner === me } : null;
     S.k = []; for (const k of sn.k) S.k[m(k.f)] = { ...k, f: m(k.f), rate: k.rate || {}, pcd: k.pcd || {}, starve: 0, growT: 0 };
     S.landN = [0, 1, 2, 3].map(f => (sn.landN || [])[m(f)] || 0);

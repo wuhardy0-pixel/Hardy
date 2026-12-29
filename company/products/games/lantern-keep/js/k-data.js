@@ -50,6 +50,7 @@ K.U = {
 // up to 10 in line, and new recruits come from outside (if there is room) instead of taking your workers.
 K.EASY_TRAIN = { cost: 0.7, time: 0.6, queue: 10 };
 K.TROOPS = ["soldier", "spear", "archer", "healer", "knight", "rider", "mage", "catapult"];
+K.EQUIP = { max: 5, step: 0.15, cost: lvl => ({ gold: 50 * lvl }) }; // soldiers' weapons (+15% damage a level) and armour (+15% health a level), levels 1–5
 K.TOWER = { cost: { gold: 10 }, max: 5, dmg: [17, 50, 95, 145, 200] }; // watchtower levels 1–5: damage per arrow
 K.CAMP = { cost: { wood: 150, stone: 150, gold: 100 }, time: 20, fast: 0.7 }; // barracks → War Camp: riders, mages, catapults, and 30% quicker training
 K.RANKS = [0, 3, 7, 12];   // kills for ★ ★★ ★★★ — each star is +15% health and damage
