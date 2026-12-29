@@ -86,17 +86,19 @@
   K.warHorn = function (S, f) { const k = S.k[f]; if ((k.hornCd || 0) > 0) return "The horn is ready in " + Math.ceil(k.hornCd) + "s";
     const army = S.units.filter(u => u.f === f && u.hp > 0 && u.kind !== "villager"); if (!army.length) return "You have no army yet";
     k.hornT = K.HORN.len; k.hornCd = K.HORN.cd; army.filter((u, i) => i % 3 === 0).forEach(u => S.fx.push({ kind: "shout", x: u.x, y: u.y, t: 0, life: 1.4, text: ["Charge!", "Hyaa!", "For the king!", "Go go go!"][u.id % 4] }));
-    if (f === 0) { K.sfx && K.sfx("horn"); msg(S, "The war horn sounds! Your army charges!", "good"); } return ""; };
+    if (f === 0) K.sfx && K.sfx("horn"); if (human(S, f)) msg(S, "The war horn sounds! Your army charges!", "good", f); return ""; };
   K.recruit = function (S, f, hero) {
     const k = S.k[f], hall = S.bld.find(b => !b.dead && b.f === f && b.type === "herohall" && b.done), D = K.HERO[hero];
     if (!hall || k.res.gold < D.gold || S.units.some(u => u.f === f && u.hero === hero) || (k.fallen || []).some(x => x.hero === hero)) return false;
-    k.res.gold -= D.gold; const u = spawnUnit(S, f, "hero", cen(hall), hero); u.order = { type: "defend" }; if (f === 0) msg(S, D.name + " joins your kingdom!", "good"); return u;
+    k.res.gold -= D.gold; const u = spawnUnit(S, f, "hero", cen(hall), hero); u.order = { type: "defend" }; if (human(S, f)) msg(S, D.name + " joins your kingdom!", "good", f); return u;
   };
   K.setGod = (S, b, god) => { if (b.type !== "altar" || b.god) return false; if (S.bld.some(x => !x.dead && x.f === b.f && x.type === "altar" && x.god === god)) return false; b.god = god; return true; };
   K.hasGod = (S, f, god) => S.bld.some(b => !b.dead && b.f === f && b.type === "altar" && b.done && b.god === god);
   K.trade = function (S, f, from, to) { const k = S.k[f]; if (!K.count(S, f, "market") && f === 0) return false; if (k.res[from] < 100) return false; k.res[from] -= 100; k.res[to] += 50; return true; };
 
-  function msg(S, text, kind) { S.msgs.push({ text, kind: kind || "", t: S.time }); if (S.msgs.length > 30) S.msgs.shift(); K.onMsg && K.onMsg(text, kind); }
+  // f: only that kingdom's player sees it (undefined = everyone). 2026-12-29 multiplayer: friends' kingdoms get their own messages.
+  function msg(S, text, kind, f) { S.msgN = (S.msgN || 0) + 1; S.msgs.push({ text, kind: kind || "", t: S.time, f, n: S.msgN }); if (S.msgs.length > 30) S.msgs.shift(); if ((f === undefined || f === 0) && !K.quiet && !S.guest) K.onMsg && K.onMsg(text, kind); }
+  const human = (S, f) => f === 0 || !!(S.k[f] && S.k[f].human); K.human = human;
   K.msg = msg;
 
   // ---------------- powers ----------------
@@ -137,20 +139,23 @@
     if (v.hp <= 0) { if (v.type) kill(S, v); else { v.hp = 0; v.killedBy = byF; if (by && by.hero) { by.xp += v.boss ? 120 : v.f === 3 ? 10 : 15; levelCheck(S, by); if (by.hero === "ranger" && v.f === 3) S.k[by.f].res.gold += 3; } else if (by && U[by.kind] && by.kind !== "villager" && by.hp > 0) rankUp(S, by); } }
   }
   K.hurt = hurt;
-  function levelCheck(S, u) { while (u.xp >= u.lvl * 100) { u.xp -= u.lvl * 100; u.lvl++; u.maxhp *= 1.12; u.dmg *= 1.12; u.hp = u.maxhp; if (u.f === 0) msg(S, K.HERO[u.hero].name + " reached level " + u.lvl + "!", "good"); } }
+  function levelCheck(S, u) { while (u.xp >= u.lvl * 100) { u.xp -= u.lvl * 100; u.lvl++; u.maxhp *= 1.12; u.dmg *= 1.12; u.hp = u.maxhp; if (human(S, u.f)) msg(S, K.HERO[u.hero].name + " reached level " + u.lvl + "!", "good", u.f); } }
   function rankUp(S, u) { u.kills = (u.kills || 0) + 1; const r = K.RANKS.filter(n => u.kills >= n).length - 1; if (r > (u.rank || 0)) { u.rank = r; u.maxhp *= 1.15; u.dmg *= 1.15; u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.3);
-      S.fx.push({ kind: "shout", x: u.x, y: u.y, t: 0, life: 1.6, text: "★".repeat(r) + " Rank up!" }); if (u.f === 0 && r === 3) msg(S, "A " + U[u.kind].name.toLowerCase() + " became a ★★★ hero of the army!", "good"); } }
+      S.fx.push({ kind: "shout", x: u.x, y: u.y, t: 0, life: 1.6, text: "★".repeat(r) + " Rank up!" }); if (human(S, u.f) && r === 3) msg(S, "A " + U[u.kind].name.toLowerCase() + " became a ★★★ hero of the army!", "good", u.f); } }
   function kill(S, b, quiet) {
     if (b.dead) return; b.dead = true; b.hp = 0; const k = b.f < 3 ? S.k[b.f] : null;
     const c = cen(b); S.fx.push({ kind: "dust", x: c.x, y: c.y, t: 0, life: 0.9, r: B[b.type].size });
-    if (b.type === "lair") { const by = b.lastHitBy; if (by >= 0 && by < 3) { S.k[by].res.gold += K.LAIR_GOLD; if (by === 0) { S.stats.lairs++; msg(S, "You destroyed a monster lair! +" + K.LAIR_GOLD + " gold", "good"); } else msg(S, S.k[by].short + " destroyed a monster lair."); } }
+    if (b.type === "lair") { const by = b.lastHitBy; if (by >= 0 && by < 3) { S.k[by].res.gold += K.LAIR_GOLD; if (by === 0) S.stats.lairs++; if (human(S, by)) msg(S, "You destroyed a monster lair! +" + K.LAIR_GOLD + " gold", "good", by);
+      for (let o = 0; o < 3; o++) if (o !== by && human(S, o)) msg(S, S.k[by].short + " destroyed a monster lair.", "", o); } }
     else if (b.type === "castle") {
       k.alive = false; S.bld.forEach(x => { if (x.f === b.f && !x.dead) { x.dead = true; } }); S.units.forEach(u => { if (u.f === b.f) u.hp = 0; });
-      if (b.f === 0) { S.over = { win: false }; msg(S, "Your castle has fallen…", "bad"); }
-      else { const by = b.lastHitBy; msg(S, k.name + " has fallen" + (by === 0 ? " to your army!" : by === 3 ? " to the monsters!" : " to " + S.k[by].short + "!"), by === 0 ? "good" : "");
-        if (by >= 0 && by < 3 && S.k[by].alive) { K.RES.forEach(r => { S.k[by].res[r] += Math.floor(k.res[r] * 0.5); }); } }
-      if (S.k[0].alive && !S.k[1].alive && !S.k[2].alive) S.over = { win: true };
-    } else if (!quiet && b.f === 0) msg(S, "Your " + B[b.type].name.toLowerCase() + " was destroyed!", "bad");
+      const by = b.lastHitBy, who = by === 3 ? " to the monsters!" : by >= 0 && by < 3 ? " to " + S.k[by].short + "!" : "!";
+      for (let o = 0; o < 3; o++) if (human(S, o)) msg(S, o === b.f ? "Your castle has fallen…" : k.name + " has fallen" + (o === by ? " to your army!" : who), o === b.f ? "bad" : o === by ? "good" : "", o);
+      if (by >= 0 && by < 3 && by !== b.f && S.k[by].alive) { K.RES.forEach(r => { S.k[by].res[r] += Math.floor(k.res[r] * 0.5); }); }
+      if (!S.mp) { if (b.f === 0) S.over = { win: false, winner: -1 }; else if (S.k[0].alive && !S.k[1].alive && !S.k[2].alive) S.over = { win: true, winner: 0 }; }
+      else { const alive = S.k.filter(x => x.alive), hum = alive.filter(x => human(S, x.f)); // multiplayer: the game goes on until one kingdom is left (or no player is)
+        if (alive.length === 1) S.over = { win: alive[0].f === 0, winner: alive[0].f }; else if (!hum.length) S.over = { win: false, winner: -1 }; }
+    } else if (!quiet && human(S, b.f)) msg(S, "Your " + B[b.type].name.toLowerCase() + " was destroyed!", "bad", b.f);
     S.bld = S.bld.filter(x => !x.dead); K.claimLand(S); occ(S);
   }
 
@@ -169,16 +174,16 @@
     shotsStep(S, dt);
     wavesStep(S, dt, D);
     S.wildT = (S.wildT || 0) + dt; if (S.wildT >= K.WILD.every) { S.wildT = 0; const n = S.units.filter(u => u.wild && u.hp > 0).length; if (n < Math.min(K.WILD.max, K.WILD.start + S.waveN * 1.5)) spawnWild(S); }
-    for (const k of S.k) { for (const g in k.pcd) if (k.pcd[g] > 0) k.pcd[g] -= dt; if (k.hornT > 0) k.hornT -= dt; if (k.hornCd > 0) k.hornCd -= dt; if (k.ai && k.alive) { k.ai.t -= dt; if (k.ai.t <= 0) { k.ai.t = 1; K.think(S, k, D); } } }
+    for (const k of S.k) { for (const g in k.pcd) if (k.pcd[g] > 0) k.pcd[g] -= dt; if (k.hornT > 0) k.hornT -= dt; if (k.hornCd > 0) k.hornCd -= dt; if (k.ai && k.alive && !k.human) { k.ai.t -= dt; if (k.ai.t <= 0) { k.ai.t = 1; K.think(S, k, D); } } }
     // dead units leave
-    const before = S.units.length; S.units = S.units.filter(u => { if (u.hp > 0) return true; if (u.hero && S.k[u.f] && S.k[u.f].alive) { const k = S.k[u.f]; (k.fallen || (k.fallen = [])).push({ hero: u.hero, t: K.HERO_REVIVE, lvl: u.lvl, xp: u.xp }); if (u.f === 0) msg(S, K.HERO[u.hero].name + " has fallen! Back at the Hero Hall in " + K.HERO_REVIVE + " s.", "bad"); }
+    const before = S.units.length; S.units = S.units.filter(u => { if (u.hp > 0) return true; if (u.hero && S.k[u.f] && S.k[u.f].alive) { const k = S.k[u.f]; (k.fallen || (k.fallen = [])).push({ hero: u.hero, t: K.HERO_REVIVE, lvl: u.lvl, xp: u.xp }); if (human(S, u.f)) msg(S, K.HERO[u.hero].name + " has fallen! Back at the Hero Hall in " + K.HERO_REVIVE + " s.", "bad", u.f); }
       if (u.f === 0 && u.kind !== "villager" && !u.hero) S.stats.lost++; if (u.f === 3 && u.killedBy >= 0 && u.killedBy < 3) { S.k[u.killedBy].res.gold += M[u.kind].gold; if (u.killedBy === 0) S.stats.kills++; }
       S.fx.push({ kind: "poof", x: u.x, y: u.y, t: 0, life: 0.5 }); return false; });
     if (before !== S.units.length) S.idMap = null;
     S.fx = S.fx.filter(e => (e.t += dt) < e.life);
     // goals
     if (!S.goalT || S.time - S.goalT > 1) { S.goalT = S.time; const api = { k: S.k, units: S.units, stats: S.stats, waveN: S.waveN, count: (f, t) => K.count(S, f, t), land: f => S.landN[f] };
-      for (const g of K.GOALS) if (!S.goals[g.id] && g.test(api)) { S.goals[g.id] = 1; if (g.gold) S.k[0].res.gold += g.gold; msg(S, "Goal done: " + g.text + (g.gold ? " (+" + g.gold + " gold)" : ""), "goal"); K.sfx && K.sfx("goal"); } }
+      for (const g of K.GOALS) if (!S.goals[g.id] && g.test(api)) { S.goals[g.id] = 1; if (g.gold) S.k[0].res.gold += g.gold; msg(S, "Goal done: " + g.text + (g.gold ? " (+" + g.gold + " gold)" : ""), "goal", 0); K.sfx && K.sfx("goal"); } }
   };
 
   function economy(S, dt, D) {
@@ -204,14 +209,14 @@
         b.rpw = r / b.workers; k.rate[BD.res] += r; }   // 2026-12-28 the villagers now carry it home themselves (see gather)
       // eating and growing
       const eat = k.pop * K.EAT; k.res.food -= eat * dt; k.rate.food -= eat;
-      if (k.res.food < 0) { k.res.food = 0; k.starve += dt; if (k.starve > 10) { k.starve = 0; const v = vill[0]; if (v) { v.hp = 0; v.killedBy = -1; if (f === 0) msg(S, "Not enough food! A villager left your kingdom.", "bad"); } } } else k.starve = 0;
+      if (k.res.food < 0) { k.res.food = 0; k.starve += dt; if (k.starve > 10) { k.starve = 0; const v = vill[0]; if (v) { v.hp = 0; v.killedBy = -1; if (human(S, f)) msg(S, "Not enough food! A villager left your kingdom.", "bad", f); } } } else k.starve = 0;
       if (k.pop < k.cap && k.res.food >= K.GROW_FOOD) { k.growT += dt * (sun ? 1.2 : 1) * (f ? D.eco : 1); if (k.growT >= K.GROW_EVERY) { k.growT = 0; k.res.food -= K.GROW_FOOD; const c = get(S, k.castle); if (c) spawnUnit(S, f, "villager", cen(c)); } } else k.growT = Math.min(k.growT, K.GROW_EVERY - 0.5);
       if (sun) { for (const u of mine) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.006 * dt); for (const b of S.bld) if (b.f === f && b.done) b.hp = Math.min(b.maxhp, b.hp + b.maxhp * 0.004 * dt); }
       if (K.hasGod(S, f, "storm")) { k.stormT = (k.stormT || 0) + dt; if (k.stormT >= 6) { k.stormT = 0; const foes = S.units.filter(u => u.f === 3 && u.hp > 0 && (S.own[K.idx(Math.floor(u.x), Math.floor(u.y))] === f || nearOwn(S, f, u.x, u.y, 3)));
         const v = foes[Math.floor(rnd() * foes.length)]; if (v) { S.fx.push({ kind: "bolt", x: v.x, y: v.y, t: 0, life: 0.4 }); hurt(S, v, 70, f, null); } } }
       // fallen heroes come back
       (k.fallen || []).forEach(h => { h.t -= dt; }); const back = (k.fallen || []).filter(h => h.t <= 0); if (back.length) { k.fallen = k.fallen.filter(h => h.t > 0); const hall = S.bld.find(b => b.f === f && b.type === "herohall" && b.done);
-        if (hall) back.forEach(h => { const u = spawnUnit(S, f, "hero", cen(hall), h.hero); for (let i = 1; i < h.lvl; i++) { u.maxhp *= 1.12; u.dmg *= 1.12; } u.lvl = h.lvl; u.xp = h.xp; u.hp = u.maxhp; u.order = { type: "defend" }; if (f === 0) msg(S, K.HERO[h.hero].name + " is back!", "good"); }); }
+        if (hall) back.forEach(h => { const u = spawnUnit(S, f, "hero", cen(hall), h.hero); for (let i = 1; i < h.lvl; i++) { u.maxhp *= 1.12; u.dmg *= 1.12; } u.lvl = h.lvl; u.xp = h.xp; u.hp = u.maxhp; u.order = { type: "defend" }; if (human(S, f)) msg(S, K.HERO[h.hero].name + " is back!", "good", f); }); }
     }
   }
   function takeDeposit(S, kind, c, reach, want) {
@@ -225,7 +230,7 @@
     for (const b of S.bld) {
       const D = B[b.type];
       if (!b.done) { b.prog += dt; b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.85 * dt / D.build); if (b.prog >= D.build) { b.done = true; b.hp = Math.max(b.hp, D.hp * 0.95); if (b.f === 0) { K.sfx && K.sfx("done"); if (b.type === "altar" && !b.god) K.onAltar && K.onAltar(b); } } continue; }
-      if (b.up) { b.up -= dt; if (b.up <= 0) { b.up = 0; b.lvl = 1; b.maxhp = Math.round(D.hp * 1.4); b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.4); if (b.f === 0) { msg(S, "Your War Camp is ready: riders, battle mages and catapults!", "good"); K.sfx && K.sfx("done"); } } }
+      if (b.up) { b.up -= dt; if (b.up <= 0) { b.up = 0; b.lvl = 1; b.maxhp = Math.round(D.hp * 1.4); b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.4); if (human(S, b.f)) { msg(S, "Your War Camp is ready: riders, battle mages and catapults!", "good", b.f); K.sfx && K.sfx("done"); } } }
       if (b.type === "barracks" && b.q.length && !b.up) { const it = b.q[0]; it.t -= dt; if (it.t <= 0) {
           const v = S.units.filter(u => u.f === b.f && u.kind === "villager" && u.hp > 0).sort((p, q) => (!!p.job - !!q.job))[0];
           if (v) { b.q.shift(); const c = cen(b), Ud = U[it.kind]; Object.assign(v, { kind: it.kind, kills: 0, rank: 0, carry: null, g: null, working: false, hp: Ud.hp, maxhp: Ud.hp, dmg: Ud.dmg, range: Ud.range, rate: Ud.rate, speed: Ud.speed, job: 0, x: c.x, y: c.y + 1.2, path: null, order: { ...S.k[b.f].armyOrder } }); S.idMap = null; }
@@ -338,7 +343,7 @@
         let load = Math.min((b.rpw || 0) * (S.time - g.t0), (b.rpw || 0) * 40), got = load;
         if (BD.needs) { const i = g.spot.ti, a = S.map.amt; if (i >= 0 && S.map.t[i] === BD.needs && a[i] > 0) { got = Math.min(a[i], load); a[i] = a[i] - got < 0.01 ? 0 : a[i] - got; if (!a[i]) { S.map.t[i] = T.GRASS; S.dirtyTiles.push(i); S.dirtyN = (S.dirtyN || 0) + 1; } }
           else got = takeDeposit(S, BD.needs, c, BD.reach, load); }
-        k.res[BD.res] += got; if (u.f === 0 && got >= 0.5) S.fx.push({ kind: "txt", x: dx, y: dy - 0.6, t: 0, life: 1.1, text: "+" + Math.round(got), res: BD.res });
+        k.res[BD.res] += got; if (got >= 0.5 && human(S, u.f)) S.fx.push({ kind: "txt", f: u.f, x: dx, y: dy - 0.6, t: 0, life: 1.1, text: "+" + Math.round(got), res: BD.res });
         u.g = null; u.carry = null;
       } else moveTo(S, u, dx, dy, dt, 0.8);
     }
@@ -398,5 +403,31 @@
     return null;
   }
   K.spawnWild = spawnWild;
+  // 2026-12-29 multiplayer: everything a king can order, as one command object. The UI on the host and the friends' orders both come here.
+  K.cmd = function (S, f, c) {
+    if (!c || typeof c !== "object" || !S.k[f] || !S.k[f].alive) return "";
+    const k = S.k[f], b = c.b ? get(S, +c.b) : null, mineB = b && !b.dead && b.f === f, u = c.u ? get(S, +c.u) : null, mineU = u && u.hp > 0 && u.f === f;
+    const ord = o => { if (!o || typeof o !== "object") return null; if (o.type === "attack") { const t = get(S, +o.tid); return t ? { type: "attack", tid: t.id } : null; }
+      if (o.type === "move" || o.type === "hold") return { type: o.type, x: Math.max(0, Math.min(W, +o.x || 0)), y: Math.max(0, Math.min(H, +o.y || 0)) }; return { type: "defend" }; };
+    switch (c.a) {
+      case "place": return K.place(S, f, String(c.t), Math.floor(+c.x), Math.floor(+c.y)) ? "" : "Can't build there";
+      case "queue": return mineB && K.queue(S, b, String(c.k)) ? "" : "Can't train that now";
+      case "recruit": return K.recruit(S, f, String(c.h)) ? "" : "Can't recruit now";
+      case "god": return mineB && K.setGod(S, b, String(c.g)) ? "" : "";
+      case "power": return K.usePower(S, f, String(c.g));
+      case "hpower": return mineU ? K.heroPower(S, u) : "";
+      case "trade": return K.trade(S, f, String(c.from), String(c.to)) ? "" : "";
+      case "demolish": if (mineB) K.demolish(S, b); return "";
+      case "camp": return mineB && K.upgradeCamp(S, b) ? "" : "Not enough to upgrade yet.";
+      case "horn": return K.warHorn(S, f);
+      case "want": if (mineB && B[b.type].workers) { if (c.v === null || c.v === undefined) delete b.want; else b.want = Math.max(0, Math.min(B[b.type].workers, Math.round(+c.v) || 0)); k.jobT = 0; } return "";
+      case "wantAuto": S.bld.forEach(x => { if (x.f === f) delete x.want; }); k.jobT = 0; return "";
+      case "army": { const o = ord(c.o); if (!o) return ""; k.armyOrder = o.type === "move" ? { type: "hold", x: o.x, y: o.y } : { type: "defend" };
+        S.units.forEach(v => { if (v.f === f && v.kind !== "villager" && !v.hero) v.order = { ...o }; }); return ""; }
+      case "unit": { const o = ord(c.o); if (mineU && o) u.order = o; return ""; }
+      case "chat": { const t = K.CHAT[+c.i]; if (t) msg(S, k.short + ": " + t, "chat"); return ""; }   // ready-made lines only, no typing
+    }
+    return "";
+  };
   K.spawnUnit = spawnUnit; K.addB = addB; K.occRefresh = occ; K.killB = kill; K.nearestBld = nearestBld; K.enemyClusterNear = enemyClusterNear; K.nearOwn = nearOwn;
 })();

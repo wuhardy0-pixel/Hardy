@@ -122,3 +122,6 @@ K.GOALS = [
   { id: "rival", text: "Defeat a rival kingdom", test: s => !s.k[1].alive || !s.k[2].alive, gold: 300 },
   { id: "king", text: "Defeat both rivals and become High King", test: s => !s.k[1].alive && !s.k[2].alive, gold: 0 },
 ];
+
+// multiplayer: quick messages friends can send (no free typing)
+K.CHAT = ["Hello!", "Help me!", "Let's attack together!", "Watch out, monsters!", "Nice one!", "Thank you!", "Let's be friends!", "I'm coming for you!", "Good game!"];

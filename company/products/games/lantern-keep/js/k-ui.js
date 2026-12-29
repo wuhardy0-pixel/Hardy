@@ -6,6 +6,8 @@
   let S = null, cv, cx, mini, mcx, last = 0, acc = 0, hudT = 0, panelSig = "", panelHold = 0, saveT = 0;
   const cam = { x: 0, y: 0, z: 1 }, view = { w: 0, h: 0 }, ui = { sel: 0, place: null, ghost: null, mode: null, target: null };
   window.__lkk = { state: () => S, ui, cam, K };   // test hook
+  // every order goes through here: on your own game (or as host) it happens now; as a friend in someone's game it is sent to the host
+  const run = c => { if (K.net && K.net.guest) { K.net.send(c); if (c.a === "want" || c.a === "wantAuto") { K.quiet = true; K.cmd(S, 0, c); K.quiet = false; } return ""; } return K.cmd(S, 0, c); };
 
   // ---------- sounds (made in code; the page mute button covers them) ----------
   let AC = null; const ac = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === "suspended") AC.resume(); return AC; };
@@ -39,10 +41,11 @@
     $("title").classList.add("on"); $("game").classList.remove("on");
     let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || "null"); } catch (e) {}
     const ok = saved && !saved.over;
-    $("titleBtns").innerHTML = (ok ? '<button class="big" id="tCont">Continue your kingdom</button>' : "") + '<div class="diffs">' + Object.entries(K.DIFF).map(([k, d]) => '<button class="' + (ok ? "" : "big") + '" data-diff="' + k + '">New kingdom · ' + d.name + '</button>').join("") + '</div><button id="tHow">How to play</button>';
+    $("titleBtns").innerHTML = (ok ? '<button class="big" id="tCont">Continue your kingdom</button>' : "") + '<div class="diffs">' + Object.entries(K.DIFF).map(([k, d]) => '<button class="' + (ok ? "" : "big") + '" data-diff="' + k + '">New kingdom · ' + d.name + '</button>').join("") + '</div><button id="tHow">How to play</button><button class="big friends" id="tFriends">Play with friends</button>';
     if (ok) $("tCont").onclick = () => start(K.load(saved));
     document.querySelectorAll("[data-diff]").forEach(b => b.onclick = () => { if (ok && !confirm("Start a new kingdom? Your saved kingdom will be replaced.")) return; start(K.newGame(b.dataset.diff)); });
-    $("tHow").onclick = howTo;
+    $("tHow").onclick = howTo; $("tFriends").onclick = () => K.net.menu();
+    if (K.net && (K.net.host || K.net.guest)) K.net.leave();
   }
   function howTo() { modal('<h2>How to rule Lantern Keep</h2><ul class="how">'
     + '<li>' + ICON.people + '<span><b>People</b> arrive at your castle when there is room and food. Build <b>houses</b> for room and <b>farms</b> for food. Everyone eats!</span></li>'
@@ -55,6 +58,7 @@
     + '<li>' + ICON.monster + '<span><b>Monsters</b> come out of their lairs every minute or so and attack every kingdom. Destroy a lair for gold.</span></li>'
     + '<li>' + ICON.monster + '<span><b>Wild monsters</b> live out in the wild: boars and spiders in the woods, rock crabs in the rocks, bog trolls by the water. They bite anyone who comes close, so guard your woodcutters. Beat them for gold.</span></li>'
     + '<li>' + ICON.crown + '<span><b>Two rival kingdoms</b> grow, build and attack too. Defeat both castles to become <b>High King</b>. If your castle falls, you lose.</span></li>'
+    + '<li>' + ICON.crown + '<span><b>Play with friends:</b> on the title screen one player hosts and gets a 4-letter code. Friends type it in and each rules a rival kingdom (the computer plays the rest). Tap the code button at the top for quick messages.</span></li>'
     + '</ul><p class="sub">Drag to move the map, scroll or pinch to zoom, Space to pause.</p>', [["Got it", close]]); }
 
   // ---------- start ----------
@@ -64,7 +68,8 @@
     ui.sel = 0; ui.place = null; ui.ghost = null; ui.mode = null; buildBar(); panel(true); save();
     if (!S.time) setTimeout(() => toast("Welcome, Your Majesty! Build houses and farms so people come to live here.", "goal"), 600);
   }
-  function save() { if (!S) return; try { localStorage.setItem(SAVE, K.saveable(S)); } catch (e) {} }
+  // games with friends are not saved
+  function save() { if (!S || S.mp) return; try { localStorage.setItem(SAVE, K.saveable(S)); } catch (e) {} }
   addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
 
   // ---------- layout ----------
@@ -97,8 +102,8 @@
     $("powers").innerHTML = gods.map(gg => { const cd = Math.ceil(k.pcd[gg] || 0); return '<button class="pw' + (cd > 0 ? " cd" : "") + '" data-god="' + gg + '" title="' + esc(K.GOD[gg].power + ": " + K.GOD[gg].pdesc) + '">' + godIcon(gg) + '<span>' + (cd > 0 ? cd + "s" : K.GOD[gg].power) + '</span></button>'; }).join("")
       + heroes.map(u => { const cd = Math.ceil(u.pcd || 0); return '<button class="pw hero' + (ui.sel === u.id ? " on" : "") + '" data-hero="' + u.id + '" title="' + esc(K.HERO[u.hero].name) + '">' + heroIcon(u.hero) + '<i style="width:' + (u.hp / u.maxhp * 100) + '%"></i><span>' + (cd > 0 ? cd + "s" : "Power") + '</span></button>'; }).join("")
       + (k.fallen || []).map(h => '<button class="pw hero dead" disabled>' + heroIcon(h.hero) + '<span>' + Math.ceil(h.t) + 's</span></button>').join("");
-    document.querySelectorAll("[data-god]").forEach(b => b.onclick = () => { const r2 = K.usePower(S, 0, b.dataset.god); if (r2) toast(r2, "bad"); hud(); });
-    document.querySelectorAll("[data-hero]").forEach(b => b.onclick = () => { const u = K.get(S, +b.dataset.hero); if (!u) return; if (ui.sel === u.id) { const r2 = K.heroPower(S, u); if (r2) toast(r2, "bad"); } else { ui.sel = u.id; centerOn(u.x, u.y); panel(true); } hud(); });
+    document.querySelectorAll("[data-god]").forEach(b => b.onclick = () => { const r2 = run({ a: "power", g: b.dataset.god }); if (r2) toast(r2, "bad"); hud(); });
+    document.querySelectorAll("[data-hero]").forEach(b => b.onclick = () => { const u = K.get(S, +b.dataset.hero); if (!u) return; if (ui.sel === u.id) { const r2 = run({ a: "hpower", u: u.id }); if (r2) toast(r2, "bad"); } else { ui.sel = u.id; centerOn(u.x, u.y); panel(true); } hud(); });
     paintBuild();
   }
   function centerOn(x, y) { cam.x = x * TILE - view.w / cam.z / 2; cam.y = y * TILE - view.h / cam.z / 2; clampCam(); }
@@ -152,32 +157,32 @@
   }
   function act(a, o, d) {
     const k = S.k[0]; K.sfx("click");
-    if (a === "train") K.queue(S, o, d.k);
-    else if (a === "recruit") { const u = K.recruit(S, 0, d.h); if (u) { ui.sel = u.id; } }
-    else if (a === "god") { K.setGod(S, o, d.g); toast(K.GOD[d.g].name + " is blessing your kingdom!", "good"); }
-    else if (a === "power") { const r = K.usePower(S, 0, d.g); if (r) toast(r, "bad"); }
-    else if (a === "trade") K.trade(S, 0, d.a, d.c);
-    else if (a === "demolish") { if (confirm("Knock down this " + B[o.type].name.toLowerCase() + "?")) { K.demolish(S, o); ui.sel = 0; } }
-    else if (a === "defend") { k.armyOrder = { type: "defend" }; S.units.forEach(u => { if (u.f === 0 && u.kind !== "villager" && !u.hero) u.order = { type: "defend" }; }); toast("The army is defending home.", ""); }
+    if (a === "train") run({ a: "queue", b: o.id, k: d.k });
+    else if (a === "recruit") { run({ a: "recruit", h: d.h }); const u = S.units.find(u => u.f === 0 && u.hero === d.h); if (u) ui.sel = u.id; }
+    else if (a === "god") { run({ a: "god", b: o.id, g: d.g }); toast(K.GOD[d.g].name + " is blessing your kingdom!", "good"); }
+    else if (a === "power") { const r = run({ a: "power", g: d.g }); if (r) toast(r, "bad"); }
+    else if (a === "trade") run({ a: "trade", from: d.a, to: d.c });
+    else if (a === "demolish") { if (confirm("Knock down this " + B[o.type].name.toLowerCase() + "?")) { run({ a: "demolish", b: o.id }); ui.sel = 0; } }
+    else if (a === "defend") { run({ a: "army", o: { type: "defend" } }); toast("The army is defending home.", ""); }
     else if (a === "attackMode") { ui.mode = { kind: "attack", who: "army" }; hint(); }
     else if (a === "moveMode") { ui.mode = { kind: "move", who: "army" }; hint(); }
     else if (a === "attackThis") orderAttack("army", o);
     else if (a === "heroAttack") orderAttack(+d.u, o);
-    else if (a === "hpower") { const r = K.heroPower(S, o); if (r) toast(r, "bad"); }
+    else if (a === "hpower") { const r = run({ a: "hpower", u: o.id }); if (r) toast(r, "bad"); }
     else if (a === "uMove") { ui.mode = { kind: "move", who: o.id }; hint(); }
     else if (a === "uAttack") { ui.mode = { kind: "attack", who: o.id }; hint(); }
-    else if (a === "uDefend") { o.order = { type: "defend" }; }
-    else if (a === "camp") { if (!K.upgradeCamp(S, o)) toast("Not enough to upgrade yet.", "bad"); }
-    else if (a === "horn") { const r = K.warHorn(S, 0); if (r) toast(r, "bad"); }
+    else if (a === "uDefend") run({ a: "unit", u: o.id, o: { type: "defend" } });
+    else if (a === "camp") { const r = run({ a: "camp", b: o.id }); if (r) toast(r, "bad"); }
+    else if (a === "horn") { const r = run({ a: "horn" }); if (r) toast(r, "bad"); }
     else if (a === "wless" || a === "wmore") { setWant(o, a === "wmore" ? 1 : -1); }
-    else if (a === "wauto") { delete o.want; S.k[0].jobT = 0; }
+    else if (a === "wauto") run({ a: "want", b: o.id, v: null });
     panel(true); hud();
   }
   function orderAttack(who, t) {
     const ord = { type: "attack", tid: t.id }; ui.target = { x: t.type ? K.cen(t).x : t.x, y: t.type ? K.cen(t).y : t.y, until: Date.now() + 1500 };
     if (who === "army") { const army = S.units.filter(u => u.f === 0 && u.kind !== "villager" && !u.hero); if (!army.length) { toast("You have no soldiers yet. Build barracks and train some!", "bad"); return; }
-      S.k[0].armyOrder = { type: "defend" }; army.forEach(u => { u.order = { ...ord }; }); toast("Your army of " + army.length + " is marching!", "good"); }
-    else { const u = K.get(S, who); if (u) u.order = ord; }
+      run({ a: "army", o: ord }); toast("Your army of " + army.length + " is marching!", "good"); }
+    else run({ a: "unit", u: who, o: ord });
     ui.mode = null; hint();
   }
 
@@ -186,13 +191,13 @@
   K.onMsg = (t, k) => toast(t, k);
   K.onAltar = b => { ui.sel = b.id; panel(true); toast("Your altar is ready. Choose a god!", "goal"); };
   function modal(html, btns) { const m = $("modal"); m.innerHTML = '<div class="mbox">' + html + '<div class="row end">' + btns.map((b, i) => '<button class="' + (i === btns.length - 1 ? "big" : "") + '" data-m="' + i + '">' + b[0] + '</button>').join("") + '</div></div>'; m.classList.add("on");
-    m.querySelectorAll("[data-m]").forEach(b => b.onclick = () => btns[+b.dataset.m][1]()); if (S) S.paused = true; }
-  function close() { $("modal").classList.remove("on"); if (S && !S.over) S.paused = false; }
+    m.querySelectorAll("[data-m]").forEach(b => b.onclick = () => btns[+b.dataset.m][1]()); if (S && !S.mp) S.paused = true; }   // with friends the game never stops for one player's window
+  function close() { $("modal").classList.remove("on"); if (S && !S.over && !S.mp) S.paused = false; }
   function kingdoms() { const rows = S.k.map(k => { const army = S.units.filter(u => u.f === k.f && u.kind !== "villager").length;
-      return '<tr class="' + (k.f === 0 ? "me" : "") + '"><td><i class="dot" style="background:' + k.col + '"></i>' + esc(k.name) + (k.alive ? "" : " <em>(fallen)</em>") + (k.style !== "player" ? '<small>' + esc(K.RIVALS[k.f - 1].say) + '</small>' : "") + '</td><td>' + (k.alive ? k.pop : 0) + '</td><td>' + (k.alive ? S.landN[k.f] : 0) + '</td><td>' + (k.alive ? army : 0) + '</td><td>' + (k.alive ? S.bld.filter(b => b.f === k.f).length : 0) + '</td></tr>'; }).join("");
+      return '<tr class="' + (k.f === 0 ? "me" : "") + '"><td><i class="dot" style="background:' + k.col + '"></i>' + esc(k.name) + (k.alive ? "" : " <em>(fallen)</em>") + (k.style !== "player" && !k.human && K.RIVALS[k.f - 1] ? '<small>' + esc(K.RIVALS[k.f - 1].say) + '</small>' : "") + '</td><td>' + (k.alive ? k.pop : 0) + '</td><td>' + (k.alive ? S.landN[k.f] : 0) + '</td><td>' + (k.alive ? army : 0) + '</td><td>' + (k.alive ? S.bld.filter(b => b.f === k.f).length : 0) + '</td></tr>'; }).join("");
     modal('<h2>The kingdoms</h2><table class="kt"><thead><tr><th>Kingdom</th><th>People</th><th>Land</th><th>Army</th><th>Buildings</th></tr></thead><tbody>' + rows + '</tbody></table><p class="sub">Monster lairs left: ' + S.bld.filter(b => b.type === "lair").length + ' · waves survived: ' + (S.waveN - 1) + '</p>', [["Close", close]]); }
   // ---------- jobs: the king chooses how many people work where (2026-12-28) ----------
-  function setWant(b, d) { const D = B[b.type], cur = b.want !== undefined ? Math.min(b.want, D.workers) : D.workers; b.want = Math.max(0, Math.min(D.workers, cur + d)); S.k[0].jobT = 0; }
+  function setWant(b, d) { const D = B[b.type], cur = b.want !== undefined ? Math.min(b.want, D.workers) : D.workers; run({ a: "want", b: b.id, v: Math.max(0, Math.min(D.workers, cur + d)) }); }
   const JOBS = ["farm", "lumber", "quarry", "goldmine"];
   function jobs() {
     const k = S.k[0], mine = S.bld.filter(b => b.f === 0 && b.done && B[b.type].workers), vill = S.units.filter(u => u.f === 0 && u.kind === "villager").length;
@@ -205,15 +210,16 @@
       + (types.length ? '<table class="jt"><thead><tr><th>Workplace</th><th>Now</th><th>Wanted</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p>You have no farms, camps, quarries or mines yet. Build some first!</p>')
       + '<p>' + ICON.people + ' Villagers: <b>' + vill + '</b> · jobs wanted: <b>' + wanted + '</b> · ' + (vill > wanted ? '<b>' + (vill - wanted) + '</b> resting at home' : vill < wanted ? '<em>' + (wanted - vill) + ' jobs will stay empty — build houses and farms for more people</em>' : "everyone has a job") + '</p>'
       + '<p class="sub">Tip: tap one building to change only that one.' + (manual ? "" : " Right now your people choose for themselves (food first when it runs low).") + '</p>',
-      (manual ? [["Let them choose", () => { mine.forEach(b => { delete b.want; }); k.jobT = 0; jobs(); }]] : []).concat([["Done", close]]));
+      (manual ? [["Let them choose", () => { run({ a: "wantAuto" }); jobs(); }]] : []).concat([["Done", close]]));
     $("modal").querySelectorAll("[data-j]").forEach(btn => btn.onclick = () => { K.sfx("click"); const t = btn.dataset.j, d = +btn.dataset.d, list = mine.filter(b => b.type === t);
-      list.forEach(b => { if (b.want === undefined) b.want = B[t].workers; }); // first change: take the current plan as the starting point
+      list.forEach(b => { if (b.want === undefined) run({ a: "want", b: b.id, v: B[t].workers }); }); // first change: take the current plan as the starting point
       const pick = d > 0 ? list.filter(b => b.want < B[t].workers).sort((p, q) => p.want - q.want)[0] : list.filter(b => b.want > 0).sort((p, q) => q.want - p.want)[0];
       if (pick) setWant(pick, d); jobs(); });
   }
   function goals() { modal('<h2>Goals</h2><ul class="goals">' + K.GOALS.map(g => '<li class="' + (S.goals[g.id] ? "done" : "") + '">' + (S.goals[g.id] ? "✓" : "○") + ' ' + esc(g.text) + (g.gold ? ' <small>+' + g.gold + ' gold</small>' : "") + '</li>').join("") + '</ul>', [["Close", close]]); }
   function menu() { modal('<h2>Lantern Keep</h2><p class="sub">Your kingdom saves by itself.</p>', [["How to play", howTo], ["Title screen", () => { close(); save(); title(); }], ["Keep playing", close]]); }
   function ending() { const w = S.over.win; save();
+    if (S.mp) { const wk = S.over.winner >= 0 && S.k[S.over.winner]; modal('<h2>' + (w ? "You are the High King!" : "The game is over") + '</h2><p>' + (w ? "Every other kingdom has fallen. The land is yours!" : wk ? esc(wk.name) + " is the last kingdom standing." : "No kingdom is left standing.") + '</p>', [["Title screen", () => { close(); K.net.leave(); title(); }]]); return; }
     modal('<h2>' + (w ? "You are the High King!" : "Your castle has fallen") + '</h2><p>' + (w ? "Both rival kingdoms have fallen and the land is yours." : "Monsters or a rival kingdom broke through. Try building more towers, an army and an altar earlier.") + '</p><p class="sub">Time: ' + Math.floor(S.time / 60) + ' min · waves survived: ' + (S.waveN - 1) + ' · monsters defeated: ' + S.stats.kills + ' · lairs destroyed: ' + S.stats.lairs + '</p>',
       [["Title screen", () => { close(); try { localStorage.removeItem(SAVE); } catch (e) {} title(); }], ["New kingdom", () => { close(); start(K.newGame(S.diff)); }]]); }
 
@@ -229,16 +235,16 @@
     if (ui.place) { const D = B[ui.place], x = Math.floor(w.x - D.size / 2 + 0.5), y = Math.floor(w.y - D.size / 2 + 0.5), c = K.canPlace(S, 0, ui.place, x, y);
       if (touch && (!ui.ghost || ui.ghost.x !== x || ui.ghost.y !== y)) { ui.ghost = { type: ui.place, x, y, ok: c.ok, why: c.why }; hint(); return; }
       if (!c.ok) { toast(c.why, "bad"); return; } if (!K.afford(S.k[0], D.cost)) { toast("Not enough " + Object.keys(D.cost).find(r => S.k[0].res[r] < D.cost[r]) + "!", "bad"); return; }
-      const b = K.place(S, 0, ui.place, x, y); if (b) { ui.ghost = touch ? null : ui.ghost; if (!K.afford(S.k[0], D.cost) || ui.place === "altar" || ui.place === "herohall" || ui.place === "castle") stopPlacing(); else hint(); } return; }
+      const r = run({ a: "place", t: ui.place, x, y }); if (!r) { ui.ghost = touch ? null : ui.ghost; if (!K.afford(S.k[0], D.cost) || ui.place === "altar" || ui.place === "herohall" || ui.place === "castle") stopPlacing(); else hint(); } return; }
     const o = pick(w);
     if (ui.mode) { const m = ui.mode;
       if (m.kind === "attack") { if (o && o.f !== 0 && (o.type || o.hp > 0)) orderAttack(m.who, o); else toast("Tap an enemy or a monster lair.", "bad"); return; }
       if (m.kind === "move") { const ord = { type: "move", x: w.x, y: w.y }; ui.target = { x: w.x, y: w.y, until: Date.now() + 1200 };
-        if (m.who === "army") { S.k[0].armyOrder = { type: "hold", x: w.x, y: w.y }; S.units.forEach(u => { if (u.f === 0 && u.kind !== "villager" && !u.hero) u.order = { ...ord }; }); } else { const u = K.get(S, m.who); if (u) u.order = ord; }
+        if (m.who === "army") run({ a: "army", o: ord }); else run({ a: "unit", u: m.who, o: ord });
         ui.mode = null; hint(); return; } }
     // a hero is picked: tapping the ground sends them, tapping an enemy attacks
     const cur = ui.sel ? K.get(S, ui.sel) : null;
-    if (cur && cur.hero && cur.f === 0 && cur.hp > 0 && (!o || o.f !== 0)) { if (o && o.f !== 0) { cur.order = { type: "attack", tid: o.id }; ui.target = { x: o.type ? K.cen(o).x : o.x, y: o.type ? K.cen(o).y : o.y, until: Date.now() + 1200 }; } else { cur.order = { type: "move", x: w.x, y: w.y }; ui.target = { x: w.x, y: w.y, until: Date.now() + 1200 }; } return; }
+    if (cur && cur.hero && cur.f === 0 && cur.hp > 0 && (!o || o.f !== 0)) { if (o && o.f !== 0) { run({ a: "unit", u: cur.id, o: { type: "attack", tid: o.id } }); ui.target = { x: o.type ? K.cen(o).x : o.x, y: o.type ? K.cen(o).y : o.y, until: Date.now() + 1200 }; } else { run({ a: "unit", u: cur.id, o: { type: "move", x: w.x, y: w.y } }); ui.target = { x: w.x, y: w.y, until: Date.now() + 1200 }; } return; }
     ui.sel = o ? o.id : 0; K.sfx("click"); panel(true); hud();
   }
   function bindInput() {
@@ -255,7 +261,7 @@
     cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
     cv.addEventListener("contextmenu", e => e.preventDefault());
     const keys = new Set(); addEventListener("keydown", e => { if (!S || !$("game").classList.contains("on")) return; if (e.target.tagName === "INPUT") return;
-      if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !$("modal").classList.contains("on")) { const r = K.warHorn(S, 0); if (r) toast(r, "bad"); hud(); panel(true); return; }
+      if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !$("modal").classList.contains("on")) { const r = run({ a: "horn" }); if (r) toast(r, "bad"); hud(); panel(true); return; }
       if ((e.key === "j" || e.key === "J") && !e.ctrlKey && !e.metaKey) { if ($("modal").classList.contains("on")) close(); else jobs(); return; }
       if (e.key === "Escape") { if (ui.place) stopPlacing(); else if (ui.mode) { ui.mode = null; hint(); } else { ui.sel = 0; panel(true); } }
       else if (e.key === " ") { e.preventDefault(); S.paused = !S.paused; hud(); } else if (e.key === "+" || e.key === "=") zoomAt(view.w / 2, view.h / 2, cam.z * 1.15); else if (e.key === "-") zoomAt(view.w / 2, view.h / 2, cam.z / 1.15);
@@ -264,7 +270,7 @@
     $("mini").addEventListener("pointerdown", e => { const r = $("mini").getBoundingClientRect(); const go = ev => { centerOn((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H); }; go(e); const mv = ev => go(ev); const end = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", end); }; addEventListener("pointermove", mv); addEventListener("pointerup", end); });
     $("panel").addEventListener("pointerdown", () => { panelHold = Date.now() + 700; }); $("panel").addEventListener("pointermove", () => { panelHold = Math.max(panelHold, Date.now() + 350); });
     $("pause").onclick = () => { S.paused = !S.paused; hud(); }; $("speed").onclick = () => { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 3 : 1; hud(); };
-    $("kBtn").onclick = kingdoms; $("jobsBtn").onclick = jobs; $("res").onclick = e => { if (e.target.closest("#peopleBtn")) { K.sfx("click"); jobs(); } }; $("goal").onclick = goals; $("menuBtn").onclick = menu; $("homeBtn").onclick = () => { const c = K.cen(K.get(S, S.k[0].castle)); centerOn(c.x, c.y); ui.sel = S.k[0].castle; panel(true); };
+    $("kBtn").onclick = kingdoms; $("jobsBtn").onclick = jobs; $("res").onclick = e => { if (e.target.closest("#peopleBtn")) { K.sfx("click"); jobs(); } }; $("goal").onclick = goals; $("menuBtn").onclick = menu; $("homeBtn").onclick = () => { if (!K.get(S, S.k[0].castle)) return; const c = K.cen(K.get(S, S.k[0].castle)); centerOn(c.x, c.y); ui.sel = S.k[0].castle; panel(true); };
     addEventListener("resize", resize);
   }
   function zoomAt(sx, sy, z) { z = Math.max(0.45, Math.min(2.2, z)); const w = toWorld(sx, sy); cam.z = z; cam.x = w.x * TILE - sx / z; cam.y = w.y * TILE - sy / z; clampCam(); }
@@ -273,7 +279,8 @@
   function frame(ts) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; if (!S || !$("game").classList.contains("on")) return;
     const ks = K._keys; if (ks && ks.size) { const v = 600 * dt / cam.z; if (ks.has("a") || ks.has("arrowleft")) cam.x -= v; if (ks.has("d") || ks.has("arrowright")) cam.x += v; if (ks.has("w") || ks.has("arrowup")) cam.y -= v; if (ks.has("s") || ks.has("arrowdown")) cam.y += v; clampCam(); }
-    if (!S.paused && !S.over) { acc += dt * S.speed; let n = 0; while (acc >= 0.05 && n++ < 12) { K.step(S, 0.05); acc -= 0.05; } if (n >= 12) acc = 0; }
+    if (K.net && K.net.guest) K.net.step(S, dt);   // a friend's screen: the host's game moves things, we only glide them
+    else if (!S.paused && !S.over) { acc += dt * S.speed; let n = 0; while (acc >= 0.05 && n++ < 12) { K.step(S, 0.05); acc -= 0.05; } if (n >= 12) acc = 0; }
     if (S.over && !S.endShown) { S.endShown = true; ending(); }
     if (ui.target && Date.now() > ui.target.until) ui.target = null;
     K.render(S, cx, cam, view, ui, ts / 1000);
@@ -284,5 +291,5 @@
     cv = $("cv"); cx = cv.getContext("2d"); mini = $("mini"); mcx = mini.getContext("2d");
     bindInput(); resize(); title(); requestAnimationFrame(frame);
   });
-  K.ui = { start, title, toast, tap, panel, hud, ui, cam, view, toWorld, save, SAVE };
+  K.ui = { start, title, toast, tap, panel, hud, ui, cam, view, toWorld, save, SAVE, modal, close, state: () => S };
 })();
