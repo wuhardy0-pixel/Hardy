@@ -345,13 +345,15 @@
     if (o.cost && !K.afford(k, o.cost)) return "Not enough " + Object.keys(o.cost).find(r => k.res[r] < o.cost[r]) + " for that.";
     pay(k, o.cost || {}); s.court = s.court.filter(z => z !== c);
     let res;
-    if (c.ev.startsWith("crisis:")) { const C = CR[c.ev.slice(7)]; res = C.pick(S, f, i); }
+    if (c.ev === "adv") res = K.adv.pick(S, f, c, i);
+    else if (c.ev.startsWith("crisis:")) { const C = CR[c.ev.slice(7)]; res = C.pick(S, f, i); }
     else { const E = EV[c.ev], ch = charOf(S, c.who) || { first: c.name, name: c.name, notes: [], opinion: 0 }; res = E.pick(S, f, i, c.x, ch); }
     for (const g of o.likes || []) mood(S, f, { [g]: 3 }); for (const g of o.dislikes || []) mood(S, f, { [g]: -3 });
     if (res) say(S, f, res, "court");
     return "";
   };
   function ignored(S, f, c) { const ch = charOf(S, c.who);
+    if (c.ev === "adv") { K.adv.auto(S, f, c); return; }
     if (c.crisis) { const C = CR[c.ev.slice(7)], i = C.idle; const r = i >= 0 ? C.pick(S, f, i) : ""; say(S, f, "You did not answer in time. " + (r || "Your people face it on their own."), "warn"); return; }
     remember(ch, -20, "You never answered them."); const g = { farmer: "folk", thief: "folk", merchant: "merchants", noble: "nobles", priest: "temple", miner: "folk", steward: "folk" }[ch && ch.role] || "nobles";
     mood(S, f, { [g]: -4 }); say(S, f, c.name + " left the throne room without an answer.", "warn"); }
@@ -541,6 +543,7 @@
   const RES_COL = { food: "#e8c84a", wood: "#a4703f", stone: "#9aa3ad", gold: "#f5c45c" };
   // a drawn portrait for each kind of visitor
   function face(look, seed, col) {
+    if (String(look).startsWith("hero:")) { const HD = K.HERO[look.slice(5)]; return '<img class="face" src="' + (HD ? HD.img : "") + '" alt="">'; }
     const skin = ["#f3d2b3", "#e8b88f", "#c98f68", "#a46c4a", "#f6dcc4"][seed % 5], hair = ["#4a3020", "#2b2b2b", "#c98f3a", "#8a4a2a", "#ddd"][(seed >> 2) % 5];
     const body = { farmer: "#8a6a4a", merchant: "#3a7a5a", noble: "#6a3a8a", priest: "#f1f1f1", soldier: "#7d8794", thief: "#3a3a4a", spy: "#2f3550", wizard: "#3a4a9a", advisor: "#5a2a3a", envoy: col || "#5d8fe0", miner: "#6b5d50", knight: "#9aa7b4", steward: "#a0522d" }[look] || "#777";
     let hat = "";

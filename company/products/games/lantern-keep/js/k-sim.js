@@ -92,7 +92,7 @@
     if (f === 0) K.sfx && K.sfx("horn"); if (human(S, f)) msg(S, "The war horn sounds! Your army charges!", "good", f); return ""; };
   K.recruit = function (S, f, hero) {
     const k = S.k[f], hall = S.bld.find(b => !b.dead && b.f === f && b.type === "herohall" && b.done), D = K.HERO[hero];
-    if (!hall || k.res.gold < D.gold || S.units.some(u => u.f === f && u.hero === hero) || (k.fallen || []).some(x => x.hero === hero)) return false;
+    if (!hall || k.res.gold < D.gold || S.units.some(u => u.f === f && u.hero === hero) || (k.fallen || []).some(x => x.hero === hero) || (k.st && k.st.exps || []).some(x => x.hero === hero)) return false;
     k.res.gold -= D.gold; const u = spawnUnit(S, f, "hero", cen(hall), hero); u.order = { type: "defend" }; if (human(S, f)) msg(S, D.name + " joins your kingdom!", "good", f); return u;
   };
   K.setGod = (S, b, god) => { if (b.type !== "altar" || b.god) return false; if (S.bld.some(x => !x.dead && x.f === b.f && x.type === "altar" && x.god === god)) return false; b.god = god; return true; };
@@ -139,7 +139,7 @@
   function hurt(S, v, dmg, byF, by) {
     if (v.hp <= 0 || v.dead) return; let d = dmg; if (v.armor && !(by && (by.hero === "mage" || by.kind === "mage"))) d *= 1 - v.armor;
     v.hp -= d; v.hitT = 0.15; if (v.type) v.lastHitBy = byF; else v.lastHitBy = byF;
-    if (v.hp <= 0) { if (v.type) kill(S, v); else { v.hp = 0; v.killedBy = byF; if (by && by.hero) { by.xp += v.boss ? 120 : v.f === 3 ? 10 : 15; levelCheck(S, by); if (by.hero === "ranger" && v.f === 3) S.k[by.f].res.gold += 3; } else if (by && U[by.kind] && by.kind !== "villager" && by.hp > 0) rankUp(S, by); } }
+    if (v.hp <= 0) { if (v.type) kill(S, v); else { v.hp = 0; v.killedBy = byF; if (v.boss && byF >= 0 && byF < 3 && S.k[byF]) S.k[byF].bossKills = (S.k[byF].bossKills || 0) + 1; if (by && by.hero) { by.xp += (v.boss ? 120 : v.f === 3 ? 10 : 15) * (K.adv ? K.adv.xpMul(S, by) : 1); levelCheck(S, by); if (by.hero === "ranger" && v.f === 3) S.k[by.f].res.gold += 3; } else if (by && U[by.kind] && by.kind !== "villager" && by.hp > 0) rankUp(S, by); } }
   }
   K.hurt = hurt;
   function levelCheck(S, u) { while (u.xp >= u.lvl * 100) { u.xp -= u.lvl * 100; u.lvl++; u.maxhp *= 1.12; u.dmg *= 1.12; u.hp = u.maxhp; if (human(S, u.f)) msg(S, K.HERO[u.hero].name + " reached level " + u.lvl + "!", "good", u.f); } }
@@ -179,6 +179,7 @@
     raidStep(S, dt, D);
     K.story && K.story.step(S, dt);
     K.econ && K.econ.step(S, dt);
+    K.adv && K.adv.step(S, dt);
     // 2026-12-29 Barbara: the "+0.6/s" next to food went down anyway. The old number left out food still being carried home and the
     // food each new person costs. Now we measure what really happened each second (smoothed) and show that.
     S.realT = (S.realT || 0) + dt; if (S.realT >= 1) { const w = S.realT; S.realT = 0;
@@ -240,7 +241,8 @@
   function buildingsStep(S, dt) {
     for (const b of S.bld) {
       const D = B[b.type];
-      if (!b.done) { b.prog += dt; b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.85 * dt / D.build); if (b.prog >= D.build) { b.done = true; b.hp = Math.max(b.hp, D.hp * 0.95); if (b.f === 0) { K.sfx && K.sfx("done"); if (b.type === "altar" && !b.god) K.onAltar && K.onAltar(b); } } continue; }
+      if (!b.done) { b.prog += dt; b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.85 * dt / D.build); if (b.prog >= D.build) { b.done = true; b.hp = Math.max(b.hp, D.hp * 0.95);
+        if (b.type === "house" && human(S, b.f) && !b.movedIn) { b.movedIn = 1; const kk = S.k[b.f], n = D.cap; /* the house brings its own room for exactly these 4 */ for (let i = 0; i < n; i++) { const v = spawnUnit(S, b.f, "villager", cen(b)); v.x += (i % 2 - 0.5) * 0.6; v.y += 0.8; } kk.pop += n; msg(S, n + " people moved into your new house!", "good", b.f); } if (b.f === 0) { K.sfx && K.sfx("done"); if (b.type === "altar" && !b.god) K.onAltar && K.onAltar(b); } } continue; }
       if (b.up) { b.up -= dt; if (b.up <= 0) { b.up = 0; b.lvl = 1; b.maxhp = Math.round(D.hp * 1.4); b.hp = Math.min(b.maxhp, b.hp + D.hp * 0.4); if (human(S, b.f)) { msg(S, "Your War Camp is ready: riders, battle mages and catapults!", "good", b.f); K.sfx && K.sfx("done"); } } }
       if (b.type === "barracks" && b.q.length && !b.up) { const it = b.q[0]; it.t -= dt; if (it.t <= 0) {
           let v = S.units.filter(u => u.f === b.f && u.kind === "villager" && u.hp > 0).sort((p, q) => (!!p.job - !!q.job))[0];
@@ -480,6 +482,7 @@
         S.units.forEach(v => { if (v.f === f && v.kind !== "villager" && !v.hero) v.order = { ...o }; }); return ""; }
       case "unit": { const o = ord(c.o); if (mineU && o) { u.order = o; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } } return ""; }
       case "hireSpy": case "spy": case "recall": case "biz": case "loan": case "repay": case "deliver": case "mkt": return K.econ ? K.econ.cmd(S, f, c) : "";
+      case "adv": case "advHome": case "skill": case "equip": case "unequip": case "look": return K.adv ? K.adv.cmd(S, f, c) : "";
       case "court": return K.decide ? K.decide(S, f, +c.id, +c.i) : "";
       case "tax": if (k.st && [0, 1, 2].includes(+c.v)) { k.st.tax = +c.v; } return "";
       case "chat": { const t = K.CHAT[+c.i]; if (t) msg(S, k.short + ": " + t, "chat"); return ""; }   // ready-made lines only, no typing

@@ -19,7 +19,7 @@ K.TAX = 0.3;               // gold per second from the castle
 // buildings. size in tiles, claim = how far it spreads your land, workers = jobs, rate = per worker per second
 K.B = {
   castle:   { name: "Castle", size: 3, hp: 3200, claim: 8, cap: 6, build: 0, cost: {}, range: 6.5, dmg: 22, rate: 1.2, desc: "Your home. If it falls, the kingdom is lost." },
-  house:    { name: "House", size: 1, hp: 220, claim: 2, cap: 4, build: 6, cost: { wood: 30 }, desc: "Room for 4 more people." },
+  house:    { name: "House", size: 1, hp: 220, claim: 2, cap: 4, build: 6, cost: { wood: 30 }, desc: "4 people move in as soon as it is built." },
   farm:     { name: "Farm", size: 2, hp: 260, claim: 2, build: 8, cost: { wood: 45 }, workers: 2, res: "food", rate: 0.5, desc: "Grows food. Meadows (light green) grow 30% more." },
   lumber:   { name: "Lumber Camp", size: 1, hp: 260, claim: 2, build: 6, cost: { wood: 35 }, workers: 3, res: "wood", rate: 0.45, needs: 1, reach: 4, desc: "Chops wood. Build it next to a forest." },
   quarry:   { name: "Quarry", size: 1, hp: 300, claim: 2, build: 8, cost: { wood: 50 }, workers: 3, res: "stone", rate: 0.26, needs: 2, reach: 4, desc: "Cuts stone. Build it next to grey rocks." },

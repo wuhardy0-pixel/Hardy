@@ -32,12 +32,12 @@
     if (!b.done) { c.strokeStyle = "#8a5a33"; c.lineWidth = 3; c.strokeRect(x + 4, y + 6, s - 8, s - 10); c.beginPath(); c.moveTo(x + 4, y + 6); c.lineTo(x + s - 4, y + s - 4); c.moveTo(x + s - 4, y + 6); c.lineTo(x + 4, y + s - 4); c.stroke();
       c.fillStyle = "#0006"; c.fillRect(x + 4, y - 6, s - 8, 5); c.fillStyle = "#f5c45c"; c.fillRect(x + 4, y - 6, (s - 8) * Math.min(1, b.prog / D.build), 5); return; }
     switch (b.type) {
-      case "castle": { c.fillStyle = "#b9ab9a"; c.fillRect(x + 10, y + 26, s - 20, s - 30); c.fillStyle = "#a39482";
-        [[x + 4, y + 18], [x + s - 24, y + 18]].forEach(([tx, ty]) => { c.fillRect(tx, ty, 20, s - 22); c.fillStyle = "#c9bba9"; for (let i = 0; i < 3; i++) c.fillRect(tx + i * 7, ty - 5, 5, 6); c.fillStyle = "#a39482"; });
-        c.fillStyle = "#c9bba9"; c.fillRect(x + s / 2 - 13, y + 8, 26, 40); for (let i = 0; i < 4; i++) c.fillRect(x + s / 2 - 13 + i * 7, y + 3, 5, 6);
+      case "castle": { const P = (K.castlePal && K.castlePal(S, b)) || ["#b9ab9a", "#a39482", "#c9bba9"]; c.fillStyle = P[0]; c.fillRect(x + 10, y + 26, s - 20, s - 30); c.fillStyle = P[1];
+        [[x + 4, y + 18], [x + s - 24, y + 18]].forEach(([tx, ty]) => { c.fillRect(tx, ty, 20, s - 22); c.fillStyle = P[2]; for (let i = 0; i < 3; i++) c.fillRect(tx + i * 7, ty - 5, 5, 6); c.fillStyle = P[1]; });
+        c.fillStyle = P[2]; c.fillRect(x + s / 2 - 13, y + 8, 26, 40); for (let i = 0; i < 4; i++) c.fillRect(x + s / 2 - 13 + i * 7, y + 3, 5, 6);
         c.fillStyle = "#6b4a2f"; c.beginPath(); c.arc(x + s / 2, y + s - 16, 9, Math.PI, 0); c.fill(); c.fillRect(x + s / 2 - 9, y + s - 16, 18, 12);
         c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 18, 2, 18); c.beginPath(); c.moveTo(x + s / 2 + 1, y - 18); c.lineTo(x + s / 2 + 14, y - 13); c.lineTo(x + s / 2 + 1, y - 8); c.fill();
-        const gl = 0.55 + Math.sin(t * 3) * 0.15; c.fillStyle = "rgba(255,200,90," + gl * .35 + ")"; c.beginPath(); c.arc(x + s / 2, y + 22, 14, 0, 7); c.fill(); c.fillStyle = "#ffd27a"; c.fillRect(x + s / 2 - 4, y + 17, 8, 10); K.story && K.story.castleExtra(c, S, b, x, y, s, t); break; }
+        const gl = 0.55 + Math.sin(t * 3) * 0.15; c.fillStyle = "rgba(255,200,90," + gl * .35 + ")"; c.beginPath(); c.arc(x + s / 2, y + 22, 14, 0, 7); c.fill(); c.fillStyle = "#ffd27a"; c.fillRect(x + s / 2 - 4, y + 17, 8, 10); K.story && K.story.castleExtra(c, S, b, x, y, s, t); K.adv && K.adv.decor(c, S, b, x, y, s, t); break; }
       case "house": roofHouse(c, x + 5, y + 4, s - 10, s - 6, "#f1e2c8", roof); c.fillStyle = "#bfe3f5"; c.fillRect(x + s - 13, y + 17, 5, 5); break;
       case "farm": { c.fillStyle = "#c98f5a"; c.fillRect(x + 3, y + 3, s - 6, s - 6); c.strokeStyle = "#a4703f"; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + 4, y + 3 + i * (s - 6) / 6); c.lineTo(x + s - 4, y + 3 + i * (s - 6) / 6); c.stroke(); }
         c.fillStyle = b.workers ? "#e8c84a" : "#9bbf5a"; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(x + 10 + j * 9, y + 8 + i * 11, 2.6, 0, 7); c.fill(); }
@@ -166,6 +166,7 @@
     for (const b of S.bld) if (inView(b.x, b.y, 3)) draw.push([b.y + B[b.type].size, 0, b]);
     for (const u of S.units) if (inView(u.x, u.y, 2)) draw.push([u.y, 1, u]);
     draw.sort((a, b) => a[0] - b[0]);
+    K.adv && K.adv.draw(S, c, t);
     for (const [, kind, o] of draw) kind ? drawU(c, S, o, t) : drawB(c, S, o, t);
     if (ui.sel) { const o = K.get(S, ui.sel); if (o && !o.dead && (o.hp > 0)) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath();
       if (o.type) { const s = B[o.type].size * TILE; c.rect(o.x * TILE - 2, o.y * TILE - 2, s + 4, s + 4); if (B[o.type].range) { c.moveTo((o.x + B[o.type].size / 2 + B[o.type].range) * TILE, (o.y + B[o.type].size / 2) * TILE); c.arc((o.x + B[o.type].size / 2) * TILE, (o.y + B[o.type].size / 2) * TILE, B[o.type].range * TILE, 0, 7); } }

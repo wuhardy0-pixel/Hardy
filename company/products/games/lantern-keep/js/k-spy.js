@@ -109,7 +109,7 @@
         h.chron(S, f, nm + ", a spy of " + k.name + ", was caught by " + r.name + ".", "mask"); h.say(S, f, nm + " was caught by " + r.short + " and thrown in their dungeon! (Send another spy to rescue them.)", "bad");
         if (h.human(S, o.tf)) h.say(S, o.tf, "Your guards caught a spy from " + k.short + "!", "good"); return; }
       h.say(S, f, nm + " came back empty-handed from \"" + O.name.toLowerCase() + "\".", "warn"); return; }
-    sp.xp = (sp.xp || 0) + 1; if (sp.xp >= sp.lvl * 3 && sp.lvl < 3) { sp.lvl++; sp.xp = 0; h.say(S, f, nm + " is now a level " + sp.lvl + " spy!", "good"); }
+    s.spyWins = (s.spyWins || 0) + 1; sp.xp = (sp.xp || 0) + 1; if (sp.xp >= sp.lvl * 3 && sp.lvl < 3) { sp.lvl++; sp.xp = 0; h.say(S, f, nm + " is now a level " + sp.lvl + " spy!", "good"); }
     let msg = "";
     if (o.kind === "scout") { s.intel[o.tf] = { until: S.time + 240, rep: report(S, r, f) }; msg = nm + " is inside " + r.short + "! Their plans are in the Spies tab for 4 minutes."; }
     else if (o.kind === "letters") { if (rnd() < 0.5) { const g = Math.min(300, Math.floor(r.res.gold * 0.3)) + 60; r.res.gold = Math.max(0, r.res.gold - g + 60); k.res.gold += g; msg = nm + " found embarrassing letters. " + r.short + " paid " + g + " gold to keep them secret!"; }
