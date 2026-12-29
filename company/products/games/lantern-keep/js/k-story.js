@@ -345,7 +345,9 @@
     if (o.cost && !K.afford(k, o.cost)) return "Not enough " + Object.keys(o.cost).find(r => k.res[r] < o.cost[r]) + " for that.";
     pay(k, o.cost || {}); s.court = s.court.filter(z => z !== c);
     let res;
-    if (c.ev === "adv") res = K.adv.pick(S, f, c, i);
+    const X = K.story.ext && K.story.ext[c.ev];
+    if (X) res = X.pick(S, f, c, i);
+    else if (c.ev === "adv") res = K.adv.pick(S, f, c, i);
     else if (c.ev.startsWith("crisis:")) { const C = CR[c.ev.slice(7)]; res = C.pick(S, f, i); }
     else { const E = EV[c.ev], ch = charOf(S, c.who) || { first: c.name, name: c.name, notes: [], opinion: 0 }; res = E.pick(S, f, i, c.x, ch); }
     for (const g of o.likes || []) mood(S, f, { [g]: 3 }); for (const g of o.dislikes || []) mood(S, f, { [g]: -3 });
@@ -353,7 +355,7 @@
     return "";
   };
   function ignored(S, f, c) { const ch = charOf(S, c.who);
-    if (c.ev === "adv") { K.adv.auto(S, f, c); return; }
+    if (c.ev === "adv") { K.adv.auto(S, f, c); return; } if (K.story.ext && K.story.ext[c.ev]) { K.story.ext[c.ev].auto(S, f, c); return; }
     if (c.crisis) { const C = CR[c.ev.slice(7)], i = C.idle; const r = i >= 0 ? C.pick(S, f, i) : ""; say(S, f, "You did not answer in time. " + (r || "Your people face it on their own."), "warn"); return; }
     remember(ch, -20, "You never answered them."); const g = { farmer: "folk", thief: "folk", merchant: "merchants", noble: "nobles", priest: "temple", miner: "folk", steward: "folk" }[ch && ch.role] || "nobles";
     mood(S, f, { [g]: -4 }); say(S, f, c.name + " left the throne room without an answer.", "warn"); }
@@ -405,7 +407,7 @@
     s.asked["e_" + id] = S.time; open(S, f, id);
   }
   function stage(S, k) {
-    const pop = k.pop, bld = S.bld.filter(b => b.f === k.f && b.done).length; let n = k.stage || 0;
+    const pop = k.pop, bld = S.bld.filter(b => b.f === k.f && b.done && b.type !== "wall").length; let n = k.stage || 0;
     while (n < 4 && pop >= K.STAGES[n + 1].pop && bld >= K.STAGES[n + 1].bld) n++;
     if (n > (k.stage || 0)) { k.stage = n; const c = K.get(S, k.castle); if (c) { c.maxhp = Math.round(c.maxhp * 1.18); c.hp = Math.min(c.maxhp, c.hp + c.maxhp * 0.3); }
       chron(S, k.f, k.name + " grew into " + (n === 4 ? "an " : "a ") + K.STAGES[n].name + ".", "crown");
@@ -579,7 +581,7 @@
               + ((o.likes || []).length ? '<span class="lk">Pleases: ' + o.likes.map(g => GROUPS[g]).join(", ") + '</span>' : "") + ((o.dislikes || []).length ? '<span class="dl">Angers: ' + o.dislikes.map(g => GROUPS[g]).join(", ") + '</span>' : "") + (o.note ? '<span class="nt">' + esc(o.note) + '</span>' : "") + '</button>'; }).join("") + '</div>'
           + (n > 1 ? '<p class="sub">Also waiting: ' + s.court.slice(1).map(z => esc(z.name)).join(", ") + '</p>' : ""); }
     } else if (tab === "people") {
-      const st0 = k.stage || 0, nx = K.STAGES[st0 + 1], bld = S.bld.filter(b => b.f === 0 && b.done).length, loy = s.loy || (s.mood.folk ? loyalty(s) : 0);
+      const st0 = k.stage || 0, nx = K.STAGES[st0 + 1], bld = S.bld.filter(b => b.f === 0 && b.done && b.type !== "wall").length, loy = s.loy || (s.mood.folk ? loyalty(s) : 0);
       body = '<p class="stage">' + svg("crown", 22) + ' <b>' + (st0 === 4 ? "An " : "A ") + K.STAGES[st0].name + '</b>' + (nx ? ' · next: <b>' + nx.name + '</b> at ' + k.pop + '/' + nx.pop + ' people and ' + bld + '/' + nx.bld + ' buildings' : " · the greatest a kingdom can be") + '</p>'
         + '<div class="moods"><div class="mrow big"><span>Loyalty</span><div class="mb"><i style="width:' + loy + '%;background:' + (loy >= 70 ? "#7fd36b" : loy < 35 ? "#e0433a" : "#f5c45c") + '"></i></div><b>' + loy + '</b></div>'
         + Object.entries(GROUPS).map(([g, nm]) => { const v = Math.round(s.mood[g] || 0); return '<div class="mrow"><span>' + nm + '</span><div class="mb"><i style="width:' + v + '%;background:' + (v >= 60 ? "#7fd36b" : v < 30 ? "#e0433a" : "#f5c45c") + '"></i></div><b>' + v + '</b></div>'; }).join("") + '</div>'

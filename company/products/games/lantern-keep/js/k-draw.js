@@ -8,16 +8,17 @@
   const shade = (hex, p) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r + p)); g = Math.max(0, Math.min(255, g + p)); b = Math.max(0, Math.min(255, b + p)); return "rgb(" + r + "," + g + "," + b + ")"; };
 
   function tile(c, S, x, y) {
-    const v = S.map.t[K.idx(x, y)], px = x * TILE, py = y * TILE, r = n => hash(x, y, n);
-    const grass = shade("#8fcf6a", Math.round((r(1) - .5) * 14));
-    c.fillStyle = v === T.WATER ? "#5fb3e0" : v === T.MEADOW ? shade("#b6e37f", Math.round((r(1) - .5) * 10)) : v === T.MOUNT ? "#a79a8c" : grass; c.fillRect(px, py, TILE, TILE);
-    if (v === T.GRASS && r(2) < 0.25) { c.fillStyle = shade("#7dbd5a", 0); c.beginPath(); c.ellipse(px + r(3) * TILE, py + r(4) * TILE, 3, 1.5, 0, 0, 7); c.fill(); }
-    if (v === T.MEADOW && r(2) < 0.5) { c.fillStyle = ["#ff8fa3", "#fff3a6", "#ffffff", "#c79bff"][Math.floor(r(5) * 4)]; c.beginPath(); c.arc(px + 6 + r(3) * 20, py + 6 + r(4) * 20, 2.2, 0, 7); c.fill(); }
+    const v = S.map.t[K.idx(x, y)], px = x * TILE, py = y * TILE, r = n => hash(x, y, n), P = (K.life && K.life.pal(S)) || { grass: "#8fcf6a", meadow: "#b6e37f", tree: "#3f8f4a", water: "#5fb3e0", flowers: ["#ff8fa3", "#fff3a6", "#ffffff", "#c79bff"], fl: 0.5 };
+    const grass = shade(P.grass, Math.round((r(1) - .5) * 14));
+    c.fillStyle = v === T.WATER ? P.water : v === T.MEADOW ? shade(P.meadow, Math.round((r(1) - .5) * 10)) : v === T.MOUNT ? "#a79a8c" : grass; c.fillRect(px, py, TILE, TILE);
+    if (P.snow && v !== T.WATER && v !== T.MOUNT && r(7) < 0.2) { c.fillStyle = "#c9dbc6"; c.beginPath(); c.ellipse(px + r(8) * TILE, py + r(9) * TILE, 4, 2, 0, 0, 7); c.fill(); }
+    if (v === T.GRASS && r(2) < 0.25 && !P.snow) { c.fillStyle = shade(P.grass, -18); c.beginPath(); c.ellipse(px + r(3) * TILE, py + r(4) * TILE, 3, 1.5, 0, 0, 7); c.fill(); }
+    if (v === T.MEADOW && r(2) < P.fl) { c.fillStyle = P.flowers[Math.floor(r(5) * P.flowers.length)]; c.beginPath(); c.arc(px + 6 + r(3) * 20, py + 6 + r(4) * 20, 2.2, 0, 7); c.fill(); }
     if (v === T.WATER) { c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5; c.beginPath(); const yy = py + 10 + r(3) * 12; c.moveTo(px + 6, yy); c.quadraticCurveTo(px + 12, yy - 3, px + 18, yy); c.stroke(); }
     if (v === T.MOUNT) { c.fillStyle = "#8c7f72"; c.beginPath(); c.moveTo(px - 2, py + TILE); c.lineTo(px + TILE / 2 + (r(3) - .5) * 6, py + 2); c.lineTo(px + TILE + 2, py + TILE); c.fill();
       c.fillStyle = "#f4f1ea"; c.beginPath(); const tx = px + TILE / 2 + (r(3) - .5) * 6; c.moveTo(tx, py + 2); c.lineTo(tx - 5, py + 10); c.lineTo(tx + 5, py + 10); c.fill(); }
     if (v === T.FOREST) for (let i = 0; i < 2; i++) { const tx = px + 8 + r(10 + i) * 16, ty = py + 9 + r(20 + i) * 14; c.fillStyle = "#7a5236"; c.fillRect(tx - 1.5, ty + 3, 3, 6);
-      c.fillStyle = shade("#3f8f4a", Math.round((r(30 + i) - .5) * 20)); c.beginPath(); c.arc(tx, ty, 7, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(tx - 2, ty - 2.5, 3, 0, 7); c.fill(); }
+      c.fillStyle = shade(P.tree || P.trees[Math.floor(r(40 + i) * P.trees.length)], Math.round((r(30 + i) - .5) * 20)); c.beginPath(); c.arc(tx, ty, 7, 0, 7); c.fill(); if (P.snow) { c.fillStyle = "#f4f8fa"; c.beginPath(); c.arc(tx, ty - 2.5, 5, Math.PI, 0); c.fill(); } c.fillStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(tx - 2, ty - 2.5, 3, 0, 7); c.fill(); }
     if (v === T.ROCK || v === T.GOLD) for (let i = 0; i < 2; i++) { const tx = px + 9 + r(10 + i) * 14, ty = py + 11 + r(20 + i) * 12; c.fillStyle = "#9aa3ad"; c.beginPath(); c.ellipse(tx, ty, 7, 5.5, 0, 0, 7); c.fill(); c.fillStyle = "#c3cbd3"; c.beginPath(); c.ellipse(tx - 2, ty - 2, 3, 2, 0, 0, 7); c.fill();
       if (v === T.GOLD) { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(tx + 2, ty + 1, 2.2, 0, 7); c.arc(tx - 3, ty + 2, 1.6, 0, 7); c.fill(); } }
   }
@@ -28,10 +29,11 @@
   function roofHouse(c, x, y, w, h, wall, roof) { c.fillStyle = wall; c.fillRect(x, y + h * .4, w, h * .6); c.fillStyle = roof; c.beginPath(); c.moveTo(x - 3, y + h * .45); c.lineTo(x + w / 2, y); c.lineTo(x + w + 3, y + h * .45); c.closePath(); c.fill(); c.fillStyle = "#6b4a2f"; c.fillRect(x + w / 2 - 3, y + h * .68, 6, h * .32); }
   function drawB(c, S, b, t) {
     const D = B[b.type], s = D.size * TILE, x = b.x * TILE, y = b.y * TILE, k = S.k[b.f] || { col: "#666", roof: "#444" }, roof = k.roof, col = k.col;
-    c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(x + s / 2, y + s - 3, s * .48, 6, 0, 0, 7); c.fill();
+    if (b.type !== "wall") { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(x + s / 2, y + s - 3, s * .48, 6, 0, 0, 7); c.fill(); }
     if (!b.done) { c.strokeStyle = "#8a5a33"; c.lineWidth = 3; c.strokeRect(x + 4, y + 6, s - 8, s - 10); c.beginPath(); c.moveTo(x + 4, y + 6); c.lineTo(x + s - 4, y + s - 4); c.moveTo(x + s - 4, y + 6); c.lineTo(x + 4, y + s - 4); c.stroke();
       c.fillStyle = "#0006"; c.fillRect(x + 4, y - 6, s - 8, 5); c.fillStyle = "#f5c45c"; c.fillRect(x + 4, y - 6, (s - 8) * Math.min(1, b.prog / D.build), 5); return; }
     switch (b.type) {
+      case "wall": case "hamlet": K.life && K.life.drawB(c, S, b, x, y, s, t); break;
       case "castle": { const P = (K.castlePal && K.castlePal(S, b)) || ["#b9ab9a", "#a39482", "#c9bba9"]; c.fillStyle = P[0]; c.fillRect(x + 10, y + 26, s - 20, s - 30); c.fillStyle = P[1];
         [[x + 4, y + 18], [x + s - 24, y + 18]].forEach(([tx, ty]) => { c.fillRect(tx, ty, 20, s - 22); c.fillStyle = P[2]; for (let i = 0; i < 3; i++) c.fillRect(tx + i * 7, ty - 5, 5, 6); c.fillStyle = P[1]; });
         c.fillStyle = P[2]; c.fillRect(x + s / 2 - 13, y + 8, 26, 40); for (let i = 0; i < 4; i++) c.fillRect(x + s / 2 - 13 + i * 7, y + 3, 5, 6);
@@ -141,12 +143,13 @@
   }
 
   K.render = function (S, c, cam, view, ui, t) {
-    if (!ground) K.drawGround(S); if (S.dirtyTiles.length) fixTiles(S);
+    if (!ground || (K.life && K.life.needGround(S))) K.drawGround(S); if (S.dirtyTiles.length) fixTiles(S); K.life && K.life.fogTick(S, t * 1000);
     const z = cam.z, vw = view.w, vh = view.h;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#6f9f55"; c.fillRect(0, 0, vw, vh);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = K.life ? shade(K.life.pal(S).grass, -40) : "#6f9f55"; c.fillRect(0, 0, vw, vh);
     c.setTransform(z, 0, 0, z, -cam.x * z, -cam.y * z);
     c.imageSmoothingEnabled = true; c.drawImage(ground, 0, 0);
     const x0 = Math.max(0, Math.floor(cam.x / TILE) - 1), y0 = Math.max(0, Math.floor(cam.y / TILE) - 1), x1 = Math.min(W - 1, Math.ceil((cam.x + vw / z) / TILE) + 1), y1 = Math.min(H - 1, Math.ceil((cam.y + vh / z) / TILE) + 1);
+    K.life && K.life.drawUnder(S, c, x0, y0, x1, y1, t);
     // land colours and borders
     const own = S.own;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = own[K.idx(x, y)]; if (o < 0) continue; const col = S.k[o].col;
@@ -163,10 +166,11 @@
     // things, back to front
     const inView = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
     const draw = [];
-    for (const b of S.bld) if (inView(b.x, b.y, 3)) draw.push([b.y + B[b.type].size, 0, b]);
-    for (const u of S.units) if (inView(u.x, u.y, 2)) draw.push([u.y, 1, u]);
+    const sh = K.life ? o => K.life.shown(S, o) : () => true;
+    for (const b of S.bld) if (inView(b.x, b.y, 3) && sh(b)) draw.push([b.y + B[b.type].size, 0, b]);
+    for (const u of S.units) if (inView(u.x, u.y, 2) && sh(u)) draw.push([u.y, 1, u]);
     draw.sort((a, b) => a[0] - b[0]);
-    K.adv && K.adv.draw(S, c, t);
+    K.adv && K.adv.draw(S, c, t); K.life && K.life.drawSpots(S, c, t);
     for (const [, kind, o] of draw) kind ? drawU(c, S, o, t) : drawB(c, S, o, t);
     if (ui.sel) { const o = K.get(S, ui.sel); if (o && !o.dead && (o.hp > 0)) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath();
       if (o.type) { const s = B[o.type].size * TILE; c.rect(o.x * TILE - 2, o.y * TILE - 2, s + 4, s + 4); if (B[o.type].range) { c.moveTo((o.x + B[o.type].size / 2 + B[o.type].range) * TILE, (o.y + B[o.type].size / 2) * TILE); c.arc((o.x + B[o.type].size / 2) * TILE, (o.y + B[o.type].size / 2) * TILE, B[o.type].range * TILE, 0, 7); } }
@@ -191,7 +195,9 @@
       else if (e.kind === "alarm") { c.globalAlpha = 1 - p * 0.6; const pu = (e.t * 3) % 1; c.strokeStyle = "#ff4d4d"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 14 + pu * 40, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fillStyle = "#c62828"; c.fill(); c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = "bold 20px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("!", x, y + 7); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
+    K.life && K.life.drawLife(S, c, x0, y0, x1, y1, t); K.life && K.life.drawFog(S, c);
     c.setTransform(1, 0, 0, 1, 0, 0);
+    K.life && K.life.drawNight(S, c, view, cam, t);
     K.story && K.story.drawSky(S, c, view, t);
   };
 
@@ -207,9 +213,9 @@
         if (o >= 0) { const q = parseInt(S.k[o].col.slice(1), 16); r = (r + (q >> 16) * 2) / 3; g = (g + ((q >> 8) & 255) * 2) / 3; b = (b + (q & 255) * 2) / 3; }
         img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255; }
       mc.putImageData(img, 0, 0); K._miniVer = S.landVer + ":" + S.dirtyN; }
-    c.imageSmoothingEnabled = false; c.drawImage(K._mini, 0, 0, size, size);
-    for (const u of S.units) { if (u.kind === "villager") continue; c.fillStyle = u.f === 3 ? "#e0433a" : u.f === 0 ? "#fff" : S.k[u.f].roof; c.fillRect(u.x * s - 1, u.y * s - 1, u.boss ? 4 : 2, u.boss ? 4 : 2); }
-    for (const b of S.bld) if (b.type === "castle" || b.type === "lair") { c.fillStyle = b.type === "lair" ? "#4a3b4f" : S.k[b.f].roof; c.fillRect(b.x * s, b.y * s, 3 * s + 1, 3 * s + 1); }
+    c.imageSmoothingEnabled = false; c.drawImage(K._mini, 0, 0, size, size); K.life && K.life.drawFogMini(c, size);
+    for (const u of S.units) { if (u.kind === "villager" || (K.life && !K.life.shown(S, u))) continue; c.fillStyle = u.f === 3 ? "#e0433a" : u.f === 0 ? "#fff" : S.k[u.f].roof; c.fillRect(u.x * s - 1, u.y * s - 1, u.boss ? 4 : 2, u.boss ? 4 : 2); }
+    for (const b of S.bld) if ((b.type === "castle" || b.type === "lair") && (!K.life || K.life.shown(S, b))) { c.fillStyle = b.type === "lair" ? "#4a3b4f" : S.k[b.f].roof; c.fillRect(b.x * s, b.y * s, 3 * s + 1, 3 * s + 1); }
     c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.strokeRect(cam.x / K.TILE * s, cam.y / K.TILE * s, view.w / cam.z / K.TILE * s, view.h / cam.z / K.TILE * s);
   };
 })();

@@ -48,6 +48,7 @@
     if (K.net && (K.net.host || K.net.guest)) K.net.leave();
   }
   function howTo() { modal('<h2>How to rule Lantern Keep</h2><ul class="how">'
+    + '<li>' + ICON.people + '<span><b>Day, night and seasons</b> A day lasts 4 minutes; each season 6. Autumn brings the biggest harvest, winter the smallest — save food. Paths wear in where your people walk, and they walk faster on them. <b>Stone walls</b>: drag along the ground to build a line; monsters must break through. Dark land is unexplored — send people out to find <b>treasure chests</b>, <b>abandoned castles</b> and <b>villages</b> that can join you.</span></li>'
     + '<li>' + ICON.people + '<span><b>People</b> arrive at your castle when there is room and food. Every new <b>house</b> brings <b>4 people</b> right away; after that more arrive when there is room and food. Build <b>farms</b> — everyone eats!</span></li>'
     + '<li>' + ICON.people + '<span><b>Jobs:</b> tap the people count (or the pick button, or press J) to choose how many work at farms, camps, quarries and mines. Tap one building to use its − and + buttons.</span></li>'
     + '<li>' + ICON.wood + '<span><b>Villagers work by themselves.</b> Build a <b>lumber camp</b> next to trees, a <b>quarry</b> next to grey rocks and a <b>gold mine</b> next to gold. Empty jobs fill up as your kingdom grows.</span></li>'
@@ -111,7 +112,7 @@
     document.querySelectorAll("[data-away]").forEach(b => b.onclick = () => K.story.court("heroes"));
     document.querySelectorAll("[data-god]").forEach(b => b.onclick = () => { const r2 = run({ a: "power", g: b.dataset.god }); if (r2) toast(r2, "bad"); hud(); });
     document.querySelectorAll("[data-hero]").forEach(b => b.onclick = () => { const u = K.get(S, +b.dataset.hero); if (!u) return; if (ui.sel === u.id) { const r2 = run({ a: "hpower", u: u.id }); if (r2) toast(r2, "bad"); } else { ui.sel = u.id; centerOn(u.x, u.y); panel(true); } hud(); });
-    K.story && K.story.hud(S);
+    K.story && K.story.hud(S); K.life && K.life.hud(S);
     paintBuild();
   }
   function centerOn(x, y) { cam.x = x * TILE - view.w / cam.z / 2; cam.y = y * TILE - view.h / cam.z / 2; clampCam(); }
@@ -228,7 +229,7 @@
       if (pick) setWant(pick, d); jobs(); });
   }
   function goals() { modal('<h2>Goals</h2><ul class="goals">' + K.GOALS.map(g => '<li class="' + (S.goals[g.id] ? "done" : "") + '">' + (S.goals[g.id] ? "✓" : "○") + ' ' + esc(g.text) + (g.gold ? ' <small>+' + g.gold + ' gold</small>' : "") + '</li>').join("") + '</ul>', [["Close", close]]); }
-  function menu() { modal('<h2>Lantern Keep</h2><p class="sub">Your kingdom saves by itself.</p>', [["How to play", howTo], ["Achievements", () => K.ach.screen(menu)], ["Title screen", () => { close(); save(); title(); }], ["Keep playing", close]]); }
+  function menu() { modal('<h2>Lantern Keep</h2><p class="sub">Your kingdom saves by itself.</p>', [["How to play", howTo], ["Achievements", () => K.ach.screen(menu)], ["Fog over unexplored land: " + (K.life && K.life.fogOn() ? "on" : "off"), () => { try { if (K.life.fogOn()) localStorage.setItem("lk.fog.off", "1"); else localStorage.removeItem("lk.fog.off"); } catch (e) {} menu(); }], ["Title screen", () => { close(); save(); title(); }], ["Keep playing", close]]); }
   function ending() { const w = S.over.win; save();
     const HOW = S.over.how && K.WINS[S.over.how];
     if (HOW) { const wk = S.k[S.over.winner]; modal('<h2>' + (w ? 'Victory: ' + HOW.name + '!' : 'The game is over') + '</h2><p>' + (w ? esc(HOW.text) : esc(wk ? wk.name : 'Someone') + ' won: ' + HOW.name + '.') + '</p><p class="sub">Time: ' + Math.floor(S.time / 60) + ' min · waves survived: ' + (S.waveN - 1) + '</p>', [['Read the chronicle', () => { close(); K.story.court('chron'); }], ['Title screen', () => { close(); if (S.mp) K.net.leave(); else try { localStorage.removeItem(SAVE); } catch (e) {} title(); }]]); return; }
@@ -262,11 +263,13 @@
   }
   function bindInput() {
     cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY, t: Date.now() });
-      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; drag = null; } else drag = { x: e.offsetX, y: e.offsetY, moved: false }; ac(); });
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; drag = null; } else drag = { x: e.offsetX, y: e.offsetY, moved: false, wall: ui.place === "wall" }; ac(); });
     cv.addEventListener("pointermove", e => { const p = ptrs.get(e.pointerId);
       if (!p) { if (ui.place && e.pointerType === "mouse" && S) { const w = toWorld(e.offsetX, e.offsetY), D = B[ui.place], x = Math.floor(w.x - D.size / 2 + 0.5), y = Math.floor(w.y - D.size / 2 + 0.5); if (!ui.ghost || ui.ghost.x !== x || ui.ghost.y !== y) { const c = K.canPlace(S, 0, ui.place, x, y); ui.ghost = { type: ui.place, x, y, ok: c.ok, why: c.why }; hint(); } } return; }
       p.x = e.offsetX; p.y = e.offsetY;
       if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; zoomAt(mx, my, pinch.z * d / pinch.d); return; }
+      if (drag && drag.wall && ui.place === "wall" && S) { if (!drag.moved && Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) > 8) drag.moved = true; if (drag.moved) { const w = toWorld(e.offsetX, e.offsetY), x = Math.floor(w.x), y = Math.floor(w.y), key = x + ',' + y;
+          if (drag.last !== key) { drag.last = key; if (K.canPlace(S, 0, 'wall', x, y).ok && K.afford(S.k[0], B.wall.cost)) run({ a: 'place', t: 'wall', x, y }); } } return; }
       if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (!drag.moved && Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) > 8) drag.moved = true; if (drag.moved) { cam.x -= dx / cam.z; cam.y -= dy / cam.z; clampCam(); } drag.x = e.offsetX; drag.y = e.offsetY; } });
     const up = e => { const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
       if (p && drag && !drag.moved && Date.now() - p.t < 600 && S) tap(e.offsetX, e.offsetY, e.pointerType !== "mouse"); if (!ptrs.size) drag = null; };

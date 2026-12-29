@@ -25,9 +25,10 @@
   K.load = function (S) { // after JSON: typed arrays back, paths cleared
     S.map.t = Uint8Array.from(S.map.t); S.map.amt = Float32Array.from(S.map.amt);
     S.units.forEach(u => { u.path = null; }); S.shots = []; S.fx = []; S.dirtyTiles = []; S.paused = false;
+    if (K.life) { S.trail = S.trail ? K.life.unpack(S.trail, 4) : null; K.life.loadFog(S, S.fog); delete S.fog; }
     K.claimLand(S); occ(S); return S;
   };
-  K.saveable = S => JSON.stringify({ ...S, own: undefined, occ: undefined, idMap: undefined, map: { t: Array.from(S.map.t), amt: Array.from(S.map.amt, v => Math.round(v * 10) / 10) }, shots: [], fx: [], dirtyTiles: [],
+  K.saveable = S => JSON.stringify({ ...S, own: undefined, occ: undefined, idMap: undefined, map: { t: Array.from(S.map.t), amt: Array.from(S.map.amt, v => Math.round(v * 10) / 10) }, shots: [], fx: [], dirtyTiles: [], trail: K.life ? K.life.pack(S.trail, 4) : undefined, fog: K.life ? K.life.packFog(S) : undefined, _seen: undefined, _vis: undefined,
     units: S.units.map(u => ({ ...u, path: null })) });
 
   function get(S, id) { if (!S.idMap || S.idMapVer !== S.nextId + ":" + S.bld.length + ":" + S.units.length) { S.idMap = new Map(); S.bld.forEach(b => S.idMap.set(b.id, b)); S.units.forEach(u => S.idMap.set(u.id, u)); S.idMapVer = S.nextId + ":" + S.bld.length + ":" + S.units.length; } return S.idMap.get(id); }
@@ -57,6 +58,7 @@
       const i = K.idx(xx, yy), v = t[i];
       if (v !== T.GRASS && v !== T.MEADOW) return { ok: false, why: v === T.FOREST ? "Trees are in the way" : v === T.ROCK || v === T.GOLD ? "Rocks are in the way" : "You can't build on water or mountains" };
       if (S.occ[i]) return { ok: false, why: "Something is already there" };
+      if (K.life && K.life.blocks(S, xx, yy, 1)) return { ok: false, why: "A village or treasure is there — send someone to explore it" };
       if (S.own[i] !== f) ownAll = false; if (S.own[i] >= 0 && S.own[i] !== f) return { ok: false, why: "That is another kingdom's land" };
     }
     if (type === "outpost") {
@@ -158,7 +160,7 @@
       if (!S.mp) { if (b.f === 0) S.over = { win: false, winner: -1 }; else if (S.k[0].alive && !S.k[1].alive && !S.k[2].alive) S.over = { win: true, winner: 0 }; }
       else { const alive = S.k.filter(x => x.alive), hum = alive.filter(x => human(S, x.f)); // multiplayer: the game goes on until one kingdom is left (or no player is)
         if (alive.length === 1) S.over = { win: alive[0].f === 0, winner: alive[0].f }; else if (!hum.length) S.over = { win: false, winner: -1 }; }
-    } else if (!quiet && human(S, b.f) && (K.story && K.story.lostBuilding(S, b), true)) msg(S, "Your " + B[b.type].name.toLowerCase() + " was destroyed!", "bad", b.f);
+    } else if (!quiet && b.type !== "wall" && human(S, b.f) && (K.story && K.story.lostBuilding(S, b), true)) msg(S, "Your " + B[b.type].name.toLowerCase() + " was destroyed!", "bad", b.f);
     S.bld = S.bld.filter(x => !x.dead); K.claimLand(S); occ(S);
   }
 
@@ -180,6 +182,7 @@
     K.story && K.story.step(S, dt);
     K.econ && K.econ.step(S, dt);
     K.adv && K.adv.step(S, dt);
+    K.life && K.life.step(S, dt);
     // 2026-12-29 Barbara: the "+0.6/s" next to food went down anyway. The old number left out food still being carried home and the
     // food each new person costs. Now we measure what really happened each second (smoothed) and show that.
     S.realT = (S.realT || 0) + dt; if (S.realT >= 1) { const w = S.realT; S.realT = 0;
@@ -216,13 +219,13 @@
       for (const b of S.bld) { if (b.f !== f || !b.done) continue; const BD = B[b.type]; if (!BD.workers || !b.workers) { b.noRes = 0; continue; }
         let r = BD.rate * b.workers * eco; if (b.type === "farm") { if (b.meadow === undefined) b.meadow = depositNear(S, T.MEADOW, b.x + 1, b.y + 1, 1.5) >= 2; if (b.meadow) r *= 1.3; }
         if (harv && (b.type === "farm" || b.type === "lumber")) r *= 1.25;
-        r *= (k.prodMul ?? 1) * (k.resMul && k.resMul[BD.res] != null ? k.resMul[BD.res] : 1); if (b.flooded) r = 0;
+        r *= (k.prodMul ?? 1) * (k.resMul && k.resMul[BD.res] != null ? k.resMul[BD.res] : 1) * (K.life ? K.life.resMul(S, BD.res) : 1); if (b.flooded) r = 0;
         if (BD.needs) { const c = cen(b), any = depositNear(S, BD.needs, c.x, c.y, BD.reach) > 0; b.noRes = any ? 0 : (b.noRes || 0) + dt; if (!any) r = 0; }
         b.rpw = r / b.workers; k.rate[BD.res] += r; }   // 2026-12-28 the villagers now carry it home themselves (see gather)
       // eating and growing
       const eat = k.pop * K.EAT * (k.eatMul ?? 1); k.res.food -= eat * dt; k.rate.food -= eat;
       if (k.res.food < 0) { k.res.food = 0; k.starve += dt; if (k.starve > 10) { k.starve = 0; const v = vill[0]; if (v) { v.hp = 0; v.killedBy = -1; if (human(S, f)) msg(S, "Not enough food! A villager left your kingdom.", "bad", f); } } } else k.starve = 0;
-      if (k.pop < k.cap && k.res.food >= K.GROW_FOOD) { k.growT += dt * (sun ? 1.2 : 1) * (f ? D.eco : 1) * (k.growMul ?? 1); if (k.growT >= K.GROW_EVERY) { k.growT = 0; k.res.food -= K.GROW_FOOD; const c = get(S, k.castle); if (c) spawnUnit(S, f, "villager", cen(c)); } } else k.growT = Math.min(k.growT, K.GROW_EVERY - 0.5);
+      if (k.pop < k.cap && k.res.food >= K.GROW_FOOD) { k.growT += dt * (sun ? 1.2 : 1) * (f ? D.eco : 1) * (k.growMul ?? 1) * (K.life ? K.life.growMul(S) : 1); if (k.growT >= K.GROW_EVERY) { k.growT = 0; k.res.food -= K.GROW_FOOD; const c = get(S, k.castle); if (c) spawnUnit(S, f, "villager", cen(c)); } } else k.growT = Math.min(k.growT, K.GROW_EVERY - 0.5);
       if (sun) { for (const u of mine) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.006 * dt); for (const b of S.bld) if (b.f === f && b.done) b.hp = Math.min(b.maxhp, b.hp + b.maxhp * 0.004 * dt); }
       if (K.hasGod(S, f, "storm")) { k.stormT = (k.stormT || 0) + dt; if (k.stormT >= 6) { k.stormT = 0; const foes = S.units.filter(u => u.f === 3 && u.hp > 0 && (S.own[K.idx(Math.floor(u.x), Math.floor(u.y))] === f || nearOwn(S, f, u.x, u.y, 3)));
         const v = foes[Math.floor(rnd() * foes.length)]; if (v) { S.fx.push({ kind: "bolt", x: v.x, y: v.y, t: 0, life: 0.4 }); hurt(S, v, 70, f, null); } } }
@@ -316,7 +319,7 @@
     }
     // keep units from standing on top of each other
     for (const u of S.units) { if (u.hp <= 0) continue; const ns = S.near(u.x, u.y, 0.6); for (const v of ns) { if (v === u) continue; const dx = u.x - v.x, dy = u.y - v.y, d = Math.hypot(dx, dy) || 0.01; if (d < 0.55) { const p = (0.55 - d) * 0.5; u.x += dx / d * p; u.y += dy / d * p; } }
-      if (!u.fly) { const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (K.BLOCKED(S.map.t[i])) { u.x = u.px ?? u.x; u.y = u.py ?? u.y; } } u.px = u.x; u.py = u.y; }
+      if (!u.fly) { const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (K.BLOCKED(S.map.t[i])) { u.x = u.px ?? u.x; u.y = u.py ?? u.y; } } K.life && K.life.wallBump(S, u); u.px = u.x; u.py = u.y; }
   }
   function villager(S, u, dt) {
     // run home if a monster or enemy soldier is close; otherwise go and work (or walk around the castle if there is no job)
@@ -363,7 +366,7 @@
     }
   }
   function moveTo(S, u, tx, ty, dt, mul) {
-    let sp = u.speed * (mul || 1) * dt * (u.f < 3 && u.kind !== "villager" && S.k[u.f].hornT > 0 ? K.HORN.speed : 1); const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (!u.fly && S.map.t[i] === T.FOREST) sp *= 0.7;
+    let sp = u.speed * (mul || 1) * dt * (u.f < 3 && u.kind !== "villager" && S.k[u.f].hornT > 0 ? K.HORN.speed : 1); const i = K.idx(Math.floor(u.x), Math.floor(u.y)); if (!u.fly && S.map.t[i] === T.FOREST) sp *= 0.7; if (!u.fly && S.trail && K.life) sp *= K.life.speed(S, i);
     let wx = tx, wy = ty; const far = Math.hypot(tx - u.x, ty - u.y);
     if (!u.fly && far > 1.5) {
       if (!u.path || !u.pathTo || Math.hypot(u.pathTo.x - tx, u.pathTo.y - ty) > 1.5 || (u.pathAge = (u.pathAge || 0) + dt) > 4) { u.path = K.path(S, u.x, u.y, tx, ty); u.pathTo = { x: tx, y: ty }; u.pathAge = 0; }
