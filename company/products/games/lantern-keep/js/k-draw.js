@@ -3,8 +3,8 @@
 (function () {
   const { W, H, T, B, TILE } = K;
   /* 2026-12-29 Barbara's own pictures for the people: soldier, archer, rider, spearman, villager (height on the map in px) */
-  const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23 };
-  for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
+  const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23, mage: 31, catapult: 30 };
+  for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"], ["mage", "troop_mage"], ["catapult", "troop_catapult"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
   const timg = kd => { const i = TIMG[kd]; return i && i.complete && i.naturalWidth ? i : null; };
   K.unitImg = kd => TIMG[kd] ? TIMG[kd].src : null;
   const heroImg = {}; Object.entries(K.HERO).forEach(([k, h]) => { const i = new Image(); i.src = h.img; heroImg[k] = i; });
@@ -81,7 +81,7 @@
       if (img.complete && img.naturalWidth) { const h = 34, w = h * img.naturalWidth / img.naturalHeight; c.save(); c.translate(x, 0); if (u.face < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, y - h + 8 + bob, w, h); c.restore(); }
       else { c.fillStyle = k.col; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); } }
     else if (u.kind !== "villager" && timg(u.kind)) { const im = timg(u.kind), h = TH[u.kind], w = h * im.naturalWidth / im.naturalHeight; c.fillStyle = k.col; c.globalAlpha = .6; c.beginPath(); c.ellipse(x, y + 7, u.kind === "rider" ? 13 : 9, 3.5, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
-      c.save(); c.translate(x, y + 8 + bob); if (u.face < 0) c.scale(-1, 1); if (u.swing) c.rotate(-0.18); c.drawImage(im, -w / 2, -h, w, h); c.restore();
+      c.save(); c.translate(x, y + 8 + bob); if (u.face < 0) c.scale(-1, 1); if (u.swing) c.rotate(-0.18); if (u.kind === "catapult" && u.cd > 1 / u.rate - 0.35) c.rotate(-0.1); if (u.kind === "mage" && u.cd > 1 / u.rate - 0.25) c.rotate(-0.08); c.drawImage(im, -w / 2, -h, w, h); c.restore();   /* a little kick when they shoot */
       c.fillStyle = k.col; c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.arc(x + (u.kind === "rider" ? -3 * (u.face < 0 ? -1 : 1) : 0), y - h + 9 + bob, 2.6, 0, 7); c.fill(); c.stroke(); }   /* a dot in the kingdom's colour on the head */
     else if (u.kind === "villager" && timg("villager")) { const im = timg("villager"), h = TH.villager, w = h * im.naturalWidth / im.naturalHeight, fc = u.face < 0 ? -1 : 1, work = u.working ? Math.sin(t * 11 + u.id) * 0.25 : 0, jump = u.dance ? -Math.abs(Math.sin(t * 7 + u.id)) * 5 : 0;
       c.fillStyle = k.col; c.globalAlpha = .45; c.beginPath(); c.ellipse(x, y + 7, 7, 2.6, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
