@@ -25,6 +25,7 @@ let tAcc=0;
 
 // ---------------- the world ----------------
 const ground=scene.children.find(o=>o.isMesh&&o.geometry.type==="PlaneGeometry");
+var MT=null;   // the dragon's mountain, built at the end of this file
 const BLOCKS=[];const SOLIDS=[ground];// axis-aligned boxes the body can bump into and climb onto: {x,y,z,w,h,d}
 function block(x,z,w,h,d,shade){const m=LOOK.blockMesh(w,h,d,shade||0xa6a6a9);m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);
   if(w===1.2&&d===1.2&&h>=5){m.material.visible=false;m.castShadow=false;const c=LOOK.column(h);c.position.set(x,0,z);scene.add(c);}   // the tall thin blocks are drawn as Roman columns
@@ -162,7 +163,7 @@ function bolt(from,dir,el,o){o=o||{};const g=FX.comet(el||"lightning",o.size||1.
   BOLTS.push({g,v:dir.clone().multiplyScalar(o.speed||26),life:o.life||3,el:el||"lightning",r:o.r,dmg:o.dmg,power:o.power,c:o.c||null,grav:o.grav||0,slow:o.slow,orb:o.orb||null,zap:0});}
 function explode(p,el,o){o=o||{};const R=o.r||3.2,DM=o.dmg||WEAPONS.staff.dmg;const hex=FX.HEX[el];ring(p,hex,6*R/3.2);FX.impact(p,el,R);FX.stars(p,el,4,2.2);flash(p,hex,8,.35);shake(.12);
   for(let i=0;i<60;i++)SPARK.emit(p,rnd3(1).normalize().multiplyScalar(rnd(3,9)),Math.random()<.5?C(hex):C(0xffffff),rnd(.3,.7),{grav:6,drag:1.2});for(let i=0;i<10;i++)PUFF.emit(p,rnd3(1.5),C(hex).multiplyScalar(.5),.5,{drag:2});extraBlast(p,el,R);
-  if(o.c&&o.c.ghost)return;scorch(p,R*.7,el);hitArea(o.c||PLAYER_C(),p,R,DM,el,{falloff:true,slow:o.slow});
+  if(o.c&&o.c.mix){FX.stars(p,o.c.mix.el,4,1.6);groundRing(p,R,o.c.mix.hex,.5,.8);}if(o.c&&o.c.ghost)return;scorch(p,R*.7,el);hitArea(o.c||PLAYER_C(),p,R,DM,el,{falloff:true,slow:o.slow});
   if(!o.c||!o.c.enemy)BUILDINGS.forEach(bd=>{if(bd.down)return;for(const b of bd.blks){const q=new THREE.Vector3(clamp(p.x,b.x-b.w/2,b.x+b.w/2),clamp(p.y,b.y+.3,b.y+b.h-.3),clamp(p.z,b.z-b.d/2,b.z+b.d/2));if(q.distanceTo(p)<R){wallHit(b,q,faceNormal(b,q),3);break;}}});}
 // ---------------- spell looks (2026-12-02, after the cover): a glow and a swirl round every bolt, an element trail, and a bigger finish ----------------
 // Looks only, drawn by each player's own browser from what already happens — nothing new is shared.
@@ -218,7 +219,7 @@ function dent(p,n,parent){if(n)mark(p,n,rnd(.07,.13),0x1a1410,.78,parent);}
 function stepMarks(dt){for(let i=MARKS.length-1;i>=0;i--){const k=MARKS[i];k.t-=dt;if(k.t<6)k.m.material.opacity=k.op*Math.max(0,k.t/6);if(k.t<=0){k.m.removeFromParent();k.m.material.dispose();MARKS.splice(i,1);}}}
 // shortest distance from point q to the segment a-b
 function segDist(a,b,q){const ab=b.clone().sub(a);const t=clamp(q.clone().sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);return a.clone().addScaledVector(ab,t).distanceTo(q);}
-function stepBolts(dt){for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];if(b.grav){b.v.y-=b.grav*dt;b.g.userData.aim(b.v);}const p0=b.g.position.clone();b.g.position.addScaledVector(b.v,dt);b.life-=dt;const p=b.g.position;const near=q=>segDist(p0,p,q);SPARK.emit(p,rnd3(.6),C(FX.HEX[b.el]),.3);boltTrail(b,dt);
+function stepBolts(dt){for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];if(b.grav){b.v.y-=b.grav*dt;b.g.userData.aim(b.v);}const p0=b.g.position.clone();b.g.position.addScaledVector(b.v,dt);b.life-=dt;const p=b.g.position;const near=q=>segDist(p0,p,q);SPARK.emit(p,rnd3(.6),C(FX.HEX[b.el]),.3);boltTrail(b,dt);if(b.c&&b.c.mix){SPARK.emit(p,rnd3(.9),C(b.c.mix.hex),.5);PUFF.emit(p,rnd3(.3),C(b.c.mix.hex).multiplyScalar(.4),.35,{drag:2});}
     const enemy=b.c&&b.c.enemy;if(b.orb){b.zap-=dt;if(b.zap<=0){b.zap=.4;zapNear(b.c,p,b.orb.r,b.orb.dmg);}}
     let hit=p.y<=0.05||b.life<=0;
     if(!hit&&!b.orb){if(enemy){if(!enemy.ghost&&!b.c.ghost&&!P.down&&!inTown(P.pos)&&near(P.pos.clone().add(new THREE.Vector3(0,1,0)))<.9)hit=true;}
@@ -267,7 +268,7 @@ function wallHit(b,p0,n0,power){if(!b||!b.mesh.material.visible)return;if(b.city
   for(let i=0;i<7;i++){const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.05,.1)),mat(0xc9b896));rk.position.copy(c);scene.add(rk);const v=n.clone().multiplyScalar(rnd(1.5,3)).add(rnd3(1.2));v.y=Math.abs(v.y)+1;tween(.8,t=>{rk.position.copy(c).addScaledVector(v,t).add(new THREE.Vector3(0,-5*t*t,0));rk.rotation.x+=.2;},()=>scene.remove(rk));}
   for(let i=0;i<14;i++)PUFF.emit(c,rnd3(1),C(0xb8a888).multiplyScalar(.55),.8,{drag:2});shake(.05);}
 
-// ---------------- techniques: 25 of them, from the elements of the design document (they were spells that wore out until 2026-12-27) ----------------
+// ---------------- techniques: 25 of them, from the elements of the design document, and 65 more of 2026-12-27/28: 5 for every power (they were spells that wore out until 2026-12-27) ----------------
 // You learn one for good (from a level of your power, or by reading a scroll) and it never runs out: it only recharges. See "your power" further down.
 // The "basic" ones are the abilities you awaken at the start, one per element.
 // Monsters cast spells from the same table at you: theirs hit for 25% (EK), never hurt other monsters, and walls stop them.
@@ -300,6 +301,79 @@ const SPELLS={
   tenebrae:{name:"Tenebrae",what:"darkness that slows",el:"shadow",uses:3,icon:"🌫️",kind:"zone",r:4.5,life:5,dmg:7,slow:2.5},
   radius:{name:"Radius Solis",what:"sun ray",el:"light",uses:3,icon:"☀️",kind:"ray",range:30,dmg:75},
   stella:{name:"Stella Cadens",what:"falling star",el:"gold",uses:1,icon:"🌠",kind:"strike",style:"meteor",r:5,dmg:150,delay:1.1},
+  // 2026-12-27: Summoning, Nature, Gravity and Time. "mob" is the monster that comes, "cd" the seconds to recharge
+  voca_orcum:{name:"Voca Orcum",what:"summons an orc that fights for you",el:"summon",uses:2,cd:30,icon:"👹",kind:"summon",mob:"orc",life:25,dmg:28,size:.9,speed:6},
+  voca_turbam:{name:"Voca Turbam",what:"summons four quick frogs",el:"summon",uses:2,cd:35,icon:"🐸",kind:"summon",mob:"frog",count:4,life:18,dmg:11,size:.6,speed:8},
+  voca_yeti:{name:"Voca Yeti",what:"summons a yeti whose hits slow monsters",el:"summon",uses:2,cd:32,icon:"🦍",kind:"summon",mob:"yeti",life:25,dmg:22,slow:2,size:1,speed:6},
+  voca_draconem:{name:"Voca Draconem",what:"summons a huge dragon",el:"summon",uses:1,cd:45,icon:"🐲",kind:"summon",mob:"dino",life:20,dmg:50,size:1.5,speed:7},
+  radices:{name:"Radices",what:"roots that hold monsters still",el:"nature",uses:2,icon:"🌱",kind:"zone",r:4.5,life:4,dmg:9,stun:1.2},
+  vepres:{name:"Vepres",what:"a line of thorns",el:"nature",uses:3,icon:"🌵",kind:"line",range:13,dmg:62},
+  flos:{name:"Flos Vitae",what:"a flower that heals",el:"nature",uses:2,cd:18,icon:"🌸",kind:"spring",r:3.5,life:6,heal:12},
+  pollen:{name:"Pollen",what:"a sleepy cloud around you that slows monsters",el:"nature",uses:2,icon:"🌼",kind:"aura",r:6,life:7,dmg:7,slow:2.5},
+  vorago:{name:"Vorago",what:"a black hole that pulls monsters in",el:"gravity",uses:2,icon:"🕳️",kind:"zone",r:7,life:4,dmg:16,pull:1.6},
+  pondus:{name:"Pondus",what:"everything around you gets too heavy to move",el:"gravity",uses:2,icon:"🏋️",kind:"nova",r:7,dmg:55,stun:2},
+  levitas:{name:"Levitas",what:"float up into the air",el:"gravity",uses:3,cd:12,icon:"🎈",kind:"fly",life:5},
+  lapsus:{name:"Lapsus Lunae",what:"pulls a piece of the moon down",el:"gravity",uses:1,icon:"🌕",kind:"strike",style:"meteor",r:5,dmg:140,delay:1.1},
+  siste:{name:"Tempus Siste",what:"stops time for the monsters around you",el:"time",uses:1,icon:"⏸️",kind:"nova",r:9,dmg:12,stun:4},
+  celeritas:{name:"Celeritas",what:"you are much faster for a while",el:"time",uses:2,cd:16,icon:"⏩",kind:"buff",life:9},
+  redi:{name:"Redi",what:"go back 4 seconds, with the health you had",el:"time",uses:2,cd:25,icon:"⏪",kind:"rewind"},
+  hora:{name:"Hora Lenta",what:"a place where monsters move slowly",el:"time",uses:3,icon:"🐌",kind:"zone",r:6,life:7,dmg:6,slow:2.5},
+  praevidentia:{name:"Praevidentia",what:"see the future: where monsters will be, and most hits miss you",el:"fate",uses:1,cd:30,icon:"🔮",kind:"foresee",life:10},
+  oraculum:{name:"Oraculum",what:"tells you true things that are about to happen",el:"fate",uses:3,cd:15,icon:"📜",kind:"oracle"},
+  fatum:{name:"Fatum",what:"marks every monster near you: it hits them 3 seconds later",el:"fate",uses:1,cd:22,icon:"🎴",kind:"doom",range:16,dmg:95},
+  crepitus:{name:"Crepitus",what:"snap your fingers: half the monsters around you turn to dust",el:"cosmos",uses:1,cd:75,icon:"🫰",kind:"snap",range:35},
+  nebula:{name:"Nebula",what:"a cloud of burning stars",el:"cosmos",uses:2,icon:"🌌",kind:"zone",r:6,life:5,dmg:19},
+  astra:{name:"Pluvia Astrorum",what:"rain of stars",el:"cosmos",uses:1,icon:"✴️",kind:"strike",style:"meteor",count:8,spread:7,r:2.4,dmg:45,delay:.8},
+  lorica:{name:"Lorica",what:"metal armour that takes 90 damage",el:"metal",uses:2,cd:22,icon:"🛡️",kind:"shield",amount:90,life:14},
+  gladii:{name:"Gladii",what:"blades spin around you",el:"metal",uses:2,icon:"⚔️",kind:"aura",r:4.5,life:7,dmg:19},
+  magnes:{name:"Magnes",what:"pulls the monsters around you close",el:"metal",uses:3,icon:"🧲",kind:"nova",r:10,dmg:35,pull:2.4},
+  clamor:{name:"Clamor",what:"a shout that shakes everything in front of you",el:"sound",uses:2,icon:"📢",kind:"cone",range:10,dmg:15,life:1.4},
+  tonus:{name:"Tonus Magnus",what:"a boom that throws monsters back",el:"sound",uses:3,icon:"🥁",kind:"nova",r:8,dmg:50,push:9},
+  cantus:{name:"Cantus Somni",what:"a lullaby: monsters near you fall asleep",el:"sound",uses:1,icon:"🎶",kind:"nova",r:9,dmg:8,stun:5},
+  invisibilis:{name:"Invisibilis",what:"monsters can't see you",el:"mirage",uses:2,cd:24,icon:"👻",kind:"hide",life:8},
+  dolus:{name:"Dolus",what:"vanish and appear 14 steps ahead",el:"mirage",uses:4,icon:"💫",kind:"blink",dist:14},
+  somnium:{name:"Somnium",what:"a dream place that holds monsters",el:"mirage",uses:2,icon:"🫥",kind:"zone",r:5,life:5,dmg:8,stun:1.2},
+  toxicum:{name:"Toxicum",what:"a ring of poison",el:"venom",uses:3,icon:"☠️",kind:"nova",r:6,dmg:45},
+  miasma:{name:"Miasma",what:"a poison cloud",el:"venom",uses:2,icon:"🤢",kind:"zone",r:5.5,life:6,dmg:13},
+  dentes:{name:"Dentes Serpentis",what:"a line of poison fangs",el:"venom",uses:3,icon:"🐍",kind:"line",range:13,dmg:52},
+  vertex:{name:"Vertex Aquae",what:"a whirlpool that pulls monsters in",el:"water",uses:2,icon:"🌀",kind:"zone",r:6,life:5,dmg:17,pull:1.3},
+  torrens:{name:"Torrens",what:"a jet of water in front of you",el:"water",uses:2,icon:"🚿",kind:"cone",range:10,dmg:15,life:1.4},
+  grando:{name:"Grando",what:"rain of hailstones",el:"ice",uses:2,icon:"🌨️",kind:"strike",style:"meteor",count:7,spread:5,r:2,dmg:38,delay:.6},
+  congelo:{name:"Congelo",what:"freezes the monsters around you",el:"ice",uses:2,icon:"⛄",kind:"nova",r:7,dmg:25,stun:3},
+  corona:{name:"Corona Fulminis",what:"a ring of lightning",el:"lightning",uses:3,icon:"🌟",kind:"nova",r:7,dmg:58},
+  nimbi:{name:"Nimbus Tonans",what:"a thunder cloud goes with you",el:"lightning",uses:2,icon:"⛈️",kind:"aura",r:5,life:6,dmg:20},
+  flatus:{name:"Flatus",what:"a gust that throws monsters back",el:"air",uses:3,icon:"💨",kind:"nova",r:8,dmg:42,push:9},
+  lapides:{name:"Imber Lapidum",what:"rain of rocks",el:"earth",uses:2,icon:"⛰️",kind:"strike",style:"meteor",count:6,spread:5,r:2.2,dmg:45,delay:.7},
+  sol:{name:"Sol Invictus",what:"a burst of sunlight that dazzles monsters",el:"light",uses:2,icon:"☀️",kind:"nova",r:8,dmg:50,stun:1.5},
+  sagittae_lucis:{name:"Sagittae Lucis",what:"five arrows of light",el:"light",uses:3,icon:"🌠",kind:"bolt",count:5,fan:.1,speed:46,size:1.1,r:1.2,dmg:26,power:1},
+  manus:{name:"Manus Umbrae",what:"a line of shadow hands",el:"shadow",uses:3,icon:"🖐️",kind:"line",range:13,dmg:55},
+  vacuum:{name:"Vacuum",what:"pulls the monsters around you into the dark",el:"shadow",uses:3,icon:"⚫",kind:"nova",r:9,dmg:38,pull:2.4},
+  voca_simias:{name:"Voca Simias",what:"summons two strong monkeys",el:"summon",uses:2,cd:32,icon:"🐒",kind:"summon",mob:"monkroose",count:2,life:22,dmg:20,size:.8,speed:7.5},
+  folia:{name:"Turbo Foliorum",what:"sharp leaves whirl out around you",el:"nature",uses:3,icon:"🍂",kind:"nova",r:7,dmg:50},
+  orbita:{name:"Orbita",what:"heavy stones circle around you",el:"gravity",uses:2,icon:"🪐",kind:"aura",r:5,life:7,dmg:19},
+  mora:{name:"Mora",what:"three bolts that slow monsters down a lot",el:"time",uses:3,icon:"🐌",kind:"bolt",count:3,fan:.12,speed:36,size:1.4,r:1.6,dmg:30,power:1,slow:4},
+  sagittae_fati:{name:"Sagittae Fati",what:"three arrows that know where to go",el:"fate",uses:3,icon:"🎯",kind:"bolt",count:3,fan:.08,speed:60,size:1.2,r:1.8,dmg:34,power:1},
+  providentia:{name:"Providentia",what:"you prepared for this: a shield of 70",el:"fate",uses:2,icon:"🧿",kind:"shield",amount:70,life:12},
+  cometa:{name:"Cometa",what:"a huge comet",el:"cosmos",uses:2,icon:"💥",kind:"bolt",speed:24,size:3,r:3.6,dmg:105,power:5},
+  eclipsis:{name:"Eclipsis",what:"dark stars burn around you",el:"cosmos",uses:2,icon:"🌑",kind:"aura",r:5.5,life:6,dmg:20},
+  hastae:{name:"Hastae Ferri",what:"a line of iron spears",el:"metal",uses:3,icon:"🗡️",kind:"line",range:14,dmg:56},
+  imber_ferri:{name:"Imber Ferri",what:"rain of iron",el:"metal",uses:2,icon:"⛓️",kind:"strike",style:"meteor",count:7,spread:5,r:2,dmg:42,delay:.7},
+  echo:{name:"Echo",what:"one shout that comes back three times",el:"sound",uses:3,icon:"🗣️",kind:"bolt",count:3,fan:.2,speed:40,size:1.6,r:2,dmg:34,power:2},
+  cymbala:{name:"Cymbala",what:"crashing music goes around you",el:"sound",uses:2,icon:"🎺",kind:"aura",r:5.5,life:6,dmg:19},
+  speculum:{name:"Speculum",what:"a mirror shield of 70",el:"mirage",uses:2,icon:"🪞",kind:"shield",amount:70,life:12},
+  larvae:{name:"Larvae",what:"scary faces fly at the monsters in front of you",el:"mirage",uses:2,icon:"🎃",kind:"cone",range:10,dmg:15,life:1.4},
+  spicula:{name:"Spicula",what:"three poison darts",el:"venom",uses:3,icon:"💉",kind:"bolt",count:3,fan:.1,speed:40,size:1.1,r:1.2,dmg:37,power:1},
+  imber_veneni:{name:"Imber Veneni",what:"poison rain",el:"venom",uses:2,icon:"🌧️",kind:"strike",style:"meteor",count:7,spread:5,r:2,dmg:36,delay:.6},
+  ictus_fati:{name:"Ictus Fati",what:"a bolt so fast it has already arrived",el:"fate",basic:true,icon:"🔮",kind:"bolt",speed:75,size:1.5,r:1.7,dmg:46,power:2},
+  ictus_siderum:{name:"Ictus Siderum",what:"a shooting star",el:"cosmos",basic:true,icon:"🌌",kind:"bolt",speed:30,size:2.2,r:2.4,dmg:46,power:2},
+  ictus_ferri:{name:"Ictus Ferri",what:"two iron spikes",el:"metal",basic:true,icon:"🔩",kind:"bolt",count:2,fan:.05,speed:42,size:1.3,r:1.3,dmg:27,power:3},
+  ictus_soni:{name:"Ictus Soni",what:"a blast of sound",el:"sound",basic:true,icon:"🔊",kind:"bolt",speed:45,size:1.7,r:2.6,dmg:43,power:2},
+  ictus_mirus:{name:"Ictus Mirus",what:"a dazzling bolt that slows",el:"mirage",basic:true,icon:"🎭",kind:"bolt",speed:34,size:1.7,r:1.9,dmg:42,power:1,slow:1.5},
+  ictus_veneni:{name:"Ictus Veneni",what:"poison that keeps hurting",el:"venom",basic:true,icon:"🧪",kind:"bolt",speed:28,size:1.8,r:2,dmg:32,power:1},
+  voca_ossa:{name:"Voca Ossa",what:"summons a skeleton that fights for you",el:"summon",basic:true,cd:6,icon:"💀",kind:"summon",mob:"skmin",life:24,dmg:12,size:.8,speed:6.5},
+  ictus_silvae:{name:"Ictus Silvae",what:"three thorn darts",el:"nature",basic:true,icon:"🌿",kind:"bolt",count:3,fan:.09,speed:38,size:1,r:1.2,dmg:18,power:1},
+  ictus_ponderis:{name:"Ictus Ponderis",what:"heavy ball that slows",el:"gravity",basic:true,icon:"🪐",kind:"bolt",speed:22,size:2.2,r:2.4,dmg:46,power:3,slow:1},
+  ictus_temporis:{name:"Ictus Temporis",what:"time bolt that slows a lot",el:"time",basic:true,icon:"⏳",kind:"bolt",speed:32,size:1.6,r:1.8,dmg:40,power:1,slow:3},
   ictus_ignis:{name:"Ictus Ignis",what:"fire blast",el:"fire",basic:true,icon:"🔥",kind:"bolt",speed:26,size:2,r:2.2,dmg:45,power:2},
   ictus_aquae:{name:"Ictus Aquae",what:"water blast",el:"water",basic:true,icon:"💧",kind:"bolt",speed:28,size:2,r:2.6,dmg:44,power:2},
   ictus_glaciei:{name:"Ictus Glaciei",what:"ice shard that slows",el:"ice",basic:true,icon:"❄️",kind:"bolt",speed:40,size:1.5,r:1.5,dmg:40,power:1,slow:2},
@@ -312,7 +386,7 @@ const SPELLS={
 const DROP_SPELLS=Object.keys(SPELLS).filter(k=>!SPELLS[k].basic);
 const scrollOf=id=>({t:"spell",id,uses:1});   // a technique scroll: read it once and you know the technique for good
 const EK=.25;   // enemy spells hit for 25% of the player's version
-const SPELL_ANIM={ray:"Spellcast_Long",bolt:"Spellcast_Shoot",strike:"Spellcast_Long",nova:"Spellcast_Raise",cone:"Spellcast_Shoot",zone:"Spellcast_Long",aura:"Spellcast_Raise",wave:"Spellcast_Shoot",shield:"Spellcast_Raise",heal:"Spellcast_Raise",line:"Spellcast_Raise",tornado:"Spellcast_Shoot",buff:"Spellcast_Raise",chain:"Spellcast_Long",orb:"Spellcast_Shoot",blink:"Spellcast_Shoot",invuln:"Spellcast_Raise",wall:"Spellcast_Raise",spring:"Spellcast_Raise"};
+const SPELL_ANIM={snap:"Spellcast_Raise",doom:"Spellcast_Raise",hide:"Spellcast_Raise",foresee:"Spellcast_Raise",oracle:"Spellcast_Raise",summon:"Spellcast_Raise",fly:"Spellcast_Raise",rewind:"Spellcast_Raise",ray:"Spellcast_Long",bolt:"Spellcast_Shoot",strike:"Spellcast_Long",nova:"Spellcast_Raise",cone:"Spellcast_Shoot",zone:"Spellcast_Long",aura:"Spellcast_Raise",wave:"Spellcast_Shoot",shield:"Spellcast_Raise",heal:"Spellcast_Raise",line:"Spellcast_Raise",tornado:"Spellcast_Shoot",buff:"Spellcast_Raise",chain:"Spellcast_Long",orb:"Spellcast_Shoot",blink:"Spellcast_Shoot",invuln:"Spellcast_Raise",wall:"Spellcast_Raise",spring:"Spellcast_Raise"};
 const ACTIVE=[];   // spells that last a while: {t, life, step(dt,e), end(e)}
 function lasting(life,stepFn,endFn){const e={t:0,life,step:stepFn,end:endFn};ACTIVE.push(e);return e;}
 function label(text,hex){const c=document.createElement("canvas");c.width=512;c.height=96;const x=c.getContext("2d");x.font="700 44px system-ui,sans-serif";{const w=x.measureText(text).width;if(w>496)x.font=`700 ${Math.max(16,Math.floor(44*496/w))}px system-ui,sans-serif`;}x.textAlign="center";x.textBaseline="middle";
@@ -337,7 +411,7 @@ function hitArea(c,p,r,dmg,el,o){o=o||{};const hits=[];if(c&&c.ghost)return hits
     if(o.slow)d.slowT=Math.max(d.slowT||0,o.slow);if(o.stun)d.stunT=Math.max(d.stunT||0,o.stun);
     if(o.push){const v=q.clone().sub(p);v.y=0;if(v.lengthSq()<.01)v.copy(c.fwd);d.pushV=v.normalize().multiplyScalar(o.push);}
     if(o.pull){const v=p.clone().sub(q);v.y=0;d.pushV=v.multiplyScalar(o.pull);}
-    if(o.skip)o.skip.add(d);hits.push(d);});
+    if(c.mix)mixOn(c,d,p);if(o.skip)o.skip.add(d);hits.push(d);});
   NODES.forEach(n=>{if(!n.down&&!c.enemy&&Math.hypot(n.g.position.x-p.x,n.g.position.z-p.z)<r)mineHit(n,dmg*.5,n.g.position.clone().add(new THREE.Vector3(0,.8,0)));});
   return hits;}
 function groundRing(p,r,hex,dur,op){const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,48),new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:op||.9,depthWrite:false,side:THREE.DoubleSide}));
@@ -372,30 +446,30 @@ const KINDS={
   strike(c,s){const n=s.count||1;const base=c.enemy&&!c.ghost?P.pos.clone():c.aim.clone();if(!c.hit)base.y=Math.max(0,base.y);
     for(let i=0;i<n;i++){const p=base.clone();if(s.spread){const a=Math.random()*6.3,r=Math.sqrt(Math.random())*s.spread;p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;p.y=0;}setTimeout(()=>strikeAt(c,p,s,(c.enemy?.35:0)+s.delay),i*130);}},
   nova(c,s){const p=c.pos.clone().add(new THREE.Vector3(0,.2,0));const hex=FX.HEX[s.el];groundRing(p,s.r,hex,.55);groundRing(p,s.r*.7,0xffffff,.45,.6);flash(p.clone().add(new THREE.Vector3(0,1,0)),hex,8,.35);shake(s.stun?.25:.1);
-    for(let i=0;i<48;i++){const a=i/48*6.3;SPARK.emit(p,new THREE.Vector3(Math.cos(a)*rnd(6,10),rnd(.5,2),Math.sin(a)*rnd(6,10)),C(i%2?hex:0xffffff),rnd(.4,.7),{drag:2});}
+    for(let i=0;i<48;i++){const a=i/48*6.3;SPARK.emit(p,new THREE.Vector3(Math.cos(a)*rnd(6,10),rnd(.5,2),Math.sin(a)*rnd(6,10)),C(i%2?hex:c.mix?c.mix.hex:0xffffff),rnd(.4,.7),{drag:2});}if(c.mix)groundRing(p,s.r*.85,c.mix.hex,.65,.8);
     if(s.stun)for(let i=0;i<14;i++)PUFF.emit(p,new THREE.Vector3(rnd(-6,6),rnd(.5,2),rnd(-6,6)),C(0xb8a07a).multiplyScalar(.5),.8,{drag:2.5});
-    hitArea(c,p.clone().add(new THREE.Vector3(0,.8,0)),s.r,s.dmg,s.el,{stun:s.stun});},
-  cone(c,s){let tick=0;lasting(s.life,(dt,e)=>{const me=c.enemy&&c.enemy.g;if(c.enemy&&(c.enemy.down))return;const f=me?(c.tp||P.pos).clone().sub(me.position).setY(0).normalize():fwdFlat(),from=me?me.position.clone().add(new THREE.Vector3(0,1.2,0)).addScaledVector(f,.6):muzzleWorld();
-      for(let k=0;k<5;k++){const v=f.clone().multiplyScalar(rnd(7,11)).add(rnd3(1.6));v.y=Math.abs(v.y)*.4;SPARK.emit(from,v,C(Math.random()<.6?0xff7b3a:0xffd27a),rnd(.4,.7),{drag:1});}
-      if(Math.random()<.5)PUFF.emit(from,f.clone().multiplyScalar(rnd(4,7)),C(0xff7b3a).multiplyScalar(.4),.6,{drag:1.5});
+    hitArea(c,p.clone().add(new THREE.Vector3(0,.8,0)),s.r,s.dmg,s.el,{stun:s.stun,pull:s.pull,push:s.push});},
+  cone(c,s){let tick=0;const h1=s.el==="fire"?0xff7b3a:FX.HEX[s.el],h2=c.mix?c.mix.hex:s.el==="fire"?0xffd27a:0xffffff;lasting(s.life,(dt,e)=>{const me=c.enemy&&c.enemy.g;if(c.enemy&&(c.enemy.down))return;const f=me?(c.tp||P.pos).clone().sub(me.position).setY(0).normalize():fwdFlat();if(c.turn)f.applyAxisAngle(new THREE.Vector3(0,1,0),c.turn);const from=me?me.position.clone().add(new THREE.Vector3(0,1.2,0)).addScaledVector(f,.6):muzzleWorld();
+      for(let k=0;k<5;k++){const v=f.clone().multiplyScalar(rnd(7,11)).add(rnd3(1.6));v.y=Math.abs(v.y)*.4;SPARK.emit(from,v,C(Math.random()<.6?h1:h2),rnd(.4,.7),{drag:1});}
+      if(Math.random()<.5)PUFF.emit(from,f.clone().multiplyScalar(rnd(4,7)),C(h1).multiplyScalar(.4),.6,{drag:1.5});
       tick-=dt;if(tick>0||c.ghost)return;tick=.2;
       if(me){const v=P.pos.clone().sub(me.position);v.y=0;if(!inTown(P.pos)&&v.length()<s.range&&v.normalize().dot(f)>.78)hurt(Math.max(1,Math.round(s.dmg*EK*2)));return;}
-      DUMMIES.forEach(d=>{if(d.down)return;const v=d.g.position.clone().sub(P.pos);v.y=0;const dist=v.length();if(dist<s.range&&v.normalize().dot(f)>.78)damage(d,s.dmg,d.g.position.clone().add(new THREE.Vector3(0,1.3,0)),false,{el:"fire",area:true});});});},
+      DUMMIES.forEach(d=>{if(d.down)return;const v=d.g.position.clone().sub(P.pos);v.y=0;const dist=v.length();if(dist<s.range&&v.normalize().dot(f)>.78){damage(d,s.dmg,d.g.position.clone().add(new THREE.Vector3(0,1.3,0)),false,{el:s.el,area:true});mixOn(c,d,P.pos);}});});},
   zone(c,s){const p=c.enemy&&!c.ghost?P.pos.clone():c.aim.clone();p.y=Math.max(0,c.enemy&&!c.ghost?0:p.y);const hex=FX.HEX[s.el];const g=disc(p,s.r,hex,.25);let tick=0;
-    lasting(s.life,(dt,e)=>{fade(g,Math.min(1,e.life-e.t));for(let k=0;k<2;k++)if(Math.random()<dt*20){const a=Math.random()*6.3,r=Math.sqrt(Math.random())*s.r;SPARK.emit(p.clone().add(new THREE.Vector3(Math.cos(a)*r,.1,Math.sin(a)*r)),new THREE.Vector3(0,rnd(.5,1.5),0),C(0xdff6ff),.7,{grav:-.5});}
-      tick-=dt;if(tick<=0){tick=1;hitArea(c,p.clone().add(new THREE.Vector3(0,.6,0)),s.r,s.dmg,s.el,{slow:s.slow});}},()=>scene.remove(g));},
+    lasting(s.life,(dt,e)=>{fade(g,Math.min(1,e.life-e.t));for(let k=0;k<2;k++)if(Math.random()<dt*20){const a=Math.random()*6.3,r=Math.sqrt(Math.random())*s.r;SPARK.emit(p.clone().add(new THREE.Vector3(Math.cos(a)*r,.1,Math.sin(a)*r)),new THREE.Vector3(0,rnd(.5,1.5),0),C(c.mix?c.mix.hex:0xdff6ff),.7,{grav:-.5});}
+      tick-=dt;if(tick<=0){tick=1;hitArea(c,p.clone().add(new THREE.Vector3(0,.6,0)),s.r,s.dmg,s.el,{slow:s.slow,stun:s.stun,pull:s.pull});}},()=>scene.remove(g));},
   aura(c,s){const hex=FX.HEX[s.el],A=c.ghost?c.enemy.g.position:P.pos;const g=disc(A,s.r,hex,.18);let tick=0;
-    lasting(s.life,(dt,e)=>{g.position.set(A.x,A.y+.04,A.z);fade(g,Math.min(1,e.life-e.t));for(let k=0;k<4;k++){const a=Math.random()*6.3,r=rnd(1,s.r);SPARK.emit(A.clone().add(new THREE.Vector3(Math.cos(a)*r,rnd(.3,2.5),Math.sin(a)*r)),new THREE.Vector3(-Math.sin(a)*4,rnd(-1,.3),Math.cos(a)*4),C(0xffffff),.6,{drag:.5});}
-      tick-=dt;if(tick<=0){tick=.8;if(!c.ghost)hitArea(PLAYER_C(),P.pos.clone().add(new THREE.Vector3(0,.8,0)),s.r,s.dmg,s.el,{slow:s.slow});}},()=>scene.remove(g));},
-  spring(c,s){const p=(c.ghost?c.pos:P.pos).clone();if(!c.ghost)p.y=Math.max(0,floorUnder());const g=disc(p,s.r,FX.HEX.water,.28);let tick=0;FX.stars(p.clone().add(new THREE.Vector3(0,1,0)),"water",4,1.5);
-    lasting(s.life,(dt,e)=>{fade(g,Math.min(1,e.life-e.t));for(let k=0;k<3;k++)if(Math.random()<dt*20){const a=Math.random()*6.3,r=Math.sqrt(Math.random())*s.r;SPARK.emit(p.clone().add(new THREE.Vector3(Math.cos(a)*r,.05,Math.sin(a)*r)),new THREE.Vector3(0,rnd(1.5,3),0),C(Math.random()<.5?0x4cc3ff:0xbfeaff),.7,{grav:2});}
+    lasting(s.life,(dt,e)=>{g.position.set(A.x,A.y+.04,A.z);fade(g,Math.min(1,e.life-e.t));for(let k=0;k<4;k++){const a=Math.random()*6.3,r=rnd(1,s.r);SPARK.emit(A.clone().add(new THREE.Vector3(Math.cos(a)*r,rnd(.3,2.5),Math.sin(a)*r)),new THREE.Vector3(-Math.sin(a)*4,rnd(-1,.3),Math.cos(a)*4),C(c.mix&&k%2?c.mix.hex:0xffffff),.6,{drag:.5});}
+      tick-=dt;if(tick<=0){tick=.8;if(!c.ghost)hitArea(Object.assign(PLAYER_C(),{mix:c.mix,k:c.k}),P.pos.clone().add(new THREE.Vector3(0,.8,0)),s.r,s.dmg,s.el,{slow:s.slow});}},()=>scene.remove(g));},
+  spring(c,s){const p=(c.ghost?c.pos:P.pos).clone();if(!c.ghost)p.y=Math.max(0,floorUnder());const hx=FX.HEX[s.el];const g=disc(p,s.r,hx,.28);let tick=0;FX.stars(p.clone().add(new THREE.Vector3(0,1,0)),s.el,4,1.5);
+    lasting(s.life,(dt,e)=>{fade(g,Math.min(1,e.life-e.t));for(let k=0;k<3;k++)if(Math.random()<dt*20){const a=Math.random()*6.3,r=Math.sqrt(Math.random())*s.r;SPARK.emit(p.clone().add(new THREE.Vector3(Math.cos(a)*r,.05,Math.sin(a)*r)),new THREE.Vector3(0,rnd(1.5,3),0),C(Math.random()<.5?hx:0xffffff),.7,{grav:2});}
       if(!P.down&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<s.r&&P.hp<P.maxHp){P.hp=Math.min(P.maxHp,P.hp+s.heal*dt);hud();}
       tick-=dt;if(tick<=0){tick=1;if(!c.ghost)hitArea(PLAYER_C(),p.clone().add(new THREE.Vector3(0,.8,0)),s.r,6,"water");}},()=>scene.remove(g));},
-  wave(c,s){const skip=new Set(),f=c.fwd.clone(),o=c.pos.clone();const m=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,2,24,1,true,-.9,1.8),new THREE.MeshBasicMaterial({color:0x6fd0ff,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));scene.add(m);
+  wave(c,s){const skip=new Set(),f=c.fwd.clone(),o=c.pos.clone();const m=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,2,24,1,true,-.9,1.8),new THREE.MeshBasicMaterial({color:c.mix?new THREE.Color(0x6fd0ff).lerp(new THREE.Color(c.mix.hex),.65):0x6fd0ff,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));scene.add(m);
     lasting(s.range/12,(dt,e)=>{const p=o.clone().addScaledVector(f,1+e.t*12);m.position.set(p.x,1,p.z);m.rotation.y=Math.atan2(f.x,f.z);m.material.opacity=.55*(1-e.t/e.life*.6);
-      for(let k=0;k<6;k++)SPARK.emit(p.clone().add(new THREE.Vector3(rnd(-s.r,s.r)*Math.abs(f.z),rnd(.2,2),rnd(-s.r,s.r)*Math.abs(f.x))),f.clone().multiplyScalar(6).add(new THREE.Vector3(0,rnd(1,3),0)),C(Math.random()<.5?0x4cc3ff:0xffffff),.5,{grav:6});
+      for(let k=0;k<6;k++)SPARK.emit(p.clone().add(new THREE.Vector3(rnd(-s.r,s.r)*Math.abs(f.z),rnd(.2,2),rnd(-s.r,s.r)*Math.abs(f.x))),f.clone().multiplyScalar(6).add(new THREE.Vector3(0,rnd(1,3),0)),C(Math.random()<.5?0x4cc3ff:c.mix?c.mix.hex:0xffffff),.5,{grav:6});
       hitArea(c,p.clone().add(new THREE.Vector3(0,.8,0)),s.r,s.dmg,"water",{skip,push:s.push});},()=>scene.remove(m));},
-  shield(c,s){P.shield=s.amount;P.shieldT=s.life;FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.2,0)),"water",4,1.4);},
+  shield(c,s){P.shield=s.amount;P.shieldT=s.life;FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.2,0)),s.el,4,1.4);},
   heal(c,s){P.hp=Math.min(P.maxHp,P.hp+s.amount);hud();popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"+"+s.amount+" HP","spell");for(let i=0;i<30;i++)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.6,.6),rnd(0,1.8),rnd(-.6,.6))),new THREE.Vector3(0,rnd(1,3),0),C(i%2?0x7dff9a:0xffffff),.9,{grav:-1});FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.3,0)),"heal",4,1.3);},
   line(c,s){const skip=new Set();const f=c.fwd.clone();const o=c.pos.clone();const hex=FX.HEX[s.el];
     for(let i=1;i<=Math.round(s.range/1.2);i++){const p=o.clone().addScaledVector(f,i*1.2);p.y=0;if(blockAt(p.clone().add(new THREE.Vector3(0,.5,0))))break;setTimeout(()=>{spike(p,hex,i);hitArea(c,p.clone().add(new THREE.Vector3(0,.6,0)),1.2,s.dmg,s.el,{skip});},i*55+(c.enemy?300:0));}},
@@ -407,12 +481,12 @@ const KINDS={
   buff(c,s){P.buffT=s.life;for(let i=0;i<20;i++)PUFF.emit(P.pos.clone().add(new THREE.Vector3(0,1,0)),rnd3(2),C(0xdff1ff).multiplyScalar(.5),.6,{drag:2});FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.4,0)),"air",4,1.3);},
   chain(c,s){const hex=FX.HEX.lightning;let from=c.from.clone();const hit=new Set();const f=fwdFlat();
     for(let j=0;j<s.jumps;j++){let best=null,bd=j?8:s.range;DUMMIES.forEach(d=>{if(d.down||hit.has(d))return;const q=d.g.position.clone().add(new THREE.Vector3(0,1.3,0));const v=q.clone().sub(P.pos);v.y=0;if(!j&&v.clone().normalize().dot(f)<.5)return;const dd=q.distanceTo(from);if(dd<bd){bd=dd;best=d;}});
-      if(!best){if(!j){boltLine(from,c.aim,hex);}break;}hit.add(best);const q=best.g.position.clone().add(new THREE.Vector3(0,1.3,0));const a=from.clone();setTimeout(()=>{boltLine(a,q,hex);FX.stars(q,"lightning",2,1);damage(best,s.dmg,q,false,{el:"lightning",chain:true});},j*110);from=q;}
+      if(!best){if(!j){boltLine(from,c.aim,hex);}break;}hit.add(best);const q=best.g.position.clone().add(new THREE.Vector3(0,1.3,0));const a=from.clone();setTimeout(()=>{boltLine(a,q,hex);FX.stars(q,"lightning",2,1);damage(best,s.dmg,q,false,{el:"lightning",chain:true});mixOn(c,best,a);},j*110);from=q;}
     flash(c.from,hex,6,.3);},
   ray(c,s){const dir=c.aim.clone().sub(c.from).normalize();let end=c.from.clone().addScaledVector(dir,s.range);const w=wallBetween(c.from,end);if(w)end=w.point.clone();
     FX.beam(c.from,end,"light",.3,.4);flash(end,FX.HEX.light,8,.35);FX.impact(end,"light",1.2);for(let i=0;i<20;i++)SPARK.emit(c.from.clone().lerp(end,Math.random()),rnd3(1),C(0xfff4c2),.5);
     if(c.ghost)return;if(c.enemy){if(!P.down&&!inTown(P.pos)&&segDist(c.from,end,P.pos.clone().add(new THREE.Vector3(0,1,0)))<1)hurt(Math.max(2,Math.round(s.dmg*EK)));return;}
-    DUMMIES.forEach(d=>{if(d.down)return;const q=d.g.position.clone().add(new THREE.Vector3(0,1.2,0));if(segDist(c.from,end,q)<1.1)damage(d,s.dmg,q,false,{el:"light"});});},
+    DUMMIES.forEach(d=>{if(d.down)return;const q=d.g.position.clone().add(new THREE.Vector3(0,1.2,0));if(segDist(c.from,end,q)<1.1){damage(d,s.dmg,q,false,{el:"light"});mixOn(c,d,c.from);}});},
   orb(c,s){const d=c.aim.clone().sub(c.from).normalize();bolt(c.from,d,"lightning",{speed:s.speed,size:2,r:2,dmg:s.dmg*2,power:2,c,life:s.life,orb:{r:s.zap,dmg:s.dmg}});},
   blink(c,s){if(c.enemy){const d=c.enemy;shadowPuff(d.g.position);const a=Math.random()*6.3;const to=(c.tp||P.pos).clone().add(new THREE.Vector3(Math.cos(a)*4,0,Math.sin(a)*4));to.y=0;
       if(!blockAt(to.clone().add(new THREE.Vector3(0,1,0)))){d.g.position.copy(to);shadowPuff(to);}return;}
@@ -431,10 +505,44 @@ const KINDS={
     const at=P.pos.clone().add(new THREE.Vector3(0,.8,0));for(let i=0;i<26;i++)PUFF.emit(at,f.clone().multiplyScalar(-rnd(1,4)).add(rnd3(1.2)),C(0xdff1ff).multiplyScalar(.5),.6,{drag:2.5});FX.stars(at,"air",3,1.4);
     hitArea(c,P.pos.clone().addScaledVector(f,2.5).add(new THREE.Vector3(0,.8,0)),3,22,"air",{push:6});},
 };
+// ---------------- mixing two powers (2026-12-29, "you get to combine powers: water and poison, add triple from the syringe into the wave to have 3 waves with poison") ----------------
+// A mix is made of two techniques of two different powers. The first gives the shape. The second goes into it: how many (at most 3 times as many),
+// and what it does to whoever is hit. If one of them isn't an attack (a shield, a summon…) both simply happen together.
+// Its id is short ("mx" + the two places in the table), so it travels to the other players like any technique; every browser works the rest out itself.
+const SP_IDS=Object.keys(SPELLS),powOf=id=>{const e=SPELLS[id].el;return e==="gold"?"fire":e==="heal"?"light":e;};
+const MIXFX={fire:{t:"burns them"},venom:{t:"poisons them"},ice:{t:"freezes them slow",slow:2.5},lightning:{t:"lightning jumps to the next one"},water:{t:"washes them back",push:5},earth:{t:"knocks them dizzy",stun:.8},air:{t:"blows them away",push:7},
+  shadow:{t:"slows them in the dark",slow:2},light:{t:"dazzles them",stun:.6},summon:{t:""},nature:{t:"roots hold them",stun:.9},gravity:{t:"pulls them in",pull:1.2},time:{t:"slows them a lot",slow:4},fate:{t:"always finds the weak spot: +30% damage",k:1.3},
+  cosmos:{t:"burns with stars: +30% damage",k:1.3},metal:{t:"iron-hard: +30% damage",k:1.3},sound:{t:"throws them back",push:6},mirage:{t:"confuses them",stun:.7}};
+const MIX_FAN={wave:.45,line:.3,cone:.5,ray:.14,tornado:.4,orb:.3},MIX_MAX=12;
+const isAttack=s=>!!s.dmg&&["bolt","strike","nova","cone","zone","aura","wave","line","tornado","chain","ray","orb"].includes(s.kind);
+const mixId=(a,b)=>"mx"+SP_IDS.indexOf(a)+"_"+SP_IDS.indexOf(b),mixN=B=>Math.min(3,B.count||1);
+function mixDef(id){if(SPELLS[id])return SPELLS[id];const m=/^mx(\d{1,3})_(\d{1,3})$/.exec(id),a=m&&SP_IDS[+m[1]],b=m&&SP_IDS[+m[2]];if(!a||!b||powOf(a)===powOf(b))return null;
+  const A=SPELLS[a],B=SPELLS[b],n=mixN(B),what=isAttack(A)&&isAttack(B)?[A.what,n>1?(n===3?"three times":"twice"):"",MIXFX[powOf(b)].t].filter(Boolean).join(" · "):`${A.what} + ${B.what}, both at once`;
+  Object.defineProperty(SPELLS,id,{value:{id,a,b,name:A.name+" + "+B.name,what,el:A.el,el2:B.el,icon:A.icon+B.icon,kind:"mix"}});return SPELLS[id];}   // not enumerable: lists of techniques don't show it
+function mixTrait(B,b){const f=MIXFX[powOf(b)];return {el:B.el==="gold"?"fire":B.el,hex:FX.HEX[B.el]||0xffffff,slow:B.slow||f.slow||0,stun:B.stun||f.stun||0,push:B.push||(B.pull?0:f.push)||0,pull:B.pull||(B.push?0:f.pull)||0};}
+// what really gets cast: a list of {s: the technique, n: how many times, mix: what it does on top}
+function mixBuild(m,own){const A=own?powerSpell(m.a):SPELLS[m.a],B=own?powerSpell(m.b):SPELLS[m.b];
+  if(!isAttack(A)||!isAttack(B)){const L=[{s:A,n:1,mix:mixTrait(B,m.b)},{s:B,n:1,mix:mixTrait(A,m.a)}],may=s=>["snap","doom","blink","rewind","wall","fly"].includes(s.kind)?0:1;return L.sort((x,y)=>may(x.s)-may(y.s));}   // the one that may not work here goes first
+  const n=mixN(B),s=Object.assign({},A);s.dmg=Math.max(1,Math.round(A.dmg*1.25*(n>1?.6:1)*(MIXFX[powOf(m.b)].k||1)*(own?1+.1*rankOf(m.b):1)));return [{s,n,mix:mixTrait(B,m.b)}];}
+function mixCast(c0,q){const s=q.s,n=q.n,K=KINDS[s.kind],c=Object.assign({},c0,{mix:q.mix});if(s.k)c.k=s.k;if(n<2)return K(c,s);
+  if(s.kind==="bolt")return K(c,Object.assign({},s,{count:Math.min(9,(s.count||1)*n),fan:Math.max(s.fan||0,.12)}));
+  if(s.kind==="strike")return K(c,Object.assign({},s,{count:Math.min(14,(s.count||1)*n),spread:Math.max(s.spread||0,s.r*1.3)}));
+  const Y=new THREE.Vector3(0,1,0);
+  for(let i=0;i<n;i++){const j=i-(n-1)/2;
+    if(MIX_FAN[s.kind]){const a=j*MIX_FAN[s.kind];K(Object.assign({},c,{turn:a,fwd:c.fwd.clone().applyAxisAngle(Y,a),aim:c.aim.clone().sub(c.from).applyAxisAngle(Y,a).add(c.from)}),s);}
+    else if(s.kind==="zone"){const a=i/n*6.283,p=c.aim.clone();p.x+=Math.sin(a)*s.r*.8;p.z+=Math.cos(a)*s.r*.8;K(Object.assign({},c,{aim:p}),s);}
+    else setTimeout(()=>{if(!c.ghost&&P.down)return;K(c.ghost?c:Object.assign({},c,{pos:P.pos.clone(),from:muzzleWorld()}),s);},i*450);}}   // round you: one after the other
+// on top of the damage, for whoever was hit
+function mixOn(c,d,p){const m=c&&c.mix;if(!m||d.down||c.enemy)return;const q=d.g.position;if(m.slow)d.slowT=Math.max(d.slowT||0,m.slow);if(m.stun)d.stunT=Math.max(d.stunT||0,m.stun);
+  if(p&&(m.push||m.pull)){const v=q.clone().sub(p);v.y=0;if(m.pull)d.pushV=v.multiplyScalar(-m.pull);else{if(v.lengthSq()<.01)v.copy(c.fwd||fwdFlat());d.pushV=v.normalize().multiplyScalar(m.push);}}
+  status(d,m.el,q.clone().add(new THREE.Vector3(0,1.3,0)));}
+KINDS.mix=(c,m)=>{const L=m.parts||mixBuild(m,false),p0=P.pos.clone();for(let i=0;i<L.length;i++){let e=c;if(i){const v=P.pos.clone().sub(p0);if(v.lengthSq()>.01)e=Object.assign({},c,{pos:P.pos.clone(),from:c.from.clone().add(v),aim:c.aim.clone().add(v)});}
+    if(mixCast(e,L[i])===false&&!i){c.why=e.why||c.why;return false;}}
+  FX.stars(c.from,m.el2,4,1.1);flash(c.from,FX.HEX[m.el2],5,.3);};
 function removeBlock(b){const i=BLOCKS.indexOf(b);if(i>=0)BLOCKS.splice(i,1);const j=SOLIDS.indexOf(b.mesh);if(j>=0)SOLIDS.splice(j,1);scene.remove(b.mesh);(b.fx||[]).forEach(o=>scene.remove(o));}
 // the player casts; own = the spell already made stronger by your power (powerSpell). True when it went off
 function castSpell(id,mul,rng,own){const s0=SPELLS[id],s=own?own:s0&&(mul>1||rng>1)?Object.assign({},s0,s0.dmg?{dmg:Math.round(s0.dmg*(mul||1))}:{},rng>1?{life:3*rng}:{}):s0;if(!s||P.down||!started||paused||bagOpen||G.spellCool>0)return false;
-  const c0=casterOf(null);c0.k=own?own.k:1;if(KINDS[s.kind](c0,s)===false){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"no room","burn");return false;}
+  const c0=casterOf(null);c0.k=own?own.k:1;if(KINDS[s.kind](c0,s)===false){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),c0.why||"no room","burn");return false;}
   share({k:"cast",s:id,p:V3r(c0.pos),f:V3r(c0.from),m:V3r(c0.aim),w:V3r(c0.fwd)});G.spellCool=.6;mpFx(id);if(RIG&&s.kind!=="leap")RIG.up(SPELL_ANIM[s.kind]||"Spellcast_Shoot",{once:true,dur:.6,restart:true,then:()=>RIG.up("2H_Ranged_Aiming")});
   FX.stars(muzzleWorld(),s.el,2,.8);return true;}
 function castAs(d,id){const s=SPELLS[id];if(!s||d.down)return;KINDS[s.kind](casterOf(d),s);}
@@ -442,9 +550,9 @@ function castAs(d,id){const s=SPELLS[id];if(!s||d.down)return;KINDS[s.kind](cast
 const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.15,24,16),new THREE.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:.22,depthWrite:false}));bubble.position.y=1;bubble.visible=false;body.add(bubble);
 const halo=new THREE.Mesh(new THREE.SphereGeometry(1.25,24,16),new THREE.MeshBasicMaterial({color:0xfff4c2,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=1;halo.visible=false;body.add(halo);
 const mightGlow=new THREE.Mesh(new THREE.TorusGeometry(.7,.05,8,32),new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));mightGlow.rotation.x=Math.PI/2;mightGlow.position.y=.15;mightGlow.visible=false;body.add(mightGlow);
-function stepMagic(dt){G.spellCool=Math.max(0,(G.spellCool||0)-dt);stepPower(dt);
+function stepMagic(dt){G.spellCool=Math.max(0,(G.spellCool||0)-dt);stepPower(dt);stepPals(dt);stepPast(dt);stepMore(dt);
   for(let i=ACTIVE.length-1;i>=0;i--){const e=ACTIVE[i];e.t+=dt;e.step(dt,e);if(e.t>=e.life){ACTIVE.splice(i,1);e.end&&e.end(e);}}
-  ["shieldT","invulnT","buffT","slowT","regenT","toughT","strongT","jumpT","mightT"].forEach(k=>{if(P[k]>0)P[k]=Math.max(0,P[k]-dt);});if(!P.shieldT)P.shield=0;
+  ["shieldT","invulnT","buffT","slowT","regenT","toughT","strongT","jumpT","mightT","foreT","hideT"].forEach(k=>{if(P[k]>0)P[k]=Math.max(0,P[k]-dt);});if(!P.shieldT)P.shield=0;
   bubble.visible=P.shield>0;mightGlow.visible=P.mightT>0;if(P.mightT>0){mightGlow.rotation.y+=dt*2;if(Math.random()<dt*12)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.8),rnd(-.5,.5))),new THREE.Vector3(0,1.2,0),C(0xffd36a),.6,{grav:-.5});}bubble.material.opacity=.15+.08*Math.sin(tAcc*6);halo.visible=P.invulnT>0;halo.material.opacity=.2+.12*Math.sin(tAcc*10);
   if(P.buffT>0&&Math.random()<dt*14)PUFF.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.4,.4),rnd(.5,1.5),rnd(-.4,.4))),new THREE.Vector3(0,1,0),C(0xdff1ff).multiplyScalar(.4),.4,{drag:2});
   if(P.slowT>0&&Math.random()<dt*10)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.4,.4),rnd(.2,1.6),rnd(-.4,.4))),new THREE.Vector3(0,-.3,0),C(0xa9f1ff),.5);}
@@ -454,7 +562,7 @@ function stepMagic(dt){G.spellCool=Math.max(0,(G.spellCool||0)-dt);stepPower(dt)
 const MAT=CRAFT.MATERIALS;for(const k in MAT)MAT[k].id=k;const INV=new Array(36).fill(null);let SEL=0;
 const WICON={rifle:"🔫",shotgun:"💥",staff:"🪄",repeater:"⚡",cannon:"💣",arcus:"🏹"};
 // how to get each item: shown in the bag under the item, and all together in the 📖 Guide tab
-function howToGet(it){if(!it)return "";const make=id=>CRAFT.RECIPES.some(r=>r.give?(r.give.t==="food"&&r.give.id===id)||(r.give.t==="scroll"&&it.t==="spell"&&SPELLS[it.id].el===r.give.el):(r.out||r.id)===id);
+function howToGet(it){if(!it)return "";if(it.id==="lotus")return "It grows in the crater of the dragon's mountain, south-east of the city (🧭 → Dragon mountain). The dragon guards it.";const make=id=>CRAFT.RECIPES.some(r=>r.give?(r.give.t==="food"&&r.give.id===id)||(r.give.t==="scroll"&&it.t==="spell"&&SPELLS[it.id].el===r.give.el):(r.out||r.id)===id);
   const mons=k=>Object.values(ENEMY_TYPES).filter(T=>T.core===k||(T.drops||[]).includes(k)).map(T=>T.name);
   if(it.t==="coin")return "Sell things to Mercator, finish villagers' quests and jobs, solve Try Your Hardest problems, beat monsters.";
   if(it.t==="mat"){const k=it.id,m=MAT[k];
@@ -468,7 +576,7 @@ function howToGet(it){if(!it)return "";const make=id=>CRAFT.RECIPES.some(r=>r.gi
   if(it.t==="vis")return `Beat the ${Object.keys(ENEMY_TYPES).filter(k=>mobEl(k)===it.id).map(k=>ENEMY_TYPES[k].name).join(", ")||"monsters"}. Eat it to make your power stronger.`;
   if(it.t==="spell")return `Mercator sells a few · make a ${SPELLS[it.id].el} scroll at the ⚒️ Forge · arena chests · monsters now and then.`;return "";}
 // every thing you can hold has a real picture (product-photo style, made with Gemini 2026-11-20, in items/): bag, shop, forge, the ground, your hand
-const PIC=k=>String(k).startsWith("data:")?k:String(k).startsWith("vis_")?visPic(String(k).slice(4)):"/play/elementum/items/"+k+".webp";
+const PIC=k=>k==="mat_lotus"?lotusPic():String(k).startsWith("data:")?k:String(k).startsWith("vis_")?visPic(String(k).slice(4)):/^scroll_(summon|nature|gravity|time|fate|cosmos|metal|sound|mirage|venom)$/.test(k)?scrollPic(String(k).slice(7)):"/play/elementum/items/"+k+".webp";
 const EMOJI_PIC={};const emojiPic=e=>{if(!EMOJI_PIC[e]){const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d");x.font='72px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';x.textAlign="center";x.textBaseline="middle";x.fillText(e,48,54);EMOJI_PIC[e]=c.toDataURL();}return EMOJI_PIC[e];};
 const picKey=it=>it.t==="egg"?emojiPic("🥚"):it.t==="food"&&FOODS[it.id]&&FOODS[it.id].emoji?emojiPic(FOODS[it.id].icon):it.t==="build"?(it.thumb||emojiPic((BUILD.ITEMS[it.id]||{icon:"🛠️"}).icon)):it.t==="coin"?"coin":it.t==="weapon"?"weapon_"+it.id:it.t==="spell"?"scroll_"+SPELLS[it.id].el:it.t+"_"+it.id;
 const img=(k,cls)=>`<img class="${cls||"ii"}" src="${PIC(k)}" alt="" draggable="false">`;
@@ -477,8 +585,8 @@ const recPic=r=>r.give?(r.give.t==="food"?"food_"+r.give.id:r.id):r.id==="potion
 const fnOf=it=>it&&it.t==="build"?it.fn||BUILD.ITEMFN[it.id]||null:null;
 function itemInfo(it){let f=itemInfo0(it);if(f){f.pic=picKey(it);if(it.water>0){f=Object.assign({},f,{name:`${f.name} — 💧 ×${it.water}`});}const sn=Array.isArray(it.store)?it.store.filter(Boolean).length:0;if(sn)f=Object.assign({},f,{name:`${f.name} — 📦 ${sn} inside`});}return f;}
 function itemInfo0(it){if(!it)return null;if(it.t==="build"&&it.id==="sign"){const n=String(it.nm||"");return {icon:"🪧",name:`Sign: "${n.length>24?n.slice(0,22)+"…":n}"`,what:"Hold it and click to set it down — everyone can read it",count:1};}if(it.t==="build"){const I=BUILD.ITEMS[it.id]||{icon:"🛠️",name:"thing"};const fk=fnOf(it);if(fk&&BUILD.FNS[fk])return {icon:it.id==="invention"?BUILD.FNS[fk].icon:I.icon,name:it.nm||`${I.name[0].toUpperCase()+I.name.slice(1)} you built`,what:`${it.ef&&BUILD.badEf(it.ef)?"🤢":BUILD.FNS[fk].icon} ${BUILD.FNS[fk].what}`,count:1};if(it.id==="book")return {icon:I.icon,name:"Book you made",what:"Hold it and click to read how things are built — sizes and all",count:1};if(it.nm){const T=BUILD.thingOf(it.id);return {icon:I.icon,name:it.nm,what:T.what[0].toUpperCase()+T.what.slice(1),count:1};}return it.id==="house"?{icon:"🏠",name:"House plans",what:"Take them to your empty house plot to build your house",count:1}:{icon:I.icon,name:`${I.name[0].toUpperCase()+I.name.slice(1)} you built`,what:it.id==="house"?"Hold the plans and click to build your house right there — or take them to your house plot":it.id==="horn"?"Hold it and click to blow it: soldiers come and fight the monsters near you":it.id==="bed"||it.id==="chest"?"Put it in your house, hold it and click to set it down anywhere — or give it to whoever ordered one":"Hold it and click to set it down — or give it to whoever ordered one",count:1};}if(it.t==="coin")return {icon:"🪙",name:"Denarii",what:"coins",count:it.n};if(it.t==="weapon")return {icon:WICON[it.id]||"🔫",name:WEAPONS[it.id].name,what:WEAPONS[it.id].what||""};
-  if(it.t==="spell"){const s=SPELLS[it.id];return {icon:s.icon,name:s.name+" scroll",what:`${VIS.tech.includes(it.id)?"you already know this one":"read it to learn this technique for good"}: ${s.what}`,count:1,el:s.el};}
-  if(it.t==="vis")return {icon:"💎",name:`${ELN[it.id]} monster crystal`,what:it.id===VIS.el?"eat it: your own element counts double for your power":"eat it: it makes your power stronger",count:it.n,el:it.id};
+  if(it.t==="spell"){const s=SPELLS[it.id];return {icon:s.icon,name:s.name+" scroll",what:`${VIS.tech.includes(it.id)?"you already know this one":isKin(it.id)?"read it to learn this technique for good":`only ${elName(s.el)} power can learn this — sell it or share it`}: ${s.what}`,count:1,el:s.el};}
+  if(it.t==="vis")return {icon:"💎",name:`${ELN[it.id]} monster crystal`,what:VIS.els.includes(it.id)?"eat it: your own element counts double for your power":"eat it: it makes your power stronger",count:it.n,el:it.id};
   if(it.t==="potion")return it.id==="fortis"?{icon:"⚗️",name:"Potio Fortis",what:"you + players near you: +50% damage and fast feet, 40 s",count:it.n}:{icon:"🧪",name:"Potio Sanans",what:"drink: +50 HP",count:it.n};
   if(it.t==="food"){const f=FOODS[it.id];return {icon:f.icon,name:f.name,what:f.what,count:it.n};}
   if(it.t==="egg"){const E=EGGS[it.id]||EGGS.forest;return {icon:"🥚",name:E.name,what:`hold it by your pet house and click: it hatches into a ${E.baby}`,count:1};}
@@ -510,6 +618,7 @@ function useHeld(first){const it=held();if(P.inCar&&!(it&&(it.t==="weapon"||(it.
   if(it.t==="food"){if(eat(it)){it.n--;if(!it.n)INV[SEL]=null;invHud();hud();}return;}
   if(it.t==="potion"&&it.id==="fortis"){drinkFortis();mpFx("fortis");it.n--;if(!it.n)INV[SEL]=null;invHud();hud();return;}
   if(it.t==="potion"){if(P.hp>=P.maxHp){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"already full","burn");return;}KINDS.heal(null,{amount:50});it.n--;if(!it.n)INV[SEL]=null;invHud();hud();return;}
+  if(it.t==="mat"&&it.id==="lotus"){lotusEat();return;}
   popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"craft with it: E","spell");}
 let punchN=0;
 function punch(K,RX){K=K||1;const RR=(K>1?.6:0)+(RX||0);if(P.down||!started||paused||bagOpen||G.cool>0)return;G.cool=.45;punchN++;
@@ -590,7 +699,9 @@ const WPRICE={rifle:8,shotgun:25,staff:30,repeater:45,cannon:50,arcus:45};
 function sellPrice(it){if(!it||it.t==="build"||it.t==="egg")return 0;if(it.t==="food")return Math.max(1,Math.floor(FOODS[it.id].price/2));if(it.t==="mat")return MAT[it.id].sell||1;if(it.t==="potion")return it.id==="fortis"?12:8;if(it.t==="spell")return 15;if(it.t==="vis")return 3;if(it.t==="weapon")return WPRICE[it.id]||10;return 0;}
 let OFFERS=[];let offersT=0;let HAG=null;const HAGNO=new Set();   // HAG: the deal Mercator is offering right now; HAGNO: stacks he won't haggle over again
 const offerSlot=()=>Math.floor(Date.now()/120000);
-function refreshOffers(){HAGNO.clear();HAG=null;refreshOffers.slot=offerSlot();const R0=seedRnd(refreshOffers.slot*7919+5);const sp=DROP_SPELLS.map(id=>[R0(),id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]);
+// which three scrolls Mercator has in a given two minutes (the same for everyone, so the Oraculum can look ahead)
+function offerScrolls(slot,rng){const r=rng||seedRnd(slot*7919+5);return DROP_SPELLS.map(id=>[r(),id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]);}
+function refreshOffers(){HAGNO.clear();HAG=null;refreshOffers.slot=offerSlot();const R0=seedRnd(refreshOffers.slot*7919+5);const sp=offerScrolls(refreshOffers.slot,R0);
   OFFERS=[{t:"weapon",id:"rifle",price:30},{t:"potion",id:"potion",n:1,price:20},{t:"potion",id:"fortis",n:1,price:30},{t:"mat",id:"ferrum",n:1,price:MAT.ferrum.buy},{t:"mat",id:"lignum",n:1,price:MAT.lignum.buy},
     ...CRAFT.CORES.map(c=>({t:"mat",id:c,n:1,price:MAT[c].buy})),...sp.map(id=>Object.assign(scrollOf(id),{price:80-10*SPELLS[id].uses})),{t:"build",id:"invention",fn:"shovel",nm:"Shovel",n:1,parts:[{shape:"cylinder",r:1.6,h:95,y:62,mat:"wood"},{shape:"box",w:22,h:26,d:2,y:13,mat:"metal"},{shape:"box",w:14,h:3,d:3,y:110,mat:"wood"}],price:15}];}
 refreshOffers();
@@ -609,7 +720,7 @@ const MERCHANT={pos:new THREE.Vector3(2,.4,13.2),rig:null};
   LOOK.loadRig("/play/elementum/models/merchant.glb",false,r=>{if(!r)return;MERCHANT.rig=MERCHANT.o.rig=r;mh.add(r.root);r.root.traverse(o=>{if(o.name==="Mug")o.visible=true;});r.base("Idle",{snap:true});});
   {const m=block(2,12,3.6,1.4,1,0x8a5a32);m.material.visible=false;m.castShadow=false;}}   // the counter: you bump into it, shots stop at it
 const nearMerchant=()=>P.pos.distanceTo(MERCHANT.pos)<4.2;
-function sell(i){const it=INV[i];if(!it||it.t==="build"||!nearMerchant())return;const pr=sellPrice(it);COINS+=pr;goalNote("trade");
+function sell(i){const it=INV[i];if(!it||it.t==="build"||it.id==="lotus"||!nearMerchant())return;const pr=sellPrice(it);COINS+=pr;goalNote("trade");
   if(it.t==="mat"||it.t==="potion"||it.t==="food"||it.t==="vis"){it.n--;if(!it.n)INV[i]=null;}else INV[i]=null;
   if(i===SEL)select(SEL);invHud();hud();coinHud();if(MERCHANT.rig)MERCHANT.rig.full("Interact",{once:true,restart:true,dur:.8,then:()=>MERCHANT.rig.clearFull()});return pr;}
 function buy(k,price){const o=OFFERS[k];if(!o||!nearMerchant())return "far";price=price===undefined?o.price:price;if(COINS<price)return "poor";const it=Object.assign({},o);delete it.price;delete it.deal;delete it.noHag;if(!addItem(it))return "full";
@@ -813,7 +924,7 @@ function workNow(v,ans){const q=workQ(v);if(!q)return {ok:false,msg:""};const w=
   takeMat(w.m,w.n);q.fixed=true;cottageState(c,q.job,"fixed");const at=at0.clone().add(new THREE.Vector3(0,q.job==="roof"?CH+1:1.2,0));
   FX.stars(at,"gold",6,1.6);for(let k=0;k<12;k++)PUFF.emit(at.clone().add(new THREE.Vector3(rnd(-1.5,1.5),0,rnd(-1,1))),new THREE.Vector3(rnd(-1,1),rnd(1,2),rnd(-1,1)),C(0xb8a07a).multiplyScalar(.5),.7,{drag:2});
   return {ok:true,msg:`✨ ${{roof:"The roof is fixed",patch:"The wall is patched",fence:"The fence stands"}[q.job]}! Go back to ${v.name} (✅) to get paid.`+lvNote(lv)};}
-const MONSTER_NAMES=()=>Object.keys(ENEMY_TYPES);
+const MONSTER_NAMES=()=>Object.keys(ENEMY_TYPES).filter(k=>!ENEMY_TYPES[k].mt);
 function newQuest(v){let r=Math.random();let q;
   if(v.q&&v.q.k==="work"&&!v.q.fixed)cottageState(v.home,v.q.job,v.q.job==="fence"&&v.home.fenced?"fixed":"ok");   // a job nobody did: put the cottage back
   if(r<.42&&(!v.home.lot||v.home.lot.built)){const job=pick(["roof","patch","fence"]),w=Object.assign(CRAFT.job(job,MATH.lv),{tries:0});
@@ -877,7 +988,7 @@ function contestAnswer(ans,why){const q=CONTEST.q;if(!q||q.done)return {ok:false
   if(String(why||"").trim().split(/\s+/).filter(w=>/\w/.test(w)).length<8)return {ok:false,msg:"✍️ First explain how you solved it — at least one or two full sentences (8 words or more). In the contest, your writing counts as much as the answer!"};
   if(ans===null||isNaN(ans))return {ok:false,msg:"Type your answer as a number."};
   if(ans===q.a){q.done=true;q.won=true;const T=CRAFT.TIERS[CONTEST.tier];COINS+=T.pay;coinHud();CONTEST.solved++;let extra="";
-    if(CONTEST.tier==="mathcounts"){const id=pick(DROP_SPELLS);if(addItem(scrollOf(id)))extra=` and a ${SPELLS[id].icon} ${SPELLS[id].name} scroll`;}
+    if(CONTEST.tier==="mathcounts"){const sc=myScroll(),id=sc.id;if(addItem(sc))extra=` and a ${SPELLS[id].icon} ${SPELLS[id].name} scroll`;}
     FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.6,0)),"gold",7,1.6);return {ok:true,msg:`🏆 Correct${q.tries===0?" on the first try":""}! You earned ${T.pay} 🪙${extra}. ${q.why}`};}
   q.tries++;if(q.tries>=3){q.done=true;return {ok:false,msg:`Not this time — the answer is ${q.a}. ${q.why} Try another one: every hard problem you meet makes the next one easier.`};}
   return {ok:false,msg:`Not quite — ${3-q.tries} ${3-q.tries===1?"try":"tries"} left. Hint: ${q.hint}`};}
@@ -1689,7 +1800,7 @@ const inArena=p=>Math.hypot(p.x-ARENA.x,p.z-ARENA.z)<ARENA.r+2;
 const STORM=new THREE.Mesh(new THREE.CylinderGeometry(1,1,60,64,1,true),new THREE.MeshBasicMaterial({color:0x8a3ab0,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));STORM.position.y=30;STORM.visible=false;scene.add(STORM);
 // loot chests
 function arenaLoot(){const r=Math.random();if(r<.3)return {t:"weapon",id:pick(["shotgun","repeater","cannon","arcus","staff"])};if(r<.5)return {t:"potion",id:Math.random()<.5?"potion":"fortis",n:1};
-  if(r<.75){const id=pick(DROP_SPELLS);return scrollOf(id);}if(r<.9)return {t:"food",id:pick(Object.keys(FOODS)),n:2};return {t:"coin",n:ri(5,15)};}
+  if(r<.75)return myScroll();if(r<.9)return {t:"food",id:pick(Object.keys(FOODS)),n:2};return {t:"coin",n:ri(5,15)};}
 for(let i=0;i<10;i++){const a=i/10*6.28+.3,r=10+(i%3)*9,x=ARENA.x+Math.cos(a)*r,z=ARENA.z+Math.sin(a)*r;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-a;scene.add(g);
   const box=LOOK.M(new THREE.BoxGeometry(1.2,.7,.8),LOOK.toon(0x7a4a28),.02);box.position.y=.35;g.add(box);const lid=LOOK.M(new THREE.BoxGeometry(1.24,.22,.84),LOOK.toon(0xd8ac4a),.02);lid.position.y=.81;g.add(lid);
   const ch={g,lid,pos:new THREE.Vector3(x,0,z),open:false};ARENA.chests.push(ch);ACTS.push({pos:ch.pos,r:1.8,label:"Open the chest",hidden:()=>ch.open,run:()=>{ch.open=true;lid.rotation.x=-1.1;lid.position.z=-.3;setKey("box:"+i,{n:stormAt(Date.now()).n});const it=arenaLoot();
@@ -1833,8 +1944,9 @@ function mpApply(list){const seen=new Set();
       else if(k==="shot"){if(o.rig)o.rig.up("2H_Ranged_Shoot",{once:true,dur:.35,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});muzzle(at.clone().add(new THREE.Vector3(-Math.sin(o.yaw)*.6,0,-Math.cos(o.yaw)*.6)),new THREE.Vector3(-Math.sin(o.yaw),0,-Math.cos(o.yaw)),0xffd27a,.4);}
       else if(k==="punch"){if(o.rig)o.rig.up("Unarmed_Melee_Attack_Punch_A",{once:true,dur:.4,restart:true,then:()=>o.rig.up("Unarmed_Idle")});}
       else if(k==="emo"||k==="fw")emoRemote(o,k,id);   // 2026-12-08 emotes and fireworks
+      else if(k==="lotus"){FX.stars(at,"summon",7,1.8);lawSay(`🪷 ${o.name||"Someone"} picked the lotus flower!`);}
       else if(k==="vis"){const [el,lv]=String(id).split("-");if(FX.HEX[el]!==undefined)visBurst(o.g.position,el,lv==="t"?"learned a technique!":lv?`Level ${+lv||1}!`:`${ELN[el]||""} awakened!`);}
-      else if(SPELLS[k]){const el=SPELLS[k].el;if(o.rig)o.rig.up(SPELL_ANIM[SPELLS[k].kind]||"Spellcast_Shoot",{once:true,dur:.6,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});FX.stars(at,el,3,1.2);flash(at,FX.HEX[el],4,.25);popNum(at.clone().add(new THREE.Vector3(0,1.2,0)),SPELLS[k].name,"spell","scroll_"+SPELLS[k].el);}}}
+      else if(mixDef(k)){const el=SPELLS[k].el;if(o.rig)o.rig.up(SPELL_ANIM[SPELLS[k].kind]||"Spellcast_Shoot",{once:true,dur:.6,restart:true,then:()=>o.rig.up("2H_Ranged_Aiming")});FX.stars(at,el,3,1.2);flash(at,FX.HEX[el],4,.25);popNum(at.clone().add(new THREE.Vector3(0,1.2,0)),SPELLS[k].name,"spell","scroll_"+SPELLS[k].el);}}}
   for(const id in MP.others)if(!seen.has(id)){if(MP.others[id].car)scene.remove(MP.others[id].car.g);scene.remove(MP.others[id].g);delete MP.others[id];}
   const n=Object.keys(MP.others).length;$("#online").textContent=`👥 ${MP.room==="PUBLIC"?"Public":(MP.roomName&&!/^Room /.test(MP.roomName)?MP.roomName:"Room "+MP.room)} · ${MP.ok?n+1:"…"}`;}
 // ---------------- the shared world: what you do, the others in your room see — and the other way round ----------------
@@ -1877,7 +1989,7 @@ function applyEv(ev){
   if(ev.k==="ko"){const pp=PEOPLE.find(x=>x.name===ev.name&&!x.guard);if(pp&&!pp.down)knockOut(pp);return;}
   if(ev.k==="horn"){const at=new THREE.Vector3(+ev.x||0,0,+ev.z||0);if(at.distanceTo(P.pos)<90){hornSound();callSoldiers(at,true);lawSay(`📯 ${ev.by||"Someone"} blew a horn — the soldiers are coming!`);}return;}
   if(ev.k==="mobs"){const pk=PACKS[ev.p|0];if(!pk||pk.mine||!Array.isArray(ev.l))return;ev.l.forEach((a,j)=>{if(pk[j])mobNet(pk[j],a);});return;}
-  if(ev.k==="mdmg"){const d=ENEMIES[ev.i|0];if(!d||!d.pack.mine||d.down)return;d.hp=Math.max(0,d.hp-Math.max(0,Math.min(999,ev.n|0)));d.alert=8;d.pack.forEach(m=>{m.alert=Math.max(m.alert,8);});
+  if(ev.k==="mdmg"){const d=ENEMIES[ev.i|0];if(!d||!d.pack.mine||d.down)return;d.hp=Math.max(0,d.hp-Math.max(0,Math.min(d.T.cap||99999,ev.n|0)));d.alert=8;d.pack.forEach(m=>{m.alert=Math.max(m.alert,8);});
     if(d.hp<=0){d.down=true;setTimeout(()=>enemyDown(d),0);}else mobAct(d,"hit");return;}   // (outside worldApply, so the loot gets shared)
   if(ev.k==="dummy"){const d=TRAIN.dummies[ev.i];if(d&&!d.down&&!d.unbuilt){if(ev.h>0)d.hp=Math.min(d.hp,ev.h);else{d.hp=0;d.down=true;dummyFall(d);}}return;}
   if(ev.k==="npc"){if(!npcLead()&&Array.isArray(ev.l))ev.l.forEach(npcNet);return;}
@@ -1905,12 +2017,13 @@ const V3r=v=>[R2(v.x),R2(v.y),R2(v.z)];
 function ghostShot(ev){const a=V3(ev.a);if(a.distanceTo(P.pos)>120)return;const el=FX.HEX[ev.el]!==undefined?ev.el:"fire",hex=FX.HEX[el],w=WEAPONS[ev.w]||WEAPONS.rifle;FX.flare(a,V3(ev.b[0]).sub(a).normalize(),el,(w.flash||.4)*1.3,.22);
   if(w.projectile){const to=V3(ev.b[0]);bolt(a,to.sub(a).normalize(),el,{size:w.boltSize,speed:w.boltSpeed,r:w.r,dmg:0,c:{ghost:true,enemy:{g:body}}});return;}
   ev.b.slice(0,12).forEach(b=>{const p=V3(b);tracer(a,p,hex);sparks(p,5,hex);});}
-function ghostCast(ev){const s=SPELLS[ev.s];if(!s)return;const pos=V3(ev.p);if(pos.distanceTo(P.pos)>120)return;const o=Object.values(MP.others).find(x=>x.name===ev.by),g={position:o?o.g.position:pos};
+function ghostCast(ev){const s=mixDef(String(ev.s));if(!s)return;if(s.kind==="mix")mixBuild(s,false).forEach(q=>ghostOne(ev,q.s,q));else ghostOne(ev,s,null);}
+function ghostOne(ev,s,mx){const pos=V3(ev.p);if(pos.distanceTo(P.pos)>120)return;const o=Object.values(MP.others).find(x=>x.name===ev.by),g={position:o?o.g.position:pos};
   const c={ghost:true,enemy:{g,ghost:true,down:false},pos,from:V3(ev.f),aim:V3(ev.m),hit:true,fwd:V3(ev.w),tp:V3(ev.m)},hex=FX.HEX[s.el],mid=pos.clone().add(new THREE.Vector3(0,1.2,0));
   if(s.kind==="blink"){shadowPuff(pos);return;}
-  if(["shield","heal","buff","invuln","leap"].includes(s.kind)){FX.stars(mid,s.el,5,1.5);for(let i=0;i<18;i++)PUFF.emit(mid,rnd3(1.6),C(hex).multiplyScalar(.5),.6,{drag:2});return;}
+  if(["shield","heal","buff","invuln","leap","summon","fly","rewind","snap","doom","hide","foresee","oracle"].includes(s.kind)){if(s.kind==="snap"&&pos.distanceTo(P.pos)<70){lawSay(`🫰 ${ev.by||"Someone"} snapped their fingers!`);flash(mid,hex,16,.9);groundRing(pos,20,hex,1.2);}FX.stars(mid,s.el,5,1.5);for(let i=0;i<18;i++)PUFF.emit(mid,rnd3(1.6),C(hex).multiplyScalar(.5),.6,{drag:2});return;}
   if(s.kind==="chain"){boltLine(c.from,c.aim,hex);flash(c.from,hex,6,.3);return;}
-  KINDS[s.kind](c,s);}
+  if(mx)mixCast(c,mx);else KINDS[s.kind](c,s);}
 // the whole picture of the room arrived (you just came in, were away, or the server restarted). Take it — and if the server lost its memory,
 // give back what this room had; things that are gone from a room that was never lost are really gone.
 function worldSnapshot(keys,wid){const pend=new Set(WORLD.out.filter(e=>e.k==="key").map(e=>e.key)),lost=!!(WORLD.wid&&wid&&WORLD.wid!==wid),old=Object.keys(WORLD.known).filter(k=>!(k in keys)&&!pend.has(k));
@@ -2031,10 +2144,11 @@ function spawnEnemy(key,chief,i,pack){const T=ENEMY_TYPES[key];const k=chief?1.2
   const bodyP=new THREE.Mesh(new THREE.CylinderGeometry(.45*k,.45*k,1.2*k,10),hitM);bodyP.position.y=.65*k;g.add(bodyP);
   const headP=new THREE.Mesh(new THREE.SphereGeometry(.42*k,10,8),hitM);headP.position.y=1.55*k;g.add(headP);
   const hp=Math.round(T.hp*(chief?2.8:1));   // tough: the starter rifle can't beat them — craft a weapon or make your power stronger
-  const d={g,name:chief?T.name+" chief":T.name,hp,max:hp,down:false,parts:[bodyP,headP],mats:[],bar:null,barY:T.barY*k,rig:null,enemy:key,T,anim:T.anim,cool:rnd(1,3),punchCool:0,casting:0,wander:null,wanderT:0,strafe:1,alert:0,
+  const d={g,name:chief&&!T.cap?T.name+" chief":T.name,hp,max:hp,down:false,parts:[bodyP,headP],mats:[],bar:null,barY:T.barY*k,rig:null,enemy:key,T,anim:T.anim,cool:rnd(1,3),punchCool:0,casting:0,wander:null,wanderT:0,strafe:1,alert:0,
     chief,home,pack,keep:chief?T.keep:2.2,speed:T.speed*(chief?1:1.15),castK:chief?1:3};pack.push(d);
   bodyP.userData={dummy:d,part:"body"};headP.userData={dummy:d,part:"head"};makeBar(d);DUMMIES.push(d);ENEMIES.push(d);
-  LOOK.loadRig("/play/elementum/models/"+T.url,false,r=>{if(!r)return;d.rig=r;r.root.scale.setScalar(T.scale*k);g.add(r.root);r.base(T.anim.idle,{snap:true});d.mats=r.mats;r.mats.forEach(m=>{m.userData.base=m.color.getHex();});});
+  const load=()=>LOOK.loadRig("/play/elementum/models/"+T.url,false,r=>{if(!r)return;d.rig=r;r.root.scale.setScalar(T.scale*k);g.add(r.root);r.base(T.anim.idle,{snap:true});d.mats=r.mats;r.mats.forEach(m=>{m.userData.base=m.color.getHex();});});
+  if(T.mt)d.load=load;else load();   // the mountain's models load when you come near it
   return d;}
 const PACKS=[];Object.keys(ENEMY_TYPES).forEach(key=>{const pack=[];PACKS.push(pack);spawnEnemy(key,true,0,pack);for(let i=0;i<3;i++)spawnEnemy(key,false,i,pack);});
 ENEMIES.forEach((d,i)=>{d.idx=i;});
@@ -2050,8 +2164,10 @@ function mobSend(dt){MOBNET.t-=dt;if(MOBNET.t>0||!MP.ok)return;MOBNET.t=.15;
   PACKS.forEach((pk,pi)=>{if(!pk.mine)return;const h=pk[0].home;if(!(MP.list||[]).some(q=>Math.hypot(q.x-h.x,q.z-h.z)<MOB_R))return;
     share({k:"mobs",p:pi,l:pk.map(d=>[R2(d.g.position.x),R2(d.g.position.z),Math.round(d.g.rotation.y*100)/100,Math.round(d.hp),d.baseA||"idle",d.act||"",d.actN||0,d.down?1:0,d.castId||"",d.castTo||"",d.aimAt?R2(d.aimAt.x):0,d.aimAt?R2(d.aimAt.z):0])});});}
 function mobNet(d,a){if(!Array.isArray(a))return;const [x,z,ry,hp,base,act,n,down,sp,to,ax,az]=a;d.net={x:+x||0,z:+z||0,ry:+ry||0,base:String(base)};
-  if(down&&!d.down){d.down=true;enemyDown(d);}
-  if(!d.down&&typeof hp==="number")d.hp=Math.min(d.hp,hp);
+  if(d.T.mt){const fresh=d.hitT>tAcc-4;if(down){if(d.net.base==="zz"){if(!d.down)mtSleep(d);}else if(!d.down){d.down=true;enemyDown(d);}}else if(d.down&&!fresh){mtRise(d);d.g.position.set(d.net.x,0,d.net.z);}
+    if(!d.down&&typeof hp==="number")d.hp=d.hitT>tAcc-1?Math.min(d.hp,hp):hp;}
+  else if(down&&!d.down){d.down=true;enemyDown(d);}
+  if(!d.T.mt&&!d.down&&typeof hp==="number")d.hp=Math.min(d.hp,hp);
   if(n!==d.netN){const first=d.netN===undefined;d.netN=n;if(first||d.down||!act||!d.anim[act])return;
     if(d.rig)d.rig.full(d.anim[act],{once:true,restart:true,dur:act==="cast"?.9:.6,then:()=>{if(!d.down)d.rig.clearFull();}});
     if(act==="cast"&&SPELLS[sp]){const o=MP.others[to];d.aimAt=to===MP.id?null:o?o.g.position.clone():new THREE.Vector3(+ax||0,0,+az||0);setTimeout(()=>{if(!d.down)castAs(d,sp);},450);}}}
@@ -2068,19 +2184,20 @@ function enemyDown(d){const T=d.T;const at=d.g.position.clone();const loot=!d.pa
   const dropItem=(a,it)=>{if(!loot)return;const dp=DROP_ITEM(a,it);if(MP.ok)shareDrop(dp);return dp;};
   if(!d.chief){dropItem(at,{t:"coin",n:ri(2,5)});if(Math.random()<.4)dropItem(at,{t:"mat",id:T.core,n:1});if(Math.random()<.3)dropItem(at,{t:"mat",id:pick(T.drops),n:1});}
   else{dropItem(at,{t:"mat",id:T.core,n:ri(1,2)});dropItem(at,{t:"coin",n:ri(8,15)});T.drops.forEach(id=>dropItem(at,{t:"mat",id,n:ri(1,2)}));}
-  dropItem(at,{t:"vis",id:mobEl(d.enemy),n:d.chief?4:1});   // every monster leaves a crystal: eat it and your power grows
+  dropItem(at,{t:"vis",id:mobEl(d.enemy),n:T.vis||(d.chief?4:1)});if(T.cap)dropItem(at,{t:"coin",n:150});   // every monster leaves a crystal: eat it and your power grows
   if(Math.random()<(d.chief?.3:.04))dropItem(at,scrollOf(pick(T.spells)));
   if(d.rig)d.rig.full(d.anim.death,{once:true,restart:true});
-  setTimeout(()=>tween(.8,t=>{d.g.position.y=-t*1.5;}),2200);
-  setTimeout(()=>{d.hp=d.max;d.g.position.copy(d.home);d.slowT=d.stunT=0;d.pushV=null;d.casting=0;
+  const die=d.dieN=(d.dieN||0)+1;
+  setTimeout(()=>{if(d.dieN===die)tween(.8,t=>{if(d.dieN===die)d.g.position.y=-t*1.5;},()=>{if(T.mt&&d.dieN===die)d.g.visible=false;});},2200);
+  setTimeout(()=>{if(d.dieN!==die)return;if(T.amb){mtSleep(d);return;}d.g.visible=true;d.hp=d.max;d.g.position.copy(d.home);d.slowT=d.stunT=0;d.pushV=null;d.casting=0;
     if(d.rig&&d.anim.rise)d.rig.full(d.anim.rise,{once:true,restart:true,then:()=>{d.rig.clearFull();d.down=false;}});
-    else{if(d.rig)d.rig.clearFull();d.g.scale.setScalar(.01);tween(.6,t=>d.g.scale.setScalar(Math.max(.01,t)),()=>{d.down=false;});}},25000);}
+    else{if(d.rig)d.rig.clearFull();d.g.scale.setScalar(.01);tween(.6,t=>d.g.scale.setScalar(Math.max(.01,t)),()=>{d.down=false;});}},T.back||(T.amb?90000:25000));}
 
 function stepEnemies(dt){stepNightMobs();const PL=mobPlayers();PACKS.forEach(pk=>{pk.mine=packOwner(pk)===MP.id;});mobSend(dt);
   for(const d of ENEMIES){const r=d.rig;if(!d.pack.mine){stepGhost(d,dt);continue;}
-    let tg=null,td=1e9,near=1e9;for(const q of PL){const dd=Math.hypot(q.pos.x-d.g.position.x,q.pos.z-d.g.position.z);near=Math.min(near,dd);if(q.down||inTown(q.pos,.5))continue;if(dd<td){td=dd;tg=q;}}
+    let tg=null,td=1e9,near=1e9;for(const q of PL){const dd=Math.hypot(q.pos.x-d.g.position.x,q.pos.z-d.g.position.z);near=Math.min(near,dd);if(q.down||isHid(q.id)||inTown(q.pos,.5)||(d.T.mt?!mtSees(d,q):mtBand(q.pos)))continue;if(dd<td){td=dd;tg=q;}}
     const far=near>80;if(r&&!far)r.update(dt);if(d.down||far)continue;const T=d.T,A=d.anim,g=d.g,TP=tg?tg.pos:P.pos;d.tg=tg;
-    d.stunT=Math.max(0,(d.stunT||0)-dt);d.slowT=Math.max(0,(d.slowT||0)-dt);d.cool-=dt;d.punchCool-=dt;d.alert=Math.max(0,d.alert-dt);d.wanderT-=dt;
+    {const q=T.cap?4:1;d.stunT=Math.max(0,(d.stunT||0)-dt*q);d.slowT=Math.max(0,(d.slowT||0)-dt*q);d.cool-=dt*(T.cap?(d.hp<d.max/2?3.4:2.2):1);}d.punchCool-=dt;d.alert=Math.max(0,d.alert-dt);d.wanderT-=dt;
     if(d.pushV){const np=g.position.clone().addScaledVector(d.pushV,dt);if(!blockedAt(np))g.position.copy(np);d.pushV.multiplyScalar(Math.pow(.02,dt));if(d.pushV.length()<.2)d.pushV=null;}
     if(d.stunT>0){d.baseA="idle";if(r)r.base(A.idle);continue;}
     if(d.casting>0){d.casting-=dt;if(d.casting<=0){if(d.tg)d.aimAt=d.tg.me?null:d.tg.pos.clone();castAs(d,d.castId);}continue;}
@@ -2091,8 +2208,8 @@ function stepEnemies(dt){stepNightMobs();const PL=mobPlayers();PACKS.forEach(pk=
     if(hunting){face=to;
       if(dist>d.keep+2){dir=to;speed=d.speed*1.5;}else if(dist<d.keep-4&&dist>2.6){dir=to.clone().negate();speed=d.speed;}
       else{if(Math.random()<dt*.4)d.strafe=-d.strafe;dir=new THREE.Vector3(-to.z,0,to.x).multiplyScalar(d.strafe);speed=d.speed*.6;}
-      if(dist<2.4&&d.punchCool<=0){d.punchCool=1.8;mobAct(d,"punch");if(r)r.full(A.punch,{once:true,restart:true,dur:.6,then:()=>{if(!d.down)r.clearFull();}});const who=tg;
-        setTimeout(()=>{if(d.down)return;if(who.me){if(P.pos.distanceTo(g.position)<2.8)hurt(8);}else if(who.pos.distanceTo(g.position)<2.8)share({k:"hit",to:who.id,n:8,m:d.name});},250);}
+      if(dist<(T.reach||2.4)&&d.punchCool<=0){d.punchCool=1.8;mobAct(d,"punch");if(r)r.full(A.punch,{once:true,restart:true,dur:.6,then:()=>{if(!d.down)r.clearFull();}});const who=tg;
+        setTimeout(()=>{if(d.down)return;const rr=T.reach?T.reach+.6:2.8,hn=T.hit||8;if(who.me){if(P.pos.distanceTo(g.position)<rr)hurt(hn);}else if(who.pos.distanceTo(g.position)<rr)share({k:"hit",to:who.id,n:hn,m:d.name});},250);}
       else if(d.cool<=0&&dist<24){const eye=g.position.clone().add(new THREE.Vector3(0,1.4,0));
         if(!wallBetween(eye,TP.clone().add(new THREE.Vector3(0,1.1,0)))){d.cool=rnd(3,4.5)*d.castK;d.castId=pick(T.spells);d.casting=.45;dir=null;d.castTo=tg.id;d.aimAt=tg.me?null:TP.clone();mobAct(d,"cast");
           if(r)r.full(A.cast,{once:true,restart:true,dur:.9,then:()=>{if(!d.down)r.clearFull();}});}else d.cool=.6;}}
@@ -2120,6 +2237,7 @@ function stepDummyGuns(dt){for(const d of DUMMIES){if(!d.gun||d.down)continue;co
 
 function hitTargets(){const t=[...SOLIDS];for(const id in MP.others)if(MP.others[id].hb)t.push(MP.others[id].hb);PEOPLE.forEach(pp=>{if(!pp.down&&pp.o.g.visible!==false)t.push(pp.hb);});NODES.forEach(n=>{if(!n.down)t.push(n.rock);});TREES.forEach(tr=>{if(!tr.down)t.push(tr.trunk);});DUMMIES.forEach(d=>{if(!d.down)t.push(...d.parts);});if(WILD)for(const h of WILD.herds)for(const an of h.list)if(an.g.visible&&an.hb)t.push(an.hb);return t;}
 function damage(d,n,at,headshot,o){o=o||{};if(d.down)return;if(P.mightT>0)n=Math.round(n*1.5);else if(P.strongT>0)n=Math.round(n*1.25);   // Potio Fortis, grilled fish
+  if(d.enemy){d.hitT=tAcc;if(d.T.cap)n=Math.min(n,d.T.cap);}   // the dragon's scales: no single hit takes more than this, not even the finger snap
   const el=o.el||"plain",hex=FX.HEX[el];d.hp=Math.max(0,d.hp-n);if(d.enemy){if(d.pack.mine===false&&MP.ok)share({k:"mdmg",i:d.idx,n});else if(d.hp>0)mobAct(d,"hit");}popNum(at,(headshot?"HEAD ":"")+"-"+n,headshot?"head":"");sparks(at,12,hex);
   if(!o.area){FX.impact(at,el,headshot?1.0:.7);FX.stars(at,el,headshot?3:2,.9);}
   $("#xh").classList.add("hit");setTimeout(()=>$("#xh").classList.remove("hit"),90);
@@ -2130,13 +2248,14 @@ function damage(d,n,at,headshot,o){o=o||{};if(d.down)return;if(P.mightT>0)n=Math
   if(!o.chain)status(d,el,at);
   if(d.hp<=0){d.down=true;P.downed++;questKill(d);$("#sub").textContent=`Oppidum and the wilds · knocked down: ${P.downed}`;
     if(d.enemy){goalNote("mob");enemyDown(d);return;}
-    dropItem(d.g.position,{t:"mat",id:"lignum",n:2});dropItem(d.g.position,{t:"coin",n:ri(1,3)});if(Math.random()<.05)dropItem(d.g.position,scrollOf(pick(DROP_SPELLS)));
-    if(TRAIN.dummies.includes(d))share({k:"dummy",i:TRAIN.dummies.indexOf(d)});dummyFall(d);}}
+    dropItem(d.g.position,{t:"mat",id:"lignum",n:2});dropItem(d.g.position,{t:"coin",n:ri(1,3)});if(Math.random()<.05)dropItem(d.g.position,myScroll());
+    if(TRAIN.dummies.includes(d)){share({k:"dummy",i:TRAIN.dummies.indexOf(d)});trainPower(d.g.position);}dummyFall(d);}}
 function dummyFall(d){tween(.45,t=>{d.g.rotation.x=-t*t*Math.PI/2;},()=>{setTimeout(()=>{d.hp=d.max;tween(.4,t=>{d.g.rotation.x=-(1-t)*Math.PI/2;},()=>{d.down=false;d.g.rotation.x=0;});},3000);});}
 // what the crystal does on a hit, beyond the damage
 function status(d,el,at){const hex=FX.HEX[el];
   if(el==="ice"){d.slowT=Math.max(d.slowT||0,2.5);d.mats.forEach(m=>m.color.setHex(0xbfe8ff));setTimeout(()=>d.mats.forEach(m=>m.color.setHex(m.userData.base)),1500);}
   if(el==="fire"){FX.burning(d.g,"fire",1.5,1.1);let ticks=3;const tick=()=>{if(d.down||ticks--<=0)return;d.hp=Math.max(0,d.hp-4);if(d.enemy&&d.pack.mine===false&&MP.ok)share({k:"mdmg",i:d.idx,n:4});popNum(d.g.position.clone().add(new THREE.Vector3(0,2.1,0)),"-4 burn","burn");if(d.hp<=0)damage(d,0,at,false,{chain:true,el});setTimeout(tick,450);};setTimeout(tick,450);}
+  else if(el==="venom"&&!(d.poisonT>tAcc)){d.poisonT=tAcc+3;FX.burning(d.g,"venom",3,1);let n=6;const tick=()=>{if(d.down||n--<=0)return;damage(d,Math.max(4,Math.round(4*(1+.1*(VIS.lv-1)))),d.g.position.clone().add(new THREE.Vector3(0,1.8,0)),false,{el,chain:true,area:true});setTimeout(tick,500);};setTimeout(tick,500);}
   else if(el==="water"){FX.burning(d.g,"water",.9,.9);for(let i=0;i<18;i++)SPARK.emit(at.clone().add(rnd3(.3)),new THREE.Vector3(rnd(-.5,.5),rnd(-.5,1),rnd(-.5,.5)),C(0x4cc3ff),rnd(.5,.9),{grav:6});d.mats.forEach(m=>m.color.setHex(0x5a6a7e));setTimeout(()=>d.mats.forEach(m=>m.color.setHex(m.userData.base)),1800);}
   else if(el==="earth"){for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.06,.11)),mat(0x8a6a44));r.position.copy(at);scene.add(r);const v=rnd3(1).normalize().multiplyScalar(rnd(2,4));v.y=Math.abs(v.y)+2;tween(.7,t=>{r.position.copy(at).add(v.clone().multiplyScalar(t)).add(new THREE.Vector3(0,-6*t*t,0));r.rotation.x+=.2;},()=>scene.remove(r));}for(let i=0;i<8;i++)PUFF.emit(at,rnd3(1),C(0x8a7a60).multiplyScalar(.5),.6,{drag:2});shake(.06);}
   else if(el==="air"){for(let i=0;i<14;i++)PUFF.emit(at,rnd3(1).normalize().multiplyScalar(rnd(2,5)),C(0xdff1ff).multiplyScalar(.45),.4,{drag:3});}
@@ -2152,6 +2271,7 @@ function armorOn(){let b=null;for(const it of INV)if(it&&it.t==="build"&&fnOf(it
 var ARMOR={t:0,a:null};
 function hurt(n){if(P.down||n<=0)return;if(P.sleeping)endSleep(false,"something woke you up!");const at=P.pos.clone().add(new THREE.Vector3(0,2.2,0));
   if(P.invulnT>0){popNum(at,"blocked","spell");return;}
+  if(P.foreT>0&&Math.random()<.65){popNum(at,"you saw it coming","spell");return;}
   if(P.shield>0){const a=Math.min(P.shield,n);P.shield-=a;n-=a;popNum(at,"shield -"+a,"spell");if(n<=0)return;}
   {const a=armorOn();if(a)n=Math.max(1,Math.round(n*(1-a.p/100)));}
   if(P.toughT>0)n=Math.max(1,Math.round(n*.75));   // cheese
@@ -2164,7 +2284,7 @@ function hud(){const w=WEAPONS[G.id];const c=CRYSTALS[G.crystal];const it=held()
   $("#wep").classList.toggle("noweap",!(it&&it.t==="weapon"));
   if(it&&it.t==="weapon"){$("#wname").textContent=w.name;$("#ammo").textContent=`${G.ammo} / ${w.mag}`;$("#crys").textContent=`${c.name} crystal · ${c.el}`;$("#crys").style.color="#"+FX.HEX[c.el].toString(16).padStart(6,"0");}
   else{$("#wname").innerHTML=f?`${img(f.pic,"in")} ${esc(f.name)}`:`${img("hand_fist","in")} Fists`;$("#ammo").textContent=f?("× "+f.count):"—";
-    $("#crys").textContent=f?(it.t==="spell"?`click to read · ${f.what}`:it.t==="vis"?`click to eat · ${f.what}`:it.t==="potion"?(it.id==="fortis"?"click to drink · shared with players near you":"click to drink · +50 HP"):it.t==="food"?`click to eat · ${f.what}`:`${f.what}${f.num?` · number ${f.num}`:""} · craft with E`):"click to punch · rocks break slowly";$("#crys").style.color="";}
+    $("#crys").textContent=f?(it.t==="spell"?`click to read · ${f.what}`:it.t==="vis"?`click to eat · ${f.what}`:it.t==="potion"?(it.id==="fortis"?"click to drink · shared with players near you":"click to drink · +50 HP"):it.t==="food"?`click to eat · ${f.what}`:`${f.what}${it.id==="lotus"?"":`${f.num?` · number ${f.num}`:""} · craft with E`}`):"click to punch · rocks break slowly";$("#crys").style.color="";}
   $("#rlbar").style.width=G.reloading?((1-G.reloading/G.reloadT)*100)+"%":"0%";$("#wep").classList.toggle("empty",!!(it&&it.t==="weapon"&&G.ammo===0&&!G.reloading));
   $("#hpn").textContent=Math.round(P.hp)+(P.shield>0?` + 🫧${Math.round(P.shield)}`:"");$("#hpbar").style.width=(100*P.hp/P.maxHp)+"%";$("#hpbar").classList.toggle("low",P.hp<35);}
 
@@ -2227,7 +2347,7 @@ function step(dt){stepSleep();let inp=P.sleeping?{x:0,z:0,l:0}:needsInput(moveIn
   if(G.reloading>0){G.reloading-=dt;if(G.reloading<=0){G.reloading=0;G.ammo=WEAPONS[G.id].mag;if(G.item)G.item.ammo=G.ammo;const m=muzzleWorld();FX.stars(m,crystalEl(),2,.5);}hud();}
   if(G.firing||G.tapQ){G.tapQ=false;useHeld(!G.firedOnce);G.firedOnce=true;}else G.firedOnce=false;
   if(G.ammo===0&&!G.reloading&&held()&&held().t==="weapon")reload();   // an empty gun reloads by itself
-  stepBolts(dt);stepEnemies(dt);stepMagic(dt);stepPickups(dt);stepDummyGuns(dt);stepStall(dt);stepLife(dt);stepMP(dt);
+  stepBolts(dt);stepEnemies(dt);stepMagic(dt);stepPickups(dt);stepDummyGuns(dt);stepStall(dt);stepLife(dt);stepMount(dt);stepMP(dt);
   for(const t of TREES){if(t.down)continue;const dx=P.pos.x-t.g.position.x,dz=P.pos.z-t.g.position.z,l=Math.hypot(dx,dz);if(l<.7&&P.pos.y<2){P.pos.x=t.g.position.x+dx/l*.7;P.pos.z=t.g.position.z+dz/l*.7;}}
   for(const n of NODES){if(n.down)continue;const dx=P.pos.x-n.g.position.x,dz=P.pos.z-n.g.position.z,l=Math.hypot(dx,dz);if(l<1.3&&P.pos.y<1.2){P.pos.x=n.g.position.x+dx/l*1.3;P.pos.z=n.g.position.z+dz/l*1.3;}}
   animate(dt);}
@@ -2363,7 +2483,7 @@ function renderBag(){const box=$("#bagBody");document.querySelectorAll("#bag .ta
     h+=`</div><h3>🎒 Your bag</h3><div class="grid">`;for(let i=9;i<36;i++){const f=itemInfo(INV[i]);h+=`<div class="slot" data-tochest="${i}">${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}`:""}</div>`;}
     h+=`</div><div class="grid hot">`;for(let i=0;i<9;i++){const f=itemInfo(INV[i]);h+=`<div class="slot" data-tochest="${i}">${f?`<span>${ico(f)}</span>${f.count>1?`<b>${f.count}</b>`:""}`:""}</div>`;}
     box.innerHTML=h+`</div>`;return;}
-  if(bagTab==="build"){if(TRAIN.built){box.innerHTML=`<p class="tip">The training center stands. The dummies inside shoot slow bullets at you — only while you are inside its walls.</p><p class="msg ok">${esc(forgeMsg)}</p>`;return;}
+  if(bagTab==="build"){if(TRAIN.built){box.innerHTML=`<p class="tip">The training center stands. The dummies inside shoot slow bullets at you — only while you are inside its walls. Every ${TRAIN_N} you knock down make your power stronger (+1).</p><p class="msg ok">${esc(forgeMsg)}</p>`;return;}
     const pl=trainPlan();let need="";pl.parts.forEach(pt=>{const m=MAT[pt.m];
       const q=pt.steps.length===1?`${esc(pt.steps[0])}<i>→ that many ${matIco(m.id)} ${m.name}.</i>`:`(a) ${esc(pt.steps[0])} Call the answer <b>A</b>.<br>(b) ${esc(pt.steps[1])} Call the answer <b>B</b>.<i>→ it takes <b>${pt.how}</b> ${matIco(m.id)} ${m.name}.</i>`;
       need+=`<li>${q}${pl.solved?`<b>${pl.cost[pt.m]} ${matIco(m.id)} ${m.name}</b> <small>(you have ${countMat(pt.m)})</small>`:`<div class="answer">${matIco(m.id)} ${m.name}: <input data-plan="${pt.m}" type="number" min="0" inputmode="numeric" placeholder="?" autocomplete="off"> <small>(you have ${countMat(pt.m)})</small></div>`}</li>`;});
@@ -2425,7 +2545,7 @@ function buyAsk(t){let name,price;
   else if(t.dataset.food){const f=FOODS[t.dataset.food];if(!f)return null;name=f.name;price=f.price;}
   else if(t.dataset.buy!==undefined){const o=OFFERS[+t.dataset.buy];if(!o)return null;name=itemInfo(o).name;price=o.price;}
   else return null;return COINS<price?null:{name,price};}
-function bagClick(e){const t=e.target.closest("[data-eat],[data-learn],[data-pw],#eatAll,[data-slot],[data-mbuy],[data-mbuy5],[data-msell],[data-msellall],[data-mpred],#mGo,[data-shopitem],[data-job],[data-jobquit],#jobGo,[data-bizstart],[data-bizbuy],[data-bizsign],[data-bizclose],#bizSetPrice,[data-rec],[data-mat],[data-tray],[data-sell],[data-buy],[data-food],[data-tochest],[data-fromchest],[data-drop],[data-book],[data-tier],#conGo,#conNew,[data-haggle],[data-hsell],#hagGo,#hagNo,#workGo,#forgeGo,#buildGo,#qAccept,#qHand");if(!t)return;
+function bagClick(e){const t=e.target.closest("[data-mx],[data-unmix],#mixGo,#mixSwap,[data-eat],[data-up],[data-learn],[data-pw],#eatAll,[data-slot],[data-mbuy],[data-mbuy5],[data-msell],[data-msellall],[data-mpred],#mGo,[data-shopitem],[data-job],[data-jobquit],#jobGo,[data-bizstart],[data-bizbuy],[data-bizsign],[data-bizclose],#bizSetPrice,[data-rec],[data-mat],[data-tray],[data-sell],[data-buy],[data-food],[data-tochest],[data-fromchest],[data-drop],[data-book],[data-tier],#conGo,#conNew,[data-haggle],[data-hsell],#hagGo,#hagNo,#workGo,#forgeGo,#buildGo,#qAccept,#qHand");if(!t)return;
   if(!e.ok){const w=buyAsk(t);if(w){ask(`Buy ${w.name} for ${w.price} denarii?`,[[`Buy it (${w.price})`,()=>bagClick({target:t,ok:true})],["No thanks",null]]);return;}}
   if(powersClick(t))return;
   if(t.dataset.slot!==undefined){const i=+t.dataset.slot;if(bagPick<0){if(INV[i])bagPick=i;}else{const a=INV[bagPick];INV[bagPick]=INV[i];INV[i]=a;bagPick=-1;select(SEL);}renderBag();return;}
@@ -2467,17 +2587,24 @@ $("#trade").addEventListener("click",()=>useAct());
 $("#hotbar").addEventListener("pointerdown",e=>{const s=e.target.closest("[data-i]");if(!s)return;e.preventDefault();e.stopPropagation();select(+s.dataset.i);});
 
 // ---------------- your power (2026-12-27, instead of spells that wear out) ----------------
-// At the start you touch a crystal and awaken one of eight powers. Its ability never runs out; it only recharges. Monsters leave crystals: eating
+// At the start you touch a crystal and awaken one of eighteen powers. Its ability never runs out; it only recharges. Monsters leave crystals: eating
 // them fills your power (your own element counts double) and each level makes it hit harder. Every second level you learn a technique of your
 // choice from your own element; scrolls teach any technique. What you know stays yours: it isn't in the bag, so you can't lose it when you fall.
 // Shared with the room: your element and level (key "vis:<player>"), the awakening and level-ups ("fx" vis:…), and every cast, as before.
-const ABILITY={fire:"ictus_ignis",water:"ictus_aquae",ice:"ictus_glaciei",earth:"ictus_terrae",air:"ictus_venti",lightning:"ictus_fulminis",shadow:"ictus_umbrae",light:"ictus_lucis"};
-const ELN={fire:"Fire",water:"Water",ice:"Ice",earth:"Earth",air:"Wind",lightning:"Lightning",shadow:"Shadow",light:"Light"};
+const ABILITY={fire:"ictus_ignis",water:"ictus_aquae",ice:"ictus_glaciei",earth:"ictus_terrae",air:"ictus_venti",lightning:"ictus_fulminis",shadow:"ictus_umbrae",light:"ictus_lucis",summon:"voca_ossa",nature:"ictus_silvae",gravity:"ictus_ponderis",time:"ictus_temporis",fate:"ictus_fati",cosmos:"ictus_siderum",metal:"ictus_ferri",sound:"ictus_soni",mirage:"ictus_mirus",venom:"ictus_veneni"};
+const ELN={fire:"Fire",water:"Water",ice:"Ice",earth:"Earth",air:"Wind",lightning:"Lightning",shadow:"Shadow",light:"Light",summon:"Summoning",nature:"Nature",gravity:"Gravity",time:"Time",fate:"Future",cosmos:"Cosmos",metal:"Metal",sound:"Sound",mirage:"Illusion",venom:"Poison"};
+const kinEl=el=>VIS.els.some(e=>el===e||el===KIN[e]);
 const KIN={fire:"gold",light:"heal"};   // the falling star belongs to Fire, healing to Light
-const VIS={el:"",lv:1,xp:0,pts:0,tech:[],bar:[],sel:0,cd:{}},VIS_MAX=20,VIS_SLOTS=4;
+const VIS={el:"",els:[],mix:[],lv:1,xp:0,tr:0,pts:0,up:0,rk:{},tech:[],bar:[],sel:0,cd:{}},VIS_MAX=999,VIS_SLOTS=4;
 try{const j=JSON.parse(localStorage.getItem("elementum.power")||"{}"),n=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v)||0));
-  if(j&&ABILITY[j.el]){const ok=a=>Array.isArray(a)?[...new Set(a)].filter(k=>DROP_SPELLS.includes(k)):[];VIS.el=j.el;VIS.lv=n(j.lv,1,VIS_MAX);VIS.xp=n(j.xp,0,999);VIS.pts=n(j.pts,0,VIS_MAX);VIS.tech=ok(j.tech);VIS.bar=ok(j.bar).filter(k=>VIS.tech.includes(k)).slice(0,VIS_SLOTS);}}catch(e){}
-function powerSave(){try{localStorage.setItem("elementum.power",JSON.stringify({el:VIS.el,lv:VIS.lv,xp:VIS.xp,pts:VIS.pts,tech:VIS.tech,bar:VIS.bar}));}catch(e){}}
+  if(j&&ABILITY[j.el]){const ok=a=>Array.isArray(a)?[...new Set(a)].filter(k=>DROP_SPELLS.includes(k)):[];VIS.el=j.el;VIS.els=[...new Set([j.el,...(Array.isArray(j.els)?j.els:[])])].filter(e=>ABILITY[e]);VIS.lv=n(j.lv,1,VIS_MAX);VIS.xp=n(j.xp,0,999);VIS.tr=n(j.tr,0,4);VIS.pts=n(j.pts,0,VIS_MAX);VIS.up=j.up===undefined?VIS.lv-1:n(j.up,0,VIS_MAX);   // levels from before upgrades existed count too
+    if(j.rk&&typeof j.rk==="object")for(const k in j.rk)if(SPELLS[k])VIS.rk[k]=n(j.rk[k],0,5);VIS.tech=ok(j.tech).filter(k=>kinEl(SPELLS[k].el));
+    ok(j.tech).filter(k=>!VIS.tech.includes(k)).forEach(k=>{VIS.moved=(VIS.moved||0)+1;VIS.pts++;VIS.up+=VIS.rk[k]||0;delete VIS.rk[k];});   // techniques of another power (possible until 2026-12-28): the choice and the upgrades spent on it come back
+    const more=VIS.els.slice(1).map(e=>ABILITY[e]);VIS.tech=[...more,...VIS.tech];const know=k=>k===ABILITY[VIS.el]||VIS.tech.includes(k);
+    (Array.isArray(j.mix)?j.mix:[]).forEach(m=>{if(VIS.mix.length<MIX_MAX&&Array.isArray(m)&&know(m[0])&&know(m[1])){const d=mixDef(mixId(m[0],m[1]));if(d&&!VIS.mix.includes(d.id))VIS.mix.push(d.id);}});
+    VIS.bar=[...new Set((Array.isArray(j.bar)?j.bar:[]).map(k=>{const m=String(k).split("+");return m.length===2?mixId(m[0],m[1]):k;}))].filter(k=>VIS.tech.includes(k)||VIS.mix.includes(k)).slice(0,VIS_SLOTS);}}catch(e){}
+function powerSave(){try{localStorage.setItem("elementum.power",JSON.stringify({el:VIS.el,lv:VIS.lv,xp:VIS.xp,tr:VIS.tr,pts:VIS.pts,up:VIS.up,rk:VIS.rk,tech:VIS.tech,bar:VIS.bar.map(k=>SPELLS[k].kind==="mix"?SPELLS[k].a+"+"+SPELLS[k].b:k),els:VIS.els,mix:VIS.mix.map(k=>[SPELLS[k].a,SPELLS[k].b])}));}catch(e){}}
+const elsName=()=>VIS.els.length<3?VIS.els.map(e=>ELN[e]).join(" + "):`${ELN[VIS.el]} + ${VIS.els.length-1} more`;
 const elCss=el=>"#"+(FX.HEX[el]||0xcfd6e6).toString(16).padStart(6,"0");
 // the crystal's picture, drawn here: a cut gem in the element's colour
 function visPic(el){const M=visPic.m||(visPic.m={});if(M[el])return M[el];const cv=document.createElement("canvas");cv.width=cv.height=192;const x=cv.getContext("2d"),b=new THREE.Color(elCss(el)),sh=(k,w)=>"#"+b.clone().multiplyScalar(k).lerp(new THREE.Color(0xffffff),w||0).getHexString();
@@ -2486,70 +2613,190 @@ function visPic(el){const M=visPic.m||(visPic.m={});if(M[el])return M[el];const 
   x.beginPath();[T,R1,B,L].forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.lineWidth=6;x.lineJoin="round";x.strokeStyle="#1d2440";x.stroke();
   x.fillStyle="rgba(255,255,255,.9)";x.beginPath();x.ellipse(70,60,5,13,.7,0,7);x.fill();return M[el]=cv.toDataURL();}
 // which crystal a monster leaves: the element it fights with
-const mobEl=k=>k==="shade"?"light":SPELLS[ENEMY_TYPES[k].spells[0]].el;
-const powerNeed=lv=>2+lv;   // crystals' worth to the next level: 3, 4, 5…
+const MOB_EL={shade:"light",king:"nature",skwar:"summon",skmin:"summon",tunnel:"gravity",skrogue:"time",fninja:"fate",cavedemon:"cosmos",rockorc:"metal",monkroose:"sound",wildmonk:"mirage",dino:"venom"};
+const mobEl=k=>MOB_EL[k]||SPELLS[ENEMY_TYPES[k].spells[0]].el;
+const powerNeed=lv=>Math.min(30,2+lv);   // crystals' worth to the next level: 3, 4, 5… up to 30
 const powerRow=()=>VIS.el?[ABILITY[VIS.el],...VIS.bar]:[];
 const RECHARGE={lux:20,fons:20,aqua:18,bulla:16};   // the ones that keep you safe take longer
-const powerCd=id=>SPELLS[id].basic?1.6:RECHARGE[id]||{1:20,2:11,3:7,4:5}[SPELLS[id].uses]||8;
-const isKin=id=>SPELLS[id].el===VIS.el||SPELLS[id].el===KIN[VIS.el];
+// every level makes everything ready again 3% sooner, every upgrade makes that one 20% sooner — but never under a second
+const RANK_MAX=5,rankOf=id=>VIS.rk[id]||0;
+// a mix takes the longer of its two, and a bit of the other
+const powerCd=(id,rk)=>SPELLS[id].kind==="mix"?(([x,y])=>Math.round((Math.max(x,y)+.4*Math.min(x,y))*10)/10)([powerCd(SPELLS[id].a),powerCd(SPELLS[id].b)]):Math.max(1,Math.round(baseCd(id)*Math.pow(.97,VIS.lv-1)*Math.pow(.8,rk===undefined?rankOf(id):rk)*10)/10);
+const baseCd=id=>SPELLS[id].cd?SPELLS[id].cd:SPELLS[id].basic?1.6:RECHARGE[id]||{1:20,2:11,3:7,4:5}[SPELLS[id].uses]||8;
+const isKin=id=>kinEl(SPELLS[id].el);
+// a scroll you find is one your power can learn, as long as there is one you don't know
+function myScroll(){const l=VIS.el?learnable():[];return scrollOf(pick(l.length?l:DROP_SPELLS));}
 // the spell as strong as your power makes it: +10% a level for your own element, +5% for the others
-function powerSpell(id){const o=Object.assign({},SPELLS[id]),k=1+(isKin(id)?.1:.05)*(VIS.lv-1);["dmg","amount","heal"].forEach(q=>{if(o[q])o[q]=Math.round(o[q]*k);});o.k=k;return o;}
+// and each upgrade adds 30% on top. What does no damage lasts longer (or reaches farther) with each upgrade instead.
+// big ones (20 s and more, like the finger snap) recharge everywhere at once, so mixes don't give you extra ones
+const bigOnes=id=>SPELLS[id].kind==="mix"?[SPELLS[id].a,SPELLS[id].b].filter(k=>SPELLS[k].cd>=20):[],cdLeft=id=>Math.max(VIS.cd[id]||0,...bigOnes(id).map(k=>VIS.cd[k]||0));
+function powerSpell(id,rk){if(SPELLS[id].kind==="mix")return Object.assign({},SPELLS[id],{parts:mixBuild(SPELLS[id],true),k:1});const o=Object.assign({},SPELLS[id]),r=rk===undefined?rankOf(id):rk,k=(1+(isKin(id)?.1:.05)*(VIS.lv-1))*(1+.3*r);if(o.dmg)o.dmg=Math.round(o.dmg*k);["amount","heal"].forEach(q=>{if(o[q])o[q]=Math.round(o[q]*Math.min(5,k));});
+  if(!o.dmg)["life","range","dist"].forEach(q=>{if(o[q])o[q]=Math.round(o[q]*(1+.1*r)*10)/10;});o.k=k;return o;}
+function upgrade(id){if(VIS.up<1||rankOf(id)>=RANK_MAX||!(id===ABILITY[VIS.el]||VIS.tech.includes(id)))return false;VIS.up--;VIS.rk[id]=rankOf(id)+1;goalNote("up");powerSave();powerHud();FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.4,0)),SPELLS[id].el,5,1.5);goalTone();return true;}
 function usePower(i,again){const id=powerRow()[i];if(!id||!started||paused||bagOpen||roomOpen||designOpen()||P.down||P.sleeping)return false;if(VIS.sel!==i){VIS.sel=i;powerHud();}
-  const w=VIS.cd[id]||0;if(w>0){if(!again&&w>.6)popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),`ready in ${Math.ceil(w)} s`,"burn");return false;}
-  if(!castSpell(id,1,1,powerSpell(id)))return false;VIS.cd[id]=powerCd(id);goalNote("power");return true;}
+  const w=cdLeft(id);if(w>0){if(!again&&w>.6)popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),`ready in ${Math.ceil(w)} s`,"burn");return false;}
+  if(!castSpell(id,1,1,powerSpell(id)))return false;VIS.cd[id]=powerCd(id);bigOnes(id).forEach(k=>{VIS.cd[k]=Math.max(VIS.cd[k]||0,powerCd(k));});goalNote("power");return true;}
+// F1–F5 (or Option/Alt + 1–5, because a Mac's F keys change the brightness unless fn is held) choose what Z uses. F1 is your own power.
+function pickPower(i){const id=powerRow()[i],at=P.pos.clone().add(new THREE.Vector3(0,2.2,0));if(!id){popNum(at,`no technique on F${i+1} yet`,"burn");return false;}VIS.sel=i;powerHud();popNum(at,`${SPELLS[id].icon} ${SPELLS[id].name}`,"spell");return true;}
+addEventListener("keydown",e=>{const f=/^F([1-5])$/.exec(e.code),d=e.altKey&&/^Digit([1-5])$/.exec(e.code);if(!(f||d)||e.metaKey||e.ctrlKey||!started||!VIS.el||(e.target&&e.target.matches&&e.target.matches("input,textarea")))return;
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!bagOpen&&!paused&&!roomOpen&&!P.down&&!designOpen())pickPower(+(f||d)[1]-1);},true);   // caught first, so F5 doesn't reload the page and Option + 1 doesn't change the hotbar
 function nextPower(){const n=powerRow().length;if(n){VIS.sel=(VIS.sel+1)%n;powerHud();}}
+const canUp=()=>VIS.up>0&&[ABILITY[VIS.el],...VIS.tech].some(k=>rankOf(k)<RANK_MAX);
 function powerHud(){const el=$("#powers"),row=powerRow();el.classList.toggle("hidden",!started||!row.length);if(!row.length)return;VIS.sel=Math.min(VIS.sel,row.length-1);el.style.setProperty("--el",elCss(VIS.el));
   const need=powerNeed(VIS.lv),max=VIS.lv>=VIS_MAX;
-  el.innerHTML=`<div class="pl" title="Your power (E → Powers)">${ELN[VIS.el]} · Level ${VIS.lv}${VIS.pts?` · <em>learn a technique!</em>`:""}<u><s style="width:${max?100:100*VIS.xp/need}%"></s></u></div><div class="pr">${row.map((id,i)=>`<button type="button" data-p="${i}" class="${i?"":"ab"}${i===VIS.sel?" on":""}" style="--el:${elCss(SPELLS[id].el)}" title="${SPELLS[id].name}: ${SPELLS[id].what}">${i?SPELLS[id].icon:img("vis_"+VIS.el)}<i></i><b></b></button>`).join("")}</div>`;powerCool();}
-function powerCool(){const row=powerRow();document.querySelectorAll("#powers button").forEach((b,i)=>{const w=VIS.cd[row[i]]||0,c=w>0?Math.ceil(100*w/powerCd(row[i]))+"%":"0";if(b.dataset.c!==c){b.dataset.c=c;b.querySelector("i").style.height=c;b.querySelector("b").textContent=w>1.6?Math.ceil(w):"";}});}
-function stepPower(dt){let on=false;for(const k in VIS.cd)if(VIS.cd[k]>0){VIS.cd[k]=Math.max(0,VIS.cd[k]-dt);on=true;}if(on)powerCool();
-  if(MP.ok&&VIS.el&&(VIS.tellT=(VIS.tellT||0)-dt)<=0){VIS.tellT=2;const k=WORLD.known["vis:"+MP.id];if(!k||k.e!==VIS.el||k.l!==VIS.lv)setKey("vis:"+MP.id,{e:VIS.el,l:VIS.lv});}}
+  el.innerHTML=`<div class="pl" title="Your power (E → Powers)">${elsName()} · Level ${VIS.lv}${canLearn()?` · <em>learn a technique!</em>`:canUp()?` · <em>upgrade!</em>`:""}<u><s style="width:${max?100:100*VIS.xp/need}%"></s></u></div><div class="pr">${row.map((id,i)=>`<div class="pb"><kbd>F${i+1}</kbd><button type="button" data-p="${i}" class="${i?"":"ab"}${SPELLS[id].el2?" mx":""}${i===VIS.sel?" on":""}" style="--el:${elCss(SPELLS[id].el)};--el2:${elCss(SPELLS[id].el2||SPELLS[id].el)}" title="${SPELLS[id].name}: ${SPELLS[id].what}">${i?SPELLS[id].icon:img("vis_"+VIS.el)}<i></i><b></b></button></div>`).join("")}</div>`;powerCool();}
+function powerCool(){const row=powerRow();document.querySelectorAll("#powers button").forEach((b,i)=>{const w=cdLeft(row[i]),c=w>0?Math.min(100,Math.ceil(100*w/powerCd(row[i])))+"%":"0";if(b.dataset.c!==c){b.dataset.c=c;b.querySelector("i").style.height=c;b.querySelector("b").textContent=w>1.6?Math.ceil(w):"";}});}
+function stepPower(dt){if(VIS.moved&&started&&!paused){const n=VIS.moved;VIS.moved=0;powerSave();powerHud();ask(`✨ From now on a ${elsName()} power learns only ${elsName()} techniques.\n\n${n===1?"1 technique":n+" techniques"} of other powers went away. You get ${n===1?"a new choice":n+" new choices"} for ${n===1?"it":"them"}, and the upgrades back: open your bag → ✨ Powers.`,[["OK",null]]);}let on=false;for(const k in VIS.cd)if(VIS.cd[k]>0){VIS.cd[k]=Math.max(0,VIS.cd[k]-dt);on=true;}if(on)powerCool();
+  if(MP.ok&&VIS.el&&(VIS.tellT=(VIS.tellT||0)-dt)<=0){VIS.tellT=2;const k=WORLD.known["vis:"+MP.id];const hid=P.hideT>0?1:0;if(hid)VIS.tellT=.2;if(!k||k.e!==VIS.el||k.l!==VIS.lv||(k.h||0)!==hid||(k.x||"")!==VIS.els.slice(1).join(","))setKey("vis:"+MP.id,{e:VIS.el,l:VIS.lv,h:hid,x:VIS.els.slice(1).join(",")});}}
 // a ring of light and a column of sparks: an awakening or a new level (yours, or another player's)
 function visBurst(pos,el,text){const hex=FX.HEX[el],p=pos.clone(),mid=p.clone().add(new THREE.Vector3(0,1.2,0));groundRing(p,4.5,hex,.8);groundRing(p,2.6,0xffffff,.6,.6);flash(mid,hex,9,.6);FX.stars(mid,el,7,1.8);
   for(let i=0;i<50;i++){const a=Math.random()*6.3;SPARK.emit(p.clone().add(new THREE.Vector3(Math.cos(a)*.7,rnd(0,.5),Math.sin(a)*.7)),new THREE.Vector3(0,rnd(2,6),0),C(i%3?hex:0xffffff),rnd(.6,1.1),{drag:.6});}
   if(text)popNum(p.clone().add(new THREE.Vector3(0,2.6,0)),text,"spell");}
 // another player's power: their ring takes its colour, and their element and level stand over their name
-function visLook(o){const v=WORLD.known["vis:"+o.id],k=v&&ELN[v.e]?v.e+"-"+(Math.max(1,Math.min(VIS_MAX,v.l|0))):"";if(k===(o.visK||""))return;o.visK=k;if(o.visTag){o.g.remove(o.visTag);o.visTag.material.map.dispose();o.visTag.material.dispose();o.visTag=null;}
-  o.ring.material.color.setHex(k?FX.HEX[v.e]:0x7fd3ff);if(k){const s=o.visTag=label(`${ELN[v.e]} · Level ${k.split("-")[1]}`,FX.HEX[v.e]);s.scale.set(1.7,.32,1);s.position.y=2.92;s.material.depthTest=false;s.renderOrder=10;o.g.add(s);}}
+function visLook(o){const v=WORLD.known["vis:"+o.id],x=v?String(v.x||"").split(",").filter(e=>ELN[e]):[],lvl=v?Math.max(1,Math.min(VIS_MAX,v.l|0)):1,k=v&&ELN[v.e]?v.e+"-"+lvl+(x.length?"-"+x.join(","):""):"";if(k===(o.visK||""))return;o.visK=k;if(o.visTag){o.g.remove(o.visTag);o.visTag.material.map.dispose();o.visTag.material.dispose();o.visTag=null;}
+  o.ring.material.color.setHex(k?FX.HEX[v.e]:0x7fd3ff);if(k){const s=o.visTag=label(`${ELN[v.e]}${x.length===1?" + "+ELN[x[0]]:x.length?` + ${x.length} more`:""} · Level ${lvl}`,FX.HEX[v.e]);s.scale.set(1.7,.32,1);s.position.y=2.92;s.material.depthTest=false;s.renderOrder=10;o.g.add(s);}}
 function powerSay(big,small){const b=$("#goalDone");b.innerHTML=`${big}<small>${small}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on");goalTone();}
 function eatCrystals(el,n){if(P.down||!VIS.el)return 0;if(VIS.lv>=VIS_MAX){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"your power is at its highest","spell");return 0;}
   let ate=0,got=0;const lv0=VIS.lv;for(let i=0;i<INV.length&&ate<n;i++){const s=INV[i];if(!s||s.t!=="vis"||s.id!==el)continue;
-    while(s.n>0&&ate<n&&VIS.lv<VIS_MAX){s.n--;ate++;const v=el===VIS.el?2:1;VIS.xp+=v;got+=v;while(VIS.lv<VIS_MAX&&VIS.xp>=powerNeed(VIS.lv)){VIS.xp-=powerNeed(VIS.lv);VIS.lv++;if(VIS.lv%2===0)VIS.pts++;}}if(s.n<=0)INV[i]=null;}
-  if(!ate)return 0;if(VIS.lv>=VIS_MAX)VIS.xp=0;goalNote("crys");powerSave();select(SEL);powerHud();
+    while(s.n>0&&ate<n&&VIS.lv<VIS_MAX){s.n--;ate++;const v=VIS.els.includes(el)?2:1;got+=v;addPower(v);}if(s.n<=0)INV[i]=null;}
+  if(!ate)return 0;goalNote("crys");select(SEL);
   popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),`+${got} power`,"spell","vis_"+el);for(let i=0;i<16;i++)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.4,1.8),rnd(-.5,.5))),new THREE.Vector3(0,1.5,0),C(FX.HEX[el]),.7,{grav:-.5});
-  if(VIS.lv>lv0){visBurst(P.pos,VIS.el);mpFx(`vis:${VIS.el}-${VIS.lv}`);powerSay(`⬆️ ${ELN[VIS.el]} power, level ${VIS.lv}!`,VIS.pts?"You can learn a technique: open your bag → ✨ Powers":"Your power hits harder now");}
-  return ate;}
-function learn(id){if(!DROP_SPELLS.includes(id)||VIS.tech.includes(id))return false;VIS.tech.push(id);if(VIS.bar.length<VIS_SLOTS)VIS.bar.push(id);goalNote("tech");powerSave();powerHud();
+  powerUp(lv0);return ate;}
+function learn(id){if(!DROP_SPELLS.includes(id)||!isKin(id)||VIS.tech.includes(id))return false;VIS.tech.push(id);if(VIS.bar.length<VIS_SLOTS)VIS.bar.push(id);goalNote("tech");powerSave();powerHud();
   const s=SPELLS[id];visBurst(P.pos,s.el);mpFx("vis:"+s.el+"-t");powerSay(`${s.icon} You learned ${s.name}!`,`${s.what} · yours for good, it never runs out`);return true;}
 function readScroll(i){const it=INV[i];if(!it||it.t!=="spell"||P.down)return false;if(VIS.tech.includes(it.id)){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"you know this one — sell it or share it","burn");return false;}
+  if(!isKin(it.id)){popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),`only for ${elName(SPELLS[it.id].el)} power — sell it or share it`,"burn");return false;}
   if(!learn(it.id))return false;INV[i]=null;select(SEL);return true;}
-// what a level lets you choose from: your own element first; once you know all of those, any other
-function learnable(){const a=DROP_SPELLS.filter(k=>!VIS.tech.includes(k)),own=a.filter(isKin);return own.length?own:a;}
-function powersTab(box){if(!VIS.el){box.innerHTML="";return;}const need=powerNeed(VIS.lv),max=VIS.lv>=VIS_MAX,ab=SPELLS[ABILITY[VIS.el]],num=id=>{const s=powerSpell(id);return `${s.dmg?`${s.dmg} damage a hit${s.count>1?` ×${s.count}`:""} · `:""}ready again after ${powerCd(id)} s`;};
-  let h=`<div class="pow" style="--el:${elCss(VIS.el)}">${img("vis_"+VIS.el)}<div><h3>${ELN[VIS.el]} power · Level ${VIS.lv}</h3><div class="xp"><i style="width:${max?100:100*VIS.xp/need}%"></i></div><small>${max?"The highest level!":`${VIS.xp} of ${need} to level ${VIS.lv+1}`}</small><br><small>${ab.icon} <b>${ab.name}</b> — ${ab.what} · ${num(ABILITY[VIS.el])}</small></div></div>`;
+// what a level lets you choose from: the techniques of your own power, and only those
+const elName=el=>ELN[el]||(el==="heal"?"Light":"Fire"),canLearn=()=>VIS.pts>0&&learnable().length>0;
+function learnable(){return DROP_SPELLS.filter(k=>isKin(k)&&!VIS.tech.includes(k));}
+function powersTab(box){if(!VIS.el){box.innerHTML="";return;}const need=powerNeed(VIS.lv),max=VIS.lv>=VIS_MAX,ab=SPELLS[ABILITY[VIS.el]],num=(id,rk)=>{const s=powerSpell(id,rk);if(s.parts)return s.parts.map(q=>q.s.dmg?`${q.s.dmg} damage a hit`:q.s.amount?`${q.s.amount} HP`:q.s.life?`lasts ${q.s.life} s`:"").filter(Boolean).join(" + ")+` · ready again after ${powerCd(id)} s`;return `${s.dmg?`${s.dmg} damage a hit${s.count>1?` ×${s.count}`:""} · `:s.amount||s.heal?`${s.amount||s.heal+" a second"} HP · `:s.life?`lasts ${s.life} s · `:""}ready again after ${powerCd(id,rk)} s`;},stars=id=>`<i class="rk">${"★".repeat(rankOf(id))}${"☆".repeat(RANK_MAX-rankOf(id))}${rankOf(id)>=RANK_MAX?" MAX":""}</i>`;
+  let h=`<div class="pow" style="--el:${elCss(VIS.el)}">${img("vis_"+VIS.el)}<div><h3>${elsName()} power · Level ${VIS.lv}</h3><div class="xp"><i style="width:${max?100:100*VIS.xp/need}%"></i></div><small>${max?"The highest level!":`${VIS.xp} of ${need} to level ${VIS.lv+1}`}</small><br><small>${ab.icon} <b>${ab.name}</b> — ${ab.what} · ${num(ABILITY[VIS.el])} ${stars(ABILITY[VIS.el])}</small></div></div>`;
   const cr={};INV.forEach(s=>{if(s&&s.t==="vis")cr[s.id]=(cr[s.id]||0)+s.n;});const ks=Object.keys(cr);
-  h+=`<h3>💎 Eat crystals</h3>`+(ks.length?`<div class="list pwl">${ks.map(k=>`<button data-eat="${k}">${img("vis_"+k,"in")} <span>${ELN[k]} monster crystal ×${cr[k]}<small>${k===VIS.el?"your element: +2 power each":"+1 power each"}</small></span><b>Eat one</b></button>`).join("")}</div><button class="go" id="eatAll">Eat them all</button>`:`<p class="tip">Every monster you beat leaves a crystal. ${ELN[VIS.el]} crystals count double for you.</p>`);
-  if(VIS.pts&&learnable().length)h+=`<h3>📜 Learn a technique (${VIS.pts} to choose)</h3><div class="list pwl">${learnable().map(k=>`<button data-learn="${k}">${SPELLS[k].icon} <span>${SPELLS[k].name}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>Learn</b></button>`).join("")}</div>`;
-  h+=`<h3>✨ Your techniques</h3>`+(VIS.tech.length?`<p class="tip">They never run out. Up to ${VIS_SLOTS} sit beside your power; tap one to put it there or take it away.</p><div class="list pwl">${VIS.tech.map(k=>`<button data-pw="${k}" class="${VIS.bar.includes(k)?"lit":""}">${SPELLS[k].icon} <span>${SPELLS[k].name}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>${VIS.bar.includes(k)?"✓ ready to use":"put it in"}</b></button>`).join("")}</div>`:`<p class="tip">None yet. You choose one at level 2, 4, 6 and so on. Technique scrolls teach you more.</p>`);
+  h+=`<h3>💎 Eat crystals</h3>`+(ks.length?`<div class="list pwl">${ks.map(k=>`<button data-eat="${k}">${img("vis_"+k,"in")} <span>${ELN[k]} monster crystal ×${cr[k]}<small>${VIS.els.includes(k)?"your element: +2 power each":"+1 power each"}</small></span><b>Eat one</b></button>`).join("")}</div><button class="go" id="eatAll">Eat them all</button>`:`<p class="tip">Every monster you beat leaves a crystal. ${VIS.els.map(e=>ELN[e]).join(" and ")} crystals count double for you.</p>`);
+  h+=`<h3>🏛️ Train</h3><p class="tip">${TRAIN.built?`Knock down dummies in the Palaestra: every ${TRAIN_N} give +1 power. Now: <b>${VIS.tr} of ${TRAIN_N}</b>.`:`Build the Palaestra (training center) in town. Every ${TRAIN_N} dummies you knock down there give +1 power.`}</p>`;
+  if(canUp())h+=`<h3>⬆️ Make one stronger (${VIS.up} to spend)</h3><div class="list pwl">${[ABILITY[VIS.el],...VIS.tech].filter(k=>rankOf(k)<RANK_MAX).map(k=>`<button data-up="${k}">${SPELLS[k].icon} <span>${SPELLS[k].name} ${stars(k)}<small>now: ${num(k)}<br>then: ${num(k,rankOf(k)+1)}</small></span><b>⬆ Stronger</b></button>`).join("")}</div>`;
+  if(canLearn())h+=`<h3>📜 Learn a ${VIS.els.map(e=>ELN[e]).join(" or ")} technique (${Math.min(VIS.pts,learnable().length)} to choose)</h3><div class="list pwl">${learnable().map(k=>`<button data-learn="${k}">${SPELLS[k].icon} <span>${SPELLS[k].name}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>Learn</b></button>`).join("")}</div>`;
+  h+=mixTab(num);
+  h+=`<h3>✨ Your techniques</h3>`+(VIS.tech.length?`<p class="tip">They never run out. Up to ${VIS_SLOTS} sit beside your power; tap one to put it there or take it away.</p><div class="list pwl">${VIS.tech.map(k=>`<button data-pw="${k}" class="${VIS.bar.includes(k)?"lit":""}">${SPELLS[k].icon} <span>${SPELLS[k].name} ${stars(k)}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>${VIS.bar.includes(k)?"✓ ready to use":"put it in"}</b></button>`).join("")}</div>`:`<p class="tip">None yet. You choose one at level 2, 4, 6 and so on. Technique scrolls teach you more.</p>`);
   box.innerHTML=h+`<p class="msg ${forgeOk?"ok":""}">${esc(forgeMsg)}</p>`;}
+// the mixing table: tap one technique, then one of another power
+const MIXUP={a:"",b:""};
+function mixTab(num){let h=`<h3>🧬 Mix two powers</h3>`;if(VIS.els.length<2)return h+`<p class="tip">You need a second power for this. The 🪷 lotus flower on the dragon's mountain gives you one, and you keep the one you have.</p>`;
+  const L=[ABILITY[VIS.el],...VIS.tech],{a,b}=MIXUP,d=a&&b?mixDef(mixId(a,b)):null;
+  h+=`<p class="tip">Tap the technique you want to change, then one of another power to put into it. The second one gives how many and what it does. Upgrades of both count.</p><div class="list pwl">${L.map(k=>`<button data-mx="${k}" class="${k===a||k===b?"lit":""}">${SPELLS[k].icon} <span>${SPELLS[k].name} <i class="eln">${ELN[powOf(k)]}${mixN(SPELLS[k])>1&&isAttack(SPELLS[k])?` · ×${mixN(SPELLS[k])}`:""}</i><small>${SPELLS[k].what}</small></span><b>${k===a?"① this":k===b?"② into it":""}</b></button>`).join("")}</div>`;
+  if(d)h+=`<div class="pow mixy" style="--el:${elCss(d.el)};--el2:${elCss(d.el2)}"><div><h3>${d.icon} ${d.name}</h3><small>${d.what}<br>${num(d.id)}</small><br><button class="go" id="mixGo">🧬 Mix them</button> <button id="mixSwap">⇄ The other way round</button></div></div>`;
+  if(VIS.mix.length)h+=`<h3>⚗️ Your mixes</h3><div class="list pwl">${VIS.mix.map(k=>`<button data-pw="${k}" class="${VIS.bar.includes(k)?"lit":""}">${SPELLS[k].icon} <span>${SPELLS[k].name}<small>${SPELLS[k].what} · ${num(k)}</small></span><b>${VIS.bar.includes(k)?"✓ ready to use":"put it in"}</b></button><button data-unmix="${k}" class="unmix"><span>✂️ Take ${SPELLS[k].name} apart</span></button>`).join("")}</div>`;return h;}
+function mixMake(a,b){const know=k=>k===ABILITY[VIS.el]||VIS.tech.includes(k);if(!know(a)||!know(b))return "";const d=mixDef(mixId(a,b));if(!d)return "";if(VIS.mix.includes(d.id))return "You have this mix already.";if(VIS.mix.length>=MIX_MAX)return `${MIX_MAX} mixes is the most. Take one apart first.`;
+  VIS.mix.push(d.id);const put=VIS.bar.length<VIS_SLOTS;if(put)VIS.bar.push(d.id);powerSave();powerHud();visBurst(P.pos,d.el);setTimeout(()=>visBurst(P.pos,d.el2),350);goalTone();MIXUP.a=MIXUP.b="";return `🧬 ${d.name}! ${put?`It is on F${VIS.bar.indexOf(d.id)+2}.`:"All your places are full: take one away, then put this in."}`;}
 function powersClick(t){const say=(ok,m)=>{forgeOk=ok;forgeMsg=m;renderBag();return true;};
+  if(t.dataset.mx){const id=t.dataset.mx,M=MIXUP;if(id===M.a){M.a=M.b;M.b="";}else if(id===M.b)M.b="";else if(!M.a||powOf(M.a)===powOf(id))M.a=id,M.b=M.b&&powOf(M.b)!==powOf(id)?M.b:"";else M.b=id;return say(true,"");}
+  if(t.id==="mixSwap"){[MIXUP.a,MIXUP.b]=[MIXUP.b,MIXUP.a];return say(true,"");}
+  if(t.id==="mixGo"){const m=mixMake(MIXUP.a,MIXUP.b);return say(/^🧬/u.test(m),m);}
+  if(t.dataset.unmix){const id=t.dataset.unmix;VIS.mix=VIS.mix.filter(k=>k!==id);VIS.bar=VIS.bar.filter(k=>k!==id);powerSave();powerHud();return say(true,"");}
   if(t.dataset.eat){eatCrystals(t.dataset.eat,1);return say(true,"");}
-  if(t.id==="eatAll"){[...new Set(INV.filter(s=>s&&s.t==="vis").map(s=>s.id))].sort((a,b)=>(b===VIS.el)-(a===VIS.el)).forEach(k=>{if(VIS.lv<VIS_MAX)eatCrystals(k,1e4);});return say(true,"");}
+  if(t.id==="eatAll"){[...new Set(INV.filter(s=>s&&s.t==="vis").map(s=>s.id))].sort((a,b)=>VIS.els.includes(b)-VIS.els.includes(a)).forEach(k=>{if(VIS.lv<VIS_MAX)eatCrystals(k,1e4);});return say(true,"");}
+  if(t.dataset.up){const id=t.dataset.up;return upgrade(id)?say(true,`${SPELLS[id].name} is stronger now${rankOf(id)>=RANK_MAX?" — that's its highest!":"."}`):say(false,"");}
   if(t.dataset.learn){const id=t.dataset.learn;if(VIS.pts>0&&learnable().includes(id)&&learn(id)){VIS.pts--;powerSave();powerHud();}return say(true,"");}
-  if(t.dataset.pw){const id=t.dataset.pw,i=VIS.bar.indexOf(id);if(i>=0)VIS.bar.splice(i,1);else if(VIS.bar.length>=VIS_SLOTS)return say(false,`${VIS_SLOTS} are ready already. Tap one of those to take it away first.`);else if(VIS.tech.includes(id))VIS.bar.push(id);powerSave();powerHud();return say(true,"");}
+  if(t.dataset.pw){const id=t.dataset.pw,i=VIS.bar.indexOf(id);if(i>=0)VIS.bar.splice(i,1);else if(VIS.bar.length>=VIS_SLOTS)return say(false,`${VIS_SLOTS} are ready already. Tap one of those to take it away first.`);else if(VIS.tech.includes(id)||VIS.mix.includes(id))VIS.bar.push(id);powerSave();powerHud();return say(true,"");}
   return false;}
 // the awakening: touch the crystal and it shows you a power; keep it, or touch again (every power comes up once before any comes back)
 const AWAKE={left:[],el:"",busy:false};
 function awakenOpen(){$("#awaken").classList.remove("hidden");$("#awBtns").classList.add("hidden");const im=$("#awGem img");im.src=visPic("none");$("#awaken").style.removeProperty("--el");$("#awTitle").textContent="Awaken your power";$("#awText").textContent="Touch the crystal. It will show you the power inside you.";$("#awGem").focus({preventScroll:true});}
 function awakenTouch(){if(AWAKE.busy)return;AWAKE.busy=true;$("#awBtns").classList.add("hidden");$("#awText").textContent="…";const b=$("#awGem");b.classList.remove("wake");void b.offsetWidth;b.classList.add("wake");
-  setTimeout(()=>{if(!AWAKE.left.length)AWAKE.left=Object.keys(ABILITY).filter(k=>k!==AWAKE.el).sort(()=>Math.random()-.5);const el=AWAKE.el=AWAKE.left.pop(),s=SPELLS[ABILITY[el]];AWAKE.busy=false;b.classList.remove("wake");
+  setTimeout(()=>{if(!AWAKE.left.length)AWAKE.left=Object.keys(ABILITY).filter(k=>k!==AWAKE.el&&!(AWAKE.re&&VIS.els.includes(k))).sort(()=>Math.random()-.5);const el=AWAKE.el=AWAKE.left.pop(),s=SPELLS[ABILITY[el]];AWAKE.busy=false;b.classList.remove("wake");
     $("#awGem img").src=visPic(el);$("#awaken").style.setProperty("--el",elCss(el));$("#awTitle").textContent=`${s.icon} ${ELN[el]}!`;$("#awText").textContent=`${s.name}: ${s.what}. It never runs out.`;$("#awBtns").classList.remove("hidden");goalTone();},900);}
 $("#awGem").onclick=awakenTouch;$("#awNo").onclick=awakenTouch;
-$("#awYes").onclick=()=>{if(AWAKE.busy||!AWAKE.el)return;VIS.el=AWAKE.el;powerSave();$("#awaken").classList.add("hidden");beginPlay();visBurst(P.pos,VIS.el,`${ELN[VIS.el]} awakened!`);setTimeout(()=>mpFx("vis:"+VIS.el),1500);};   // a moment later, so the others have seen you arrive
+$("#awYes").onclick=()=>{if(AWAKE.busy||!AWAKE.el)return;const el=AWAKE.el;if(AWAKE.re)lotusTurn(el);else{VIS.el=el;VIS.els=[el];}powerSave();$("#awaken").classList.add("hidden");beginPlay();visBurst(P.pos,el,`${ELN[el]} awakened!`);setTimeout(()=>mpFx("vis:"+el),1500);if(VIS.els.length>1)powerSay(`🧬 ${elsName()}!`,"Now you can mix them: bag → ✨ Powers");};   // a moment later, so the others have seen you arrive
 $("#powers").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();const b=e.target.closest("[data-p]");if(b)usePower(+b.dataset.p);});
 $("#powers").addEventListener("click",e=>{if(e.target.closest(".pl"))toggleBag(true,"powers");});   // on the click, not the press: otherwise the same tap also lands on the tab that just opened
 canvas.addEventListener("contextmenu",e=>e.preventDefault());canvas.addEventListener("mousedown",e=>{if(e.button===2)usePower(VIS.sel);});
 addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||(e.target&&e.target.matches&&e.target.matches("input,textarea"))||!started||bagOpen||designOpen())return;if(e.code==="KeyZ")usePower(VIS.sel,e.repeat);else if(e.code==="KeyN"&&!e.repeat)nextPower();});
+
+// ---------------- training, summons and time (2026-12-27, "make training also increase your power, and more abilities like summoning") ----------------
+// Training: every TRAIN_N dummies you knock down in the Palaestra are worth one crystal.
+const TRAIN_N=5;
+function powerUp(lv0){powerSave();powerHud();if(VIS.lv>lv0){visBurst(P.pos,VIS.el);mpFx(`vis:${VIS.el}-${VIS.lv}`);powerSay(`⬆️ ${elsName()} power, level ${VIS.lv}!`,canLearn()?"Learn a technique and make one stronger: bag → ✨ Powers":canUp()?"Pick one to make stronger: bag → ✨ Powers":"Everything hits harder and is ready sooner");}}
+function addPower(v){const lv0=VIS.lv;VIS.xp+=v;while(VIS.lv<VIS_MAX&&VIS.xp>=powerNeed(VIS.lv)){VIS.xp-=powerNeed(VIS.lv);VIS.lv++;VIS.up++;if(VIS.lv%2===0)VIS.pts++;}if(VIS.lv>=VIS_MAX)VIS.xp=0;return lv0;}
+function trainPower(at){if(!VIS.el||VIS.lv>=VIS_MAX)return;VIS.tr++;const p=at.clone().add(new THREE.Vector3(0,2.4,0));
+  if(VIS.tr<TRAIN_N){popNum(p,`training ${VIS.tr} / ${TRAIN_N}`,"spell");powerSave();return;}
+  VIS.tr=0;goalNote("train");popNum(p,"+1 power","spell","vis_"+VIS.el);powerUp(addPower(1));}
+// Summons: monsters that fight for you for a while. Your own game moves them and counts their hits; everyone else in the room is told where they
+// are four times a second (event "inv", f "pal") and shows them there. The models are kept and used again, so calling many doesn't pile up.
+const PALS={mine:[],far:{},spare:{},n:0,shT:0},PAL_MAX=6;
+function palBody(mob){const T=ENEMY_TYPES[mob];let b=(PALS.spare[mob]||[]).pop();if(!b){b={g:new THREE.Group(),rig:null,mob,T};
+    const r=new THREE.Mesh(new THREE.RingGeometry(.6,.78,36),new THREE.MeshBasicMaterial({color:FX.HEX.summon,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.04;b.g.add(r);
+    LOOK.loadRig("/play/elementum/models/"+T.url,false,rg=>{if(!rg)return;b.rig=rg;b.g.add(rg.root);rg.base(T.anim.idle,{snap:true});});}
+  b.on=true;b.g.visible=true;scene.add(b.g);return b;}
+function palSize(b,k){if(b.rig&&b.k!==k){b.k=k;b.rig.root.scale.setScalar(b.T.scale*k);}}
+function palPuff(p){const q=p.clone().add(new THREE.Vector3(0,.9,0));FX.stars(q,"summon",4,1.3);groundRing(p,1.8,FX.HEX.summon,.5);for(let i=0;i<14;i++)PUFF.emit(q,rnd3(1.6),C(FX.HEX.summon).multiplyScalar(.5),.6,{drag:2});}
+function palFree(b){if(!b.on)return;b.on=false;palPuff(b.g.position);scene.remove(b.g);if(b.rig)b.rig.clearFull();(PALS.spare[b.mob]||(PALS.spare[b.mob]=[])).push(b);}
+function palCall(s){for(let i=0;i<(s.count||1);i++){while(PALS.mine.length>=PAL_MAX)palFree(PALS.mine.shift().b);
+    const a=P.yaw+Math.PI+(i+PALS.mine.length*1.3)*1.1,p=new THREE.Vector3(P.pos.x+Math.sin(a)*1.8,P.pos.y,P.pos.z+Math.cos(a)*1.8);if(palWall(p))p.set(P.pos.x,P.pos.y,P.pos.z);
+    const b=palBody(s.mob);b.g.position.copy(p);b.g.rotation.y=P.yaw+Math.PI;palPuff(p);PALS.mine.push({id:++PALS.n,b,s,left:s.life,hitT:.3,tg:null,findT:0,act:0,stuck:0,side:i%2?1:-1});}}
+const palWall=p=>{for(const b of BLOCKS){if(b.h<.3||b.pass||b.y>p.y+1.6||b.y+b.h<p.y+.3)continue;if(Math.abs(p.x-b.x)<b.w/2+.35&&Math.abs(p.z-b.z)<b.d/2+.35)return true;}return false;};
+function palTarget(){let best=null,bd=24;const L=inTraining(P.pos)?TRAIN.dummies:ENEMIES;for(const d of L){if(d.down)continue;const r=Math.hypot(d.g.position.x-P.pos.x,d.g.position.z-P.pos.z);if(r<bd){bd=r;best=d;}}return best;}
+function stepPals(dt){
+  for(let i=PALS.mine.length-1;i>=0;i--){const q=PALS.mine[i],{b,s}=q,g=b.g;q.left-=dt;palSize(b,s.size||.9);if(q.left<=0){PALS.mine.splice(i,1);palFree(b);continue;}
+    q.hitT-=dt;q.findT-=dt;if(q.findT<=0||(q.tg&&q.tg.down)){q.findT=.6;q.tg=palTarget();}
+    const to=q.tg?q.tg.g.position:P.pos,near=q.tg?1.5+(s.size||.9)*.4:2.4+(i%3)*.8,dx=to.x-g.position.x,dz=to.z-g.position.z,d=Math.hypot(dx,dz);let go=false;
+    if(Math.hypot(P.pos.x-g.position.x,P.pos.z-g.position.z)>34||q.stuck>2.5){q.stuck=0;palPuff(g.position);g.position.set(P.pos.x,P.pos.y,P.pos.z);}
+    else if(d>near){const st=Math.min((s.speed||6)*dt,d-near),a=Math.atan2(dx,dz);   // straight on, or round whatever is in the way
+      for(const t of [0,q.side*.8,-q.side*.8,q.side*1.6,-q.side*1.6]){const np=new THREE.Vector3(g.position.x+Math.sin(a+t)*st,g.position.y,g.position.z+Math.cos(a+t)*st);if(palWall(np))continue;g.position.copy(np);go=true;break;}q.stuck=go?Math.max(0,q.stuck-dt):q.stuck+dt;}
+    if(d>.1){let a=Math.atan2(dx,dz)-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*Math.min(1,dt*9);}
+    g.position.y+=((q.tg?0:P.onGround?P.pos.y:g.position.y)-g.position.y)*Math.min(1,dt*6);
+    if(q.tg&&d<=near+.4&&q.hitT<=0){q.hitT=1;q.act++;if(b.rig)b.rig.full(b.T.anim.punch,{once:true,restart:true,dur:.6,then:()=>b.rig.clearFull()});const tg=q.tg;
+      setTimeout(()=>{if(!tg.down&&b.on){if(s.slow)tg.slowT=Math.max(tg.slowT||0,s.slow);damage(tg,s.dmg,tg.g.position.clone().add(new THREE.Vector3(0,1.2,0)),false,{el:"summon",area:true,chain:true});if(s.mix)mixOn({mix:s.mix},tg,b.g.position);}},260);}
+    q.go=go;if(b.rig){if(!b.rig.fullName)b.rig.base(go?b.T.anim.run:b.T.anim.idle);b.rig.update(dt);}}
+  PALS.shT-=dt;if(PALS.shT<=0&&MP.ok&&PALS.mine.length&&Object.keys(MP.others).length){PALS.shT=.25;share({k:"inv",f:"pal",o:MP.id,l:PALS.mine.map(q=>[q.id,q.s.mob,R2(q.b.g.position.x),R2(q.b.g.position.y),R2(q.b.g.position.z),R2(q.b.g.rotation.y),q.go?1:0,q.act,q.s.size||.9])});}
+  for(const k in PALS.far){const f=PALS.far[k],g=f.b.g,r=f.b.rig;f.seen+=dt;if(f.seen>1.6){delete PALS.far[k];palFree(f.b);continue;}palSize(f.b,f.k);const u=Math.min(1,dt*7);g.position.lerp(f.to,u);let a=f.r-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*u;if(r){if(!r.fullName)r.base(f.go?f.b.T.anim.run:f.b.T.anim.idle);r.update(dt);}}}
+// where another player's summons are
+function palNet(ev){if(!Array.isArray(ev.l)||ev.o===MP.id)return;ev.l.slice(0,PAL_MAX).forEach(a=>{if(!Array.isArray(a)||!ENEMY_TYPES[a[1]])return;const k=String(ev.o).slice(0,24)+":"+(a[0]|0);let f=PALS.far[k];const at=new THREE.Vector3(+a[2]||0,+a[3]||0,+a[4]||0);
+    if(!f){f=PALS.far[k]={b:palBody(a[1]),act:a[7]};f.b.g.position.copy(at);palPuff(at);}f.to=at;f.r=+a[5]||0;f.go=!!a[6];f.k=Math.max(.4,Math.min(2,+a[8]||.9));f.seen=0;
+    if(a[7]!==f.act){f.act=a[7];if(f.b.rig)f.b.rig.full(f.b.T.anim.punch,{once:true,restart:true,dur:.6,then:()=>f.b.rig.clearFull()});}});}
+KINDS.summon=(c,s)=>{if(c.ghost)return;palCall(c.mix?Object.assign({},s,{mix:c.mix}):s);};
+KINDS.fly=(c,s)=>{if(c.ghost)return;if(P.inCar||P.climbing||P.sitting||P.swing||P.play)return false;P.flyT=s.life;P.vel.y=Math.max(P.vel.y,3);P.onGround=false;FX.stars(P.pos.clone().add(new THREE.Vector3(0,1,0)),s.el,5,1.4);};
+// Redi: back to where you were four seconds ago, with the health you had then (never less than now)
+const PAST={l:[],t:0};
+function stepPast(dt){PAST.t-=dt;if(PAST.t>0)return;PAST.t=.25;const e=PAST.l[PAST.l.length-1];if(P.down||P.inCar||P.sleeping||LAW.jailT>0||(e&&Math.hypot(e.x-P.pos.x,e.z-P.pos.z)>20))PAST.l.length=0;if(P.down||P.inCar||P.sleeping||LAW.jailT>0)return;PAST.l.push({x:P.pos.x,y:P.pos.y,z:P.pos.z,hp:P.hp});if(PAST.l.length>17)PAST.l.shift();}
+KINDS.rewind=(c,s)=>{if(c.ghost)return;const e=PAST.l[0];if(!e||PAST.l.length<5||P.inCar||P.climbing||P.sitting||P.swing||P.play||(PETS&&PETS.riding))return false;const a=P.pos.clone();visBurst(a,s.el);P.pos.set(e.x,e.y,e.z);P.vel.set(0,0,0);P.fallTop=undefined;P.hp=Math.max(P.hp,Math.min(P.maxHp,e.hp));PAST.l.length=0;hud();visBurst(P.pos,s.el);};
+// a scroll's picture for the new elements, drawn here: a rolled parchment with a ribbon in the element's colour
+function scrollPic(el){const M=scrollPic.m||(scrollPic.m={});if(M[el])return M[el];const cv=document.createElement("canvas");cv.width=cv.height=192;const x=cv.getContext("2d");x.translate(96,96);x.rotate(.35);x.lineWidth=6;x.strokeStyle="#3a2716";x.lineJoin="round";
+  const box=(a,b,w,h,r,f)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fillStyle=f;x.fill();x.stroke();};box(-26,-78,52,156,12,"#ead3a0");x.fillStyle="rgba(255,255,255,.35)";x.fillRect(-16,-68,10,136);box(-34,-86,68,22,10,"#b98a4e");box(-34,64,68,22,10,"#b98a4e");box(-31,-15,62,30,6,elCss(el));x.beginPath();x.arc(0,0,11,0,7);x.fillStyle="#fff";x.fill();x.stroke();return M[el]=cv.toDataURL();}
+
+// ---------------- seeing the future, the snap, hiding and doom (2026-12-27) ----------------
+// what fights you near here: monsters, or the dummies while you train
+const foesNear=r=>(inTraining(P.pos)?TRAIN.dummies:ENEMIES).filter(d=>!d.down&&Math.hypot(d.g.position.x-P.pos.x,d.g.position.z-P.pos.z)<r);
+function dustOff(p,hex){for(let i=0;i<16;i++)PUFF.emit(p.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.9),rnd(-.5,.5))),new THREE.Vector3(rnd(.4,1.8),rnd(.3,1.2),rnd(-.5,.5)),C(0x8a7a6a).multiplyScalar(.6),1.3,{drag:.8});for(let i=0;i<10;i++)SPARK.emit(p.clone().add(new THREE.Vector3(rnd(-.4,.4),rnd(.2,1.8),rnd(-.4,.4))),rnd3(1),C(hex),1,{drag:1});}
+// Crepitus: snap your fingers and half of the monsters around you turn to dust (half rounded up, picked by chance; never people)
+KINDS.snap=(c,s)=>{if(c.ghost)return;const l=foesNear(s.range);if(!l.length){c.why="no monsters near you";return false;}l.sort(()=>Math.random()-.5);const n=Math.ceil(l.length/2);
+  try{const A=hornSound.ctx||(hornSound.ctx=new (window.AudioContext||window.webkitAudioContext)()),t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.type="square";o.frequency.setValueAtTime(1900,t);o.frequency.exponentialRampToValueAtTime(260,t+.06);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+.1);}catch(e){}
+  flash(P.pos.clone().add(new THREE.Vector3(0,2,0)),FX.HEX.cosmos,16,.9);groundRing(P.pos,s.range*.6,FX.HEX.cosmos,1.2);shake(.25);
+  l.slice(0,n).forEach((d,i)=>setTimeout(()=>{if(d.down)return;const p=d.g.position.clone();dustOff(p,FX.HEX.cosmos);damage(d,Math.ceil(d.hp),p.add(new THREE.Vector3(0,1.3,0)),false,{el:"cosmos",area:true,chain:true});},500+i*160));
+  lawSay(`🫰 Snap! ${n} of ${l.length} ${l.length===1?"monster turns":"monsters turn"} to dust.`);};
+// Fatum: every monster around you is marked, and three seconds later it happens
+KINDS.doom=(c,s)=>{if(c.ghost)return;const l=foesNear(s.range);if(!l.length){c.why="no monsters near you";return false;}l.forEach(d=>FX.burning(d.g,"fate",3,1));
+  setTimeout(()=>l.forEach(d=>{if(d.down)return;const p=d.g.position.clone().add(new THREE.Vector3(0,1.3,0));flash(p,FX.HEX.fate,6,.3);damage(d,s.dmg,p,false,{el:"fate",area:true,chain:true});}),3000);};
+// Invisibilis: monsters can't see you (the players near them are told too, so it works whoever looks after the monsters)
+KINDS.hide=(c,s)=>{if(c.ghost)return;P.hideT=s.life;VIS.tellT=0;dustOff(P.pos,FX.HEX.mirage);ENEMIES.forEach(d=>{if(d.tg&&d.tg.me){d.alert=0;d.casting=0;}});};
+const isHid=id=>id===MP.id?P.hideT>0:!!(WORLD.known["vis:"+id]||{}).h;
+function seeThrough(rig,on){if(!rig||!rig.mats||!!rig.seeT===!!on)return;rig.seeT=!!on;rig.mats.forEach(m=>{m.transparent=!!on;m.opacity=on?.28:1;m.needsUpdate=true;});}
+// Praevidentia: for a while you see where every monster will be, and most hits miss you because you saw them coming (only you see the marks)
+KINDS.foresee=(c,s)=>{if(c.ghost)return;P.foreT=s.life;FX.stars(P.pos.clone().add(new THREE.Vector3(0,1.6,0)),"fate",6,1.6);};
+const FORE=[];
+function foreMark(i){if(FORE[i])return FORE[i];const g=new THREE.Group(),mk=(a,b)=>new THREE.Mesh(new THREE.RingGeometry(a,b,28),new THREE.MeshBasicMaterial({color:FX.HEX.fate,transparent:true,opacity:.85,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+  const r=mk(.45,.6);r.rotation.x=-Math.PI/2;r.position.y=.06;g.add(r);const b=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.9,4,10),new THREE.MeshBasicMaterial({color:FX.HEX.fate,transparent:true,opacity:.3,depthWrite:false,depthTest:false}));b.position.y=.85;g.add(b);scene.add(g);return FORE[i]={g,m:[r.material,b.material]};}
+function stepMore(dt){const on=P.foreT>0;let i=0;
+  if(on)for(const d of ENEMIES){const p=d.g.position;if(d.seen&&dt>0){const k=Math.min(1,dt*5);d.fvx=(d.fvx||0)+((p.x-d.seen.x)/dt-(d.fvx||0))*k;d.fvz=(d.fvz||0)+((p.z-d.seen.z)/dt-(d.fvz||0))*k;d.seen.copy(p);}else{d.seen=p.clone();d.fvx=d.fvz=0;}
+    if(d.down||i>=24||Math.hypot(p.x-P.pos.x,p.z-P.pos.z)>50)continue;const f=foreMark(i++),v=Math.hypot(d.fvx,d.fvz),q=v>8?0:1.5,red=d.casting>0||(d.hunting&&d.cool<.8);f.g.visible=true;f.g.position.set(p.x+d.fvx*q,0,p.z+d.fvz*q);f.m.forEach(m=>m.color.setHex(red?0xff4a4a:FX.HEX.fate));}
+  else if(FORE.on)ENEMIES.forEach(d=>{d.seen=null;});FORE.on=on;for(;i<FORE.length;i++)FORE[i].g.visible=false;
+  if(RIG)seeThrough(RIG,P.hideT>0);for(const id in MP.others)seeThrough(MP.others[id].rig,isHid(id));}
+// Oraculum: true things that are about to happen
+KINDS.oracle=(c,s)=>{if(c.ghost)return;const now=Date.now(),mins=ms=>{const m=ms/60000;return m<1?`${Math.max(1,Math.round(ms/1000))} seconds`:`${Math.round(m)} minute${Math.round(m)===1?"":"s"}`;},L=[];
+  for(let k=1;k<=2;k++){const sl=offerSlot()+k;L.push(`🪙 In ${mins(sl*120000-now)} Mercator will sell scrolls of ${offerScrolls(sl).map(id=>SPELLS[id].name).join(", ")}.`);}
+  // the clock, looked at a little ahead at a time, until day and night change over
+  {const t0=DAY.t,was=isNight();let when=0;for(let sec=2;sec<=CLOCK.len;sec+=2){DAY.t=(t0+sec/CLOCK.len)%1;if(isNight()!==was){when=sec;break;}}DAY.t=t0;if(when)L.push(was?`☀️ In ${mins(when*1000)} morning comes and the monsters go home.`:`🌙 In ${mins(when*1000)} night falls and the monsters come out.`);}
+  ask("🔮 You see what will happen:\n\n"+L.join("\n\n"),[["I have seen it",null]]);};
 
 // ---------------- flow ----------------
 function togglePause(){if(!started)return;paused=!paused;$("#pause").classList.toggle("hidden",!paused);if(paused&&document.exitPointerLock)document.exitPointerLock();G.firing=false;}
@@ -2559,13 +2806,140 @@ function beginPlay(){started=true;powerHud();try{localStorage.setItem("elementum
 $("#pauseBtn").onclick=togglePause;$("#resumeBtn").onclick=togglePause;$("#respawnBtn").onclick=respawn;
 $("#resetBtn").onclick=()=>{respawn();look.yaw=0;look.pitch=.22;paused=false;$("#pause").classList.add("hidden");};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!paused)togglePause();});
-if(!touch)$("#hint").textContent="WASD walk · Z or right-click: your power · click to use · 1–9 hotbar · E bag & forge · G drop · T trade · R reload · Q crystal";
+if(!touch)$("#hint").textContent="WASD walk · Z: use your power · F1–F5: switch it · click to use · 1–9 hotbar · E bag & forge · G drop · T trade · R reload · Q crystal";
 equip("rifle",null);select(0);   // you start with nothing: fists only — chop trees, mine rocks, help the villagers, buy your first guncoinHud();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());tAcc+=dt;
   {const run=tweens;tweens=[];const keep=run.filter(w=>{w.t+=dt;const t=Math.min(1,w.t/w.dur);w.fn(t);if(t>=1){w.done&&w.done();return false;}return true;});tweens=keep.concat(tweens);}   // tweens started inside a finishing tween are kept
   if(started&&!paused&&!bagOpen&&!designOpen())step(dt);else animate(dt);SPARK.step(dt);PUFF.step(dt);if(FWP)FWP.step(dt);FX.step(dt);updateCam(dt);placeBars();
   $("#pos").textContent=`x ${P.pos.x.toFixed(1)}  y ${P.pos.y.toFixed(1)}  z ${P.pos.z.toFixed(1)}${P.run?"  run":""}`;R.render(scene,cam);}
+// ---------------- Mons Draconis and the lotus flower (2026-12-28, "you can get a different power using a special herb called lotus flower, guarded in
+// a mountain by a ferocious dragon… very hard: thunderstorms, streams, no water or food, sickness, ambushes") ----------------
+// The south-east corner of the map: a pass that winds between cliffs. 1 thunder pass → 2 the rapids → 3 the dry pass → 4 the sick bog → 5 the
+// crater, where the dragon guards the lotus pond. Everything dangerous runs on the clock and on where the players are, so everyone sees the same;
+// your game decides only about hurting you. Monsters of the pass have T.mt (awake by day too); T.amb: a pack that hides until somebody comes close.
+const MT_X0=101.5,MT_X1=188,MT_Z=[-62.5,-82,-102,-122,-142,-190],MT_FOOT=[107,-54];
+const MT_STREAM=[[115.5,127],[136,151],[159,174]];   // the parts of the rapids that are water
+const MT_NAME=["","⛈️ Thunder pass — keep off the glowing rings","🌊 The rapids — jump from stone to stone","🏜️ The dry pass — no water, no food","🤢 The sick bog — stay out of the green clouds","🐉 The dragon's crater"];
+MT={strikes:[],slot:{},packs:[],clouds:[],stones:[],dragon:null,got:false,say:0,surge:false,band:0,emptyT:0};
+function mtBand(p){if(p.x<MT_X0-1||p.z>MT_Z[0])return 0;for(let i=1;i<6;i++)if(p.z>MT_Z[i])return i;return 5;}
+function mtWater(x,z){return z<MT_Z[1]&&z>MT_Z[2]&&MT_STREAM.some(([a,b])=>x>=a&&x<=b);}
+const mtAlive=()=>mobPlayers().filter(q=>!q.down&&mtBand(q.pos));
+{const R=seedRnd(77007),r=(a,b)=>a+R()*(b-a);
+  // what grew or stood here before moves out of the way
+  [TREES,NODES].forEach(L=>L.forEach(t=>{const p=t.g.position;if(p.x>92&&p.z<-56){p.x=58+(p.x-92)*.32;}}));
+  scene.children.forEach(o=>{if(o.position.x>95&&o.position.z<-55&&!ENEMIES.some(d=>d.g===o))o.visible=false;});   // the scenery that stood here
+  // the floor of every part
+  [0x5d6068,0x6f7468,0xc2a06a,0x4c5a38,0x4a3a38].forEach((c,i)=>{const z0=MT_Z[i],z1=i===4?-204:MT_Z[i+1],m=new THREE.Mesh(new THREE.PlaneGeometry(105,z0-z1),new THREE.MeshLambertMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(152.5,.016+i*.001,(z0+z1)/2);m.receiveShadow=true;scene.add(m);});
+  // cliffs: solid far higher than they look, so nobody jumps, flies or blinks over them
+  const rockM=LOOK.toon(0x6b655f),spots=[];
+  const cliff=(x0,x1,z0,z1)=>{const w=x1-x0,d=z1-z0,x=(x0+x1)/2,z=(z0+z1)/2,m=new THREE.Mesh(new THREE.BoxGeometry(w,7,d),rockM);m.position.set(x,3.5,z);m.receiveShadow=true;scene.add(m);SOLIDS.push(m);BLOCKS.push({x,y:0,z,w,h:60,d,mesh:m,marks:[]});
+    const n=Math.round(Math.max(w,d)/2.1);for(let i=0;i<n;i++){const t=(i+.5)/n;spots.push([w>d?x0+w*t:x+r(-.4,.4),w>d?z+r(-.4,.4):z0+d*t,r(2.1,3),r(8,14)]);}};
+  cliff(98.5,103,-61.5+.5,-60);cliff(111,190,-62.5,-60);cliff(98.5,101.5,-190,-60);
+  cliff(101.5,178,-83.5,-80.5);cliff(111,190,-103.5,-100.5);cliff(101.5,178,-123.5,-120.5);cliff(111,190,-143.5,-140.5);
+  const cone=(L,mat,seg)=>{const im=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,seg),mat,L.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();L.forEach(([x,z,w,h,y],i)=>{e.set(0,i*1.7,0);M.compose(new THREE.Vector3(x,(y||0)+h/2,z),q.setFromEuler(e),new THREE.Vector3(w,h,w));im.setMatrixAt(i,M);});im.frustumCulled=false;scene.add(im);};
+  cone(spots,new THREE.MeshLambertMaterial({color:0x77706a,flatShading:true}),6);
+  // the big peaks behind it, with snow: seen from far away
+  const peaks=[];for(let i=0;i<14;i++)peaks.push([205+r(0,18),-60-i*10+r(-4,4),r(13,20),r(34,72)]);for(let i=0;i<13;i++)peaks.push([98+i*9,-207-r(0,14),r(13,20),r(34,72)]);
+  cone(peaks,new THREE.MeshLambertMaterial({color:0x5f5a62,flatShading:true}),7);cone(peaks.map(([x,z,w,h])=>[x,z,w*.36,h*.35,h*.655]),new THREE.MeshLambertMaterial({color:0xf2f6fb,flatShading:true}),7);
+  // the rapids, with stones to jump on
+  const wm=new THREE.MeshLambertMaterial({color:0x3f86a8,transparent:true,opacity:.9});MT.waterM=wm;
+  MT_STREAM.forEach(([a,b])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(b-a,17),wm);m.rotation.x=-Math.PI/2;m.position.set((a+b)/2,.06,-92);scene.add(m);
+    let z=-92;for(let x=b-2.2;x>a+.8;x-=3.7){z=clamp(z+r(-2.6,2.6),-98,-86);const s=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,1.7),LOOK.toon(0x8d9296));s.position.set(x,.4,z);s.castShadow=true;scene.add(s);SOLIDS.push(s);BLOCKS.push({x,y:0,z,w:1.7,h:.8,d:1.7,mesh:s,marks:[]});MT.stones.push([x,z]);}});
+  // bones in the dry pass, dead reeds in the bog, scorched pillars in the crater
+  for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.CapsuleGeometry(.09,r(.5,1.2),3,6),LOOK.toon(0xe9e2d0));m.position.set(r(104,186),.1,r(-119,-105));m.rotation.set(Math.PI/2,0,r(0,6));scene.add(m);}
+  for(let i=0;i<40;i++){const h=r(.6,1.5),m=new THREE.Mesh(new THREE.CylinderGeometry(.02,.05,h,4),LOOK.toon(0x6d7a3a));m.position.set(r(104,186),h/2,r(-139,-125));m.rotation.z=r(-.25,.25);scene.add(m);}
+  [[122,-156],[174,-156],[124,-176],[176,-174],[148,-152]].forEach(([x,z])=>{const h=r(3,5),m=new THREE.Mesh(new THREE.BoxGeometry(2.6,h,2.6),LOOK.toon(0x3a302f));m.position.set(x,h/2,z);m.castShadow=true;scene.add(m);SOLIDS.push(m);BLOCKS.push({x,y:0,z,w:2.6,h,d:2.6,mesh:m,marks:[]});});
+  // the poison clouds of the bog
+  const cm=new THREE.MeshBasicMaterial({color:0x7bd13a,transparent:true,opacity:.2,depthWrite:false});
+  for(let i=0;i<8;i++){const g=new THREE.Group();[[0,1.2,0,2.6],[1.7,1,.6,1.8],[-1.6,1.1,-.7,1.9],[.2,1.4,1.7,1.7]].forEach(([x,y,z,s])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(s,12,8),cm);m.position.set(x,y,z);m.scale.y=.7;g.add(m);});scene.add(g);MT.clouds.push(g);}
+  // the pond and its flowers
+  const pd=new THREE.Mesh(new THREE.CircleGeometry(5,36),new THREE.MeshLambertMaterial({color:0x4fc3d8,transparent:true,opacity:.92}));pd.rotation.x=-Math.PI/2;pd.position.set(148,.07,-181);scene.add(pd);
+  MT.lotus=[];[[0,0,1.25],[-2.4,1.2,.7],[2.3,-1,.75],[1.4,2.4,.6]].forEach(([x,z,s])=>{const g=lotusMesh();g.scale.setScalar(s);g.position.set(148+x,.1,-181+z);scene.add(g);MT.lotus.push(g);});
+  const s1=label("Mons Draconis — the dragon's mountain",0xff8a7a);s1.scale.set(5.6,.95,1);s1.position.set(107,5.2,-59);scene.add(s1);
+  // the monsters
+  Object.assign(ENEMY_TYPES,{
+    mtninja:{name:"Cliff Ninja",url:"monsters/ninja.glb",scale:.66,hp:210,spells:["sagittae","nox"],drops:["pannus"],core:"aether",home:[164,-71.5],speed:3.6,keep:7,barY:2.3,anim:QA,mt:1,amb:1,n:3,spread:3},
+    mtorc:{name:"Dust Orc",url:"monsters/orc.glb",scale:.68,hp:270,spells:["saxum","spinae"],drops:["dens"],core:"silex",home:[126,-112],speed:2.9,keep:4,barY:2.4,anim:QA,mt:1,amb:1,n:3,spread:3},
+    mtbone:{name:"Bone Raider",url:"monsters/skeleton_rogue.glb",scale:1.02,hp:210,spells:["umbra","sagittae"],drops:["pannus"],core:"aether",home:[162,-112],speed:3.6,keep:6,barY:2.5,anim:KA,mt:1,amb:1,n:3,spread:3},
+    mtdemon:{name:"Bog Demon",url:"monsters/blue_demon.glb",scale:.72,hp:250,spells:["miasma","nox"],drops:["cinis"],core:"electrum",home:[138,-132],speed:2.8,keep:7,barY:2.3,anim:QA,mt:1,amb:1,n:3,spread:3},
+    mtdragon:{name:"Draco",url:"monsters/dragon.glb",scale:1.75,hp:6000/2.8,spells:["draco","imber","ignis","anulus"],drops:["squama"],core:"carbo",home:[148,-168],speed:4.2,keep:6,barY:5.6,mt:1,n:1,cap:220,hit:22,reach:4.6,vis:12,back:300000,
+      anim:{idle:"Flying_Idle",walk:"Flying_Idle",run:"Fast_Flying",cast:"Headbutt",hit:"HitReact",death:"Death",punch:"Punch"}}});
+  Object.assign(MOB_EL,{mtninja:"air",mtorc:"metal",mtbone:"time",mtdemon:"venom",mtdragon:"fire"});
+  ["mtninja","mtorc","mtbone","mtdemon","mtdragon"].forEach(key=>{const T=ENEMY_TYPES[key],pack=[];PACKS.push(pack);spawnEnemy(key,true,0,pack);for(let i=0;i<T.n-1;i++)spawnEnemy(key,false,i*1.5,pack);if(T.amb){MT.packs.push(pack);pack.forEach(mtSleep);}else MT.dragon=pack[0];});
+  ENEMIES.forEach((d,i)=>{d.idx=i;});
+  MT.dragon.parts[0].scale.set(3.6,2.6,3.6);MT.dragon.parts[0].position.y=1.8;MT.dragon.parts[1].scale.setScalar(2.4);MT.dragon.parts[1].position.y=3.7;
+  // things to do there
+  ACTS.push({pos:new THREE.Vector3(104.2,0,-58.6),r:3.4,label:"🪧 Read the warning",run:()=>ask("🐉 MONS DRACONIS\n\nIn the crater of this mountain grows the lotus flower. Whoever eats it awakens one more power, and can mix the two.\n\nFirst you must get through:\n⛈️ the thunder pass\n🌊 the rapids\n🏜️ the dry pass, where thirst and hunger come fast\n🤢 the sick bog\n🐉 and the dragon itself\n\nMonsters hide along the way. Bring water, food and potions — there is nothing clean to drink up there. No animals, no cars. If you fall, your things stay on the mountain for 5 minutes.",[["I'm ready",null]])});
+  ACTS.push({pos:new THREE.Vector3(105,0,-137.5),r:2.6,hidden:()=>Date.now()<(MT.mintT||0),label:"🌿 Chew the mountain mint",run:()=>{MT.mintT=Date.now()+300000;P.sickT=0;KINDS.heal(null,{amount:40});lawSay("🌿 The mint clears your head: the sickness is gone.");}});
+  {const m=new THREE.Group();for(let i=0;i<12;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),LOOK.toon(0x3fae5a));l.scale.set(.6,1.5,.3);l.position.set(r(-.5,.5),.3,r(-.5,.5));l.rotation.set(r(-.5,.5),r(0,6),r(-.5,.5));m.add(l);}m.position.set(105,0,-138.2);scene.add(m);}
+  ACTS.push({pos:new THREE.Vector3(148,0,-181),r:6.8,label:()=>!MT.dragon.down?"🐉 The dragon guards the lotus":MT.got?"🪷 You have your flower":"🪷 Pick the lotus flower",run:lotusPick});
+  // rain, the dark sky and a flash over the screen
+  const n=700,pos=new Float32Array(n*3);for(let i=0;i<n*3;i++)pos[i]=R();const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  MT.rain=new THREE.Points(bg,new THREE.PointsMaterial({color:0xb8d4ee,size:.09,transparent:true,opacity:.75,depthWrite:false}));MT.rain.frustumCulled=false;MT.rain.visible=false;scene.add(MT.rain);
+  const sh=document.createElement("div");sh.id="mtSky";document.body.appendChild(sh);MT.sky=sh;}
+function lotusMesh(){const g=new THREE.Group(),pad=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.05,20),LOOK.toon(0x3f9a4c));g.add(pad);
+  [[9,.62,.95,0xf7a8cf],[7,.4,.65,0xfbc6df],[5,.2,.35,0xffe6f0]].forEach(([n,d,t,c],k)=>{for(let i=0;i<n;i++){const a=i/n*6.283+k*.3,p=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6),LOOK.toon(c));p.scale.set(.42,1,.16);const h=new THREE.Group();h.rotation.y=a;p.position.set(0,.36+k*.08,d*.75);p.rotation.x=t;h.add(p);g.add(h);}});
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),LOOK.toon(0xffd34d));m.position.y=.45;g.add(m);return g;}
+// the flower's picture in the bag
+let LOTUS_PIC="";
+function lotusPic(){if(LOTUS_PIC)return LOTUS_PIC;const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.lineWidth=3;x.strokeStyle="#7a2f5a";
+  x.fillStyle="#3f9a4c";x.beginPath();x.ellipse(64,98,48,14,0,0,7);x.fill();x.stroke();
+  const petal=(a,l,w,col)=>{x.save();x.translate(64,92);x.rotate(a);x.fillStyle=col;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(-w,-l*.55,0,-l);x.quadraticCurveTo(w,-l*.55,0,0);x.fill();x.stroke();x.restore();};
+  [-1.25,1.25].forEach(a=>petal(a,56,24,"#f08fbf"));[-.85,.85].forEach(a=>petal(a,66,26,"#f7a8cf"));[-.42,.42].forEach(a=>petal(a,74,26,"#fbc6df"));petal(0,78,28,"#ffe6f0");
+  return LOTUS_PIC=c.toDataURL();}
+function mtSleep(d){d.asleep=true;d.down=true;d.hunting=false;d.casting=0;d.baseA="zz";d.hp=d.max;d.g.position.copy(d.home);d.g.visible=false;d.awayT=0;}
+function mtRise(d){d.dieN=(d.dieN||0)+1;d.asleep=false;d.down=false;d.baseA="idle";d.hp=d.max;d.stunT=d.slowT=0;d.pushV=null;d.g.position.y=0;d.g.visible=true;if(d.rig)d.rig.clearFull();d.g.scale.setScalar(.01);tween(.5,t=>d.g.scale.setScalar(Math.max(.01,t)));
+  if(d.T.amb){const p=d.g.position;for(let i=0;i<14;i++)PUFF.emit(p.clone().add(new THREE.Vector3(rnd(-.7,.7),rnd(.1,1.6),rnd(-.7,.7))),rnd3(1.6),C(0x8a7f70).multiplyScalar(.6),1,{drag:2});if(d.chief&&p.distanceTo(P.pos)<40){lawSay(`⚔️ Ambush! ${d.T.name}s!`);shake(.2);}}}
+// a monster of the mountain sees only who is in its own part of the pass
+function mtSees(d,q){return mtBand(d.home)===mtBand(q.pos);}
+function mtThunder(k){try{const A=hornSound.ctx||(hornSound.ctx=new (window.AudioContext||window.webkitAudioContext)()),n=A.sampleRate*1.3|0,b=A.createBuffer(1,n,A.sampleRate),v=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.06;v[i]=l*3*Math.pow(1-i/n,2);}const s=A.createBufferSource(),g=A.createGain();s.buffer=b;g.gain.value=.35*k;s.connect(g);g.connect(A.destination);s.start();}catch(e){}}
+function mtFlash(a){MT.sky.style.transition="none";MT.sky.style.background=`rgba(225,235,255,${a})`;setTimeout(()=>{MT.sky.style.transition="background .5s";MT.skyK=null;},70);}
+// a glowing ring on the ground, and a moment later the lightning (or the dragon's fire) comes down in it
+function mtStrike(x,z,r,dmg,fire){const hex=fire?0xff6a2a:0x9fd0ff,m=new THREE.Mesh(new THREE.RingGeometry(.86,1,40),new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide})),f=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.22,depthWrite:false}));
+  const g=new THREE.Group();m.rotation.x=f.rotation.x=-Math.PI/2;g.add(m,f);g.position.set(x,.09,z);g.scale.setScalar(r);f.scale.setScalar(.05);scene.add(g);MT.strikes.push(g);
+  tween(1.25,t=>{f.scale.setScalar(Math.max(.05,t));},()=>{scene.remove(g);MT.strikes.splice(MT.strikes.indexOf(g),1);const at=new THREE.Vector3(x,.1,z);
+    if(fire){FX.impact(at.clone().add(new THREE.Vector3(0,.6,0)),"fire",1.6);}else{boltLine(new THREE.Vector3(x+2,26,z-1),at,0xdcecff);mtThunder(.8);if(at.distanceTo(P.pos)<45)mtFlash(.28);}
+    flash(at.clone().add(new THREE.Vector3(0,1,0)),hex,12,.3);groundRing(at,r,hex,.5);if(!P.down&&mtBand(P.pos)&&P.pos.y<8&&Math.hypot(P.pos.x-x,P.pos.z-z)<r){hurt(dmg);P.dizzyT=Math.max(P.dizzyT||0,fire?0:1);shake(.35);}});}
+function mtSlot(name,ms,f){const k=Math.floor(Date.now()/ms);if(MT.slot[name]===k)return;const was=MT.slot[name];MT.slot[name]=k;if(was!==undefined)f(k);}
+function mtNeed(){return started&&MT?[1,3,3,9,4,3][mtBand(P.pos)]:1;}
+function stepMount(dt){const b=mtBand(P.pos),near=Math.hypot(P.pos.x-MT_FOOT[0],P.pos.z-MT_FOOT[1])<65||b;
+  if(near&&!MT.loaded){MT.loaded=true;ENEMIES.forEach(d=>{if(d.load){d.load();d.load=null;}});}
+  // ambushes and the dragon's rest: decided by the player who looks after them, shown to the others
+  const L=mtAlive();
+  for(const pk of MT.packs){if(!pk[0].pack.mine)continue;const h=pk[0].home,q=L.find(q=>!isHid(q.id)&&mtSees(pk[0],q)&&Math.hypot(q.pos.x-h.x,q.pos.z-h.z)<9);
+    if(q&&pk.every(d=>d.asleep))pk.forEach(d=>{mtRise(d);d.alert=14;d.cool=rnd(.6,1.6);});
+    else for(const d of pk){if(d.down)continue;if(L.some(q=>mtSees(d,q)))d.awayT=0;else if((d.awayT=(d.awayT||0)+dt)>20)mtSleep(d);}}
+  {const d=MT.dragon;if(d.pack.mine&&!d.down){if(L.some(q=>mtBand(q.pos)===5))MT.emptyT=0;else if((MT.emptyT+=dt)>12&&d.hp<d.max){d.hp=d.max;}}
+    if(!d.down)MT.got=false;MT.lotus[0].visible=!(d.down&&MT.got);}
+  if(!near&&!MT.band){if(MT.rain.visible)MT.rain.visible=false;return;}
+  const now=Date.now(),t=now/1000,sees=MT_NAME[b];
+  // clouds of the bog drift up and down the path, by the clock
+  MT.clouds.forEach((g,i)=>{const x=108+i*10.4+Math.sin(t*.35+i*2.1)*4.5,z=-132+Math.sin(t*.55+i*1.9)*6;g.position.set(x,0,z);g.rotation.y=t*.2+i;if(b===4&&!P.down&&P.pos.y<4&&Math.hypot(P.pos.x-x,P.pos.z-z)<3.1){if(!(P.sickT>8)){popNum(P.pos.clone().add(new THREE.Vector3(0,2.4,0)),"you feel sick…","burn");}P.sickT=Math.max(P.sickT||0,12);P.sickN=2.4;P.sickNm="bog air";P.slowT=Math.max(P.slowT||0,1.5);}});
+  // lightning looks for everyone in the thunder pass (running on doesn't help: it guesses where you go)
+  const rng=(k,q,i)=>seedRnd(k*31+strHash(q.id)+i*977);
+  mtSlot("bolt",1500,k=>L.forEach(q=>{if(mtBand(q.pos)!==1)return;for(let i=0;i<2;i++){const R=rng(k,q,i);mtStrike(clamp(q.pos.x-3+R()*13,102,187),clamp(q.pos.z-2.5+R()*5,-80,-63),2.7,24);}}));
+  // the dragon's fire falls from the sky; twice as much when it is half beaten
+  if(!MT.dragon.down)mtSlot("fire",2400,k=>L.forEach(q=>{if(mtBand(q.pos)!==5)return;const n=MT.dragon.hp<MT.dragon.max/2?4:2;for(let i=0;i<n;i++){const R=rng(k,q,i);mtStrike(q.pos.x+(i?R()*12-6:0),q.pos.z+(i?R()*12-6:0),2.5,20,true);}}));
+  // the rapids: the current pushes you back, and every 11 seconds a flood comes down
+  const ph=now%11000,surge=ph>8800;MT.waterM.color.setHex(surge?0xcfe6ee:ph>7300?0x7fb4c6:0x3f86a8);
+  if(b===2){if(ph>7300&&MT.warn!==Math.floor(now/11000)){MT.warn=Math.floor(now/11000);lawSay("🌊 It rumbles… a flood is coming! Get on a stone!");}
+    if(Math.random()<dt*22){const s=MT_STREAM[Math.random()*3|0];PUFF.emit(new THREE.Vector3(rnd(s[0],s[1]),.15,rnd(-100,-84)),new THREE.Vector3(surge?9:3.5,.1,0),C(0xffffff).multiplyScalar(.5),.8,{drag:.2});}
+    if(mtWater(P.pos.x,P.pos.z)&&P.pos.y<.5&&!P.down){P.pos.x=Math.min(186.5,P.pos.x+(surge?11:3.1)*dt);if(surge){MT.wetT=(MT.wetT||0)-dt;if(MT.wetT<=0){MT.wetT=.5;hurt(4);}}}}
+  // no animals and no cars up here
+  if(b){if(PETS&&PETS.riding){dismount();lawSay("Your animal is too scared to go into the mountain.");}if(P.inCar){exitCar();P.pos.set(MT_FOOT[0],0,MT_FOOT[1]);lawSay("The path is too steep for a car.");}}
+  // rain, a dark sky, and a line that tells you where you are
+  const wet=b===1||b===2;MT.rain.visible=wet;if(wet){const a=MT.rain.geometry.attributes.position.array;for(let i=1;i<a.length;i+=3){a[i]-=dt*1.5;if(a[i]<0)a[i]+=1;}MT.rain.geometry.attributes.position.needsUpdate=true;MT.rain.scale.set(26,13,26);MT.rain.position.set(P.pos.x-13,0,P.pos.z-13);if(b===2)mtSlot("far",5200,k=>{mtFlash(.14);mtThunder(.35);});}
+  const key=["0","rgba(14,20,40,.42)","rgba(14,24,40,.3)","rgba(120,70,10,.13)","rgba(30,60,10,.24)","rgba(70,12,6,.2)"][b];if(MT.skyK!==key){MT.skyK=key;MT.sky.style.background=b?key:"transparent";}
+  if(b!==MT.band){MT.band=b;if(b)lawSay(MT_NAME[b]);}
+  if(b){const h=$("#arenaHud"),d=MT.dragon;h.classList.remove("hidden");h.textContent=b===5?(d.down?"🪷 The dragon is beaten — pick the lotus flower!":`🐉 Draco ${Math.ceil(d.hp)} / ${d.max}${d.hp<d.max/2?" · it is furious!":""}`):MT_NAME[b];}}
+function lotusPick(){const d=MT.dragon;if(!d.down){lawSay("🐉 The dragon won't let you near the flower. Beat it first!");return;}if(MT.got){lawSay("🪷 One flower each. They grow again when the dragon wakes up.");return;}
+  if(!addItem({t:"mat",id:"lotus",n:1})){lawSay("Your bag is full — make room for the flower.");return;}MT.got=true;goalTone();FX.stars(new THREE.Vector3(148,1.2,-181),"summon",9,2);mpFx("lotus");lawSay("🪷 You have the lotus flower! Hold it and click to eat it.");}
+// eating it: one more power beside the ones you have (2026-12-29; for a day it replaced your power). Nothing goes away, and one technique to choose comes with it.
+function lotusEat(){if(VIS.els.length>=Object.keys(ABILITY).length){lawSay("🪷 You have every power there is!");return;}
+  ask(`🪷 Eat the lotus flower?\n\nYou awaken one more power and keep ${VIS.els.map(e=>ELN[e]).join(", ")}, your level and everything you know. Then you can mix techniques of two powers into new ones.`,[["🪷 Eat it",()=>{AWAKE.re=true;AWAKE.left=[];AWAKE.el="";started=false;awakenOpen();}],["Not now",null]]);}
+function lotusTurn(el){AWAKE.re=false;takeMat("lotus",1);VIS.els.push(el);VIS.tech.push(ABILITY[el]);if(VIS.bar.length<VIS_SLOTS)VIS.bar.push(ABILITY[el]);VIS.pts++;select(SEL);}
+
 WORLD.STATIC=BLOCKS.length;
 RNG=Math.random;   // the world is built: from here on, random is random
 frame();
@@ -2602,7 +2976,7 @@ function stepSoldiers(dt){HORN.cd=Math.max(0,HORN.cd-dt);
 // north across the map to a lake. Walking through water is slow wading; cars can't go in; monsters can't cross it. A boat you build
 // (for yourself) waits at the dock by the north gate — sail it anywhere on the water, even under the bridges.
 const MOAT={x0:-54,x1:166,z0:-45,z1:51,w:6,river:{x0:20,x1:26,z0:45,z1:170},lake:{x:23,z:178,r:11},dock:new THREE.Vector3(9,0,48)};
-function isWater(x,z,boat){const M=MOAT,ring=x>=M.x0&&x<=M.x1&&z>=M.z0&&z<=M.z1&&!(x>M.x0+M.w&&x<M.x1-M.w&&z>M.z0+M.w&&z<M.z1-M.w);
+function isWater(x,z,boat){if(MT&&!boat&&mtWater(x,z))return true;const M=MOAT,ring=x>=M.x0&&x<=M.x1&&z>=M.z0&&z<=M.z1&&!(x>M.x0+M.w&&x<M.x1-M.w&&z>M.z0+M.w&&z<M.z1-M.w);
   const w=ring||(x>=M.river.x0&&x<=M.river.x1&&z>=M.river.z0&&z<=M.river.z1)||Math.hypot(x-M.lake.x,z-M.lake.z)<=M.lake.r;if(!w||boat)return w;return !onBridge(x,z);}
 function onBridge(x,z){const M=MOAT;return (Math.abs(x)<=3.6&&(z>=M.z1-M.w-1&&z<=M.z1+1||z>=M.z0-1&&z<=M.z0+M.w+1))||(z>=-8.6&&z<=-1.4&&(x>=M.x0-1&&x<=M.x0+M.w+1||x>=M.x1-M.w-1&&x<=M.x1+1));}
 {const M=MOAT,wm=new THREE.MeshLambertMaterial({color:0x3a8fd0,transparent:true,opacity:.86}),bank=new THREE.MeshLambertMaterial({color:0x8a7a5a});
@@ -2953,7 +3327,7 @@ const cool=(k,s)=>{if((INVCD[k]||0)>Date.now()){popNum(P.pos.clone().add(new THR
 const strHash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 function tune(seed){try{const A=hornSound.ctx||(hornSound.ctx=new (window.AudioContext||window.webkitAudioContext)()),R0=seedRnd(seed),S=[262,294,330,392,440,523,587,659];let t=A.currentTime+.05,i=3;for(let k=0;k<14;k++){i=Math.max(0,Math.min(7,i+Math.floor(R0()*5)-2));const len=R0()<.3?.4:.2,o=A.createOscillator(),g=A.createGain();o.type="triangle";o.frequency.value=S[i];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.14,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+len+.02);t+=len;}}catch(e){}}
 // what everyone sees and hears
-function invFx(ev,mine){if(ev.f==="bot"){const g=PLACED.remote[ev.pid],q=g&&g.userData.q;if(q){q.tx=+ev.x||0;q.tz=+ev.z||0;q.tr=+ev.r||0;q.ty=+ev.y||0;}return;}const a=V3(ev.a||[0,0,0]);if(ev.f!=="ani"&&ev.f!=="tame"&&ev.f!=="pets"&&ev.f!=="adopt"&&ev.f!=="ball"&&ev.f!=="kick"&&a.distanceTo(P.pos)>80)return;
+function invFx(ev,mine){if(ev.f==="pal"){palNet(ev);return;}if(ev.f==="bot"){const g=PLACED.remote[ev.pid],q=g&&g.userData.q;if(q){q.tx=+ev.x||0;q.tz=+ev.z||0;q.tr=+ev.r||0;q.ty=+ev.y||0;}return;}const a=V3(ev.a||[0,0,0]);if(ev.f!=="ani"&&ev.f!=="tame"&&ev.f!=="pets"&&ev.f!=="adopt"&&ev.f!=="ball"&&ev.f!=="kick"&&a.distanceTo(P.pos)>80)return;
   if(ev.f==="music"){tune(ev.s|0);for(let k=0;k<7;k++)setTimeout(()=>{const s=iconSprite(k%2?"🎵":"🎶");s.scale.setScalar(.4);s.position.copy(a).add(new THREE.Vector3(rnd(-.6,.6),1.2,rnd(-.6,.6)));scene.add(s);tween(1.4,t=>{s.position.y+=.012;s.material.opacity=1-t;},()=>scene.remove(s));},k*450);}
   else if(ev.f==="firework"){for(let k=0;k<5;k++)setTimeout(()=>{const top=a.clone().add(new THREE.Vector3(rnd(-5,5),rnd(11,17),rnd(-5,5))),col=[0xff5a7a,0xffd84a,0x5ad8ff,0x9aff6a,0xc07aff][(k+(ev.s|0))%5],m=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:col}));m.position.copy(a);scene.add(m);
       tween(.8,t=>{m.position.lerpVectors(a,top,t);SPARK.emit(m.position,rnd3(.4),C(col),.4);},()=>{scene.remove(m);flash(top,col,10,.4);for(let i=0;i<60;i++)SPARK.emit(top,rnd3(1).normalize().multiplyScalar(rnd(3,7)),C(i%3?col:0xffffff),rnd(.7,1.3),{grav:3,drag:1});});},k*420);}
@@ -3019,8 +3393,8 @@ const NEED_MIN={food:15,water:10,sleep:20},NEED_TXT={food:["🍗 You're starving
 function needUp(k,n){NEEDS[k]=Math.min(100,NEEDS[k]+n);needsCheck();needsHud();}
 function needsCheck(){for(const k of ["food","water","sleep"]){const v=NEEDS[k],b=NEEDS.bad[k];if(!b&&v<20){NEEDS.bad[k]=true;lawSay(NEED_TXT[k][0]);}else if(b&&v>=60){NEEDS.bad[k]=false;lawSay(NEED_TXT[k][1]);}}}
 function needsHud(){[["food","#ndFood"],["water","#ndWater"],["sleep","#ndSleep"]].forEach(([k,id])=>{const el=$(id);if(!el)return;el.querySelector("b").style.width=Math.round(NEEDS[k])+"%";el.classList.toggle("bad",NEEDS.bad[k]);el.title=`${{food:"Food",water:"Water",sleep:"Sleep"}[k]} ${Math.round(NEEDS[k])}%`;});}
-function stepNeeds(dt){if(!NEEDS||!started||P.down)return;const run=P.run&&!P.inCar?1.5:1,slp=P.sleeping?.5:1;
-  NEEDS.water=Math.max(0,NEEDS.water-100/NEED_MIN.water/60*dt*run*slp);NEEDS.food=Math.max(0,NEEDS.food-100/NEED_MIN.food/60*dt*run*slp);if(!P.sleeping)NEEDS.sleep=Math.max(0,NEEDS.sleep-100/NEED_MIN.sleep/60*dt*run);
+function stepNeeds(dt){if(!NEEDS||!started||P.down)return;const run=(P.run&&!P.inCar?1.5:1)*mtNeed(),slp=P.sleeping?.5:1;
+  NEEDS.water=Math.max(0,NEEDS.water-100/NEED_MIN.water/60*dt*run*slp);NEEDS.food=Math.max(0,NEEDS.food-100/NEED_MIN.food/60*dt*run*slp);if(!P.sleeping)NEEDS.sleep=Math.max(0,NEEDS.sleep-100/NEED_MIN.sleep/60*dt*run/mtNeed());
   needsCheck();NEEDS.hurtT-=dt;if(NEEDS.hurtT<=0){NEEDS.hurtT=1;if(!P.sleeping&&!(LAW.jailT>0)){const n=(NEEDS.bad.food?.4:0)+(NEEDS.bad.water?.6:0);if(n>0){P.hp=Math.max(0,P.hp-n);hud();if(P.hp<.5)fallDown(NEEDS.bad.water?"You were too thirsty.":"You were too hungry.");}}needsHud();}
   NEEDS.saveT-=dt;if(NEEDS.saveT<=0){NEEDS.saveT=5;try{localStorage.setItem("elementum.needs",JSON.stringify({food:+NEEDS.food.toFixed(1),water:+NEEDS.water.toFixed(1),sleep:+NEEDS.sleep.toFixed(1)}));}catch(e){}}
   if(NEEDS.bad.sleep&&Math.random()<dt*.08)popNum(P.pos.clone().add(new THREE.Vector3(0,2.3,0)),"*yawn*","burn");}
@@ -3032,11 +3406,11 @@ function needsInput(inp){if(!NEEDS||!NEEDS.bad.sleep){if(NEEDS)NEEDS.lag.length=
 function floatIcon(pos,em){const s=iconSprite(em);s.scale.setScalar(.45);s.position.copy(pos).add(new THREE.Vector3(rnd(-.3,.3),2.3,rnd(-.3,.3)));s.material.transparent=true;scene.add(s);tween(1.4,t=>{s.position.y+=.01;s.material.opacity=1-t;},()=>scene.remove(s));}
 // drink straight from the river, the lake or the moat (T by the water)
 const RIVER_ACT={pos:new THREE.Vector3(),on:false};
-ACTS.push({pos:RIVER_ACT.pos,r:1.5,hidden:()=>!RIVER_ACT.on||P.inCar||P.down,label:()=>FISH.on?(FISH.bite?"❗ Pull it in!":"🎣 Fishing… (T to stop)"):"💧 Drink or 🎣 fish",run:()=>{if(FISH.on){fishPull();return;}ask("By the water",[["💧 Drink",()=>riverDrink()],["🎣 Go fishing",()=>fishStart()],["Cancel",null]]);}});
+ACTS.push({pos:RIVER_ACT.pos,r:1.5,hidden:()=>!RIVER_ACT.on||P.inCar||P.down,label:()=>mtBand(P.pos)?"💧 Drink from the stream?":FISH.on?(FISH.bite?"❗ Pull it in!":"🎣 Fishing… (T to stop)"):"💧 Drink or 🎣 fish",run:()=>{if(mtBand(P.pos)){needUp("water",25);P.sickT=20;P.sickN=2;P.sickNm="dirty water";popNum(P.pos.clone().add(new THREE.Vector3(0,2.3,0)),"yuck — dirty water!","burn");lawSay("🤢 The mountain water makes you sick.");return;}if(FISH.on){fishPull();return;}ask("By the water",[["💧 Drink",()=>riverDrink()],["🎣 Go fishing",()=>fishStart()],["Cancel",null]]);}});
 function riverDrink(){needUp("water",40);P.hp=Math.min(P.maxHp,P.hp+5);hud();popNum(P.pos.clone().add(new THREE.Vector3(0,2.2,0)),"gulp gulp — fresh water!","spell");
   for(let i=0;i<10;i++)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.4,.4),.4,rnd(-.4,.4))),new THREE.Vector3(0,rnd(.5,1.5),0),C(0x6ab8ff),.6,{grav:3});}
 needsHud();
-setInterval(()=>{if(!started)return;RIVER_ACT.on=!P.inCar&&P.pos.y<1.5&&nearWater();RIVER_ACT.pos.copy(P.pos);},300);
+setInterval(()=>{if(!started)return;RIVER_ACT.on=!P.inCar&&P.pos.y<1.5&&(nearWater()||mtBand(P.pos)===2);RIVER_ACT.pos.copy(P.pos);},300);
 // ---------------- the wilds by day (2026-11-26, Barbara: "add animals in the wild, or something to do outside in the day when there are no monsters").
 // While the monsters sleep: herds of deer (with a stag), wild horses, alpacas and foxes graze in the meadows, and chickens scratch about near the
 // cottages. Walk up slowly — run at them and they gallop away. Press T by one to pet it; give it something to eat (an apple, berries…) and it
@@ -3065,7 +3439,7 @@ function wildInit(){if(WILD)return;WILD={herds:[],bushes:[],t:0,net:0,egg:{}};
       an.hb=new THREE.Mesh(new THREE.CylinderGeometry(K.h*.45,K.h*.45,K.h,8),new THREE.MeshBasicMaterial({visible:false}));an.hb.position.y=K.h/2;an.hb.userData.animal=an;g.add(an.hb);
       LOOK.loadRig("/play/elementum/models/animals/"+k+".glb",false,r=>{if(!r)return;r.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(r.root,true),hh=bb.max.y-bb.min.y||1;/* bones first, or skinned animals measure wrong (2026-11-26: pets were invisible) */r.root.scale.setScalar(K.h/hh);g.add(r.root);an.rig=r;r.base(K.idle,{snap:true});});});});
   // berry bushes: the same 34 places for everyone
-  const R=seedRnd(424242);for(let n=0;n<400&&WILD.bushes.length<34;n++){const x=R()*320-160,z=R()*320-160,p=new THREE.Vector3(x,0,z);if(isWater(x,z,false)||inTown(p,6)||inArena(p)||(typeof inCave==="function"&&inCave(p)))continue;
+  const R=seedRnd(424242);for(let n=0;n<400&&WILD.bushes.length<34;n++){const x=R()*320-160,z=R()*320-160,p=new THREE.Vector3(x,0,z);if(isWater(x,z,false)||mtBand(p)||inTown(p,6)||inArena(p)||(typeof inCave==="function"&&inCave(p)))continue;
     const g=new THREE.Group();g.position.copy(p);const leaf=LOOK.toon(0x3f7a34);[[0,.45,0,.6],[.35,.35,.1,.42],[-.3,.35,-.15,.45],[.05,.4,.35,.4]].forEach(([a,b,c,r])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),leaf);m.position.set(a,b,c);m.castShadow=true;g.add(m);});
     const ber=new THREE.Group();const bm=new THREE.MeshBasicMaterial({color:R()<.5?0x3a4cc8:0xd2283a});for(let k=0;k<14;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.06,6,4),bm);const a=k*2.4,h=.25+((k*37)%10)/16;m.position.set(Math.cos(a)*.55,h,Math.sin(a)*.55);ber.add(m);}g.add(ber);scene.add(g);
     WILD.bushes.push({i:WILD.bushes.length,g,ber,pos:p,at:0});}}
@@ -3534,7 +3908,7 @@ function callForBall(){if(!onPitch(P.pos))return;popNum(P.pos.clone().add(new TH
   if(fieldOwner()===MP.id)SOC.call={n:meName(),t:performance.now()};else share({k:"inv",f:"call",a:[LUD.x,0,LUD.z]});}
 // the keys (2026-11-27, Barbara: "add a menu to tell users what keys do what"): ⌨️ button or H; on the pitch a small soccer box shows its keys
 var KEYS_HTML=`<h3>⌨️ Keys</h3><div class="kc"><div><b>Moving</b><p><kbd>W A S D</kbd> walk<br><kbd>Shift</kbd> run<br><kbd>Space</kbd> jump<br>Mouse: look around</p>
-<b>✨ Your power</b><p><kbd>Z</kbd> or right-click: use the glowing power<br><kbd>N</kbd> next power · <kbd>E</kbd> → Powers: learn techniques</p>
+<b>✨ Your power</b><p><kbd>F1</kbd>–<kbd>F5</kbd> pick a power (Mac: hold <kbd>fn</kbd>, or <kbd>Option</kbd> + <kbd>1</kbd>–<kbd>5</kbd>)<br><kbd>Z</kbd> or right-click: use the glowing one<br><kbd>N</kbd> next power · <kbd>E</kbd> → Powers: learn techniques</p>
 <b>Doing things</b><p><kbd>T</kbd> talk, use, sit, pick up — whatever the yellow button says<br><kbd>Click</kbd> or <kbd>F</kbd> punch / use what you hold<br><kbd>1</kbd>–<kbd>9</kbd> pick from your hotbar<br><kbd>R</kbd> reload · <kbd>Q</kbd> change crystal<br><kbd>B</kbd> give your robots a job (from anywhere)<br><kbd>G</kbd> drop what you hold (empty hands: drop money — or click your coins)<br><kbd>X</kbd> throw a snowball (snow only)<br><kbd>J</kbd> emotes &amp; fireworks — everyone in the room sees them<br>Wave 👋 at someone who waves back: high five!</p></div>
 <div><b>⚽ Soccer</b><p>Walk to the ball: it stays at your feet (dribbling)<br><kbd>T</kbd> shoot where you look<br><kbd>V</kbd> pass to your team<br><kbd>V</kbd> without the ball: call for a pass<br><kbd>Shift</kbd> sprint with the ball</p>
 <b>🛝 Playground</b><p><kbd>T</kbd> get on / off<br><kbd>W</kbd> swing, spin, rock harder · <kbd>S</kbd> slow down<br><kbd>Space</kbd> jump off / push the see-saw</p>
@@ -3758,9 +4132,10 @@ ACTS.push({pos:CELEB_ACT.pos,r:1.8,hidden:()=>!CELEB_ACT.c||P.inCar,label:()=>`�
 setInterval(()=>{if(!FUN)return;let best=null,bd=1.8;for(const c of FUN.celeb){const d=c.o.g.position.distanceTo(P.pos);if(d<bd){bd=d;best=c;}}CELEB_ACT.c=best;if(best)CELEB_ACT.pos.copy(best.o.g.position);},300);
 // ---------------- travel (2026-11-26, Barbara: "a button to teleport to the library, and anywhere you click"): 🧭 opens a map of the whole world;
 // tap a place name to go there, or click anywhere on the map. Not out of jail, and not while you're knocked down.
-const TRAVEL_SPOTS=[["📚 Library",83,23.5],["🏰 Town square",0,-3],["🏠 My house",null,null],["🏨 Apartments",122,55],["🛍️ Market",60,-5],["⚽ Ludus field",141,29],["🌲 Dark forest",-35,96],["⛏️ The mine",-12,-126],["🏟️ Arena",-135,8],["🎣 The lake",23,164],["⛽ Gas station",146,-10]];
+const TRAVEL_SPOTS=[["📚 Library",83,23.5],["🏰 Town square",0,-3],["🏠 My house",null,null],["🏨 Apartments",122,55],["🛍️ Market",60,-5],["⚽ Ludus field",141,29],["🌲 Dark forest",-35,96],["⛏️ The mine",-12,-126],["🏟️ Arena",-135,8],["🎣 The lake",23,164],["⛽ Gas station",146,-10],["🐉 Dragon mountain",107,-54]];
 const MAPB={x0:-185,x1:195,z0:-185,z1:195};
 function travelTo(x,z,name){if(P.down)return;if(LAW.jailT>0){lawSay("🔒 No teleporting out of jail!");return;}if(P.inCar)exitCar();if(PETS&&PETS.riding)dismount();if(P.sitting)standUp();P.swing=null;P.play=null;P.climbing=null;if(P.sleeping)endSleep(false,"");
+  if(x>94&&z<-57){x=MT_FOOT[0];z=MT_FOOT[1];name="The mountain lets nobody teleport in — you land at its foot.";}
   let p=new THREE.Vector3(x,0,z);for(let k=0;k<30&&(isWater(p.x,p.z,false)||blockAt(new THREE.Vector3(p.x,.9,p.z)));k++)p.add(new THREE.Vector3(Math.cos(k)*1.5*(1+k/6),0,Math.sin(k)*1.5*(1+k/6)));
   for(let i=0;i<16;i++)PUFF.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.8),rnd(-.5,.5))),rnd3(1),C(0xbfd8ff).multiplyScalar(.6),.7,{drag:2});
   P.pos.copy(p);P.vel.set(0,0,0);P.fallTop=undefined;FX.stars(p.clone().add(new THREE.Vector3(0,1,0)),"air",5,1.4);if(PETS)PETS.list.forEach(q=>{if(q.mode==="follow"||q.mode==="fight")q.g.position.set(p.x+rnd(-2,2),0,p.z+rnd(-2,2));});
@@ -3783,8 +4158,9 @@ function drawMap(){const cv=$("#travelMap"),W=cv.width=cv.clientWidth*devicePixe
   circ(FOREST.x,FOREST.z,FOREST.r,"#3f6f3a");circ(-135,55,44,"#c9b48a");rect(CAVE.x0,CAVE.z0,CAVE.x0+60,CAVE.z0+42,"#6a625a");
   const M=MOAT;c.strokeStyle="#3a8fd0";c.lineWidth=S(M.w);c.strokeRect(X(M.x0+M.w/2),Z(M.z0+M.w/2),X(M.x1-M.w/2)-X(M.x0+M.w/2),Z(M.z1-M.w/2)-Z(M.z0+M.w/2));rect(M.river.x0,M.z1,M.river.x1,M.river.z1+2,"#3a8fd0");circ(M.lake.x,M.lake.z,M.lake.r,"#3a8fd0");
   rect(TOWN.x0,TOWN.z0,TOWN.x1,TOWN.z1,"#d8c8a8");rect(CITY.x0,CITY.z0,CITY.x1,CITY.z1,"#c8b8a0");rect(LUD.x-LUD.w/2,LUD.z-LUD.l/2,LUD.x+LUD.w/2,LUD.z+LUD.l/2,"#5aa84a");
+  rect(98,-190,190,-60,"#77706a");
   c.fillStyle="#222";c.font=`${Math.round(W/40)}px system-ui`;c.textAlign="center";const txt=(t,x,z)=>{c.fillText(t,X(x),Z(z));};
-  txt("Town",0,0);txt("City",90,-14);txt("📚",83,30);txt("🏫",105,30);txt("⚽",148,29);txt("Dark forest",FOREST.x,FOREST.z);txt("Mine",0,-150);txt("Arena",-135,55);txt("Lake",23,180);txt("⛽",146,-17);
+  txt("Town",0,0);txt("City",90,-14);txt("📚",83,30);txt("🏫",105,30);txt("⚽",148,29);txt("Dark forest",FOREST.x,FOREST.z);txt("Mine",0,-150);txt("Arena",-135,55);txt("Lake",23,180);txt("⛽",146,-17);txt("🐉 Dragon mountain",143,-125);
   if(HOME.h&&HOME.h.built&&HOME.door)txt("🏠",HOME.door.x,HOME.door.z);
   for(const id in MP.others){const o=MP.others[id];c.fillStyle="#3a6ac8";c.beginPath();c.arc(X(o.g.position.x),Z(o.g.position.z),W/110,0,7);c.fill();}
   c.fillStyle="#e8302a";c.beginPath();c.arc(X(P.pos.x),Z(P.pos.z),W/80,0,7);c.fill();c.strokeStyle="#fff";c.lineWidth=2;c.stroke();}
@@ -3816,7 +4192,7 @@ function dig(){if(DIG.on||P.down||P.inCar)return;const at=P.pos.clone().add(new 
 const DIG={on:false};
 // water: hold a bucket, cup, bowl or vase and click by the river, the lake or the moat to fill it; drink from it anywhere, pour it out, or set it down full
 const HOLDW={bucket:5,cup:1,bowl:2,vase:2};
-const nearWater=()=>{for(let r=0;r<=3;r+=1)for(let a=0;a<6.3;a+=.8){const x=P.pos.x+Math.cos(a)*r,z=P.pos.z+Math.sin(a)*r;if(isWater(x,z,false))return true;}return false;};
+const nearWater=()=>{if(MT&&mtBand(P.pos))return false;for(let r=0;r<=3;r+=1)for(let a=0;a<6.3;a+=.8){const x=P.pos.x+Math.cos(a)*r,z=P.pos.z+Math.sin(a)*r;if(isWater(x,z,false))return true;}return false;};
 function waterUse(it){const cap=HOLDW[it.id],w=it.water|0,o=[],nm=itemInfo(it).name.split(" — ")[0],at=P.pos.clone().add(new THREE.Vector3(0,2.2,0));
   if(nearWater()&&w<cap)o.push([`💧 Fill it with water`,()=>{it.water=cap;invHud();hud();popNum(at,"full of water","spell");for(let i=0;i<10;i++)SPARK.emit(P.pos.clone().add(new THREE.Vector3(rnd(-.4,.4),.6,rnd(-.4,.4))),new THREE.Vector3(0,rnd(.5,1.5),0),C(0x6ab8ff),.6,{grav:3});}]);
   if(w>0){o.push(["🥤 Drink some (+15 HP)",()=>{if(P.hp>=P.maxHp&&NEEDS.water>=95){lawSay("You're not thirsty right now.");return;}it.water--;if(!it.water)it.water=undefined;needUp("water",30);P.hp=Math.min(P.maxHp,P.hp+15);hud();invHud();popNum(at,"+15 HP — fresh water!","spell");}]);
@@ -3826,7 +4202,7 @@ function waterUse(it){const cap=HOLDW[it.id],w=it.water|0,o=[],nm=itemInfo(it).n
 // sees the same thing. A sleeping monster is out of the world (hidden, can't fight or be hit); at nightfall it rises where it lives, at full health.
 const MOBNIGHT={was:null};
 function stepNightMobs(){const night=isNight();if(MOBNIGHT.was!==null&&MOBNIGHT.was!==night&&started&&!inTown(P.pos))lawSay(night?"🌙 Night falls — the monsters are coming out!":"☀️ Morning — the monsters go back to their dens.");MOBNIGHT.was=night;
-  for(const d of ENEMIES){if(!night){if(!d.asleep&&!d.down){d.asleep=true;d.down=true;d.hunting=false;const p=d.g.position.clone();for(let i=0;i<8;i++)PUFF.emit(p.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.4),rnd(-.5,.5))),rnd3(.8),C(0x55504a).multiplyScalar(.5),.8,{drag:2});d.g.visible=false;}}
+  for(const d of ENEMIES){if(d.T.mt)continue;if(!night){if(!d.asleep&&!d.down){d.asleep=true;d.down=true;d.hunting=false;const p=d.g.position.clone();for(let i=0;i<8;i++)PUFF.emit(p.clone().add(new THREE.Vector3(rnd(-.5,.5),rnd(.2,1.4),rnd(-.5,.5))),rnd3(.8),C(0x55504a).multiplyScalar(.5),.8,{drag:2});d.g.visible=false;}}
     else if(d.asleep){d.asleep=false;d.down=false;d.hp=d.max;d.g.position.copy(d.home);d.g.visible=true;d.g.scale.setScalar(.01);tween(.8,t=>d.g.scale.setScalar(Math.max(.01,t)));}}}
 // used from the hand
 function inventUse(it){const f=fnOf(it),at=P.pos.clone().add(new THREE.Vector3(0,1,0));if(P.inCar&&f!=="wand")return;
@@ -3956,6 +4332,8 @@ const GOALS=[
   {k:"wild",t:"🚪 Go out through a gate into the wilds",pay:5,ok:()=>started&&!P.down&&!inTown(P.pos,2)},
   {k:"mob",t:"⚔️ Knock down a monster — they wake up at night",pay:15},
   {k:"crys",t:"💎 Eat a monster crystal to make your power stronger",pay:10},
+  {k:"train",t:"🏛️ Train your power: knock down 5 dummies in the training center",pay:10},
+  {k:"up",t:"⬆️ Make a power stronger (bag → ✨ Powers)",pay:10},
   {k:"tech",t:"📜 Learn a technique — reach power level 2 or read a scroll",pay:15},
   {k:"sleep",t:"🛏️ Sleep a whole night in a bed",pay:10}];
 const GOAL={done:{},hide:false,noted:{}};
@@ -4033,5 +4411,5 @@ addEventListener("keydown",e=>{if(e.target&&e.target.matches&&e.target.matches("
   new MutationObserver(()=>{if(box.className==="on"){for(const k in keys)keys[k]=false;stick.x=stick.y=0;runBtn=false;G.firing=false;emoPick(false);if(started&&!paused){togglePause();mine=true;}}
     else if(mine){mine=false;if(paused)togglePause();}}).observe(box,{attributes:true,attributeFilter:["class"]});};hook();}
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;G.firing=false;});   // switching windows while holding W no longer keeps you walking
-window.__el={VIS,ABILITY,powerRow,usePower,nextPower,eatCrystals,readScroll,learn,powerSpell,powerNeed,mobEl,enemyDown,itemInfo,EMO,EMOTES,emote,emoPick,goalFind,GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
+window.__el={mixDef,mixId,mixMake,mixBuild,MIXUP,cdLeft,elsName,MT:()=>MT,mtBand,mtRise,mtSleep,mtStrike,mtNeed,lotusPick,lotusEat,upgrade,powerCd,rankOf,addPower,foesNear,isHid,offerScrolls,offerSlot,FORE,pickPower,PALS,PAST,trainPower,learnable,VIS,ABILITY,powerRow,usePower,nextPower,eatCrystals,readScroll,learn,powerSpell,powerNeed,mobEl,enemyDown,itemInfo,EMO,EMOTES,emote,emoPick,goalFind,GOALS,GOAL,goalNote,stepGoals,PERF,addItem,signMaker,signText,dropMoney,dropMoneyAsk,stepBot,botFind,BOT_JOBS,botOrders,petMake,hurt,armorOn,passBall,toggleKeys,PG:()=>PG,playOn,playOff,slidePos,SOC,swingOn,swingOff,kickBall,pitchPeople,punch,animalHit,G,travelTo,toggleTravel,TRAVEL_SPOTS,FUN:()=>FUN,snowAmt,stepFun,throwSnowball,LUD,CELEB_ACT,SNOWMAN_ACT,NESTS:()=>NESTS,NEST_ACT,hatchEgg,HATCH:()=>HATCH,stepHatch,EGGS,PETS:()=>PETS,petsInit,stepPets,adoptWild,mount,dismount,callPets,petOrders,PET_ACT,myPetHouse,SEASON:()=>SEASON,yearDay,mdOf,holidayOn,GIFT_ACT,stepSeason,HOLIDAYS,WILD:()=>WILD,wildInit,stepWild,WILD_ACT,FISH,fishStart,fishPull,stepFeel,NEEDS,needUp,needsHud,stepNeeds,RIVER_ACT,HOLES,CLOCK,isNight,jail,dig,waterUse,nearWater,HOLDW,DIG,JAIL,LAW,stepNightMobs,offersNow:()=>OFFERS,feel,spikeChoices,spikedEat,GAS,stepInvent,inventUse,fnUse,fnOf,makeOwnCar,setHouseBuilt,placedAll,REMOTE_BOATS,WORLD,npcLead,climbStep,useThing,sitOn,standUp,USE_ACT,PLACE_ACT,PLACED,placeThing,inMoatZone,HORN,blowHorn,openIdeas,MOAT,isWater,onBridge,MYBOAT,makeBoat,landNear,MYCAR,REMOTE_CARS,carUse,carKeyApply,LOTS,ROOMLIFE,townAgeDays,townDay,stepTown,ordersFor,openOrders,ORDST,openBench,HOUSES,get MYHOUSE(){return MYHOUSE},bizClick,PACKS,packOwner,damage,startSleep,endSleep,ACTS,ask,get CUR_SHOP(){return CUR_SHOP},set CUR_SHOP(v){CUR_SHOP=v},CLOCK,ARENA,stormAt,inArena,CARS,enterCar,exitCar,driveCar,GAS,MKT,STOCKS,marketDay,mktQuestion,CAVE,FOREST,inCave,DAY,stepDay,BIZ,BIZ_AT,bizTry,stepBiz,JOB,jobStart,jobPay,ENEMIES,APT,ride,INTERIORS,LIBRARIAN,TEACHER,ASK,personNamed,problemSolved,CITY,CITIZENS,BUILDINGS,SPOTS,collapse,rebuild,buildingHurt,MERCHANT,COOK,dropOwn,WORLD,share,applyEv,applyKey,hitPlayer,LAW,PEOPLE,JAIL,MARKS,hurtPerson,jail,scorch,CONTEST,contestNew,contestAnswer,setBook,howToGet,canAdd,workNow,haggle,haggleBuy,haggleSell,get HAG(){return HAG},trainPlan,buildTraining,cottageState,newQuest,set QW(v){QW=v},HOUSES,TREES,VILLAGERS,QUESTS,toggleLock,setHouses,chopHit,questTurnIn,setRoom,toggleRoom,newRoom,joinRoom,drinkFortis,useAct,FOODS,CHEST,FLATCHEST,chestArr,openChest,BLOCKS,TOWER,aptBuy,HOME,TRAIN,MP,inTraining,SPELLS,INV,addItem,select,useHeld,get SEL(){return SEL},castSpell,castAs,dropItem,PICKUPS,NODES,ENEMIES,mineHit,toggleBag,CRAFT,DRAWS,drawFor,get tray(){return tray},set tray(v){tray=v},forgeNow,get forgeMsg(){return forgeMsg},set forgeId(v){forgeId=v},get bagOpen(){return bagOpen},get RIG(){return RIG},get COINS(){return COINS},set COINS(v){COINS=v;coinHud();},sell,buy,get OFFERS(){return OFFERS},MATH,inTown,DSHOTS,P,G,look,keys,WEAPONS,DUMMIES,CRYSTALS,cycleCrystal,get started(){return started},start(){$("#startBtn").click();},jump(){jumpQ=true;},setStick(x,y){stick.x=x;stick.y=y;},fire,reload,equip,hurt,blocks:BLOCKS,scene,cam};
 })();

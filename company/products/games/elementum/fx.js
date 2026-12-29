@@ -5,8 +5,10 @@ window.FX=(function(){
 let scene=null,cam=null,tAcc=0,tweens=[];const SHADERS=new Set();
 const RAMP={fire:[[1,.85,.3],[1,.4,.1],[.6,.1,.05]],water:[[.85,.97,1],[.3,.75,1],[.05,.2,.6]],ice:[[.95,1,1],[.65,.9,1],[.2,.4,.75]],air:[[1,1,1],[.8,.9,1],[.4,.5,.75]],
   shadow:[[.85,.65,1],[.5,.2,.8],[.15,.02,.3]],light:[[1,1,.92],[1,.9,.5],[.6,.4,.1]],earth:[[.95,.85,.6],[.7,.5,.3],[.3,.2,.1]],lightning:[[1,1,.85],[1,.9,.3],[.6,.4,.05]],
-  gold:[[1,.95,.7],[1,.83,.4],[.6,.4,.1]],heal:[[.85,1,.9],[.5,1,.6],[.1,.5,.2]],red:[[1,.8,.8],[1,.3,.3],[.5,.05,.05]],plain:[[1,.95,.8],[1,.75,.4],[.5,.3,.1]]};
-const HEX={fire:0xff7b3a,water:0x4cc3ff,ice:0xa9f1ff,air:0xdff1ff,shadow:0xa98ae0,light:0xfff4c2,earth:0xc69a5a,lightning:0xffe26a,gold:0xffd36a,heal:0x7dff9a,red:0xff5050,plain:0xffd27a};
+  gold:[[1,.95,.7],[1,.83,.4],[.6,.4,.1]],heal:[[.85,1,.9],[.5,1,.6],[.1,.5,.2]],red:[[1,.8,.8],[1,.3,.3],[.5,.05,.05]],fate:[[.92,.95,1],[.55,.65,1],[.15,.2,.55]],cosmos:[[.9,.85,1],[.42,.3,1],[.08,.03,.4]],metal:[[1,1,1],[.7,.75,.82],[.25,.28,.34]],sound:[[1,.95,.75],[1,.65,.25],[.55,.25,.02]],mirage:[[1,.9,1],[.95,.55,1],[.45,.1,.5]],venom:[[.85,1,.6],[.35,.77,.14],[.05,.3,.02]],
+  summon:[[.8,1,.95],[.2,.88,.7],[.02,.35,.3]],nature:[[.9,1,.7],[.5,.85,.25],[.12,.35,.05]],gravity:[[.95,.8,1],[.75,.3,1],[.25,.03,.45]],time:[[1,.92,.97],[1,.6,.8],[.55,.15,.35]],
+  plain:[[1,.95,.8],[1,.75,.4],[.5,.3,.1]]};
+const HEX={fire:0xff7b3a,water:0x4cc3ff,ice:0xa9f1ff,air:0xdff1ff,shadow:0xa98ae0,light:0xfff4c2,earth:0xc69a5a,lightning:0xffe26a,gold:0xffd36a,heal:0x7dff9a,red:0xff5050,summon:0x35e0b0,fate:0x8fa8ff,cosmos:0x6a4dff,metal:0xb4bfd0,sound:0xffa53d,mirage:0xf58bff,venom:0x58c322,nature:0x8be04e,gravity:0xc95bff,time:0xff9ecb,plain:0xffd27a};
 const rnd=(a,b)=>a+Math.random()*(b-a);const rnd3=k=>new THREE.Vector3(rnd(-k,k),rnd(-k,k),rnd(-k,k));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function tween(dur,fn,done){tweens.push({t:0,dur,fn,done});}
