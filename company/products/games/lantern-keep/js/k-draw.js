@@ -3,6 +3,7 @@
 (function () {
   const { W, H, T, B, TILE } = K;
   /* 2026-12-29 Barbara's own pictures for the people: soldier, archer, rider, spearman, villager (height on the map in px) */
+  const BIMG = { lumber: new Image() }; BIMG.lumber.src = "art/lumber.png";
   const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23, mage: 31, catapult: 30 };
   for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"], ["mage", "troop_mage"], ["catapult", "troop_catapult"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
   const timg = kd => { const i = TIMG[kd]; return i && i.complete && i.naturalWidth ? i : null; };
@@ -49,7 +50,8 @@
       case "farm": { c.fillStyle = "#c98f5a"; c.fillRect(x + 3, y + 3, s - 6, s - 6); c.strokeStyle = "#a4703f"; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + 4, y + 3 + i * (s - 6) / 6); c.lineTo(x + s - 4, y + 3 + i * (s - 6) / 6); c.stroke(); }
         c.fillStyle = b.workers ? "#e8c84a" : "#9bbf5a"; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(x + 10 + j * 9, y + 8 + i * 11, 2.6, 0, 7); c.fill(); }
         roofHouse(c, x + s - 24, y + s - 26, 18, 20, "#e8d6b6", roof); break; }
-      case "lumber": roofHouse(c, x + 4, y + 6, s - 8, s - 8, "#c9a27a", roof); c.fillStyle = "#8a5a33"; c.fillRect(x + 1, y + s - 9, 12, 4); c.fillRect(x + 3, y + s - 13, 10, 4); break;
+      case "lumber": if (BIMG.lumber.complete && BIMG.lumber.naturalWidth) { const im = BIMG.lumber, w = s + 10, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - 5, y + s - h + 2, w, h); c.fillStyle = col; c.fillRect(x + s - 6, y + s - h - 2, 1.5, 9); c.beginPath(); c.moveTo(x + s - 4.5, y + s - h - 2); c.lineTo(x + s + 2, y + s - h + 0.5); c.lineTo(x + s - 4.5, y + s - h + 3); c.fill(); break; }   /* Barbara's lumber house picture */
+        roofHouse(c, x + 4, y + 6, s - 8, s - 8, "#c9a27a", roof); c.fillStyle = "#8a5a33"; c.fillRect(x + 1, y + s - 9, 12, 4); c.fillRect(x + 3, y + s - 13, 10, 4); break;
       case "quarry": c.fillStyle = "#9aa3ad"; c.beginPath(); c.moveTo(x + 2, y + s - 3); c.lineTo(x + s / 2, y + 6); c.lineTo(x + s - 2, y + s - 3); c.fill(); c.fillStyle = "#6b4a2f"; c.fillRect(x + s / 2 - 5, y + s - 13, 10, 10); c.fillStyle = roof; c.fillRect(x + 4, y + s - 6, s - 8, 3); break;
       case "goldmine": c.fillStyle = "#8c7f72"; c.beginPath(); c.arc(x + s / 2, y + s - 4, s / 2 - 2, Math.PI, 0); c.fill(); c.fillStyle = "#2a1e14"; c.beginPath(); c.arc(x + s / 2, y + s - 4, 7, Math.PI, 0); c.fill(); c.fillStyle = "#f5c45c"; c.fillRect(x + 3, y + s - 9, 7, 5); c.fillStyle = roof; c.fillRect(x + s / 2 - 9, y + s - 13, 18, 3); break;
       case "barracks": roofHouse(c, x + 4, y + 6, s - 8, s - 10, "#d9c8ad", roof); c.strokeStyle = "#555"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 10, y + s - 6); c.lineTo(x + 20, y + s - 18); c.moveTo(x + 20, y + s - 6); c.lineTo(x + 10, y + s - 18); c.stroke(); c.fillStyle = col; c.fillRect(x + s - 14, y + 2, 2, 16); c.fillRect(x + s - 12, y + 2, 9, 6);
@@ -224,7 +226,7 @@
     K.war && K.war.drawBox(c, ui, view);
   };
 
-  K.iconB = function (type) { const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
+  K.iconB = function (type) { if (type === "lumber") return "art/lumber.png"; const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
     drawB(c, { k: [K.PLAYER_COL] }, { type, x: 0, y: 0, done: true, hp: 1, maxhp: 1, f: 0, god: type === "altar" ? "sun" : null, id: 1, workers: 1, q: [] }, 0.5); return cv.toDataURL(); };
   const uIcons = {}; K.iconU = function (kind) { if (TIMG[kind]) return TIMG[kind].src; if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
     drawU(c, { k: [K.PLAYER_COL] }, { kind, x: 0, y: 0, f: 0, id: 0, hp: 1, maxhp: 1, face: 1, cd: 9, rate: 1 }, 0); return (uIcons[kind] = cv.toDataURL()); };
