@@ -2,6 +2,7 @@
 "use strict";
 (function () {
   const { W, H, T, B, TILE } = K;
+  const soldierImg = new Image(); soldierImg.src = "art/troop_soldier.png";   /* 2026-12-29 Barbara's soldier picture */
   const heroImg = {}; Object.entries(K.HERO).forEach(([k, h]) => { const i = new Image(); i.src = h.img; heroImg[k] = i; });
   let ground = null, gctx = null;
   const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -71,9 +72,13 @@
     c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(x, y + 7, u.boss ? 14 : 6, u.boss ? 5 : 2.5, 0, 0, 7); c.fill();
     if (u.hitT) c.globalAlpha = 0.6;
     if (u.f === 3) drawMon(c, u, x, y + bob, t);
+    else if (u.hero === "king" && K.walk) { c.fillStyle = k.col; c.globalAlpha = .5; c.beginPath(); c.ellipse(x, y + 7, 11, 4, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1; K.walk.drawKing(c, x, y + bob, k.col, u, t); }
     else if (u.hero) { const img = heroImg[u.hero]; c.fillStyle = k.col; c.globalAlpha = .5; c.beginPath(); c.ellipse(x, y + 7, 11, 4, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
       if (img.complete && img.naturalWidth) { const h = 34, w = h * img.naturalWidth / img.naturalHeight; c.save(); c.translate(x, 0); if (u.face < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, y - h + 8 + bob, w, h); c.restore(); }
       else { c.fillStyle = k.col; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); } }
+    else if (u.kind === "soldier" && soldierImg.complete && soldierImg.naturalWidth) { c.fillStyle = k.col; c.globalAlpha = .6; c.beginPath(); c.ellipse(x, y + 7, 9, 3.5, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
+      const h = 30, w = h * soldierImg.naturalWidth / soldierImg.naturalHeight; c.save(); c.translate(x, y + 8 + bob); if (u.face < 0) c.scale(-1, 1); if (u.swing) c.rotate(-0.18); c.drawImage(soldierImg, -w / 2, -h, w, h); c.restore();
+      c.fillStyle = k.col; c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.arc(x, y - 21 + bob, 2.6, 0, 7); c.fill(); c.stroke(); }   /* a dot in the kingdom's colour on the helmet */
     else if (u.kind === "catapult") { const fc = u.face < 0 ? -1 : 1, arm = u.cd > 1 / u.rate - 0.5 ? -0.2 : 0.9; // wooden thrower on wheels
       c.fillStyle = "#8a5a33"; c.fillRect(x - 11, y - 4, 22, 6); c.fillStyle = "#5a3d24"; c.beginPath(); c.arc(x - 7, y + 3, 4, 0, 7); c.arc(x + 7, y + 3, 4, 0, 7); c.fill(); c.fillStyle = "#c9a36a"; c.beginPath(); c.arc(x - 7, y + 3, 1.5, 0, 7); c.arc(x + 7, y + 3, 1.5, 0, 7); c.fill();
       c.fillStyle = k.col; c.fillRect(x - 3, y - 10, 6, 7); c.save(); c.translate(x, y - 8); c.rotate(-fc * arm); c.strokeStyle = "#6b4626"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -14); c.stroke(); c.fillStyle = "#7f8a94"; c.beginPath(); c.arc(0, -15, 3, 0, 7); c.fill(); c.restore(); }
@@ -176,7 +181,7 @@
     if (ui.sel) { const o = K.get(S, ui.sel); if (o && !o.dead && (o.hp > 0)) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath();
       if (o.type) { const s = B[o.type].size * TILE; c.rect(o.x * TILE - 2, o.y * TILE - 2, s + 4, s + 4); if (B[o.type].range) { c.moveTo((o.x + B[o.type].size / 2 + B[o.type].range) * TILE, (o.y + B[o.type].size / 2) * TILE); c.arc((o.x + B[o.type].size / 2) * TILE, (o.y + B[o.type].size / 2) * TILE, B[o.type].range * TILE, 0, 7); } }
       else c.ellipse(o.x * TILE, o.y * TILE + 6, 14, 6, 0, 0, 7); c.stroke(); c.setLineDash([]); } }
-    K.war && K.war.drawSel(S, c, ui, t);
+    K.war && K.war.drawSel(S, c, ui, t); K.walk && K.walk.drawWorld(S, c, t, ui);
     if (ui.target) { c.strokeStyle = "#e0433a"; c.lineWidth = 3; c.beginPath(); c.arc(ui.target.x * TILE, ui.target.y * TILE, 14 + Math.sin(t * 8) * 3, 0, 7); c.stroke(); }
     // shots
     for (const s of S.shots) { const x = s.x * TILE, y = s.y * TILE;
@@ -195,6 +200,7 @@
       else if (e.kind === "shout") { c.font = "bold 11px system-ui, sans-serif"; c.textAlign = "center"; const w = c.measureText(e.text).width + 8, yy = y - 26 - p * 10; c.globalAlpha = Math.min(1, (1 - p) * 2); c.fillStyle = "#fff"; c.strokeStyle = "#22325e"; c.lineWidth = 1.5; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy - 10, w, 14, 6) : c.rect(x - w / 2, yy - 10, w, 14); c.fill(); c.stroke(); c.fillStyle = "#22325e"; c.fillText(e.text, x, yy + 1); }
       else if (e.kind === "heal") { c.fillStyle = "#7fd36b"; c.fillRect(x - 1.5, y - 14 - p * 10, 3, 8); c.fillRect(x - 4, y - 11.5 - p * 10, 8, 3); }
       else if (e.kind === "alarm") { c.globalAlpha = 1 - p * 0.6; const pu = (e.t * 3) % 1; c.strokeStyle = "#ff4d4d"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 14 + pu * 40, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fillStyle = "#c62828"; c.fill(); c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = "bold 20px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("!", x, y + 7); }
+      else if (K.walk && K.walk.drawFx(c, e, x, y, p)) { }
       else if (e.kind === "spark") { c.strokeStyle = "#fff3a6"; c.lineWidth = 2; for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.x * 7, r1 = 2 + p * 4, r2 = 5 + p * 9; c.beginPath(); c.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); c.stroke(); } c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 3 * (1 - p), 0, 7); c.fill(); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
@@ -207,7 +213,7 @@
 
   K.iconB = function (type) { const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
     drawB(c, { k: [K.PLAYER_COL] }, { type, x: 0, y: 0, done: true, hp: 1, maxhp: 1, f: 0, god: type === "altar" ? "sun" : null, id: 1, workers: 1, q: [] }, 0.5); return cv.toDataURL(); };
-  const uIcons = {}; K.iconU = function (kind) { if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
+  const uIcons = {}; K.iconU = function (kind) { if (kind === "soldier") return "art/troop_soldier.png"; if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
     drawU(c, { k: [K.PLAYER_COL] }, { kind, x: 0, y: 0, f: 0, id: 0, hp: 1, maxhp: 1, face: 1, cd: 9, rate: 1 }, 0); return (uIcons[kind] = cv.toDataURL()); };
   K.drawMini = function (S, c, size, cam, view) {
     const s = size / W; c.clearRect(0, 0, size, size);

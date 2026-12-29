@@ -93,7 +93,7 @@
     k.hornT = K.HORN.len; k.hornCd = K.HORN.cd; army.filter((u, i) => i % 3 === 0).forEach(u => S.fx.push({ kind: "shout", x: u.x, y: u.y, t: 0, life: 1.4, text: ["Charge!", "Hyaa!", "For the king!", "Go go go!"][u.id % 4] }));
     if (f === 0) K.sfx && K.sfx("horn"); if (human(S, f)) msg(S, "The war horn sounds! Your army charges!", "good", f); return ""; };
   K.recruit = function (S, f, hero) {
-    const k = S.k[f], hall = S.bld.find(b => !b.dead && b.f === f && b.type === "herohall" && b.done), D = K.HERO[hero];
+    const k = S.k[f], hall = S.bld.find(b => !b.dead && b.f === f && b.type === "herohall" && b.done), D = K.HERO[hero]; if (!D || D.hidden) return false;
     if (!hall || k.res.gold < D.gold || S.units.some(u => u.f === f && u.hero === hero) || (k.fallen || []).some(x => x.hero === hero) || (k.st && k.st.exps || []).some(x => x.hero === hero)) return false;
     k.res.gold -= D.gold; const u = spawnUnit(S, f, "hero", cen(hall), hero); u.order = { type: "defend" }; if (human(S, f)) msg(S, D.name + " joins your kingdom!", "good", f); return u;
   };
@@ -126,6 +126,7 @@
   };
   K.heroPower = function (S, u) {
     if (!u.hero || u.pcd > 0 || u.hp <= 0) return "Not ready";
+    if (u.hero === "king") return K.walk ? K.walk.rally(S, u) : "";
     const foes = S.units.filter(v => v.f !== u.f && v.hp > 0 && v.kind !== "villager");
     if (u.hero === "knight") { const near = foes.filter(v => dist(u, v) < 2.2); if (!near.length) return "No enemies close to Captain Pip";
       near.forEach(v => { v.stun = 2; hurt(S, v, 70 * (1 + (u.lvl - 1) * 0.12), u.f, u); }); S.fx.push({ kind: "ring", x: u.x, y: u.y, t: 0, life: 0.5, r: 2.2 }); }
@@ -185,6 +186,7 @@
     K.econ && K.econ.step(S, dt);
     K.adv && K.adv.step(S, dt);
     K.life && K.life.step(S, dt);
+    K.walk && K.walk.step(S, dt);
     // 2026-12-29 Barbara: the "+0.6/s" next to food went down anyway. The old number left out food still being carried home and the
     // food each new person costs. Now we measure what really happened each second (smoothed) and show that.
     S.realT = (S.realT || 0) + dt; if (S.realT >= 1) { const w = S.realT; S.realT = 0;
@@ -192,7 +194,7 @@
     S.wildT = (S.wildT || 0) + dt; if (S.wildT >= K.WILD.every) { S.wildT = 0; const n = S.units.filter(u => u.wild && u.hp > 0).length; if (n < Math.min(K.WILD.max, K.WILD.start + S.waveN * 1.5)) spawnWild(S); }
     for (const k of S.k) { for (const g in k.pcd) if (k.pcd[g] > 0) k.pcd[g] -= dt; if (k.hornT > 0) k.hornT -= dt; if (k.hornCd > 0) k.hornCd -= dt; if (k.ai && k.alive && !k.human) { k.ai.t -= dt; if (k.ai.t <= 0) { k.ai.t = 1; K.think(S, k, D); } } }
     // dead units leave
-    const before = S.units.length; S.units = S.units.filter(u => { if (u.hp > 0) return true; if (u.hero && S.k[u.f] && S.k[u.f].alive) { const k = S.k[u.f]; (k.fallen || (k.fallen = [])).push({ hero: u.hero, t: K.HERO_REVIVE, lvl: u.lvl, xp: u.xp }); if (human(S, u.f)) msg(S, K.HERO[u.hero].name + " has fallen! Back at the Hero Hall in " + K.HERO_REVIVE + " s.", "bad", u.f); }
+    const before = S.units.length; S.units = S.units.filter(u => { if (u.hp > 0) return true; if (u.hero && S.k[u.f] && S.k[u.f].alive) { const k = S.k[u.f]; (k.fallen || (k.fallen = [])).push({ hero: u.hero, t: K.HERO_REVIVE, lvl: u.lvl, xp: u.xp }); if (human(S, u.f)) msg(S, u.hero === "king" ? "The King is hurt and carried home! Back at the castle in " + K.HERO_REVIVE + " s." : K.HERO[u.hero].name + " has fallen! Back at the Hero Hall in " + K.HERO_REVIVE + " s.", "bad", u.f); }
       if (u.f === 0 && u.kind !== "villager" && !u.hero) S.stats.lost++; if (u.f === 3 && u.killedBy >= 0 && u.killedBy < 3) { S.k[u.killedBy].res.gold += M[u.kind].gold; if (u.killedBy === 0) S.stats.kills++; }
       S.fx.push({ kind: "poof", x: u.x, y: u.y, t: 0, life: 0.5 }); return false; });
     if (before !== S.units.length) S.idMap = null;
@@ -232,7 +234,7 @@
       if (K.hasGod(S, f, "storm")) { k.stormT = (k.stormT || 0) + dt; if (k.stormT >= 6) { k.stormT = 0; const foes = S.units.filter(u => u.f === 3 && u.hp > 0 && (S.own[K.idx(Math.floor(u.x), Math.floor(u.y))] === f || nearOwn(S, f, u.x, u.y, 3)));
         const v = foes[Math.floor(rnd() * foes.length)]; if (v) { S.fx.push({ kind: "bolt", x: v.x, y: v.y, t: 0, life: 0.4 }); hurt(S, v, 70, f, null); } } }
       // fallen heroes come back
-      (k.fallen || []).forEach(h => { h.t -= dt; }); const back = (k.fallen || []).filter(h => h.t <= 0); if (back.length) { k.fallen = k.fallen.filter(h => h.t > 0); const hall = S.bld.find(b => b.f === f && b.type === "herohall" && b.done);
+      (k.fallen || []).forEach(h => { h.t -= dt; }); const back = (k.fallen || []).filter(h => h.t <= 0 && h.hero !== "king"); if (back.length) { k.fallen = k.fallen.filter(h => h.t > 0 || h.hero === "king");   /* the king comes back at the castle (k-walk) */ const hall = S.bld.find(b => b.f === f && b.type === "herohall" && b.done);
         if (hall) back.forEach(h => { const u = spawnUnit(S, f, "hero", cen(hall), h.hero); for (let i = 1; i < h.lvl; i++) { u.maxhp *= 1.12; u.dmg *= 1.12; } u.lvl = h.lvl; u.xp = h.xp; u.hp = u.maxhp; u.order = { type: "defend" }; if (human(S, f)) msg(S, K.HERO[h.hero].name + " is back!", "good", f); }); }
     }
   }
@@ -271,6 +273,7 @@
     for (const u of S.units) {
       if (u.hp <= 0) continue; if (u.hitT) u.hitT = Math.max(0, u.hitT - dt); u.cd -= dt; if (u.pcd > 0) u.pcd -= dt;
       if (u.stun > 0) { u.stun -= dt; continue; }
+      if (u.hero === "king" && K.walk && K.walk.move(S, u, dt)) continue;   /* stage 6: the player walks the king */
       const k = S.k[u.f];
       if (u.kind === "villager") { villager(S, u, dt); continue; }
       const UD = U[u.kind];
@@ -307,13 +310,15 @@
           else if (u.order.type === "patrol") { u.tgt = 0; const px = o.leg ? o.bx : o.ax, py = o.leg ? o.by : o.ay; if (Math.hypot(u.x - px, u.y - py) < 0.9) o.leg = o.leg ? 0 : 1; u.goal = o.leg ? { x: o.bx, y: o.by } : { x: o.ax, y: o.ay }; }
         }
         // AI heroes use their power by themselves
-        if (u.hero && u.f !== 0 && u.pcd <= 0) K.heroPower(S, u);
+        if (u.hero && u.hero !== "king" && u.f !== 0 && u.pcd <= 0) K.heroPower(S, u);
       }
       const t = u.tgt ? get(S, u.tgt) : null;
       if (t && !t.dead && t.hp > 0) {
         const tc = t.type ? cen(t) : t, reach = u.range + (u.onWall ? K.war.WALL_RANGE : 0) + (t.type ? B[t.type].size / 2 : 0.3), d = Math.hypot(tc.x - u.x, tc.y - u.y);
         if (d <= reach) { u.path = null; if (u.cd <= 0) { u.cd = 1 / u.rate; let dm = u.dmg; if (!u.hero && u.f !== 3 && S.units.some(h => h.hero === "knight" && h.f === u.f && Math.abs(h.x - u.x) < 3 && Math.abs(h.y - u.y) < 3)) dm *= 1.2;
             if (u.f < 3 && S.k[u.f].hornT > 0) dm *= K.HORN.dmg;
+            if (u.rallyT > S.time) dm *= 1.25; if (!u.hero && u.f < 3 && S.k[u.f].inspT > S.time) dm *= 1.15;
+            if (!u.hero && u.f < 3 && S.units.some(h => h.hero === "king" && h.f === u.f && Math.abs(h.x - u.x) < 3 && Math.abs(h.y - u.y) < 3)) dm *= 1.15;   /* the king's aura */
             if (UD && UD.vsBig && !t.type && (t.boss || t.kind === "knight" || t.kind === "rider" || t.kind === "catapult" || t.hero || t.maxhp >= 400)) dm *= UD.vsBig;
             if (UD && UD.vsBld && t.type) dm *= UD.vsBld * (K.war && K.war.FORT[t.type] ? K.war.FORT_DMG : 1);   /* catapults: walls, towers and castles even more */
             if (u.stance === "agg") dm *= K.war.AGG_DMG;
@@ -334,6 +339,8 @@
     if (u.think <= 0) { u.think = 0.8 + rnd() * 0.6; const danger = S.near(u.x, u.y, 3.5, v => v.f !== u.f && v.hp > 0 && v.kind !== "villager")[0];
       if (danger && home) { const c = cen(home); u.goal = { x: c.x + (rnd() - .5) * 2, y: c.y + 1.8 }; u.flee = 1; u.working = false; }
       else if (u.flee) { u.flee = 0; u.goal = null; } }
+    if (u.listen > S.time) { u.working = false; return; }   /* the king is talking to them */
+    const dg = !u.flee && K.walk && K.walk.danceSpot(S, u); if (dg) { u.working = false; u.dance = 1; if (Math.hypot(dg.x - u.x, dg.y - u.y) > 0.2) moveTo(S, u, dg.x, dg.y, dt, 1); return; } u.dance = 0;
     const w = u.job ? get(S, u.job) : null;
     if (!u.flee && w && w.done && B[w.type].workers) return gather(S, u, w, dt);
     u.working = false; if (u.g) { u.g = null; u.carry = null; }
@@ -495,6 +502,7 @@
         S.units.forEach(v => { if (v.f === f && v.kind !== "villager" && !v.hero) v.order = { ...o }; }); return ""; }
       case "unit": { const o = ord(c.o); if (S.mode === "surv" && o && o.type === "attack" && (get(S, o.tid) || {}).f < 3) return "In survival every kingdom is on your side."; if (mineU && o) { u.order = o; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } } return ""; }
       case "hireSpy": case "spy": case "recall": case "biz": case "loan": case "repay": case "deliver": case "mkt": return K.econ ? K.econ.cmd(S, f, c) : "";
+      case "king": return K.walk ? K.walk.cmd(S, f, c) : "";
       case "grp": case "gift": return K.war ? K.war.cmd(S, f, c) : "";
       case "adv": case "advHome": case "skill": case "equip": case "unequip": case "look": return K.adv ? K.adv.cmd(S, f, c) : "";
       case "court": return K.decide ? K.decide(S, f, +c.id, +c.i) : "";

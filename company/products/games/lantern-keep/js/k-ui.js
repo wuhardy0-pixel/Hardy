@@ -56,6 +56,7 @@
     + '<li>' + ICON.flag + '<span><b>Grow your land.</b> You can only build inside your border. An <b>outpost</b> can be built just past it and claims new land.</span></li>'
     + '<li>' + ICON.sword + '<span><b>Barracks</b> turn villagers into soldiers, spearmen, archers, healers and knights. Upgrade one to a <b>War Camp</b> for riders, battle mages and catapults. Soldiers who win fights earn <b>★ ranks</b>, and the <b>War Horn</b> (press H) makes the whole army charge. Tap your castle to tell the army to <b>defend</b> or to <b>attack</b> something.</span></li>'
     + '<li>' + ICON.sword + '<span><b>Battles:</b> tap a soldier to pick it, press <b>Pick troops</b> and drag a box (or hold Shift and drag), or press G for the whole army. Then tap the map to march in a <b>formation</b> (line, box, wedge, loose) or tap an enemy to attack. Choose a <b>stance</b> (defensive, normal, aggressive), send them on <b>patrol</b>, or press <b>Man the walls</b> so archers stand by your walls and towers (they shoot further and are harder to hit). Catapults smash walls, towers and castles. <b>Survive the monsters</b> (title screen, or tick it when hosting friends) puts every kingdom on the same side against endless waves.</span></li>'
+    + '<li>' + ICON.crown + '<span><b>Walk as the king:</b> press K (or the crown button) and walk with W A S D, the arrows, or by tapping. Press E next to people to talk (they tell you how they feel and sometimes ask for help), next to your buildings to go inside (help with the harvest, inspire the troops, pray, hold a <b>festival</b>…), next to another castle to visit that king (gifts, feasts, duels), or at an adventure place to explore it yourself. Soldiers near the king fight harder; his power is the Royal Rally. If he is hurt he is back at the castle soon.</span></li>'
     + '<li>' + godIcon("sun") + '<span><b>Altars</b>: pick the Sun, the Storm or the Harvest. Each gives a blessing that is always on and a power button.</span></li>'
     + '<li>' + heroIcon("knight") + '<span><b>Heroes</b> from the Hero Hall are very strong and have a special power. Tap a hero, then tap the map to send them.</span></li>'
     + '<li>' + ICON.monster + '<span><b>Monsters</b> come out of their lairs every minute or so and attack every kingdom. Destroy a lair for gold.</span></li>'
@@ -153,7 +154,7 @@
       + '<p class="sub">' + (k.idle ? "Next soldier: one of your " + k.idle + " resting villagers." : k.pop < k.cap ? "Next soldier: a new recruit walks in from outside — your workers keep working." : "<span class=\"bad\">No room for recruits, so a worker will be taken. Build houses!</span>") + ' Up to ' + K.queueMax(S, 0) + ' in line.</p>'
       + (!b.lvl ? (b.up ? '<p class="sub">Upgrading to a War Camp… ' + Math.ceil(b.up) + 's</p>' : '<div class="row"><button class="primary" data-act="camp" ' + (K.afford(k, K.CAMP.cost) ? "" : "disabled") + '><b>Upgrade to War Camp</b><span class="cost">' + cost(K.CAMP.cost) + '</span></button></div><p class="sub">Unlocks riders, battle mages and catapults.</p>') : "")
       + (b.q.length ? '<p class="sub">Training: ' + b.q.map((q, i) => K.U[q.kind].name + (i ? "" : " (" + Math.ceil(q.t) + "s)")).join(", ") + '</p>' : "") + armyBox(k); }
-    if (b.type === "herohall") { h += '<h4>Heroes</h4><div class="heroes">' + Object.entries(K.HERO).map(([key, H2]) => { const have = S.units.find(u => u.f === 0 && u.hero === key), fallen = (k.fallen || []).find(x => x.hero === key), away = ((k.st && k.st.exps) || []).find(x => x.hero === key);
+    if (b.type === "herohall") { h += '<h4>Heroes</h4><div class="heroes">' + Object.entries(K.HERO).filter(([, H2]) => !H2.hidden).map(([key, H2]) => { const have = S.units.find(u => u.f === 0 && u.hero === key), fallen = (k.fallen || []).find(x => x.hero === key), away = ((k.st && k.st.exps) || []).find(x => x.hero === key);
         return '<div class="hero">' + heroIcon(key) + '<div><b>' + H2.name + '</b><span>' + esc(H2.power) + ': ' + esc(H2.pdesc) + '</span><span>' + esc(H2.aura) + '</span>' + (have ? '<em>In your kingdom · level ' + have.lvl + '</em>' : away ? '<em>On an adventure</em>' : fallen ? '<em>Back in ' + Math.ceil(fallen.t) + 's</em>' : '<button data-act="recruit" data-h="' + key + '" ' + (k.res.gold >= H2.gold ? "" : "disabled") + '>Recruit · ' + ICON.gold + H2.gold + '</button>') + '</div></div>'; }).join("") + '</div>'; }
     if (b.type === "altar") { if (!b.god) h += '<h4>Choose a god</h4>' + godPick(b); else { const G = K.GOD[b.god], cd = Math.ceil(k.pcd[b.god] || 0); h += '<p>' + godIcon(b.god) + ' <b>Blessing:</b> ' + esc(G.bless) + '</p><p><b>' + G.power + ':</b> ' + esc(G.pdesc) + '</p><div class="row"><button class="primary" data-act="power" data-g="' + b.god + '" ' + (cd > 0 ? "disabled" : "") + '>' + (cd > 0 ? "Ready in " + cd + "s" : "Call " + G.power) + '</button></div>'; } }
     if (b.type === "market") { if (K.econ) h += K.econ.marketHtml(S, k); h += '<h4>Swap 100 for 50</h4><div class="trade">' + K.RES.map(a => K.RES.filter(c => c !== a).map(c => '<button data-act="trade" data-a="' + a + '" data-c="' + c + '" ' + (k.res[a] >= 100 ? "" : "disabled") + '>' + ICON[a] + '100 → ' + ICON[c] + '50</button>').join("")).join("") + '</div>'; }
@@ -264,6 +265,7 @@
       if (!c.ok) { toast(c.why, "bad"); return; } if (!K.afford(S.k[0], D.cost)) { toast("Not enough " + Object.keys(D.cost).find(r => S.k[0].res[r] < D.cost[r]) + "!", "bad"); return; }
       const r = run({ a: "place", t: ui.place, x, y }); if (!r) { ui.ghost = touch ? null : ui.ghost; if (!K.afford(S.k[0], D.cost) || ui.place === "altar" || ui.place === "herohall" || ui.place === "castle") stopPlacing(); else hint(); } return; }
     const o = pick(w);
+    if (ui.walk && K.walk.tap(S, ui, w, o)) return;
     if (ui.mode) { const m = ui.mode;
       if (m.kind === "attack") { if (o && o.f !== 0 && (o.type || o.hp > 0)) orderAttack(m.who, o); else toast("Tap an enemy or a monster lair.", "bad"); return; }
       if (m.kind === "patrol") { if (K.war.tapGroup(S, ui, w, null)) return; }
@@ -299,6 +301,8 @@
     const keys = new Set(); addEventListener("keydown", e => { if (!S || !$("game").classList.contains("on")) return; if (e.target.tagName === "INPUT") return;
       if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !$("modal").classList.contains("on")) { const r = run({ a: "horn" }); if (r) toast(r, "bad"); hud(); panel(true); return; }
       if ((e.key === "j" || e.key === "J") && !e.ctrlKey && !e.metaKey) { if ($("modal").classList.contains("on")) close(); else jobs(); return; }
+      if ((e.key === "k" || e.key === "K") && !e.ctrlKey && !e.metaKey && !$("modal").classList.contains("on")) { K.walk.toggle(); return; }
+      if ((e.key === "e" || e.key === "E" || e.key === "r" || e.key === "R") && ui.walk && !$("modal").classList.contains("on")) { K.walk.act(e.key === "r" || e.key === "R"); return; }
       if ((e.key === "g" || e.key === "G") && !e.ctrlKey && !e.metaKey && !$("modal").classList.contains("on")) { if (K.war.pickAll(S, ui)) { K.sfx("click"); hint(); panel(true); } else toast("You have no soldiers yet.", "bad"); return; }
       if (e.key === "Escape") { if (ui.place) stopPlacing(); else if (ui.boxMode) { ui.boxMode = false; hint(); } else if (ui.mode) { ui.mode = null; hint(); } else { ui.sel = 0; ui.group = []; hint(); panel(true); } }
       else if (e.key === " ") { e.preventDefault(); S.paused = !S.paused; hud(); } else if (e.key === "+" || e.key === "=") zoomAt(view.w / 2, view.h / 2, cam.z * 1.15); else if (e.key === "-") zoomAt(view.w / 2, view.h / 2, cam.z / 1.15);
@@ -316,13 +320,14 @@
   // ---------- loop ----------
   function frame(ts) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; if (!S || !$("game").classList.contains("on")) return;
-    const ks = K._keys; if (ks && ks.size) { const v = 600 * dt / cam.z; if (ks.has("a") || ks.has("arrowleft")) cam.x -= v; if (ks.has("d") || ks.has("arrowright")) cam.x += v; if (ks.has("w") || ks.has("arrowup")) cam.y -= v; if (ks.has("s") || ks.has("arrowdown")) cam.y += v; clampCam(); }
+    const ks = K._keys; if (ks && ks.size && !ui.walk) { const v = 600 * dt / cam.z; if (ks.has("a") || ks.has("arrowleft")) cam.x -= v; if (ks.has("d") || ks.has("arrowright")) cam.x += v; if (ks.has("w") || ks.has("arrowup")) cam.y -= v; if (ks.has("s") || ks.has("arrowdown")) cam.y += v; clampCam(); }
     if (K.net && K.net.guest) K.net.step(S, dt);   // a friend's screen: the host's game moves things, we only glide them
     else if (!S.paused && !S.over) { acc += dt * S.speed; let n = 0; while (acc >= 0.05 && n++ < 12) { K.step(S, 0.05); acc -= 0.05; } if (n >= 12) acc = 0; }
     if (S.over && !S.endShown) { S.endShown = true; ending(); }
     if (ui.target && Date.now() > ui.target.until) ui.target = null;
     K.render(S, cx, cam, view, ui, ts / 1000);
     if ((K._achT = (K._achT || 0) + dt) > 2) { K._achT = 0; K.ach && K.ach.check(S); }
+    K.walk && K.walk.frame(S, dt, ui, cam, view, K._keys);
     if ((hudT += dt) > 0.25) { hudT = 0; hud(); panel(false); K.drawMini(S, mcx, mini.width, cam, view); $("paused").hidden = !S.paused || $("modal").classList.contains("on"); }
     if ((saveT += dt) > 15) { saveT = 0; save(); }
   }

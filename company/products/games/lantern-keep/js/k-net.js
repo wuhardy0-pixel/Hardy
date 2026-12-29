@@ -65,7 +65,7 @@
     let map = ""; const t = S.map.t; if (!N.mapStr || N.mapN !== (S.dirtyN || 0)) { N.mapStr = Array.from(t).join(""); N.mapN = S.dirtyN || 0; } map = N.mapStr;
     return { t: r1(S.time), wn: S.waveN, wt: r1(S.waveT), sp: S.speed, pz: !!S.paused, over: S.over, diff: S.diff, nid: S.nextId, map, landN: S.landN, lairs: S.stats.lairs, kills: S.stats.kills,
       k: S.k.map(k => ({ f: k.f, name: k.name, short: k.short, col: k.col, roof: k.roof, style: k.human || k.f === 0 ? "player" : k.style, alive: k.alive, human: !!k.human || k.f === 0, res: Object.fromEntries(Object.entries(k.res).map(([a, b]) => [a, r1(b)])),
-        rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts, heroes: k.heroes, look: k.look, bossKills: k.bossKills,
+        rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts, heroes: k.heroes, look: k.look, bossKills: k.bossKills, kcd: k.kcd, fest: k.fest, festS: k.festS, wq: k.wq,
         st: k.st && (k.human || k.f === 0) ? { mood: k.st.mood, rep: k.st.rep, tax: k.st.tax, loy: k.st.loy, court: k.st.court.map(c => ({ ...c, x: undefined })), flags: { company: k.st.flags.company, shrine: k.st.flags.shrine, council: k.st.flags.council }, spies: k.st.spies, ops: k.st.ops, captured: k.st.captured, intel: k.st.intel, biz: k.st.biz, bizGold: k.st.bizGold, loan: k.st.loan, lent: k.st.lent, contracts: k.st.contracts, mystery: k.st.mystery ? 1 : 0, exps: k.st.exps, items: k.st.items, spyWins: k.st.spyWins } : undefined })),
       prices: S.prices, mode: S.mode, sites: S.sites, spots: S.spots, trail: (!N.trailT || Date.now() - N.trailT > 3000) && K.life ? (N.trailT = Date.now(), K.life.pack(S.trail, 4)) : undefined,
       chron: (S.chron || []).slice(-60), chars: (S.chars || []).filter(c => c.f < 3 && c.f >= 0 && (c.notes.length || c.role === "advisor")).slice(-40).map(c => ({ id: c.id, f: c.f, role: c.role, name: c.name, opinion: c.opinion, notes: c.notes.slice(-1), alive: c.alive })),
@@ -73,7 +73,7 @@
       b: S.bld.map(b => ({ id: b.id, f: b.f, type: b.type, x: b.x, y: b.y, hp: Math.round(b.hp), maxhp: Math.round(b.maxhp), done: b.done, prog: r1(b.prog), q: b.q.map(q => ({ kind: q.kind, t: r1(q.t) })), workers: b.workers, want: b.want, lvl: b.lvl, up: b.up ? r1(b.up) : 0, god: b.god, vname: b.vname, noRes: b.noRes ? r1(b.noRes) : 0, fl: b.flooded ? 1 : 0 })),
       u: S.units.filter(u => u.hp > 0).map(u => { const o = { i: u.id, f: u.f, k: u.kind, x: r2(u.x), y: r2(u.y), h: Math.round(u.hp), m: Math.round(u.maxhp) };
         if (u.hero) { o.hero = u.hero; o.lvl = u.lvl; o.xp = Math.round(u.xp); o.pcd = r1(u.pcd); } if (u.rank) o.r = u.rank; if (u.working) o.w = 1; if (u.carry) o.c = u.carry; if (u.job) o.j = u.job;
-        if (u.face < 0) o.fc = -1; if (u.goal || u.path) o.mv = 1; if (u.swing > 0) o.s = 1; if (u.hitT > 0) o.ht = 1; if (u.boss) o.boss = 1; if (u.fly) o.fly = 1; if (u.order && u.f < 3) o.o = u.order; if (u.cd) o.cd = r1(u.cd); if (u.stun > 0) o.st = 1; if (u.stance) o.sn = u.stance; if (u.onWall) o.ow = 1; if (u.general) o.gen = u.general; else if (u.named) o.nm = u.named; return o; }),
+        if (u.face < 0) o.fc = -1; if (u.goal || u.path || u.walking) o.mv = 1; if (u.swing > 0) o.s = 1; if (u.hitT > 0) o.ht = 1; if (u.boss) o.boss = 1; if (u.fly) o.fly = 1; if (u.order && u.f < 3) o.o = u.order; if (u.cd) o.cd = r1(u.cd); if (u.stun > 0) o.st = 1; if (u.stance) o.sn = u.stance; if (u.onWall) o.ow = 1; if (u.general) o.gen = u.general; else if (u.named) o.nm = u.named; return o; }),
       s: S.shots.map(s => [s.kind, r2(s.x), r2(s.y), r2(s.tx), r2(s.ty)]),
       fx: fx.map(e => ({ kind: e.kind, x: r2(e.x), y: r2(e.y), life: e.life, r: e.r, text: e.text, res: e.res, f: e.f })),
       msgs: S.msgs.slice(-20).map(m => ({ n: m.n, text: m.text, kind: m.kind, f: m.f })) };
@@ -88,7 +88,7 @@
     try { sessionStorage.setItem(SEAT, JSON.stringify({ code, token: r.token })); } catch (e) {}
     $("netErr") && ($("netErr").textContent = "Joining " + r.host + "'s game…"); guestLoop();
   }
-  N.send = c => { const me = N.seat, sw = t => t === me ? 0 : t === 0 ? me : t; if (c && c.a === "spy" && c.t !== undefined) c = { ...c, t: sw(+c.t) }; if (c && c.a === "gift") c = { ...c, to: sw(+c.to) }; N.out.push(c); }; // kingdom numbers are turned round on a friend's screen
+  N.send = c => { const me = N.seat, sw = t => t === me ? 0 : t === 0 ? me : t; if (c && c.a === "spy" && c.t !== undefined) c = { ...c, t: sw(+c.t) }; if (c && c.a === "gift") c = { ...c, to: sw(+c.to) }; if (c && c.a === "king" && c.t !== undefined) c = { ...c, t: sw(+c.t) }; N.out.push(c); }; // kingdom numbers are turned round on a friend's screen
   function guestLoop() {
     clearTimeout(N.timer); if (!N.guest) return; N.timer = setTimeout(guestLoop, 200);
     if (N.busy) return; N.busy = true; const cmds = N.out.splice(0, 40);
