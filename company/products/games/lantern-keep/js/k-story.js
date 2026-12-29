@@ -469,7 +469,7 @@
     S.k.forEach(k => { if (k.st) { k.st.cr = null; if (k.st.flags) k.st.flags.tribute = 0; } });
     for (const k of S.k) if (k.alive && human(S, k.f)) say(S, k.f, C.name + " is over.", "good", k.f);
     chron(S, undefined, C.name + " came to an end.", "scroll"); }
-  function win(S, f, how) { if (S.over) return; S.over = { win: f === 0, winner: f, how }; chron(S, f, S.k[f].name + " won: " + K.WINS[how].name + "!", "crown"); }
+  function win(S, f, how) { if (S.over || S.mode === "surv") return;   /* survival only ends when the players' castles fall */ S.over = { win: f === 0, winner: f, how }; chron(S, f, S.k[f].name + " won: " + K.WINS[how].name + "!", "crown"); }
   // test hooks
   K.story.open = (S, f, id) => { init(S); return open(S, f, id); };
   K.story.startCrisis = (S, id) => { init(S); if (S.crisis) endCrisis(S); S.crisesDone.push(id); S.crisis = { id, t: CR[id].len }; CR[id].start(S); for (const k of S.k) if (k.alive) { if (human(S, k.f)) openCrisis(S, k.f, id); else if (CR[id].ai) CR[id].ai(S, k.f); } };

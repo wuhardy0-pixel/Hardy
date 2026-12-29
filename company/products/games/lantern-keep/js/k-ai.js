@@ -91,7 +91,7 @@
     if (ai.attacking) {
       const tgt = K.get(S, ai.attacking.tid), left = army.filter(u => u.order && u.order.type === "attack");
       if (!tgt || tgt.dead || !left.length || strength(left) < ai.attacking.str * 0.35 || (ai.attacking.f < 3 && K.peace && K.peace(S, f, ai.attacking.f))) {
-        army.forEach(u => { u.order = { type: "defend" }; }); if (tgt && !tgt.dead && ai.attacking.f === 0 && left.length) K.msg(S, k.short + "'s army is retreating!", "good");
+        army.forEach(u => { u.order = { type: "defend" }; u.stance = ""; }); if (tgt && !tgt.dead && ai.attacking.f === 0 && left.length) K.msg(S, k.short + "'s army is retreating!", "good");
         ai.attacking = null; ai.atkCd = raider ? 60 : 100;
       }
       return;
@@ -108,7 +108,7 @@
       const need = S.diff === "hard" ? 1.15 : S.diff === "easy" ? 1.6 : 1.3;
       if (best && bestR > need) {
         const go = raider ? army : army.filter((u, i) => i % 4 !== 0); // the builder keeps a quarter at home
-        go.forEach(u => { u.order = { type: "attack", tid: best.ec.id }; }); ai.attacking = { tid: best.ec.id, f: best.e.f, str: strength(go) };
+        go.forEach(u => { u.order = { type: "attack", tid: best.ec.id }; u.stance = "agg"; });   /* stage 5: attackers charge */ ai.attacking = { tid: best.ec.id, f: best.e.f, str: strength(go) };
         if (best.e.f === 0) { K.msg(S, k.name + " is marching on your kingdom with " + go.length + " soldiers!", "bad"); K.sfx && K.sfx("horn"); }
         else K.msg(S, k.short + " is attacking " + best.e.short + "!");
         return;

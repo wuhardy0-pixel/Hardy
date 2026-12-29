@@ -104,6 +104,7 @@
           else { c.fillStyle = "#c98a3d"; c.beginPath(); c.ellipse(x, cy + 1, 5.5, 3, 0, 0, 7); c.fill(); c.fillStyle = "#e9c75b"; for (let i = -1; i <= 1; i++) c.fillRect(x + i * 3 - 1, cy - 4, 2, 4); } }
         else if (u.job) { c.fillStyle = "#8a5a33"; c.fillRect(x + 4, y - 2 + bob, 2, 7); } } }
     c.globalAlpha = 1;
+    K.war && S.units && K.war.drawU(c, S, u, x, y, t);
     if (u.rank) { c.font = "bold 9px system-ui, sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd34d"; c.strokeStyle = "#0008"; c.lineWidth = 2; const st = "★".repeat(u.rank); c.strokeText(st, x, y - 19); c.fillText(st, x, y - 19); }
     if (u.f < 3 && k.hornT > 0 && u.kind !== "villager") { c.strokeStyle = "rgba(255,120,60," + (0.35 + Math.sin(t * 10) * 0.2) + ")"; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y + 7, 9, 3.5, 0, 0, 7); c.stroke(); }
     if (u.hp < u.maxhp && u.kind !== "villager") { const w = u.boss ? 34 : u.hero ? 24 : 14; c.fillStyle = "#0007"; c.fillRect(x - w / 2, y - (u.boss ? 34 : u.hero ? 34 : 16), w, 3); c.fillStyle = u.f === 3 ? "#e0433a" : "#7fd36b"; c.fillRect(x - w / 2, y - (u.boss ? 34 : u.hero ? 34 : 16), w * u.hp / u.maxhp, 3); }
@@ -175,6 +176,7 @@
     if (ui.sel) { const o = K.get(S, ui.sel); if (o && !o.dead && (o.hp > 0)) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath();
       if (o.type) { const s = B[o.type].size * TILE; c.rect(o.x * TILE - 2, o.y * TILE - 2, s + 4, s + 4); if (B[o.type].range) { c.moveTo((o.x + B[o.type].size / 2 + B[o.type].range) * TILE, (o.y + B[o.type].size / 2) * TILE); c.arc((o.x + B[o.type].size / 2) * TILE, (o.y + B[o.type].size / 2) * TILE, B[o.type].range * TILE, 0, 7); } }
       else c.ellipse(o.x * TILE, o.y * TILE + 6, 14, 6, 0, 0, 7); c.stroke(); c.setLineDash([]); } }
+    K.war && K.war.drawSel(S, c, ui, t);
     if (ui.target) { c.strokeStyle = "#e0433a"; c.lineWidth = 3; c.beginPath(); c.arc(ui.target.x * TILE, ui.target.y * TILE, 14 + Math.sin(t * 8) * 3, 0, 7); c.stroke(); }
     // shots
     for (const s of S.shots) { const x = s.x * TILE, y = s.y * TILE;
@@ -193,12 +195,14 @@
       else if (e.kind === "shout") { c.font = "bold 11px system-ui, sans-serif"; c.textAlign = "center"; const w = c.measureText(e.text).width + 8, yy = y - 26 - p * 10; c.globalAlpha = Math.min(1, (1 - p) * 2); c.fillStyle = "#fff"; c.strokeStyle = "#22325e"; c.lineWidth = 1.5; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy - 10, w, 14, 6) : c.rect(x - w / 2, yy - 10, w, 14); c.fill(); c.stroke(); c.fillStyle = "#22325e"; c.fillText(e.text, x, yy + 1); }
       else if (e.kind === "heal") { c.fillStyle = "#7fd36b"; c.fillRect(x - 1.5, y - 14 - p * 10, 3, 8); c.fillRect(x - 4, y - 11.5 - p * 10, 8, 3); }
       else if (e.kind === "alarm") { c.globalAlpha = 1 - p * 0.6; const pu = (e.t * 3) % 1; c.strokeStyle = "#ff4d4d"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 14 + pu * 40, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fillStyle = "#c62828"; c.fill(); c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = "bold 20px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("!", x, y + 7); }
+      else if (e.kind === "spark") { c.strokeStyle = "#fff3a6"; c.lineWidth = 2; for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.x * 7, r1 = 2 + p * 4, r2 = 5 + p * 9; c.beginPath(); c.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); c.stroke(); } c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 3 * (1 - p), 0, 7); c.fill(); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
     K.life && K.life.drawLife(S, c, x0, y0, x1, y1, t); K.life && K.life.drawFog(S, c);
     c.setTransform(1, 0, 0, 1, 0, 0);
     K.life && K.life.drawNight(S, c, view, cam, t);
     K.story && K.story.drawSky(S, c, view, t);
+    K.war && K.war.drawBox(c, ui, view);
   };
 
   K.iconB = function (type) { const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);

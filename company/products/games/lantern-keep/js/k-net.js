@@ -19,19 +19,19 @@
     const ui = K.ui; const params = new URLSearchParams(location.search); const code = (params.get("join") || "").toUpperCase();
     ui.modal('<h2>Play with friends</h2><p class="sub">One person hosts the game. Friends join with the code and each rules one of the rival kingdoms. The computer plays any kingdom nobody takes.</p>'
       + '<label class="fld">Your name <input id="nmIn" maxlength="16" value="' + esc(myName()) + '" placeholder="e.g. Hardy"></label>'
-      + '<h4>Host a game</h4><div class="row">' + Object.entries(K.DIFF).map(([k, d]) => '<button data-host="' + k + '">' + d.name + '</button>').join("") + '</div>'
+      + '<h4>Host a game</h4><label class="fld chk"><input type="checkbox" id="survIn"> <b>Survive together</b> — everyone on the same side against endless monsters</label><div class="row">' + Object.entries(K.DIFF).map(([k, d]) => '<button data-host="' + k + '">' + d.name + '</button>').join("") + '</div>'
       + '<h4>Join a friend</h4><div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" value="' + esc(code) + '" style="text-transform:uppercase;width:7em;font-size:20px;letter-spacing:3px;text-align:center"><button class="primary" id="joinGo">Join</button></div><p class="sub" id="netErr"></p>',
       [["Back", ui.close]]);
     const nm = () => { const v = ($("nmIn").value || "").trim().slice(0, 16); try { localStorage.setItem(NAME, v); } catch (e) {} return v; };
-    document.querySelectorAll("[data-host]").forEach(b => b.onclick = () => hostGame(b.dataset.host, nm()).catch(e => { $("netErr").textContent = e.message; }));
+    document.querySelectorAll("[data-host]").forEach(b => b.onclick = () => hostGame(b.dataset.host, nm(), $("survIn") && $("survIn").checked).catch(e => { $("netErr").textContent = e.message; }));
     $("joinGo").onclick = () => joinGame($("codeIn").value, nm()).catch(e => { $("netErr").textContent = e.message; });
     $("codeIn").onkeydown = e => { if (e.key === "Enter") $("joinGo").click(); };
   };
 
   // ---------------- host ----------------
-  async function hostGame(diff, name) {
+  async function hostGame(diff, name, surv) {
     const r = await post("new", { name }); N.host = true; N.guest = false; N.code = r.code; N.token = r.token; N.name = r.name; N.seats = []; N.known = {};
-    const S = K.newGame(diff); S.mp = true; S.k[0].name = r.name + "'s kingdom"; S.k[0].short = r.name;
+    const S = K.newGame(diff); S.mp = true; if (surv && K.war) K.war.survival(S); S.k[0].name = r.name + "'s kingdom"; S.k[0].short = r.name;
     K.ui.close(); K.ui.start(S); S.paused = true; roomBar(); hostLoop(); lobby(true);
   }
   function hostLoop() {
@@ -67,13 +67,13 @@
       k: S.k.map(k => ({ f: k.f, name: k.name, short: k.short, col: k.col, roof: k.roof, style: k.human || k.f === 0 ? "player" : k.style, alive: k.alive, human: !!k.human || k.f === 0, res: Object.fromEntries(Object.entries(k.res).map(([a, b]) => [a, r1(b)])),
         rate: (k.real || k.rate) && Object.fromEntries(Object.entries(k.real || k.rate).map(([a, b]) => [a, r2(b)])), pop: k.pop, cap: k.cap, idle: k.idle, pcd: k.pcd, hornT: r1(k.hornT || 0), hornCd: r1(k.hornCd || 0), castle: k.castle, armyOrder: k.armyOrder, fallen: k.fallen, stage: k.stage || 0, arts: k.arts, heroes: k.heroes, look: k.look, bossKills: k.bossKills,
         st: k.st && (k.human || k.f === 0) ? { mood: k.st.mood, rep: k.st.rep, tax: k.st.tax, loy: k.st.loy, court: k.st.court.map(c => ({ ...c, x: undefined })), flags: { company: k.st.flags.company, shrine: k.st.flags.shrine, council: k.st.flags.council }, spies: k.st.spies, ops: k.st.ops, captured: k.st.captured, intel: k.st.intel, biz: k.st.biz, bizGold: k.st.bizGold, loan: k.st.loan, lent: k.st.lent, contracts: k.st.contracts, mystery: k.st.mystery ? 1 : 0, exps: k.st.exps, items: k.st.items, spyWins: k.st.spyWins } : undefined })),
-      prices: S.prices, sites: S.sites, spots: S.spots, trail: (!N.trailT || Date.now() - N.trailT > 3000) && K.life ? (N.trailT = Date.now(), K.life.pack(S.trail, 4)) : undefined,
+      prices: S.prices, mode: S.mode, sites: S.sites, spots: S.spots, trail: (!N.trailT || Date.now() - N.trailT > 3000) && K.life ? (N.trailT = Date.now(), K.life.pack(S.trail, 4)) : undefined,
       chron: (S.chron || []).slice(-60), chars: (S.chars || []).filter(c => c.f < 3 && c.f >= 0 && (c.notes.length || c.role === "advisor")).slice(-40).map(c => ({ id: c.id, f: c.f, role: c.role, name: c.name, opinion: c.opinion, notes: c.notes.slice(-1), alive: c.alive })),
       crisis: S.crisis ? { id: S.crisis.id, t: r1(S.crisis.t) } : null, pact: S.pact, routes: S.routes, truceT: S.truceT, crisesDone: S.crisesDone,
       b: S.bld.map(b => ({ id: b.id, f: b.f, type: b.type, x: b.x, y: b.y, hp: Math.round(b.hp), maxhp: Math.round(b.maxhp), done: b.done, prog: r1(b.prog), q: b.q.map(q => ({ kind: q.kind, t: r1(q.t) })), workers: b.workers, want: b.want, lvl: b.lvl, up: b.up ? r1(b.up) : 0, god: b.god, vname: b.vname, noRes: b.noRes ? r1(b.noRes) : 0, fl: b.flooded ? 1 : 0 })),
       u: S.units.filter(u => u.hp > 0).map(u => { const o = { i: u.id, f: u.f, k: u.kind, x: r2(u.x), y: r2(u.y), h: Math.round(u.hp), m: Math.round(u.maxhp) };
         if (u.hero) { o.hero = u.hero; o.lvl = u.lvl; o.xp = Math.round(u.xp); o.pcd = r1(u.pcd); } if (u.rank) o.r = u.rank; if (u.working) o.w = 1; if (u.carry) o.c = u.carry; if (u.job) o.j = u.job;
-        if (u.face < 0) o.fc = -1; if (u.goal || u.path) o.mv = 1; if (u.swing > 0) o.s = 1; if (u.hitT > 0) o.ht = 1; if (u.boss) o.boss = 1; if (u.fly) o.fly = 1; if (u.order && u.f < 3) o.o = u.order; if (u.cd) o.cd = r1(u.cd); if (u.stun > 0) o.st = 1; if (u.general) o.gen = u.general; else if (u.named) o.nm = u.named; return o; }),
+        if (u.face < 0) o.fc = -1; if (u.goal || u.path) o.mv = 1; if (u.swing > 0) o.s = 1; if (u.hitT > 0) o.ht = 1; if (u.boss) o.boss = 1; if (u.fly) o.fly = 1; if (u.order && u.f < 3) o.o = u.order; if (u.cd) o.cd = r1(u.cd); if (u.stun > 0) o.st = 1; if (u.stance) o.sn = u.stance; if (u.onWall) o.ow = 1; if (u.general) o.gen = u.general; else if (u.named) o.nm = u.named; return o; }),
       s: S.shots.map(s => [s.kind, r2(s.x), r2(s.y), r2(s.tx), r2(s.ty)]),
       fx: fx.map(e => ({ kind: e.kind, x: r2(e.x), y: r2(e.y), life: e.life, r: e.r, text: e.text, res: e.res, f: e.f })),
       msgs: S.msgs.slice(-20).map(m => ({ n: m.n, text: m.text, kind: m.kind, f: m.f })) };
@@ -88,7 +88,7 @@
     try { sessionStorage.setItem(SEAT, JSON.stringify({ code, token: r.token })); } catch (e) {}
     $("netErr") && ($("netErr").textContent = "Joining " + r.host + "'s game…"); guestLoop();
   }
-  N.send = c => { if (c && c.a === "spy" && c.t !== undefined) { const me = N.seat, t = +c.t; c = { ...c, t: t === me ? 0 : t === 0 ? me : t }; } N.out.push(c); }; // kingdom numbers are turned round on a friend's screen
+  N.send = c => { const me = N.seat, sw = t => t === me ? 0 : t === 0 ? me : t; if (c && c.a === "spy" && c.t !== undefined) c = { ...c, t: sw(+c.t) }; if (c && c.a === "gift") c = { ...c, to: sw(+c.to) }; N.out.push(c); }; // kingdom numbers are turned round on a friend's screen
   function guestLoop() {
     clearTimeout(N.timer); if (!N.guest) return; N.timer = setTimeout(guestLoop, 200);
     if (N.busy) return; N.busy = true; const cmds = N.out.splice(0, 40);
@@ -109,13 +109,13 @@
     S.landN = [0, 1, 2, 3].map(f => (sn.landN || [])[m(f)] || 0);
     S.bld = sn.b.map(b => ({ ...b, f: b.f >= 0 && b.f < 3 ? m(b.f) : b.f, cd: 0, flooded: b.fl }));
     const mf = f => f === undefined || f === null || f < 0 || f > 2 ? f : m(f);
-    S.prices = sn.prices; if (sn.trail && K.life) S.trail = K.life.unpack(sn.trail, 4); S.spots = (sn.spots || []).map(z => ({ ...z, done: z.done ? m(z.done - 1) + 1 : 0 })); S.sites = (sn.sites || []).map(z => ({ ...z, cleared: z.cleared ? m(z.cleared - 1) + 1 : 0 })); const st0 = S.k[0] && S.k[0].st; if (st0) { // kingdom numbers inside the friend's court info are turned round too
+    S.prices = sn.prices; S.mode = sn.mode; if (sn.trail && K.life) S.trail = K.life.unpack(sn.trail, 4); S.spots = (sn.spots || []).map(z => ({ ...z, done: z.done ? m(z.done - 1) + 1 : 0 })); S.sites = (sn.sites || []).map(z => ({ ...z, cleared: z.cleared ? m(z.cleared - 1) + 1 : 0 })); const st0 = S.k[0] && S.k[0].st; if (st0) { // kingdom numbers inside the friend's court info are turned round too
       if (st0.intel) { const o = {}; for (const key in st0.intel) o[mf(+key)] = st0.intel[key]; st0.intel = o; } (st0.ops || []).forEach(o => { o.tf = mf(o.tf); }); (st0.captured || []).forEach(c => { c.by = mf(c.by); }); (st0.lent || []).forEach(l => { l.to = mf(l.to); }); (st0.spies || []).forEach(sp => { if (sp.tf !== undefined) sp.tf = mf(sp.tf); }); }
     S.chron = (sn.chron || []).map(e => ({ ...e, f: mf(e.f) })); S.chars = (sn.chars || []).map(c => ({ ...c, f: mf(c.f) })); S.crisis = sn.crisis; S.truceT = sn.truceT; S.crisesDone = sn.crisesDone || [];
     const rk = o => { const r = {}; for (const key in o || {}) { const [a, b] = key.split("-").map(Number), x = mf(a), y = mf(b); r[x < y ? x + "-" + y : y + "-" + x] = o[key]; } return r; }; S.pact = rk(sn.pact); S.routes = rk(sn.routes);
     const old = new Map(S.units.map(u => [u.id, u]));
     S.units = sn.u.map(o => { const p = old.get(o.i), u = { id: o.i, f: o.f >= 0 && o.f < 3 ? m(o.f) : o.f, kind: o.k, hp: o.h, maxhp: o.m, hero: o.hero, lvl: o.lvl, xp: o.xp, pcd: o.pcd, rank: o.r || 0, working: !!o.w, carry: o.c || null, job: o.j || 0,
-        face: o.fc || 1, goal: o.mv ? {} : null, path: null, swing: o.s ? 0.2 : 0, hitT: o.ht ? 0.15 : 0, boss: o.boss, fly: o.fly, order: o.o, cd: o.cd || 0, rate: 1, stun: o.st ? 1 : 0, general: o.gen, named: o.nm };
+        face: o.fc || 1, goal: o.mv ? {} : null, path: null, swing: o.s ? 0.2 : 0, hitT: o.ht ? 0.15 : 0, boss: o.boss, fly: o.fly, order: o.o, cd: o.cd || 0, rate: 1, stun: o.st ? 1 : 0, general: o.gen, named: o.nm, stance: o.sn || "", onWall: o.ow || 0 };
       const D = (u.hero ? K.HERO[u.hero] : K.U[u.kind] || K.M[u.kind]) || {}; u.dmg = D.dmg; u.range = D.range; u.speed = D.speed; u.armor = D.armor;
       if (p) { u.x = p.x; u.y = p.y; } else { u.x = o.x; u.y = o.y; } u.nx = o.x; u.ny = o.y; u.lerp = 0; return u; });
     S.shots = sn.s.map(([kind, x, y, tx, ty]) => ({ kind, x, y, tx, ty, sp: kind === "rock" ? 7 : kind === "fire" ? 8 : 12 }));

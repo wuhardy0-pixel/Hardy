@@ -140,6 +140,7 @@
   // ---------------- damage, death ----------------
   function hurt(S, v, dmg, byF, by) {
     if (v.hp <= 0 || v.dead) return; let d = dmg; if (v.armor && !(by && (by.hero === "mage" || by.kind === "mage"))) d *= 1 - v.armor;
+    if (!v.type && K.war) { if (v.onWall) d *= K.war.WALL_ARMOR; if (v.stance === "def") d *= K.war.DEF_ARMOR; }
     v.hp -= d; v.hitT = 0.15; if (v.type) v.lastHitBy = byF; else v.lastHitBy = byF;
     if (v.hp <= 0) { if (v.type) kill(S, v); else { v.hp = 0; v.killedBy = byF; if (v.boss && byF >= 0 && byF < 3 && S.k[byF]) S.k[byF].bossKills = (S.k[byF].bossKills || 0) + 1; if (by && by.hero) { by.xp += (v.boss ? 120 : v.f === 3 ? 10 : 15) * (K.adv ? K.adv.xpMul(S, by) : 1); levelCheck(S, by); if (by.hero === "ranger" && v.f === 3) S.k[by.f].res.gold += 3; } else if (by && U[by.kind] && by.kind !== "villager" && by.hp > 0) rankUp(S, by); } }
   }
@@ -157,7 +158,8 @@
       const by = b.lastHitBy, who = by === 3 ? " to the monsters!" : by >= 0 && by < 3 ? " to " + S.k[by].short + "!" : "!";
       for (let o = 0; o < 3; o++) if (human(S, o)) msg(S, o === b.f ? "Your castle has fallen…" : k.name + " has fallen" + (o === by ? " to your army!" : who), o === b.f ? "bad" : o === by ? "good" : "", o);
       if (by >= 0 && by < 3 && by !== b.f && S.k[by].alive) { K.RES.forEach(r => { S.k[by].res[r] += Math.floor(k.res[r] * 0.5); }); }
-      if (!S.mp) { if (b.f === 0) S.over = { win: false, winner: -1 }; else if (S.k[0].alive && !S.k[1].alive && !S.k[2].alive) S.over = { win: true, winner: 0 }; }
+      if (S.mode === "surv") { if (![0, 1, 2].some(f => S.k[f].alive && human(S, f))) S.over = { win: false, winner: -1, surv: S.waveN - 1 }; }
+      else if (!S.mp) { if (b.f === 0) S.over = { win: false, winner: -1 }; else if (S.k[0].alive && !S.k[1].alive && !S.k[2].alive) S.over = { win: true, winner: 0 }; }
       else { const alive = S.k.filter(x => x.alive), hum = alive.filter(x => human(S, x.f)); // multiplayer: the game goes on until one kingdom is left (or no player is)
         if (alive.length === 1) S.over = { win: alive[0].f === 0, winner: alive[0].f }; else if (!hum.length) S.over = { win: false, winner: -1 }; }
     } else if (!quiet && b.type !== "wall" && human(S, b.f) && (K.story && K.story.lostBuilding(S, b), true)) msg(S, "Your " + B[b.type].name.toLowerCase() + " was destroyed!", "bad", b.f);
@@ -288,31 +290,36 @@
           else { if (!tb || tb.dead) { const kk = S.k[u.home] && S.k[u.home].alive ? u.home : [0, 1, 2].find(i => S.k[i].alive); const nb = kk === undefined ? null : nearestBld(S, u, b => b.f === kk); u.tb = nb ? nb.id : 0; }
             u.tgt = u.tb; }
         } else {
-          const home = get(S, k.castle), hc = home ? cen(home) : { x: u.x, y: u.y };
+          const home = get(S, k.castle), hc = home ? cen(home) : { x: u.x, y: u.y }, st = u.stance || "";
+          if (K.war) K.war.think(S, u);   /* stage 5: archers next to walls and towers */
           const at = o.type === "attack" ? get(S, o.tid) : null; if (o.type === "attack" && (!at || at.dead || at.hp <= 0)) { u.order = { type: "defend" }; }
-          const R = o.type === "move" ? 2.5 : 6; const v = pickTarget(S, u, u.range > 2 ? Math.max(R, u.range + 0.5) : R);
+          const rng = u.range + (u.onWall ? K.war.WALL_RANGE : 0), R = o.type === "move" ? 2.5 : st === "def" ? 3.2 : st === "agg" ? 9 : 6; let v = pickTarget(S, u, rng > 2 ? Math.max(R, rng + 0.5) : R);
+          /* holding a spot or on patrol: only chase enemies close to the spot / the route (defensive: very close, aggressive: far) */
+          if (v && (u.order.type === "hold" || u.order.type === "patrol")) { const leash = (st === "def" ? 2.5 : st === "agg" ? 12 : 6) + (rng > 2 ? rng : 0), dd = u.order.type === "hold" ? Math.hypot(v.x - u.order.x, v.y - u.order.y) : K.war.segDist(v, u.order); if (dd > leash) v = null; }
           const inLand = v && (S.own[K.idx(Math.floor(v.x), Math.floor(v.y))] === u.f || Math.hypot(v.x - hc.x, v.y - hc.y) < 12);
-          if (v && (u.order.type !== "defend" || inLand || dist(u, v) < 3)) u.tgt = v.id;
+          if (v && (u.order.type !== "defend" || inLand || st === "agg" || dist(u, v) < 3)) u.tgt = v.id;
           else if (u.order.type === "defend") { // go to threats in our land, otherwise stand near the rally point
             const threat = S.units.find(e => e.f !== u.f && e.hp > 0 && e.kind !== "villager" && !(e.f < 3 && K.peace && K.peace(S, u.f, e.f)) && S.own[K.idx(Math.floor(e.x), Math.floor(e.y))] === u.f);
             if (threat) u.tgt = threat.id; else { u.tgt = 0; const rp = k.rally || hc; if (Math.hypot(u.x - rp.x, u.y - rp.y) > 3.5) u.goal = { x: rp.x + (rnd() - .5) * 4, y: rp.y + 2 + (rnd() - .5) * 3 }; }
           } else if (u.order.type === "attack") { const t2 = get(S, u.order.tid); if (t2) { const nb = t2.type ? null : null; u.tgt = t2.id; const eb = nearestBld(S, u, b => b.f !== u.f && b.f < 4 && b.f !== -1 && (b.f === t2.f), 3); if (eb && t2.type) u.tgt = eb.id; } }
           else if (u.order.type === "move") { u.tgt = 0; if (Math.hypot(u.x - o.x, u.y - o.y) > 1.2) u.goal = { x: o.x, y: o.y }; else u.order = { type: "hold", x: o.x, y: o.y }; }
-          else if (u.order.type === "hold") { u.tgt = 0; if (Math.hypot(u.x - o.x, u.y - o.y) > 2) u.goal = { x: o.x, y: o.y }; }
+          else if (u.order.type === "hold") { u.tgt = 0; if (Math.hypot(u.x - o.x, u.y - o.y) > (u.onWall || st === "def" ? 0.5 : 2)) u.goal = { x: o.x, y: o.y }; }
+          else if (u.order.type === "patrol") { u.tgt = 0; const px = o.leg ? o.bx : o.ax, py = o.leg ? o.by : o.ay; if (Math.hypot(u.x - px, u.y - py) < 0.9) o.leg = o.leg ? 0 : 1; u.goal = o.leg ? { x: o.bx, y: o.by } : { x: o.ax, y: o.ay }; }
         }
         // AI heroes use their power by themselves
         if (u.hero && u.f !== 0 && u.pcd <= 0) K.heroPower(S, u);
       }
       const t = u.tgt ? get(S, u.tgt) : null;
       if (t && !t.dead && t.hp > 0) {
-        const tc = t.type ? cen(t) : t, reach = u.range + (t.type ? B[t.type].size / 2 : 0.3), d = Math.hypot(tc.x - u.x, tc.y - u.y);
+        const tc = t.type ? cen(t) : t, reach = u.range + (u.onWall ? K.war.WALL_RANGE : 0) + (t.type ? B[t.type].size / 2 : 0.3), d = Math.hypot(tc.x - u.x, tc.y - u.y);
         if (d <= reach) { u.path = null; if (u.cd <= 0) { u.cd = 1 / u.rate; let dm = u.dmg; if (!u.hero && u.f !== 3 && S.units.some(h => h.hero === "knight" && h.f === u.f && Math.abs(h.x - u.x) < 3 && Math.abs(h.y - u.y) < 3)) dm *= 1.2;
             if (u.f < 3 && S.k[u.f].hornT > 0) dm *= K.HORN.dmg;
             if (UD && UD.vsBig && !t.type && (t.boss || t.kind === "knight" || t.kind === "rider" || t.kind === "catapult" || t.hero || t.maxhp >= 400)) dm *= UD.vsBig;
-            if (UD && UD.vsBld && t.type) dm *= UD.vsBld;
+            if (UD && UD.vsBld && t.type) dm *= UD.vsBld * (K.war && K.war.FORT[t.type] ? K.war.FORT_DMG : 1);   /* catapults: walls, towers and castles even more */
+            if (u.stance === "agg") dm *= K.war.AGG_DMG;
             const shoot = u.hero ? K.HERO[u.hero].shoots : (U[u.kind] || {}).shoots || (M[u.kind] && M[u.kind].splash);
             if (shoot) S.shots.push({ kind: u.hero === "mage" || u.kind === "mage" ? "bolt" : u.kind === "catapult" ? "rock" : u.kind === "wyrm" || u.kind === "dragon" ? "fire" : "arrow", x: u.x, y: u.y - 0.3, tx: tc.x, ty: tc.y, tid: u.kind === "catapult" ? 0 : t.id, sp: u.kind === "wyrm" ? 8 : u.kind === "catapult" ? 7 : 12, f: u.f, src: u.id, dmg: dm, aoe: (M[u.kind] && M[u.kind].splash) || (UD && UD.aoe), bldMul: UD && UD.vsBld });
-            else { hurt(S, t, dm, u.f, u); u.swing = 0.2; } } }
+            else { hurt(S, t, dm, u.f, u); u.swing = 0.2; if (!t.type && rnd() < 0.4) S.fx.push({ kind: "spark", x: (u.x + tc.x) / 2, y: (u.y + tc.y) / 2 - 0.35, t: 0, life: 0.35 }); } } }
         else moveTo(S, u, tc.x, tc.y, dt);
       } else if (u.goal) moveTo(S, u, u.goal.x, u.goal.y, dt);
       if (u.swing) u.swing = Math.max(0, u.swing - dt);
@@ -381,8 +388,9 @@
       const t = s.tid ? get(S, s.tid) : null; if (t && !t.dead && t.hp > 0) { const c = t.type ? cen(t) : t; s.tx = c.x; s.ty = c.y; }
       const d = Math.hypot(s.tx - s.x, s.ty - s.y), m = s.sp * dt;
       if (d <= m) { s.done = true;
-        if (s.aoe) { S.units.forEach(v => { if (v.f !== s.f && v.hp > 0 && Math.hypot(v.x - s.tx, v.y - s.ty) <= s.aoe) hurt(S, v, s.dmg, s.f, get(S, s.src)); });
-          if (s.kind !== "arrow") S.bld.forEach(b => { if (b.f !== s.f && !b.dead) { const c = cen(b); if (Math.hypot(c.x - s.tx, c.y - s.ty) <= s.aoe + B[b.type].size / 2) hurt(S, b, s.bldMul ? s.dmg : s.dmg * 0.6, s.f, null); } });
+        const ally = f2 => f2 < 3 && s.f < 3 && K.peace && K.peace(S, s.f, f2);   /* splash never hurts friends at peace */
+        if (s.aoe) { S.units.forEach(v => { if (v.f !== s.f && !ally(v.f) && v.hp > 0 && Math.hypot(v.x - s.tx, v.y - s.ty) <= s.aoe) hurt(S, v, s.dmg, s.f, get(S, s.src)); });
+          if (s.kind !== "arrow") S.bld.forEach(b => { if (b.f !== s.f && !ally(b.f) && !b.dead) { const c = cen(b); if (Math.hypot(c.x - s.tx, c.y - s.ty) <= s.aoe + B[b.type].size / 2) hurt(S, b, s.bldMul ? s.dmg : s.dmg * 0.6, s.f, null); } });
           if (s.kind === "fireball" || s.kind === "fire" || s.kind === "rock") S.fx.push({ kind: "boom", x: s.tx, y: s.ty, t: 0, life: 0.5, r: s.aoe }); }
         else if (t && !t.dead && t.hp > 0) hurt(S, t, s.dmg, s.f, get(S, s.src));
       } else { s.x += (s.tx - s.x) / d * m; s.y += (s.ty - s.y) / d * m; }
@@ -399,12 +407,14 @@
     S.k.forEach(k => { if (!k.alive) return; const home = get(S, k.castle); if (!home) return; const hc = cen(home);
       let from; if (lairs.length) { const L = lairs.slice().sort((a, b) => Math.hypot(cen(a).x - hc.x, cen(a).y - hc.y) - Math.hypot(cen(b).x - hc.x, cen(b).y - hc.y))[0]; from = cen(L); }
       else { const e = [[2, hc.y], [W - 3, hc.y], [hc.x, 2], [hc.x, H - 3]].sort((a, b) => Math.hypot(a[0] - hc.x, a[1] - hc.y) - Math.hypot(b[0] - hc.x, b[1] - hc.y))[1]; from = { x: e[0], y: e[1] }; }
-      const many = Math.max(1, Math.round(list.length * D.mon * (lairs.length ? 1 : 0.8) * (S.bigWave || 1)));
-      for (let i = 0; i < many; i++) { const m = spawnUnit(S, 3, list[i % list.length], { x: from.x + (rnd() - .5) * 2, y: from.y + (rnd() - .5) * 2 }); m.home = k.f;
-        const hpMul = 1 + Math.max(0, n - 6) * 0.06; m.hp *= hpMul; m.maxhp *= hpMul; }
+      const wm = K.war ? K.war.waveMul(S, n) : { many: 1, hp: 1 }, extra = K.war ? K.war.waveExtra(S, n) : [];
+      const many = Math.max(1, Math.round(list.length * D.mon * (lairs.length ? 1 : 0.8) * (S.bigWave || 1) * wm.many));
+      for (let i = 0; i < many + extra.length; i++) { const m = spawnUnit(S, 3, i < many ? list[i % list.length] : extra[i - many], { x: from.x + (rnd() - .5) * 2, y: from.y + (rnd() - .5) * 2 }); m.home = k.f;
+        const hpMul = (1 + Math.max(0, n - 6) * 0.06) * wm.hp; m.hp *= hpMul; m.maxhp *= hpMul; }
     });
+    K.war && K.war.waveDone(S, n);
     msg(S, "Wave " + n + ": monsters are attacking every kingdom!", "warn"); K.sfx && K.sfx("horn");
-    S.bigWave = 0; S.stats.waves = n; S.waveN++; S.waveT = Math.max(55, K.WAVE_EVERY - n * 1.5); S.warned = false;
+    S.bigWave = 0; S.stats.waves = n; S.waveN++; S.waveT = (K.war && K.war.nextWave(S, n)) || Math.max(55, K.WAVE_EVERY - n * 1.5); S.warned = false;
   }
   // surprise raids: no countdown, a random kingdom, a random side
   function raidStep(S, dt, D) {
@@ -481,10 +491,11 @@
       case "horn": return K.warHorn(S, f);
       case "want": if (mineB && B[b.type].workers) { if (c.v === null || c.v === undefined) delete b.want; else b.want = Math.max(0, Math.min(B[b.type].workers, Math.round(+c.v) || 0)); k.jobT = 0; } return "";
       case "wantAuto": S.bld.forEach(x => { if (x.f === f) delete x.want; }); k.jobT = 0; return "";
-      case "army": { const o = ord(c.o); if (!o) return ""; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } k.armyOrder = o.type === "move" ? { type: "hold", x: o.x, y: o.y } : { type: "defend" };
+      case "army": { const o = ord(c.o); if (!o) return ""; if (S.mode === "surv" && o.type === "attack" && (get(S, o.tid) || {}).f < 3) return "In survival every kingdom is on your side."; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } k.armyOrder = o.type === "move" ? { type: "hold", x: o.x, y: o.y } : { type: "defend" };
         S.units.forEach(v => { if (v.f === f && v.kind !== "villager" && !v.hero) v.order = { ...o }; }); return ""; }
-      case "unit": { const o = ord(c.o); if (mineU && o) { u.order = o; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } } return ""; }
+      case "unit": { const o = ord(c.o); if (S.mode === "surv" && o && o.type === "attack" && (get(S, o.tid) || {}).f < 3) return "In survival every kingdom is on your side."; if (mineU && o) { u.order = o; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } } return ""; }
       case "hireSpy": case "spy": case "recall": case "biz": case "loan": case "repay": case "deliver": case "mkt": return K.econ ? K.econ.cmd(S, f, c) : "";
+      case "grp": case "gift": return K.war ? K.war.cmd(S, f, c) : "";
       case "adv": case "advHome": case "skill": case "equip": case "unequip": case "look": return K.adv ? K.adv.cmd(S, f, c) : "";
       case "court": return K.decide ? K.decide(S, f, +c.id, +c.i) : "";
       case "tax": if (k.st && [0, 1, 2].includes(+c.v)) { k.st.tax = +c.v; } return "";
