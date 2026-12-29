@@ -82,6 +82,7 @@
     }
     // the War Camp upgrade once the kingdom is doing well, and the war horn when the army is in a big fight
     if (bars.length && !bars.some(b => b.lvl || b.up) && k.pop >= 18 && t > 240 && K.afford(k, { wood: K.CAMP.cost.wood + 30, stone: K.CAMP.cost.stone + 10, gold: K.CAMP.cost.gold + 10 })) K.upgradeCamp(S, bars[0]);
+    { const tw = mine.filter(b => b.type === "tower" && b.done && (b.lvl || 1) < K.TOWER.max); if (tw.length && k.res.gold >= 80 && Math.random() < 0.1) K.upgradeTower(S, tw[0]); }
     if (!(k.hornCd > 0) && army.filter(u => u.tgt && K.get(S, u.tgt) && !K.get(S, u.tgt).type).length >= Math.max(4, army.length * 0.4)) K.warHorn(S, f);
     {
     }

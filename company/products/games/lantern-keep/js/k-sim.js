@@ -87,6 +87,7 @@
     const k = S.k[b.f], D = U[kind], cost = K.trainCost(S, b.f, kind); if (!D || !b.done || b.up || b.q.length >= K.queueMax(S, b.f) || !K.afford(k, cost) || (D.camp && !b.lvl)) return false;
     K.pay(k, cost); b.q.push({ kind, t: D.time * (b.lvl ? K.CAMP.fast : 1) * (human(S, b.f) ? K.EASY_TRAIN.time : 1) }); return true;
   };
+  K.upgradeTower = function (S, b) { const k = S.k[b.f]; if (b.type !== "tower" || !b.done || (b.lvl || 1) >= K.TOWER.max || !K.afford(k, K.TOWER.cost)) return false; K.pay(k, K.TOWER.cost); b.lvl = (b.lvl || 1) + 1; b.maxhp = Math.round(B.tower.hp * (1 + (b.lvl - 1) * 0.1)); b.hp = Math.min(b.maxhp, b.hp + B.tower.hp * 0.1); S.fx.push({ kind: "ring", x: b.x + 0.5, y: b.y + 0.5, t: 0, life: 0.5, r: 1.4 }); if (human(S, b.f)) { msg(S, "Watchtower is now level " + b.lvl + ": " + K.TOWER.dmg[b.lvl - 1] + " damage per arrow!", "good", b.f); K.sfx && K.sfx("done"); } return true; };
   K.upgradeCamp = function (S, b) { const k = S.k[b.f]; if (b.type !== "barracks" || !b.done || b.lvl || b.up || !K.afford(k, K.CAMP.cost)) return false; K.pay(k, K.CAMP.cost); b.up = K.CAMP.time; return true; };
   K.warHorn = function (S, f) { const k = S.k[f]; if ((k.hornCd || 0) > 0) return "The horn is ready in " + Math.ceil(k.hornCd) + "s";
     const army = S.units.filter(u => u.f === f && u.hp > 0 && u.kind !== "villager"); if (!army.length) return "You have no army yet";
@@ -257,7 +258,7 @@
           if (v) { b.q.shift(); const c = cen(b), Ud = U[it.kind]; Object.assign(v, { kind: it.kind, kills: 0, rank: 0, carry: null, g: null, working: false, hp: Ud.hp, maxhp: Ud.hp, dmg: Ud.dmg, range: Ud.range, rate: Ud.rate, speed: Ud.speed, job: 0, x: c.x, y: c.y + 1.2, path: null, order: { ...S.k[b.f].armyOrder } }); S.idMap = null; }
           else it.t = 0.5; } }
       if (D.dmg) { b.cd -= dt; if (b.cd <= 0) { const c = cen(b), foes = S.near(c.x, c.y, D.range, u => (u.f !== b.f && u.kind !== "villager" || (u.f === 3)) && !(u.f < 3 && K.peace && K.peace(S, b.f, u.f))); let v = null, bd = 1e9; for (const u of foes) { const d = Math.hypot(u.x - c.x, u.y - c.y); if (d < bd) { bd = d; v = u; } }
-        if (v) { b.cd = 1 / D.rate; S.shots.push({ kind: "arrow", x: c.x, y: c.y - 0.6, tx: v.x, ty: v.y, tid: v.id, sp: 14, f: b.f, dmg: D.dmg * (K.hasArt && K.hasArt(S, b.f, "lantern") ? 1.25 : 1) }); } else b.cd = 0.3; } }
+        if (v) { b.cd = 1 / D.rate; S.shots.push({ kind: "arrow", x: c.x, y: c.y - 0.6, tx: v.x, ty: v.y, tid: v.id, sp: 14, f: b.f, dmg: (b.type === "tower" ? K.TOWER.dmg[(b.lvl || 1) - 1] : D.dmg) * (K.hasArt && K.hasArt(S, b.f, "lantern") ? 1.25 : 1) }); } else b.cd = 0.3; } }
     }
   }
 
@@ -494,6 +495,7 @@
       case "hpower": return mineU ? K.heroPower(S, u) : "";
       case "trade": return K.trade(S, f, String(c.from), String(c.to)) ? "" : "";
       case "demolish": if (mineB) K.demolish(S, b); return "";
+      case "tup": return mineB && K.upgradeTower(S, b) ? "" : b && b.type === "tower" && (b.lvl || 1) >= K.TOWER.max ? "This watchtower is fully upgraded." : "Not enough gold to upgrade yet.";
       case "camp": return mineB && K.upgradeCamp(S, b) ? "" : "Not enough to upgrade yet.";
       case "horn": return K.warHorn(S, f);
       case "want": if (mineB && B[b.type].workers) { if (c.v === null || c.v === undefined) delete b.want; else b.want = Math.max(0, Math.min(B[b.type].workers, Math.round(+c.v) || 0)); k.jobT = 0; } return "";

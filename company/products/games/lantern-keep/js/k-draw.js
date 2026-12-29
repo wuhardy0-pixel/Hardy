@@ -58,7 +58,9 @@
         if (b.lvl) { c.fillStyle = "#8a7a6a"; c.fillRect(x + 2, y + s - 16, 7, 14); c.fillRect(x + 1, y + s - 19, 3, 4); c.fillRect(x + 7, y + s - 19, 3, 4); c.fillStyle = col; c.fillRect(x + 4, y - 4, 2, 14); c.beginPath(); c.moveTo(x + 6, y - 4); c.lineTo(x + 16, y); c.lineTo(x + 6, y + 4); c.fill(); }
         if (b.up) { c.fillStyle = "#0006"; c.fillRect(x + 4, y - 8, s - 8, 5); c.fillStyle = "#c79bff"; c.fillRect(x + 4, y - 8, (s - 8) * (1 - b.up / K.CAMP.time), 5); } break;
       case "tower": case "outpost": { const big = b.type === "tower"; c.fillStyle = "#b9ab9a"; c.fillRect(x + 8, y + (big ? 4 : 10), s - 16, s - (big ? 6 : 12)); c.fillStyle = "#c9bba9"; for (let i = 0; i < 3; i++) c.fillRect(x + 7 + i * 7, y + (big ? 0 : 6), 5, 5);
-        c.fillStyle = "#3a3150"; c.fillRect(x + s / 2 - 2, y + 12, 4, 6); c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 10, 2, 12); c.fillRect(x + s / 2 + 1, y - 10, 8, 5); break; }
+        c.fillStyle = "#3a3150"; c.fillRect(x + s / 2 - 2, y + 12, 4, 6); c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 10, 2, 12); c.fillRect(x + s / 2 + 1, y - 10, 8, 5);
+        if (big && b.lvl > 1) { c.fillStyle = "#ffd24a"; c.strokeStyle = "#7a5a10"; c.lineWidth = 0.8; for (let i = 0; i < b.lvl - 1; i++) { const px = x + s / 2 - (b.lvl - 2) * 3.5 + i * 7, py = y + s - 5; c.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? 1.4 : 3.2, a = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); } }   /* level stars */
+        break; }
       case "altar": { const g = b.god ? K.GOD[b.god].col : "#ddd"; c.fillStyle = "#d9d2c5"; c.fillRect(x + 8, y + s - 20, s - 16, 14); c.fillRect(x + 14, y + s - 26, s - 28, 6);
         c.fillStyle = "#c9bba9"; c.fillRect(x + 6, y + 10, 8, s - 16); c.fillRect(x + s - 14, y + 10, 8, s - 16);
         const gl = 0.5 + Math.sin(t * 2.5 + b.id) * 0.3; c.fillStyle = g; c.globalAlpha = 0.35 * gl + 0.2; c.beginPath(); c.arc(x + s / 2, y + s / 2 - 4, 16, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(x + s / 2, y + s / 2 - 6, 6, 0, 7); c.fill(); break; }
