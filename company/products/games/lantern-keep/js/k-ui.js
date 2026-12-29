@@ -57,6 +57,7 @@
     + '<li>' + heroIcon("knight") + '<span><b>Heroes</b> from the Hero Hall are very strong and have a special power. Tap a hero, then tap the map to send them.</span></li>'
     + '<li>' + ICON.monster + '<span><b>Monsters</b> come out of their lairs every minute or so and attack every kingdom. Destroy a lair for gold.</span></li>'
     + '<li>' + ICON.monster + '<span><b>Wild monsters</b> live out in the wild: boars and spiders in the woods, rock crabs in the rocks, bog trolls by the water. They bite anyone who comes close, so guard your woodcutters. Beat them for gold.</span></li>'
+    + '<li>' + ICON.monster + '<span><b>Surprise attacks</b> come with no countdown: a pack of wild monsters gets angry, a band sneaks out of the woods, or bats swoop in, at a random kingdom from a random side. A red ! shows where they come from. Keep some soldiers or towers at home.</span></li>'
     + '<li>' + ICON.crown + '<span><b>Two rival kingdoms</b> grow, build and attack too. Defeat both castles to become <b>High King</b>. If your castle falls, you lose.</span></li>'
     + '<li>' + ICON.crown + '<span><b>Play with friends:</b> on the title screen one player hosts and gets a 4-letter code. Friends type it in and each rules a rival kingdom (the computer plays the rest). Tap the code button at the top for quick messages.</span></li>'
     + '</ul><p class="sub">Drag to move the map, scroll or pinch to zoom, Space to pause.</p>', [["Got it", close]]); }

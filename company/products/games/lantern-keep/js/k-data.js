@@ -86,6 +86,9 @@ Object.assign(K.M, {
 K.WILD = { start: 18, max: 36, every: 8, aggro: 3.2, leash: 8 };
 K.LAIR_HP = 1800; K.LAIR_GOLD = 250;
 K.FIRST_WAVE = 150; K.WAVE_EVERY = 90;
+// 2026-12-29 Barbara: "make random monsters attack". Surprise raids at random times, at one random kingdom, from a random side.
+// Kinds: a pack of wild monsters leaves home and charges, a band sneaks out of the woods, or bats swoop in.
+K.RAID = { first: 100, min: 25, max: 55, quiet: 15 };
 // what comes in wave n (1, 2, 3 …)
 K.wave = n => {
   const list = [], add = (k, c) => { for (let i = 0; i < c; i++) list.push(k); };

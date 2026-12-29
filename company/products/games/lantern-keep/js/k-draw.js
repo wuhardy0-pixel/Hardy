@@ -185,6 +185,7 @@
       else if (e.kind === "txt") { c.font = "bold 13px system-ui, sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#0008"; c.fillStyle = { food: "#ffe08a", wood: "#e7c28f", stone: "#e3e9ee", gold: "#ffd34d" }[e.res] || "#fff"; c.strokeText(e.text, x, y - p * 22); c.fillText(e.text, x, y - p * 22); }
       else if (e.kind === "shout") { c.font = "bold 11px system-ui, sans-serif"; c.textAlign = "center"; const w = c.measureText(e.text).width + 8, yy = y - 26 - p * 10; c.globalAlpha = Math.min(1, (1 - p) * 2); c.fillStyle = "#fff"; c.strokeStyle = "#22325e"; c.lineWidth = 1.5; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy - 10, w, 14, 6) : c.rect(x - w / 2, yy - 10, w, 14); c.fill(); c.stroke(); c.fillStyle = "#22325e"; c.fillText(e.text, x, yy + 1); }
       else if (e.kind === "heal") { c.fillStyle = "#7fd36b"; c.fillRect(x - 1.5, y - 14 - p * 10, 3, 8); c.fillRect(x - 4, y - 11.5 - p * 10, 8, 3); }
+      else if (e.kind === "alarm") { c.globalAlpha = 1 - p * 0.6; const pu = (e.t * 3) % 1; c.strokeStyle = "#ff4d4d"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 14 + pu * 40, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fillStyle = "#c62828"; c.fill(); c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = "bold 20px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("!", x, y + 7); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }
     c.setTransform(1, 0, 0, 1, 0, 0);

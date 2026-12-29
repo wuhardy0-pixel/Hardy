@@ -173,6 +173,7 @@
     unitsStep(S, dt);
     shotsStep(S, dt);
     wavesStep(S, dt, D);
+    raidStep(S, dt, D);
     S.wildT = (S.wildT || 0) + dt; if (S.wildT >= K.WILD.every) { S.wildT = 0; const n = S.units.filter(u => u.wild && u.hp > 0).length; if (n < Math.min(K.WILD.max, K.WILD.start + S.waveN * 1.5)) spawnWild(S); }
     for (const k of S.k) { for (const g in k.pcd) if (k.pcd[g] > 0) k.pcd[g] -= dt; if (k.hornT > 0) k.hornT -= dt; if (k.hornCd > 0) k.hornCd -= dt; if (k.ai && k.alive && !k.human) { k.ai.t -= dt; if (k.ai.t <= 0) { k.ai.t = 1; K.think(S, k, D); } } }
     // dead units leave
@@ -389,6 +390,48 @@
     msg(S, "Wave " + n + ": monsters are attacking every kingdom!", "warn"); K.sfx && K.sfx("horn");
     S.stats.waves = n; S.waveN++; S.waveT = Math.max(55, K.WAVE_EVERY - n * 1.5); S.warned = false;
   }
+  // surprise raids: no countdown, a random kingdom, a random side
+  function raidStep(S, dt, D) {
+    if (S.raidT == null) S.raidT = K.RAID.first + rnd() * 30;
+    S.raidT -= dt; if (S.raidT > 0) return;
+    S.raidT = K.RAID.min + rnd() * (K.RAID.max - K.RAID.min);
+    if (S.waveT < K.RAID.quiet || S.waveT > K.WAVE_EVERY - 10) { S.raidT = 12 + rnd() * 10; return; } // not right next to a big wave
+    raid(S, D);
+  }
+  function raid(S, D, f) {
+    const alive = [0, 1, 2].filter(i => S.k[i].alive && get(S, S.k[i].castle)); if (!alive.length) return null;
+    if (f === undefined || !alive.includes(f)) f = alive[Math.floor(rnd() * alive.length)];
+    const k = S.k[f], hc = cen(get(S, k.castle)), n = S.waveN, mul = (D ? D.mon : 1);
+    let side = ["north", "east", "south", "west"][Math.floor(rnd() * 4)]; const dir = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }[side];
+    // a spot outside their land, on that side
+    let at = null; for (let r = 9; r < 30 && !at; r += 1.5) for (let tries = 0; tries < 6 && !at; tries++) {
+      const x = Math.round(hc.x + dir[0] * r + (dir[0] ? 0 : (rnd() - .5) * r)), y = Math.round(hc.y + dir[1] * r + (dir[1] ? 0 : (rnd() - .5) * r));
+      if (!K.inMap(x, y) || x < 1 || y < 1 || x > W - 2 || y > H - 2) continue; const i = K.idx(x, y); if (K.BLOCKED(S.map.t[i]) || S.own[i] === f) continue; at = { x: x + .5, y: y + .5 }; }
+    if (!at) return null;
+    const pick = rnd(), out = [];
+    const wild = S.units.filter(u => u.wild && u.hp > 0).sort((a, b) => Math.hypot(a.x - hc.x, a.y - hc.y) - Math.hypot(b.x - hc.x, b.y - hc.y));
+    let what;
+    const lead = wild[0], pack = lead ? wild.filter(u => Math.hypot(u.x - lead.x, u.y - lead.y) < 10).slice(0, 3 + Math.floor(n / 3)) : [];
+    if (pick < 0.35 && pack.length >= 2) { // a wild pack gets angry and charges
+      pack.forEach(u => { delete u.wild; u.home = f; u.tb = 0; out.push(u); }); at = { x: lead.x, y: lead.y };
+      const dx = lead.x - hc.x, dy = lead.y - hc.y; side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "east" : "west") : (dy > 0 ? "south" : "north");
+      what = "A pack of " + M[lead.kind].name + "s left the wild";
+    } else if (pick < 0.55 && n >= 2) { // bats swoop in
+      const c = Math.max(2, Math.round((3 + n * 0.8) * mul)); for (let i = 0; i < c; i++) out.push(spawnUnit(S, 3, "bat", { x: at.x + (rnd() - .5) * 2, y: at.y + (rnd() - .5) * 2 }));
+      what = "A flock of Bats is swooping in";
+    } else { // a band sneaks out of the woods
+      const kinds = ["slime", "spider", "boar"].concat(n >= 3 ? ["beetle", "crab"] : []).concat(n >= 6 ? ["mole", "troll"] : []);
+      const c = Math.max(2, Math.round((2 + n * 0.7) * mul)); for (let i = 0; i < c; i++) { const kind = kinds[Math.floor(rnd() * kinds.length)]; if ((kind === "troll" || kind === "mole") && out.some(u => u.kind === kind)) { i--; kinds.splice(kinds.indexOf(kind), 1); continue; }
+        out.push(spawnUnit(S, 3, kind, { x: at.x + (rnd() - .5) * 2.5, y: at.y + (rnd() - .5) * 2.5 })); }
+      what = "Monsters are sneaking in";
+    }
+    const hpMul = 1 + n * 0.04; out.forEach(u => { if (!u.raid) { u.raid = 1; u.home = f; if (!u.hpUp) { u.hpUp = 1; u.hp *= hpMul; u.maxhp *= hpMul; } } });
+    S.fx.push({ kind: "alarm", x: at.x, y: at.y, t: 0, life: 7, f });
+    if (human(S, f)) { msg(S, "Surprise attack! " + what + " from the " + side + "!", "warn", f); if (f === 0) K.sfx && K.sfx("horn"); }
+    S.stats.raids = (S.stats.raids || 0) + 1;
+    return { f, side, n: out.length, at };
+  }
+  K.raid = raid;
   function spawnWild(S) {
     const t = S.map.t, castles = S.bld.filter(b => b.type === "castle" && !b.dead).map(cen);
     for (let tries = 0; tries < 80; tries++) {
