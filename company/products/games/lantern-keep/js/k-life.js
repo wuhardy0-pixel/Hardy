@@ -4,6 +4,7 @@
    fog over land nobody has explored yet, and places to discover: treasure chests, abandoned castles held by monsters, and
    independent villages that can join your kingdom. Also chimney smoke, birds and cloud shadows. */
 "use strict";
+const chestImg = new Image(); chestImg.src = "art/chest.png";
 (function () {
   const { W, H, T, B, TILE } = K, rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)];
   const L = K.life = {};
@@ -146,6 +147,7 @@
   L.drawSpots = function (S, c, t) {
     for (const z of S.spots || []) { if (!L.seenAt(S, z.x + z.size / 2, z.y + z.size / 2)) continue; const x = z.x * TILE, y = z.y * TILE, s = z.size * TILE;
       if (z.kind === "chest") { if (z.done) continue; const bob = Math.sin(t * 3 + z.id) * 1.5; c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(x + 16, y + 26, 11, 4, 0, 0, 7); c.fill();
+        if (chestImg.complete && chestImg.naturalWidth) { c.drawImage(chestImg, x + 2, y + 2 + bob, 28, 28 * chestImg.naturalHeight / chestImg.naturalWidth); c.globalAlpha = 0.5 + Math.sin(t * 5 + z.id) * 0.4; c.fillStyle = "#fff6a6"; c.beginPath(); c.arc(x + 26, y + 4, 2.5, 0, 7); c.fill(); c.globalAlpha = 1; continue; }   /* Barbara's chest picture */
         c.fillStyle = "#8a5a33"; c.fillRect(x + 6, y + 12 + bob, 20, 13); c.fillStyle = "#a8703f"; c.beginPath(); c.moveTo(x + 6, y + 13 + bob); c.quadraticCurveTo(x + 16, y + 2 + bob, x + 26, y + 13 + bob); c.fill();
         c.fillStyle = "#f5c45c"; c.fillRect(x + 6, y + 14 + bob, 20, 2.5); c.fillRect(x + 14, y + 14 + bob, 4, 6); c.globalAlpha = 0.5 + Math.sin(t * 5 + z.id) * 0.4; c.fillStyle = "#fff6a6"; c.beginPath(); c.arc(x + 24, y + 6, 2.5, 0, 7); c.fill(); c.globalAlpha = 1; }
       else if (z.kind === "ruin") { c.fillStyle = z.done ? "#9e968c" : "#8c8379"; c.fillRect(x + 4, y + 20, 14, s - 24); c.fillRect(x + s - 22, y + 30, 16, s - 34); c.fillRect(x + 4, y + s - 12, s - 8, 8);

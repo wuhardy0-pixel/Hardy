@@ -2,7 +2,11 @@
 "use strict";
 (function () {
   const { W, H, T, B, TILE } = K;
-  const soldierImg = new Image(); soldierImg.src = "art/troop_soldier.png";   /* 2026-12-29 Barbara's soldier picture */
+  /* 2026-12-29 Barbara's own pictures for the people: soldier, archer, rider, spearman, villager (height on the map in px) */
+  const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23 };
+  for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
+  const timg = kd => { const i = TIMG[kd]; return i && i.complete && i.naturalWidth ? i : null; };
+  K.unitImg = kd => TIMG[kd] ? TIMG[kd].src : null;
   const heroImg = {}; Object.entries(K.HERO).forEach(([k, h]) => { const i = new Image(); i.src = h.img; heroImg[k] = i; });
   let ground = null, gctx = null;
   const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -76,9 +80,18 @@
     else if (u.hero) { const img = heroImg[u.hero]; c.fillStyle = k.col; c.globalAlpha = .5; c.beginPath(); c.ellipse(x, y + 7, 11, 4, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
       if (img.complete && img.naturalWidth) { const h = 34, w = h * img.naturalWidth / img.naturalHeight; c.save(); c.translate(x, 0); if (u.face < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, y - h + 8 + bob, w, h); c.restore(); }
       else { c.fillStyle = k.col; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); } }
-    else if (u.kind === "soldier" && soldierImg.complete && soldierImg.naturalWidth) { c.fillStyle = k.col; c.globalAlpha = .6; c.beginPath(); c.ellipse(x, y + 7, 9, 3.5, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
-      const h = 30, w = h * soldierImg.naturalWidth / soldierImg.naturalHeight; c.save(); c.translate(x, y + 8 + bob); if (u.face < 0) c.scale(-1, 1); if (u.swing) c.rotate(-0.18); c.drawImage(soldierImg, -w / 2, -h, w, h); c.restore();
-      c.fillStyle = k.col; c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.arc(x, y - 21 + bob, 2.6, 0, 7); c.fill(); c.stroke(); }   /* a dot in the kingdom's colour on the helmet */
+    else if (u.kind !== "villager" && timg(u.kind)) { const im = timg(u.kind), h = TH[u.kind], w = h * im.naturalWidth / im.naturalHeight; c.fillStyle = k.col; c.globalAlpha = .6; c.beginPath(); c.ellipse(x, y + 7, u.kind === "rider" ? 13 : 9, 3.5, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
+      c.save(); c.translate(x, y + 8 + bob); if (u.face < 0) c.scale(-1, 1); if (u.swing) c.rotate(-0.18); c.drawImage(im, -w / 2, -h, w, h); c.restore();
+      c.fillStyle = k.col; c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.arc(x + (u.kind === "rider" ? -3 * (u.face < 0 ? -1 : 1) : 0), y - h + 9 + bob, 2.6, 0, 7); c.fill(); c.stroke(); }   /* a dot in the kingdom's colour on the head */
+    else if (u.kind === "villager" && timg("villager")) { const im = timg("villager"), h = TH.villager, w = h * im.naturalWidth / im.naturalHeight, fc = u.face < 0 ? -1 : 1, work = u.working ? Math.sin(t * 11 + u.id) * 0.25 : 0, jump = u.dance ? -Math.abs(Math.sin(t * 7 + u.id)) * 5 : 0;
+      c.fillStyle = k.col; c.globalAlpha = .45; c.beginPath(); c.ellipse(x, y + 7, 7, 2.6, 0, 0, 7); c.fill(); c.globalAlpha = u.hitT ? .6 : 1;
+      c.save(); c.translate(x, y + 8 + bob + jump); if (fc < 0) c.scale(-1, 1); c.rotate(work); c.drawImage(im, -w / 2, -h, w, h); c.restore();
+      if (u.working && (t * 11 + u.id) % 6.28 < 0.6) { const jb = u.job ? K.get(S, u.job) : null, ty = jb && jb.type; c.fillStyle = ty === "lumber" ? "#c9a36a" : ty === "farm" ? "#a7d36b" : ty === "goldmine" ? "#f5c45c" : "#b9c0c6"; for (let i = 0; i < 3; i++) c.fillRect(x + fc * (8 + i * 2), y - 6 - i * 2, 2, 2); }
+      if (u.carry) { const cy = y - h + 4 + bob;   /* the load goes home on the head */
+        if (u.carry === "wood") { c.fillStyle = "#8a5a33"; c.fillRect(x - 6, cy - 1, 12, 3); c.fillRect(x - 5, cy - 4, 10, 3); }
+        else if (u.carry === "stone") { c.fillStyle = "#9aa7b4"; c.beginPath(); c.arc(x - 2, cy, 3.2, 0, 7); c.arc(x + 2.5, cy - 1, 2.8, 0, 7); c.fill(); }
+        else if (u.carry === "gold") { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(x, cy, 3.4, 0, 7); c.fill(); c.fillStyle = "#fff3a6"; c.fillRect(x - 1, cy - 2, 2, 2); }
+        else { c.fillStyle = "#c98a3d"; c.beginPath(); c.ellipse(x, cy + 1, 5.5, 3, 0, 0, 7); c.fill(); c.fillStyle = "#e9c75b"; for (let i = -1; i <= 1; i++) c.fillRect(x + i * 3 - 1, cy - 4, 2, 4); } } }
     else if (u.kind === "catapult") { const fc = u.face < 0 ? -1 : 1, arm = u.cd > 1 / u.rate - 0.5 ? -0.2 : 0.9; // wooden thrower on wheels
       c.fillStyle = "#8a5a33"; c.fillRect(x - 11, y - 4, 22, 6); c.fillStyle = "#5a3d24"; c.beginPath(); c.arc(x - 7, y + 3, 4, 0, 7); c.arc(x + 7, y + 3, 4, 0, 7); c.fill(); c.fillStyle = "#c9a36a"; c.beginPath(); c.arc(x - 7, y + 3, 1.5, 0, 7); c.arc(x + 7, y + 3, 1.5, 0, 7); c.fill();
       c.fillStyle = k.col; c.fillRect(x - 3, y - 10, 6, 7); c.save(); c.translate(x, y - 8); c.rotate(-fc * arm); c.strokeStyle = "#6b4626"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -14); c.stroke(); c.fillStyle = "#7f8a94"; c.beginPath(); c.arc(0, -15, 3, 0, 7); c.fill(); c.restore(); }
@@ -213,7 +226,7 @@
 
   K.iconB = function (type) { const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
     drawB(c, { k: [K.PLAYER_COL] }, { type, x: 0, y: 0, done: true, hp: 1, maxhp: 1, f: 0, god: type === "altar" ? "sun" : null, id: 1, workers: 1, q: [] }, 0.5); return cv.toDataURL(); };
-  const uIcons = {}; K.iconU = function (kind) { if (kind === "soldier") return "art/troop_soldier.png"; if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
+  const uIcons = {}; K.iconU = function (kind) { if (TIMG[kind]) return TIMG[kind].src; if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
     drawU(c, { k: [K.PLAYER_COL] }, { kind, x: 0, y: 0, f: 0, id: 0, hp: 1, maxhp: 1, face: 1, cd: 9, rate: 1 }, 0); return (uIcons[kind] = cv.toDataURL()); };
   K.drawMini = function (S, c, size, cam, view) {
     const s = size / W; c.clearRect(0, 0, size, size);
