@@ -3,7 +3,18 @@
 (function () {
   const { W, H, T, B, TILE } = K;
   /* 2026-12-29 Barbara's own pictures for the people: soldier, archer, rider, spearman, villager (height on the map in px) */
-  const BIMG = { lumber: new Image() }; BIMG.lumber.src = "art/lumber.png";
+  /* Barbara's building pictures: extra width over the footprint, flag spot (fraction of picture width), flat = lies on the ground */
+  const BPIC = { lumber: { w: 10, fx: .8 }, house: { w: 8, fx: .78 }, quarry: { w: 10, fx: .8 }, goldmine: { w: 8, fx: .75 }, tower: { w: 10, fx: .5 }, castle: { w: 16, fx: .5, big: 1 }, farm: { w: 6, flat: 1 }, hamlet: {} };
+  const BIMG = {}; for (const t in BPIC) { const i = new Image(); i.src = "art/" + t + ".png"; BIMG[t] = i; }
+  const LOOKF = { sunstone: "sepia(.45) saturate(1.5) brightness(1.08)", frost: "saturate(.35) brightness(1.25) hue-rotate(160deg)", rose: "hue-rotate(-25deg) saturate(1.2) brightness(1.06)", starlight: "hue-rotate(190deg) saturate(1.15)" };
+  K.bpic = t => { const i = BIMG[t]; return i && i.complete && i.naturalWidth ? i : null; };
+  function pennant(c, px, py, col, big) { const h = big ? 16 : 9, w = big ? 13 : 7; c.fillStyle = "#5a4630"; c.fillRect(px - .75, py, 1.5, h + 4); c.fillStyle = col; c.beginPath(); c.moveTo(px + .75, py); c.lineTo(px + w, py + h * .3); c.lineTo(px + .75, py + h * .6); c.fill(); }
+  /* draws the picture bottom-aligned on the footprint; returns the top y, or null if the picture isn't loaded */
+  function bpicDraw(c, S, b, x, y, s, col) { const im = K.bpic(b.type); if (!im) return null; const P = BPIC[b.type], k = S.k && S.k[b.f];
+    const grow = P.big && k ? 1 + Math.min(4, k.stage || 0) * 0.04 : 1, w = (s + P.w) * grow, h = w * im.naturalHeight / im.naturalWidth, left = x + s / 2 - w / 2, top = y + s - h + (P.flat ? 1 : 3);
+    const lf = P.big && k && k.look && LOOKF[k.look.castle]; if (lf) c.filter = lf; c.drawImage(im, left, top, w, h); if (lf) c.filter = "none";
+    if (P.fx) pennant(c, left + w * P.fx, top - (P.big ? 14 : 8), col, P.big); else if (P.flat) pennant(c, x + s - 7, y + s - 20, col);
+    return top; }
   const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23, mage: 31, catapult: 30 };
   for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"], ["mage", "troop_mage"], ["catapult", "troop_catapult"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
   const timg = kd => { const i = TIMG[kd]; return i && i.complete && i.naturalWidth ? i : null; };
@@ -33,33 +44,38 @@
 
   // ---------- buildings ----------
   function roofHouse(c, x, y, w, h, wall, roof) { c.fillStyle = wall; c.fillRect(x, y + h * .4, w, h * .6); c.fillStyle = roof; c.beginPath(); c.moveTo(x - 3, y + h * .45); c.lineTo(x + w / 2, y); c.lineTo(x + w + 3, y + h * .45); c.closePath(); c.fill(); c.fillStyle = "#6b4a2f"; c.fillRect(x + w / 2 - 3, y + h * .68, 6, h * .32); }
+  function stars(c, cx, cy, n) { c.fillStyle = "#ffd24a"; c.strokeStyle = "#7a5a10"; c.lineWidth = 0.8; for (let i = 0; i < n; i++) { const px = cx - (n - 1) * 3.5 + i * 7; c.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? 1.4 : 3.2, a = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(px + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); } }
   function drawB(c, S, b, t) {
     const D = B[b.type], s = D.size * TILE, x = b.x * TILE, y = b.y * TILE, k = S.k[b.f] || { col: "#666", roof: "#444" }, roof = k.roof, col = k.col;
     if (b.type !== "wall") { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(x + s / 2, y + s - 3, s * .48, 6, 0, 0, 7); c.fill(); }
     if (!b.done) { c.strokeStyle = "#8a5a33"; c.lineWidth = 3; c.strokeRect(x + 4, y + 6, s - 8, s - 10); c.beginPath(); c.moveTo(x + 4, y + 6); c.lineTo(x + s - 4, y + s - 4); c.moveTo(x + s - 4, y + 6); c.lineTo(x + 4, y + s - 4); c.stroke();
       c.fillStyle = "#0006"; c.fillRect(x + 4, y - 6, s - 8, 5); c.fillStyle = "#f5c45c"; c.fillRect(x + 4, y - 6, (s - 8) * Math.min(1, b.prog / D.build), 5); return; }
     switch (b.type) {
-      case "wall": case "hamlet": K.life && K.life.drawB(c, S, b, x, y, s, t); break;
-      case "castle": { const P = (K.castlePal && K.castlePal(S, b)) || ["#b9ab9a", "#a39482", "#c9bba9"]; c.fillStyle = P[0]; c.fillRect(x + 10, y + 26, s - 20, s - 30); c.fillStyle = P[1];
+      case "hamlet": { const im = K.bpic("hamlet"); if (im) { for (const [dx, dy] of [[-2, 4], [26, -6], [28, 22]]) { const w = 34, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x + dx, y + dy, w, h); } pennant(c, x + s - 4, y - 8, col); if (b.vname && K.life && K.life.label) K.life.label(c, b.vname, x + s / 2, y - 12, "#3b2a10"); break; } }
+      // falls through to the drawn village
+      case "wall": K.life && K.life.drawB(c, S, b, x, y, s, t); break;
+      case "castle": { const top = bpicDraw(c, S, b, x, y, s, col); if (top !== null) { const n = (S.k && S.k[b.f] && S.k[b.f].stage) || 0; if (n >= 1) { c.fillStyle = col; for (const bx of [x + 10, x + s - 18]) { c.fillRect(bx, y + s - 44, 8, 16); c.beginPath(); c.moveTo(bx, y + s - 28); c.lineTo(bx + 4, y + s - 32); c.lineTo(bx + 8, y + s - 28); c.fillStyle = "#fff4"; c.fill(); c.fillStyle = col; } }
+          if (n >= 4) { c.fillStyle = "#f5c45c"; const cx = x + s / 2, cy = top - 18; c.beginPath(); c.moveTo(cx - 10, cy + 10); c.lineTo(cx - 10, cy); c.lineTo(cx - 5, cy + 5); c.lineTo(cx, cy - 3); c.lineTo(cx + 5, cy + 5); c.lineTo(cx + 10, cy); c.lineTo(cx + 10, cy + 10); c.fill(); } break; }
+        const P = (K.castlePal && K.castlePal(S, b)) || ["#b9ab9a", "#a39482", "#c9bba9"]; c.fillStyle = P[0]; c.fillRect(x + 10, y + 26, s - 20, s - 30); c.fillStyle = P[1];
         [[x + 4, y + 18], [x + s - 24, y + 18]].forEach(([tx, ty]) => { c.fillRect(tx, ty, 20, s - 22); c.fillStyle = P[2]; for (let i = 0; i < 3; i++) c.fillRect(tx + i * 7, ty - 5, 5, 6); c.fillStyle = P[1]; });
         c.fillStyle = P[2]; c.fillRect(x + s / 2 - 13, y + 8, 26, 40); for (let i = 0; i < 4; i++) c.fillRect(x + s / 2 - 13 + i * 7, y + 3, 5, 6);
         c.fillStyle = "#6b4a2f"; c.beginPath(); c.arc(x + s / 2, y + s - 16, 9, Math.PI, 0); c.fill(); c.fillRect(x + s / 2 - 9, y + s - 16, 18, 12);
         c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 18, 2, 18); c.beginPath(); c.moveTo(x + s / 2 + 1, y - 18); c.lineTo(x + s / 2 + 14, y - 13); c.lineTo(x + s / 2 + 1, y - 8); c.fill();
         const gl = 0.55 + Math.sin(t * 3) * 0.15; c.fillStyle = "rgba(255,200,90," + gl * .35 + ")"; c.beginPath(); c.arc(x + s / 2, y + 22, 14, 0, 7); c.fill(); c.fillStyle = "#ffd27a"; c.fillRect(x + s / 2 - 4, y + 17, 8, 10); K.story && K.story.castleExtra(c, S, b, x, y, s, t); K.adv && K.adv.decor(c, S, b, x, y, s, t); break; }
-      case "house": roofHouse(c, x + 5, y + 4, s - 10, s - 6, "#f1e2c8", roof); c.fillStyle = "#bfe3f5"; c.fillRect(x + s - 13, y + 17, 5, 5); break;
-      case "farm": { c.fillStyle = "#c98f5a"; c.fillRect(x + 3, y + 3, s - 6, s - 6); c.strokeStyle = "#a4703f"; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + 4, y + 3 + i * (s - 6) / 6); c.lineTo(x + s - 4, y + 3 + i * (s - 6) / 6); c.stroke(); }
+      case "house": if (bpicDraw(c, S, b, x, y, s, col) !== null) break; roofHouse(c, x + 5, y + 4, s - 10, s - 6, "#f1e2c8", roof); c.fillStyle = "#bfe3f5"; c.fillRect(x + s - 13, y + 17, 5, 5); break;
+      case "farm": { if (bpicDraw(c, S, b, x, y, s, col) !== null) break; c.fillStyle = "#c98f5a"; c.fillRect(x + 3, y + 3, s - 6, s - 6); c.strokeStyle = "#a4703f"; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + 4, y + 3 + i * (s - 6) / 6); c.lineTo(x + s - 4, y + 3 + i * (s - 6) / 6); c.stroke(); }
         c.fillStyle = b.workers ? "#e8c84a" : "#9bbf5a"; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(x + 10 + j * 9, y + 8 + i * 11, 2.6, 0, 7); c.fill(); }
         roofHouse(c, x + s - 24, y + s - 26, 18, 20, "#e8d6b6", roof); break; }
-      case "lumber": if (BIMG.lumber.complete && BIMG.lumber.naturalWidth) { const im = BIMG.lumber, w = s + 10, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - 5, y + s - h + 2, w, h); c.fillStyle = col; c.fillRect(x + s - 6, y + s - h - 2, 1.5, 9); c.beginPath(); c.moveTo(x + s - 4.5, y + s - h - 2); c.lineTo(x + s + 2, y + s - h + 0.5); c.lineTo(x + s - 4.5, y + s - h + 3); c.fill(); break; }   /* Barbara's lumber house picture */
+      case "lumber": if (bpicDraw(c, S, b, x, y, s, col) !== null) break;
         roofHouse(c, x + 4, y + 6, s - 8, s - 8, "#c9a27a", roof); c.fillStyle = "#8a5a33"; c.fillRect(x + 1, y + s - 9, 12, 4); c.fillRect(x + 3, y + s - 13, 10, 4); break;
-      case "quarry": c.fillStyle = "#9aa3ad"; c.beginPath(); c.moveTo(x + 2, y + s - 3); c.lineTo(x + s / 2, y + 6); c.lineTo(x + s - 2, y + s - 3); c.fill(); c.fillStyle = "#6b4a2f"; c.fillRect(x + s / 2 - 5, y + s - 13, 10, 10); c.fillStyle = roof; c.fillRect(x + 4, y + s - 6, s - 8, 3); break;
-      case "goldmine": c.fillStyle = "#8c7f72"; c.beginPath(); c.arc(x + s / 2, y + s - 4, s / 2 - 2, Math.PI, 0); c.fill(); c.fillStyle = "#2a1e14"; c.beginPath(); c.arc(x + s / 2, y + s - 4, 7, Math.PI, 0); c.fill(); c.fillStyle = "#f5c45c"; c.fillRect(x + 3, y + s - 9, 7, 5); c.fillStyle = roof; c.fillRect(x + s / 2 - 9, y + s - 13, 18, 3); break;
+      case "quarry": if (bpicDraw(c, S, b, x, y, s, col) !== null) break; c.fillStyle = "#9aa3ad"; c.beginPath(); c.moveTo(x + 2, y + s - 3); c.lineTo(x + s / 2, y + 6); c.lineTo(x + s - 2, y + s - 3); c.fill(); c.fillStyle = "#6b4a2f"; c.fillRect(x + s / 2 - 5, y + s - 13, 10, 10); c.fillStyle = roof; c.fillRect(x + 4, y + s - 6, s - 8, 3); break;
+      case "goldmine": if (bpicDraw(c, S, b, x, y, s, col) !== null) break; c.fillStyle = "#8c7f72"; c.beginPath(); c.arc(x + s / 2, y + s - 4, s / 2 - 2, Math.PI, 0); c.fill(); c.fillStyle = "#2a1e14"; c.beginPath(); c.arc(x + s / 2, y + s - 4, 7, Math.PI, 0); c.fill(); c.fillStyle = "#f5c45c"; c.fillRect(x + 3, y + s - 9, 7, 5); c.fillStyle = roof; c.fillRect(x + s / 2 - 9, y + s - 13, 18, 3); break;
       case "barracks": roofHouse(c, x + 4, y + 6, s - 8, s - 10, "#d9c8ad", roof); c.strokeStyle = "#555"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 10, y + s - 6); c.lineTo(x + 20, y + s - 18); c.moveTo(x + 20, y + s - 6); c.lineTo(x + 10, y + s - 18); c.stroke(); c.fillStyle = col; c.fillRect(x + s - 14, y + 2, 2, 16); c.fillRect(x + s - 12, y + 2, 9, 6);
         if (b.lvl) { c.fillStyle = "#8a7a6a"; c.fillRect(x + 2, y + s - 16, 7, 14); c.fillRect(x + 1, y + s - 19, 3, 4); c.fillRect(x + 7, y + s - 19, 3, 4); c.fillStyle = col; c.fillRect(x + 4, y - 4, 2, 14); c.beginPath(); c.moveTo(x + 6, y - 4); c.lineTo(x + 16, y); c.lineTo(x + 6, y + 4); c.fill(); }
         if (b.up) { c.fillStyle = "#0006"; c.fillRect(x + 4, y - 8, s - 8, 5); c.fillStyle = "#c79bff"; c.fillRect(x + 4, y - 8, (s - 8) * (1 - b.up / K.CAMP.time), 5); } break;
-      case "tower": case "outpost": { const big = b.type === "tower"; c.fillStyle = "#b9ab9a"; c.fillRect(x + 8, y + (big ? 4 : 10), s - 16, s - (big ? 6 : 12)); c.fillStyle = "#c9bba9"; for (let i = 0; i < 3; i++) c.fillRect(x + 7 + i * 7, y + (big ? 0 : 6), 5, 5);
+      case "tower": case "outpost": { const big = b.type === "tower"; if (big && bpicDraw(c, S, b, x, y, s, col) !== null) { if (b.lvl > 1) stars(c, x + s / 2, y + s - 2, b.lvl - 1); break; } c.fillStyle = "#b9ab9a"; c.fillRect(x + 8, y + (big ? 4 : 10), s - 16, s - (big ? 6 : 12)); c.fillStyle = "#c9bba9"; for (let i = 0; i < 3; i++) c.fillRect(x + 7 + i * 7, y + (big ? 0 : 6), 5, 5);
         c.fillStyle = "#3a3150"; c.fillRect(x + s / 2 - 2, y + 12, 4, 6); c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 10, 2, 12); c.fillRect(x + s / 2 + 1, y - 10, 8, 5);
-        if (big && b.lvl > 1) { c.fillStyle = "#ffd24a"; c.strokeStyle = "#7a5a10"; c.lineWidth = 0.8; for (let i = 0; i < b.lvl - 1; i++) { const px = x + s / 2 - (b.lvl - 2) * 3.5 + i * 7, py = y + s - 5; c.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? 1.4 : 3.2, a = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); } }   /* level stars */
+        if (big && b.lvl > 1) stars(c, x + s / 2, y + s - 5, b.lvl - 1);
         break; }
       case "altar": { const g = b.god ? K.GOD[b.god].col : "#ddd"; c.fillStyle = "#d9d2c5"; c.fillRect(x + 8, y + s - 20, s - 16, 14); c.fillRect(x + 14, y + s - 26, s - 28, 6);
         c.fillStyle = "#c9bba9"; c.fillRect(x + 6, y + 10, 8, s - 16); c.fillRect(x + s - 14, y + 10, 8, s - 16);
@@ -228,7 +244,7 @@
     K.war && K.war.drawBox(c, ui, view);
   };
 
-  K.iconB = function (type) { if (type === "lumber") return "art/lumber.png"; const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
+  K.iconB = function (type) { if (BPIC[type]) return "art/" + type + ".png"; const D = B[type], s = D.size * TILE, cv = document.createElement("canvas"); cv.width = s + 28; cv.height = s + 30; const c = cv.getContext("2d"); c.translate(14, 22);
     drawB(c, { k: [K.PLAYER_COL] }, { type, x: 0, y: 0, done: true, hp: 1, maxhp: 1, f: 0, god: type === "altar" ? "sun" : null, id: 1, workers: 1, q: [] }, 0.5); return cv.toDataURL(); };
   const uIcons = {}; K.iconU = function (kind) { if (TIMG[kind]) return TIMG[kind].src; if (uIcons[kind]) return uIcons[kind]; const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const c = cv.getContext("2d"); c.translate(20, 24); c.scale(1.25, 1.25);
     drawU(c, { k: [K.PLAYER_COL] }, { kind, x: 0, y: 0, f: 0, id: 0, hp: 1, maxhp: 1, face: 1, cd: 9, rate: 1 }, 0); return (uIcons[kind] = cv.toDataURL()); };
