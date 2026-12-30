@@ -167,7 +167,7 @@ const chestImg = new Image(); chestImg.src = "art/chest.png";
     return false; };
   // life on top: chimney smoke, birds, cloud shadows, fireflies, falling leaves/snow
   L.drawLife = function (S, c, x0, y0, x1, y1, t) { const z = L.season(S), dk = L.dark(S);
-    for (const b of S.bld) { if (b.type !== "house" || !b.done || b.dead || b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue; const pic = K.bpic && K.bpic("house"), sx = b.x * TILE + (pic ? 23 : 22), sy = b.y * TILE + (pic ? -6 : 4);
+    for (const b of S.bld) { if (b.type !== "house" || !b.done || b.dead || b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue; const sx = b.x * TILE + 22, sy = b.y * TILE + 4;
       for (let i = 0; i < 3; i++) { const p = ((t * 0.35 + i / 3 + b.id * 0.13) % 1); c.globalAlpha = (1 - p) * 0.4; c.fillStyle = "#f4f1ea"; c.beginPath(); c.arc(sx + Math.sin(p * 5 + b.id) * 4 + p * 6, sy - p * 26, 3 + p * 5, 0, 7); c.fill(); } c.globalAlpha = 1; }
     if (dk < 0.5) { for (let i = 0; i < 4; i++) { const p = ((t * 0.03 + i * 0.27) % 1), bx = (x0 + (x1 - x0) * p) * TILE, by = (y0 + (y1 - y0) * ((i * 0.37 + 0.1) % 1)) * TILE + Math.sin(t * 2 + i) * 10, w = Math.sin(t * 9 + i * 2) * 4;
       c.strokeStyle = "#3b3b4a"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(bx - 6, by - w); c.quadraticCurveTo(bx - 3, by - 3, bx, by); c.quadraticCurveTo(bx + 3, by - 3, bx + 6, by - w); c.stroke(); }
