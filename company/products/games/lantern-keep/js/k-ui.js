@@ -87,10 +87,12 @@
 
   // ---------- build bar ----------
   function buildBar() {
-    $("build").innerHTML = K.BUILD_ORDER.map(t => '<button class="bb" data-b="' + t + '" title="' + esc(B[t].desc) + '"><img src="' + K.iconB(t) + '" alt=""><b>' + B[t].name + '</b><span class="cost">' + cost(B[t].cost) + '</span></button>').join("");
+    $("build").innerHTML = K.BUILD_ORDER.map(t => '<button class="bb" data-b="' + t + '" title="' + esc(B[t].desc) + '"><img src="' + K.iconB(t) + '" alt=""><b>' + B[t].name + '</b><span class="cost">' + cost(B[t].cost) + '</span></button>').join("")
+      + (K.WALLALL ? '<button class="bb" id="wallAll" title="Puts a stone wall on every open edge of your land at once. Watchtowers and other buildings stay as they are. Press again after your land grows."><img src="' + K.iconB("wall") + '" alt=""><b>Kingdom Wall</b><span class="cost">' + cost(K.WALLALL.cost) + '</span></button>' : "");
+    if ($("wallAll")) $("wallAll").onclick = () => { K.sfx("click"); stopPlacing(); const r = run({ a: "wallall" }); if (r) toast(r, "bad"); };
     document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { K.sfx("click"); ui.mode = null; if (ui.place === b.dataset.b) { stopPlacing(); return; } ui.place = b.dataset.b; ui.ghost = null; ui.sel = 0; hint(); panel(true); paintBuild(); });
   }
-  function paintBuild() { if (!S) return; const k = S.k[0]; document.querySelectorAll("[data-b]").forEach(b => { const t = b.dataset.b; b.classList.toggle("on", ui.place === t); b.classList.toggle("poor", !K.afford(k, B[t].cost)); }); }
+  function paintBuild() { if (!S) return; const k = S.k[0]; document.querySelectorAll("[data-b]").forEach(b => { const t = b.dataset.b; b.classList.toggle("on", ui.place === t); b.classList.toggle("poor", !K.afford(k, B[t].cost)); }); if ($("wallAll")) $("wallAll").classList.toggle("poor", !K.afford(k, K.WALLALL.cost)); }
   function stopPlacing() { ui.place = null; ui.ghost = null; hint(); paintBuild(); }
   function hint() { const h = $("hint");
     if (ui.place) { h.innerHTML = '<b>' + B[ui.place].name + ':</b> ' + esc(B[ui.place].desc) + ' ' + (matchMedia("(pointer:coarse)").matches ? "Tap where it goes, then tap again to build." : "Click where it goes.") + (ui.ghost && !ui.ghost.ok ? ' <em>' + esc(ui.ghost.why) + '</em>' : "") + ' <button id="hintX">Done</button>'; h.hidden = false; $("hintX").onclick = stopPlacing; }

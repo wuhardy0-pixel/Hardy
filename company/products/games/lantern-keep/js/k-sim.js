@@ -508,6 +508,7 @@
       case "trade": return K.trade(S, f, String(c.from), String(c.to)) ? "" : "";
       case "demolish": if (mineB) K.demolish(S, b); return "";
       case "eq": return K.upgradeEq(S, f, String(c.w));
+      case "wallall": return K.life ? K.life.wallAll(S, f) : "";
       case "tup": return mineB && K.upgradeTower(S, b) ? "" : b && b.type === "tower" && (b.lvl || 1) >= K.TOWER.max ? "This watchtower is fully upgraded." : "Not enough gold to upgrade yet.";
       case "camp": return mineB && K.upgradeCamp(S, b) ? "" : "Not enough to upgrade yet.";
       case "horn": return K.warHorn(S, f);

@@ -31,6 +31,20 @@ const chestImg = new Image(); chestImg.src = "art/chest.png";
     hamlet: { name: "Village", size: 2, hp: 700, claim: 5, cap: 6, build: 0, cost: {}, desc: "A village that joined your kingdom. Room for 6 people." },
   });
   const bo = K.BUILD_ORDER.indexOf("tower"); if (!K.BUILD_ORDER.includes("wall")) K.BUILD_ORDER.splice(bo + 1, 0, "wall");
+  // Kingdom Wall: one order walls every open edge tile of your land; buildings (watchtowers too) are left alone
+  K.WALLALL = { cost: { gold: 30 } };
+  L.wallEdge = function (S, f) { const out = [], own = S.own, T = K.T, t = S.map.t;
+    for (let y = 1; y < K.H - 1; y++) for (let x = 1; x < K.W - 1; x++) { const i = K.idx(x, y); if (own[i] !== f) continue;
+      let edge = false; for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (!K.inMap(xx, yy) || own[K.idx(xx, yy)] !== f) { edge = true; break; } }   // corners too, so nothing slips through diagonally
+      if (!edge || K.BLOCKED(t[i]) || t[i] === T.GOLD || S.occ[i] || L.blocks(S, x, y, 1)) continue;   // water and mountains are walls already; gold, buildings (watchtowers!) and discoveries stay
+      out.push([x, y]); }
+    return out; };
+  L.wallAll = function (S, f) { const k = S.k[f]; if (!k || !k.alive) return "";
+    const spots = L.wallEdge(S, f); if (!spots.length) return "Your whole kingdom already has a wall around it.";
+    if (!K.afford(k, K.WALLALL.cost)) return "The Kingdom Wall costs " + K.WALLALL.cost.gold + " gold.";
+    K.pay(k, K.WALLALL.cost); for (const [x, y] of spots) { const i = K.idx(x, y); if (S.map.t[i] !== K.T.GRASS && S.map.t[i] !== K.T.MEADOW) { S.map.t[i] = K.T.GRASS; S.map.amt[i] = 0; S.dirtyTiles.push(i); } K.addB(S, f, "wall", x, y, true); }   // trees and rocks on the line are cleared K.occRefresh(S);
+    if (K.human(S, f)) { K.msg(S, "A stone wall now runs around your whole kingdom (" + spots.length + " pieces). Your people walk through it; monsters must break it.", "good", f); K.sfx && K.sfx("done"); }
+    return ""; };
   // walls stop anyone from another kingdom (or monsters) who walks into them; they turn and hit the wall instead
   L.wallBump = function (S, u) {
     if (u.fly || u.hp <= 0) return; const x = Math.floor(u.x), y = Math.floor(u.y); if (!K.inMap(x, y)) return; const id = S.occ[K.idx(x, y)]; if (!id) return; const w = K.get(S, id);
