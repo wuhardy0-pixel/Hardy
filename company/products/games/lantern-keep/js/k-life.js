@@ -158,12 +158,15 @@ const chestImg = new Image(); chestImg.src = "art/chest.png";
         if (!link) { c.moveTo(px + 0.1, py); c.lineTo(px, py); } }
       c.stroke(); c.globalAlpha = 1;
       if (pass === 2) { c.fillStyle = z === 3 ? "#d8d3ca" : "#cbbfa8"; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (lvl(tr[K.idx(x, y)]) === 2) { const h = (x * 31 + y * 17) % 7; c.beginPath(); c.arc(x * TILE + 10 + h, y * TILE + 12 + (h % 3) * 3, 3, 0, 7); c.arc(x * TILE + 20 - h / 2, y * TILE + 20, 2.6, 0, 7); c.fill(); } } } };
+  const ruinImg = new Image(); ruinImg.src = "art/ruin.png";   // Barbara's ruins picture
   L.drawSpots = function (S, c, t) {
     for (const z of S.spots || []) { if (!L.seenAt(S, z.x + z.size / 2, z.y + z.size / 2)) continue; const x = z.x * TILE, y = z.y * TILE, s = z.size * TILE;
       if (z.kind === "chest") { if (z.done) continue; const bob = Math.sin(t * 3 + z.id) * 1.5; c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(x + 16, y + 26, 11, 4, 0, 0, 7); c.fill();
         if (chestImg.complete && chestImg.naturalWidth) { c.drawImage(chestImg, x + 2, y + 2 + bob, 28, 28 * chestImg.naturalHeight / chestImg.naturalWidth); c.globalAlpha = 0.5 + Math.sin(t * 5 + z.id) * 0.4; c.fillStyle = "#fff6a6"; c.beginPath(); c.arc(x + 26, y + 4, 2.5, 0, 7); c.fill(); c.globalAlpha = 1; continue; }   /* Barbara's chest picture */
         c.fillStyle = "#8a5a33"; c.fillRect(x + 6, y + 12 + bob, 20, 13); c.fillStyle = "#a8703f"; c.beginPath(); c.moveTo(x + 6, y + 13 + bob); c.quadraticCurveTo(x + 16, y + 2 + bob, x + 26, y + 13 + bob); c.fill();
         c.fillStyle = "#f5c45c"; c.fillRect(x + 6, y + 14 + bob, 20, 2.5); c.fillRect(x + 14, y + 14 + bob, 4, 6); c.globalAlpha = 0.5 + Math.sin(t * 5 + z.id) * 0.4; c.fillStyle = "#fff6a6"; c.beginPath(); c.arc(x + 24, y + 6, 2.5, 0, 7); c.fill(); c.globalAlpha = 1; }
+      else if (z.kind === "ruin" && ruinImg.complete && ruinImg.naturalWidth) { const w = s + 10, h = w * ruinImg.naturalHeight / ruinImg.naturalWidth; c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(x + s / 2, y + s - 4, s * .48, 6, 0, 0, 7); c.fill();
+        if (z.done) c.globalAlpha = 0.75; c.drawImage(ruinImg, x + s / 2 - w / 2, y + s - h + 2, w, h); c.globalAlpha = 1; label(c, z.name, x + s / 2, y + s - h - 2, z.done ? "#5a4a35" : "#7a1f1f"); }
       else if (z.kind === "ruin") { c.fillStyle = z.done ? "#9e968c" : "#8c8379"; c.fillRect(x + 4, y + 20, 14, s - 24); c.fillRect(x + s - 22, y + 30, 16, s - 34); c.fillRect(x + 4, y + s - 12, s - 8, 8);
         c.fillStyle = "#a9a095"; for (let i = 0; i < 2; i++) c.fillRect(x + 4 + i * 8, y + 15, 5, 6); c.fillStyle = "#6f8f6a"; c.beginPath(); c.arc(x + 12, y + 22, 5, 0, 7); c.arc(x + s - 14, y + 32, 4, 0, 7); c.fill();
         label(c, (z.done ? "" : "") + z.name, x + s / 2, y + 2, z.done ? "#5a4a35" : "#7a1f1f"); }

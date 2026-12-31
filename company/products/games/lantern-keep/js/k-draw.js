@@ -27,7 +27,7 @@
   const ALLPICS = [], pic = (f, w, leafy) => { const i = new Image(); const P = { img: i, w, leafy, ver: null }; ALLPICS.push(P); i.onload = () => { if (picsOn()) ground = null; }; i.src = "art/" + f + ".png"; return P; };   // repaint the ground once everything is in
   const picsOn = () => ALLPICS.every(P => P.img.complete && P.img.naturalWidth);
   const TREES = [pic("tree_pine", 1.2, 0), pic("tree_oak", 1.25, 1), pic("tree_leafy", 1.25, 1)];
-  const ROCKP = pic("rock", 0.82, 0), GOLDP = pic("goldrock", 0.78, 0), MOUNTP = pic("mountain", 1.6, 0), FLOWERP = pic("flower", 0, 0), BUSHP = pic("bush", 0, 0);
+  const ROCKP = pic("rock", 0.82, 0), GOLDP = pic("goldrock", 0.78, 0), MOUNTP = pic("mountain", 1.6, 0), FLOWERP = pic("flower", 0, 0), BUSHP = pic("bush", 0, 0), GRASSTEX = pic("grass_tex", 0, 0);   // grass_tex: a seamless pattern made from Barbara's grass patch
   function treeVers(T) { if (T.ver) return T.ver; const im = T.img; if (!im.complete || !im.naturalWidth) return null; const h = 96, w = Math.round(h * im.naturalWidth / im.naturalHeight);
     const mk = (filter, snow) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"); if (filter) c.filter = filter; c.drawImage(im, 0, 0, w, h); c.filter = "none";
       if (snow) { c.globalCompositeOperation = "source-atop"; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(.55, "rgba(240,248,255,.45)"); g.addColorStop(.8, "rgba(240,248,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "source-over"; }
@@ -49,6 +49,7 @@
     const grass = shade(P.grass, Math.round((r(1) - .5) * 14));
     const on = picsOn();
     c.fillStyle = v === T.WATER ? P.water : v === T.MEADOW ? shade(P.meadow, Math.round((r(1) - .5) * 10)) : v === T.MOUNT ? (on ? shade(P.grass, -34) : "#a79a8c") : grass; c.fillRect(px, py, TILE, TILE);
+    if (on && v !== T.WATER && !P.snow) { c.save(); c.globalCompositeOperation = "overlay"; c.globalAlpha = 0.42; c.drawImage(GRASSTEX.img, Math.floor(r(17) * 96), Math.floor(r(18) * 96), TILE, TILE, px, py, TILE, TILE); c.restore(); }   // grass blades from Barbara's grass picture
     if (P.snow && v !== T.WATER && v !== T.MOUNT && r(7) < 0.2) { c.fillStyle = "#c9dbc6"; c.beginPath(); c.ellipse(px + r(8) * TILE, py + r(9) * TILE, 4, 2, 0, 0, 7); c.fill(); }
     if (v === T.GRASS && r(2) < 0.25 && !P.snow) { c.fillStyle = shade(P.grass, -18); c.beginPath(); c.ellipse(px + r(3) * TILE, py + r(4) * TILE, 3, 1.5, 0, 0, 7); c.fill(); }
     if (on && (v === T.GRASS || v === T.MEADOW) && r(11) < (P.snow ? 0.02 : 0.07)) { const w = 13 + r(12) * 5; c.drawImage(BUSHP.img, px + 4 + r(13) * (TILE - 8 - w), py + 4 + r(14) * (TILE - 8 - w * .9), w, w * .89); }   // Barbara's spiky bush
