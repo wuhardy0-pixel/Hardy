@@ -213,9 +213,14 @@
   K.adv.heroLvl = heroLvl;
 
   // ---------------- drawing: the adventure places on the map, castle looks ----------------
+  const caveImg = new Image(); caveImg.src = "art/lair.png";   // Barbara's cave, with the place's own colour glowing inside
   K.adv.draw = function (S, c, t) {
     const TILE = K.TILE; for (const z of S.sites || []) { const x = z.x * TILE, y = z.y * TILE;
       c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(x, y + 12, 22, 7, 0, 0, 7); c.fill();
+      if (caveImg.complete && caveImg.naturalWidth) { const w = 50, h = w * caveImg.naturalHeight / caveImg.naturalWidth; if (z.cleared) c.globalAlpha = 0.75; c.drawImage(caveImg, x - w / 2, y + 15 - h, w, h); c.globalAlpha = 1;
+        if (!z.cleared) { c.fillStyle = z.col; c.globalAlpha = 0.45 + Math.sin(t * 2 + z.diff) * 0.2; c.beginPath(); c.arc(x, y + 15 - h * 0.48, 7, 0, 7); c.fill(); c.globalAlpha = 1; }
+        c.font = "bold 10px system-ui, sans-serif"; c.textAlign = "center"; const lw = c.measureText(z.name).width + 10, ly = y + 15 - h - 6; c.fillStyle = "#fffaf2e0"; c.fillRect(x - lw / 2, ly - 10, lw, 13); c.fillStyle = "#3b2a10"; c.fillText(z.name + (z.cleared ? " ✓" : ""), x, ly); c.textAlign = "left";
+        c.fillStyle = "#c62828"; for (let i = 0; i < z.diff; i++) { c.beginPath(); c.arc(x - (z.diff - 1) * 5 + i * 10, ly - 16, 3, 0, 7); c.fill(); } continue; }
       c.fillStyle = "#7d7366"; c.beginPath(); c.moveTo(x - 22, y + 12); c.lineTo(x - 14, y - 14); c.lineTo(x, y - 22); c.lineTo(x + 15, y - 13); c.lineTo(x + 22, y + 12); c.fill();
       c.fillStyle = z.cleared ? "#4a4038" : "#1f1a16"; c.beginPath(); c.arc(x, y + 8, 9, Math.PI, 0); c.lineTo(x + 9, y + 12); c.lineTo(x - 9, y + 12); c.fill();
       c.fillStyle = z.col; c.globalAlpha = 0.5 + Math.sin(t * 2 + z.diff) * 0.2; c.beginPath(); c.arc(x, y + 6, 4, 0, 7); c.fill(); c.globalAlpha = 1;
