@@ -148,15 +148,19 @@ const chestImg = new Image(); chestImg.src = "art/chest.png";
       { grass: "#e3edf0", meadow: "#eef4f4", tree: "#4f7f5a", snow: 1, water: "#a9d4ea", flowers: ["#ffffff"], fl: 0.1 }][z]; };
   let groundSeason = -1;
   L.needGround = S => { const z = L.season(S); if (z !== groundSeason) { groundSeason = z; return true; } return false; };
+  const roadImg = new Image(); roadImg.src = "art/road_tex.png"; let roadP = null;
+  const roadPat = c => { if (roadP) return roadP; if (!roadImg.complete || !roadImg.naturalWidth) return null; roadP = c.createPattern(roadImg, "repeat"); if (roadP && roadP.setTransform) roadP.setTransform(new DOMMatrix().scale(0.55)); return roadP; };
   L.drawUnder = function (S, c, x0, y0, x1, y1, t) { // worn paths and roads, under everything else
     const tr = S.trail; if (!tr) return; const z = L.season(S), lvl = v => v >= L.ROAD ? 2 : v >= L.PATH ? 1 : 0;
     c.lineCap = "round"; c.lineJoin = "round";
     for (const pass of [1, 2]) { // dirt paths first, stone roads on top
-      c.strokeStyle = pass === 2 ? (z === 3 ? "#c2bcb2" : "#b3a58f") : (z === 3 ? "#d3c6b0" : "#cfae78"); c.fillStyle = c.strokeStyle; c.lineWidth = pass === 2 ? TILE * 0.5 : TILE * 0.34; c.globalAlpha = pass === 2 ? 1 : 0.8; c.beginPath();
+      const pat = pass === 2 && roadPat(c);   // Barbara's paving stones
+      c.strokeStyle = pat || (pass === 2 ? (z === 3 ? "#c2bcb2" : "#b3a58f") : (z === 3 ? "#d3c6b0" : "#cfae78")); c.fillStyle = c.strokeStyle; c.lineWidth = pass === 2 ? TILE * 0.5 : TILE * 0.34; c.globalAlpha = pass === 2 ? 1 : 0.8; c.beginPath();
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const a = lvl(tr[K.idx(x, y)]); if (a < pass) continue; const px = x * TILE + TILE / 2, py = y * TILE + TILE / 2; let link = false;
         for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const nx = x + dx, ny = y + dy; if (!K.inMap(nx, ny) || lvl(tr[K.idx(nx, ny)]) < pass) continue; if (dx && dy && (lvl(tr[K.idx(x + dx, y)]) >= pass || lvl(tr[K.idx(x, y + dy)]) >= pass)) continue; c.moveTo(px, py); c.lineTo(px + dx * TILE, py + dy * TILE); link = true; }
         if (!link) { c.moveTo(px + 0.1, py); c.lineTo(px, py); } }
       c.stroke(); c.globalAlpha = 1;
+      if (pat) { if (z === 3) { c.strokeStyle = "rgba(240,246,250,.45)"; c.stroke(); } continue; }   // frost on the stones in winter
       if (pass === 2) { c.fillStyle = z === 3 ? "#d8d3ca" : "#cbbfa8"; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (lvl(tr[K.idx(x, y)]) === 2) { const h = (x * 31 + y * 17) % 7; c.beginPath(); c.arc(x * TILE + 10 + h, y * TILE + 12 + (h % 3) * 3, 3, 0, 7); c.arc(x * TILE + 20 - h / 2, y * TILE + 20, 2.6, 0, 7); c.fill(); } } } };
   const ruinImg = new Image(); ruinImg.src = "art/ruin.png";   // Barbara's ruins picture
   L.drawSpots = function (S, c, t) {
