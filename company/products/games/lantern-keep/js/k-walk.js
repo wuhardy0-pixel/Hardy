@@ -185,8 +185,11 @@
   WK.danceSpot = function (S, u) { const k = S.k[u.f]; if (!(k.fest > S.time) || (u.job && u.id % 3)) return null; const c = K.get(S, k.castle); if (!c) return null; const cc = K.cen(c), a = S.time * 0.6 + u.id * 0.9, r = 3.2 + (u.id % 3) * 0.7; return { x: cc.x + Math.cos(a) * r, y: cc.y + 0.6 + Math.sin(a) * r * 0.7 }; };
 
   // ---------------- drawing ----------------
+  const kingImg = new Image(); kingImg.src = "art/king.png";   // Barbara's king picture
+  function crown(c, x, y) { c.fillStyle = "#f5c45c"; c.strokeStyle = "#a06d10"; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5.5, y); c.lineTo(x - 5.5, y - 5.5); c.lineTo(x - 2.5, y - 2.5); c.lineTo(x, y - 7); c.lineTo(x + 2.5, y - 2.5); c.lineTo(x + 5.5, y - 5.5); c.lineTo(x + 5.5, y); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#e0433a"; c.beginPath(); c.arc(x, y - 1.6, 1.3, 0, 7); c.fill(); }
   WK.drawKing = function (c, x, y, col, u, t) {
     const fc = u.face < 0 ? -1 : 1, sw = u.swing ? 1 : 0;
+    if (kingImg.complete && kingImg.naturalWidth) { const h = 40, w = h * kingImg.naturalWidth / kingImg.naturalHeight; c.save(); c.translate(x, y + 8); if (fc < 0) c.scale(-1, 1); if (sw) c.rotate(-0.12); c.drawImage(kingImg, -w / 2, -h, w, h); c.restore(); crown(c, x + fc * 1.5, y - 27.5 + Math.sin((t || 0) * 3) * 0.6); return; }
     c.fillStyle = col; c.beginPath(); c.moveTo(x - 6, y - 12); c.lineTo(x + 6, y - 12); c.lineTo(x + 9, y + 7); c.lineTo(x - 9, y + 7); c.closePath(); c.fill();   // cape
     c.fillStyle = "#f6efe2"; c.beginPath(); c.ellipse(x, y - 1, 6.5, 8.5, 0, 0, 7); c.fill();   // robe
     c.fillStyle = "#fff"; c.fillRect(x - 6.5, y + 5, 13, 2.6); c.fillStyle = "#222"; for (let i = -4; i <= 4; i += 4) c.fillRect(x + i - 0.6, y + 5.6, 1.2, 1.2);   // ermine hem
@@ -199,6 +202,7 @@
     c.save(); c.translate(x + fc * 7, y - 2); c.rotate(fc * (sw ? -1.1 : 0.35)); c.strokeStyle = "#e6eef5"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -13); c.stroke(); c.strokeStyle = "#a06d10"; c.lineWidth = 2; c.beginPath(); c.moveTo(-3, 0); c.lineTo(3, 0); c.stroke(); c.restore();   // sword
   };
   // a little card picture of the king for the Court and the hero buttons
+  kingImg.onload = () => { K.HERO.king.img = "art/king.png"; };
   try { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; const c = cv.getContext("2d"); c.fillStyle = "#f1e2c8"; c.fillRect(0, 0, 64, 64); c.translate(32, 44); c.scale(1.7, 1.7); WK.drawKing(c, 0, 0, K.PLAYER_COL.col, { face: 1 }, 0); K.HERO.king.img = cv.toDataURL(); } catch (e) {}
 
   const bubbles = []; WK.say = (u, text) => { for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].id === u.id) bubbles.splice(i, 1); bubbles.push({ id: u.id, text, t: 0, life: 4.5 }); };
