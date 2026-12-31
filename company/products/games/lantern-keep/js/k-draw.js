@@ -21,6 +21,18 @@
   K.unitImg = kd => TIMG[kd] ? TIMG[kd].src : null;
   const heroImg = {}; Object.entries(K.HERO).forEach(([k, h]) => { const i = new Image(); i.src = h.img; heroImg[k] = i; });
   let ground = null, gctx = null;
+  /* Barbara's tree pictures (2026-12-30): drawn live with the buildings so they stay sharp and stand in front of / behind people.
+     Each picture gets a season version made once: autumn leaves for the leafy trees, frosty snow-tops in winter. */
+  const TREES = [["tree_pine", 1.2, 0], ["tree_oak", 1.25, 1], ["tree_leafy", 1.25, 1]].map(([f, w, leafy]) => { const i = new Image(); i.onload = () => { if (TREES.every(T => T.img.complete && T.img.naturalWidth)) ground = null; }; i.src = "art/" + f + ".png"; return { img: i, w, leafy, ver: null }; });   // repaint the ground once all trees are in
+  function treeVers(T) { if (T.ver) return T.ver; const im = T.img; if (!im.complete || !im.naturalWidth) return null; const h = 96, w = Math.round(h * im.naturalWidth / im.naturalHeight);
+    const mk = (filter, snow) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"); if (filter) c.filter = filter; c.drawImage(im, 0, 0, w, h); c.filter = "none";
+      if (snow) { c.globalCompositeOperation = "source-atop"; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(.55, "rgba(240,248,255,.45)"); g.addColorStop(.8, "rgba(240,248,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "source-over"; }
+      return cv; };
+    const base = mk(null); T.ver = [base, base, T.leafy ? mk("hue-rotate(-42deg) saturate(1.6) brightness(1.04)") : base, mk("saturate(.45) brightness(1.08)", 1)]; return T.ver; }
+  K.treeAt = (S, x, y) => { const T = TREES[Math.floor(hash(x, y, 77) * 3)], v = treeVers(T); if (!v) return null; return v[K.life ? K.life.season(S) : 0]; };
+  function drawTree(c, S, x, y) { const im = K.treeAt(S, x, y); if (!im) return false; const T = TREES[Math.floor(hash(x, y, 77) * 3)], sc = 0.92 + hash(x, y, 78) * 0.22, w = TILE * T.w * sc, h = w * im.height / im.width;
+    const bx = x * TILE + TILE / 2 + (hash(x, y, 79) - .5) * 8, by = y * TILE + TILE * 0.9 + (hash(x, y, 80) - .5) * 5;
+    c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(bx, by - 1, w * 0.32, 4, 0, 0, 7); c.fill(); c.drawImage(im, bx - w / 2, by - h, w, h); return true; }
   const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const shade = (hex, p) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r + p)); g = Math.max(0, Math.min(255, g + p)); b = Math.max(0, Math.min(255, b + p)); return "rgb(" + r + "," + g + "," + b + ")"; };
 
@@ -34,7 +46,8 @@
     if (v === T.WATER) { c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5; c.beginPath(); const yy = py + 10 + r(3) * 12; c.moveTo(px + 6, yy); c.quadraticCurveTo(px + 12, yy - 3, px + 18, yy); c.stroke(); }
     if (v === T.MOUNT) { c.fillStyle = "#8c7f72"; c.beginPath(); c.moveTo(px - 2, py + TILE); c.lineTo(px + TILE / 2 + (r(3) - .5) * 6, py + 2); c.lineTo(px + TILE + 2, py + TILE); c.fill();
       c.fillStyle = "#f4f1ea"; c.beginPath(); const tx = px + TILE / 2 + (r(3) - .5) * 6; c.moveTo(tx, py + 2); c.lineTo(tx - 5, py + 10); c.lineTo(tx + 5, py + 10); c.fill(); }
-    if (v === T.FOREST) for (let i = 0; i < 2; i++) { const tx = px + 8 + r(10 + i) * 16, ty = py + 9 + r(20 + i) * 14; c.fillStyle = "#7a5236"; c.fillRect(tx - 1.5, ty + 3, 3, 6);
+    if (v === T.FOREST && TREES.every(T => T.img.complete && T.img.naturalWidth)) { c.fillStyle = "rgba(0,0,0,.07)"; c.fillRect(px, py, TILE, TILE); }
+    else if (v === T.FOREST) for (let i = 0; i < 2; i++) { const tx = px + 8 + r(10 + i) * 16, ty = py + 9 + r(20 + i) * 14; c.fillStyle = "#7a5236"; c.fillRect(tx - 1.5, ty + 3, 3, 6);
       c.fillStyle = shade(P.tree || P.trees[Math.floor(r(40 + i) * P.trees.length)], Math.round((r(30 + i) - .5) * 20)); c.beginPath(); c.arc(tx, ty, 7, 0, 7); c.fill(); if (P.snow) { c.fillStyle = "#f4f8fa"; c.beginPath(); c.arc(tx, ty - 2.5, 5, Math.PI, 0); c.fill(); } c.fillStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(tx - 2, ty - 2.5, 3, 0, 7); c.fill(); }
     if (v === T.ROCK || v === T.GOLD) for (let i = 0; i < 2; i++) { const tx = px + 9 + r(10 + i) * 14, ty = py + 11 + r(20 + i) * 12; c.fillStyle = "#9aa3ad"; c.beginPath(); c.ellipse(tx, ty, 7, 5.5, 0, 0, 7); c.fill(); c.fillStyle = "#c3cbd3"; c.beginPath(); c.ellipse(tx - 2, ty - 2, 3, 2, 0, 0, 7); c.fill();
       if (v === T.GOLD) { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(tx + 2, ty + 1, 2.2, 0, 7); c.arc(tx - 3, ty + 2, 1.6, 0, 7); c.fill(); } }
@@ -208,9 +221,10 @@
     const sh = K.life ? o => K.life.shown(S, o) : () => true;
     for (const b of S.bld) if (inView(b.x, b.y, 3) && sh(b)) draw.push([b.y + B[b.type].size, 0, b]);
     for (const u of S.units) if (inView(u.x, u.y, 2) && sh(u)) draw.push([u.y, 1, u]);
+    const treesOn = TREES.every(T => T.img.complete && T.img.naturalWidth); if (treesOn) for (let y = y0; y <= Math.min(H - 1, y1 + 2); y++) for (let x = x0; x <= x1; x++) if (S.map.t[K.idx(x, y)] === T.FOREST) draw.push([y + 0.9, -1, x, y]);
     draw.sort((a, b) => a[0] - b[0]);
     K.adv && K.adv.draw(S, c, t); K.life && K.life.drawSpots(S, c, t);
-    for (const [, kind, o] of draw) kind ? drawU(c, S, o, t) : drawB(c, S, o, t);
+    for (const [, kind, o, ty] of draw) kind === -1 ? drawTree(c, S, o, ty) : kind ? drawU(c, S, o, t) : drawB(c, S, o, t);
     if (ui.sel) { const o = K.get(S, ui.sel); if (o && !o.dead && (o.hp > 0)) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath();
       if (o.type) { const s = B[o.type].size * TILE; c.rect(o.x * TILE - 2, o.y * TILE - 2, s + 4, s + 4); if (B[o.type].range) { c.moveTo((o.x + B[o.type].size / 2 + B[o.type].range) * TILE, (o.y + B[o.type].size / 2) * TILE); c.arc((o.x + B[o.type].size / 2) * TILE, (o.y + B[o.type].size / 2) * TILE, B[o.type].range * TILE, 0, 7); } }
       else c.ellipse(o.x * TILE, o.y * TILE + 6, 14, 6, 0, 0, 7); c.stroke(); c.setLineDash([]); } }
