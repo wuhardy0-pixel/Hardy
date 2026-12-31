@@ -173,6 +173,7 @@ const chestImg = new Image(); chestImg.src = "art/chest.png";
   function label(c, text, x, y, col) { c.font = "bold 10px system-ui, sans-serif"; c.textAlign = "center"; const w = c.measureText(text).width + 10; c.fillStyle = "#fffaf2e0"; c.fillRect(x - w / 2, y - 10, w, 13); c.fillStyle = col; c.fillText(text, x, y); }
   L.drawB = function (c, S, b, x, y, s, t) { const k = S.k[b.f] || { col: "#888", roof: "#666" };
     if (b.type === "wall") { const n = d => { const xx = b.x + d[0], yy = b.y + d[1]; if (!S.occ || !K.inMap(xx, yy)) return false; const o = K.get(S, S.occ[K.idx(xx, yy)]); return o && o.type === "wall" && o.f === b.f; };
+      const im = b.done && K.bpic && K.bpic("wall"); if (im) { const w = s + 2, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - 1, y + s - h + 1, w, h); c.fillStyle = k.col; c.fillRect(x + s / 2 - 2, y + s - h + 3, 4, 3); return true; }   // Barbara's stone wall picture
       const st = b.done ? "#a39482" : "#c9bba9aa", top = b.done ? "#c9bba9" : "#e0d6c8aa", m = 9; c.fillStyle = st; c.fillRect(x + m, y + m, s - 2 * m, s - 2 * m);
       if (n([1, 0])) c.fillRect(x + s / 2, y + m, s / 2, s - 2 * m); if (n([-1, 0])) c.fillRect(x, y + m, s / 2, s - 2 * m); if (n([0, 1])) c.fillRect(x + m, y + s / 2, s - 2 * m, s / 2); if (n([0, -1])) c.fillRect(x + m, y, s - 2 * m, s / 2);
       c.fillStyle = top; for (let i = 0; i < 3; i++) c.fillRect(x + m + i * 5, y + m - 4, 3.5, 4); c.fillStyle = k.col; c.fillRect(x + s / 2 - 2, y + m + 3, 4, 4); return true; }

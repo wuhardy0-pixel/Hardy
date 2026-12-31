@@ -198,6 +198,7 @@
     K.adv && K.adv.step(S, dt);
     K.life && K.life.step(S, dt);
     K.walk && K.walk.step(S, dt);
+    K.fun && K.fun.step(S, dt);
     // 2026-12-29 Barbara: the "+0.6/s" next to food went down anyway. The old number left out food still being carried home and the
     // food each new person costs. Now we measure what really happened each second (smoothed) and show that.
     S.realT = (S.realT || 0) + dt; if (S.realT >= 1) { const w = S.realT; S.realT = 0;
@@ -519,6 +520,7 @@
       case "unit": { const o = ord(c.o); if (S.mode === "surv" && o && o.type === "attack" && (get(S, o.tid) || {}).f < 3) return "In survival every kingdom is on your side."; if (mineU && o) { u.order = o; if (o.type === "attack") { const t = get(S, o.tid); if (t && t.f < 3 && t.f !== f && K.breakPact) K.breakPact(S, f, t.f, true); } } return ""; }
       case "hireSpy": case "spy": case "recall": case "biz": case "loan": case "repay": case "deliver": case "mkt": return K.econ ? K.econ.cmd(S, f, c) : "";
       case "king": return K.walk ? K.walk.cmd(S, f, c) : "";
+      case "fun": return K.fun ? K.fun.cmd(S, f, c) : "";
       case "grp": case "gift": return K.war ? K.war.cmd(S, f, c) : "";
       case "adv": case "advHome": case "skill": case "equip": case "unequip": case "look": return K.adv ? K.adv.cmd(S, f, c) : "";
       case "court": return K.decide ? K.decide(S, f, +c.id, +c.i) : "";

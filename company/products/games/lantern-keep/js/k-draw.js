@@ -4,7 +4,7 @@
   const { W, H, T, B, TILE } = K;
   /* 2026-12-29 Barbara's own pictures for the people: soldier, archer, rider, spearman, villager (height on the map in px) */
   /* Barbara's building pictures: extra width over the footprint, flag spot (fraction of picture width), flat = lies on the ground */
-  const BPIC = { lumber: { w: 10, fx: .8 }, house: { w: 8, fx: .78 }, quarry: { w: 10, fx: .8 }, outpost: { w: 10, fx: .75 }, goldmine: { w: 8, fx: .8 }, barracks: { w: 10, fx: .8 }, tower: { w: 10, fx: .5 }, castle: { w: 16, fx: .5, big: 1 }, farm: { w: 6, flat: 1 } };
+  const BPIC = { lumber: { w: 10, fx: .8 }, house: { w: 8, fx: .78 }, quarry: { w: 10, fx: .8 }, outpost: { w: 10, fx: .75 }, goldmine: { w: 8, fx: .8 }, altar: { w: -8, fx: .88 }, wall: { w: 2 }, barracks: { w: 10, fx: .8 }, tower: { w: 10, fx: .5 }, castle: { w: 16, fx: .5, big: 1 }, farm: { w: 6, flat: 1 } };
   const BIMG = {}; for (const t in BPIC) { const i = new Image(); i.src = "art/" + t + ".png"; BIMG[t] = i; }
   const LOOKF = { sunstone: "sepia(.45) saturate(1.5) brightness(1.08)", frost: "saturate(.35) brightness(1.25) hue-rotate(160deg)", rose: "hue-rotate(-25deg) saturate(1.2) brightness(1.06)", starlight: "hue-rotate(190deg) saturate(1.15)" };
   K.bpic = t => { const i = BIMG[t]; return i && i.complete && i.naturalWidth ? i : null; };
@@ -77,7 +77,7 @@
         c.fillStyle = "#3a3150"; c.fillRect(x + s / 2 - 2, y + 12, 4, 6); c.fillStyle = col; c.fillRect(x + s / 2 - 1, y - 10, 2, 12); c.fillRect(x + s / 2 + 1, y - 10, 8, 5);
         if (big && b.lvl > 1) stars(c, x + s / 2, y + s - 5, b.lvl - 1);
         break; }
-      case "altar": { const g = b.god ? K.GOD[b.god].col : "#ddd"; c.fillStyle = "#d9d2c5"; c.fillRect(x + 8, y + s - 20, s - 16, 14); c.fillRect(x + 14, y + s - 26, s - 28, 6);
+      case "altar": { const g = b.god ? K.GOD[b.god].col : "#ddd"; const top = bpicDraw(c, S, b, x, y, s, col); if (top !== null) { const gl = 0.5 + Math.sin(t * 2.5 + b.id) * 0.3, oy = top - 6 + Math.sin(t * 2 + b.id) * 2; c.fillStyle = g; c.globalAlpha = 0.3 * gl + 0.15; c.beginPath(); c.arc(x + s / 2, oy, 14, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(x + s / 2, oy, 5, 0, 7); c.fill(); c.fillStyle = "#fff8"; c.beginPath(); c.arc(x + s / 2 - 1.5, oy - 1.5, 1.8, 0, 7); c.fill(); break; } c.fillStyle = "#d9d2c5"; c.fillRect(x + 8, y + s - 20, s - 16, 14); c.fillRect(x + 14, y + s - 26, s - 28, 6);
         c.fillStyle = "#c9bba9"; c.fillRect(x + 6, y + 10, 8, s - 16); c.fillRect(x + s - 14, y + 10, 8, s - 16);
         const gl = 0.5 + Math.sin(t * 2.5 + b.id) * 0.3; c.fillStyle = g; c.globalAlpha = 0.35 * gl + 0.2; c.beginPath(); c.arc(x + s / 2, y + s / 2 - 4, 16, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(x + s / 2, y + s / 2 - 6, 6, 0, 7); c.fill(); break; }
       case "herohall": roofHouse(c, x + 3, y + 4, s - 6, s - 6, "#e9dcc4", roof); c.fillStyle = "#f5c45c"; c.beginPath(); c.moveTo(x + s / 2, y + 22); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3 : 7; c.lineTo(x + s / 2 + Math.cos(a) * rr, y + 28 + Math.sin(a) * rr); } c.fill(); break;
@@ -214,7 +214,7 @@
     if (ui.sel) { const o = K.get(S, ui.sel); if (o && !o.dead && (o.hp > 0)) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath();
       if (o.type) { const s = B[o.type].size * TILE; c.rect(o.x * TILE - 2, o.y * TILE - 2, s + 4, s + 4); if (B[o.type].range) { c.moveTo((o.x + B[o.type].size / 2 + B[o.type].range) * TILE, (o.y + B[o.type].size / 2) * TILE); c.arc((o.x + B[o.type].size / 2) * TILE, (o.y + B[o.type].size / 2) * TILE, B[o.type].range * TILE, 0, 7); } }
       else c.ellipse(o.x * TILE, o.y * TILE + 6, 14, 6, 0, 0, 7); c.stroke(); c.setLineDash([]); } }
-    K.war && K.war.drawSel(S, c, ui, t); K.walk && K.walk.drawWorld(S, c, t, ui);
+    K.war && K.war.drawSel(S, c, ui, t); K.walk && K.walk.drawWorld(S, c, t, ui); K.fun && K.fun.drawWorld(S, c, t);
     if (ui.target) { c.strokeStyle = "#e0433a"; c.lineWidth = 3; c.beginPath(); c.arc(ui.target.x * TILE, ui.target.y * TILE, 14 + Math.sin(t * 8) * 3, 0, 7); c.stroke(); }
     // shots
     for (const s of S.shots) { const x = s.x * TILE, y = s.y * TILE;
@@ -234,6 +234,7 @@
       else if (e.kind === "heal") { c.fillStyle = "#7fd36b"; c.fillRect(x - 1.5, y - 14 - p * 10, 3, 8); c.fillRect(x - 4, y - 11.5 - p * 10, 8, 3); }
       else if (e.kind === "alarm") { c.globalAlpha = 1 - p * 0.6; const pu = (e.t * 3) % 1; c.strokeStyle = "#ff4d4d"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 14 + pu * 40, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fillStyle = "#c62828"; c.fill(); c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#fff"; c.font = "bold 20px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("!", x, y + 7); }
       else if (K.walk && K.walk.drawFx(c, e, x, y, p)) { }
+      else if (K.fun && K.fun.drawFx(c, e, x, y, p)) { }
       else if (e.kind === "spark") { c.strokeStyle = "#fff3a6"; c.lineWidth = 2; for (let i = 0; i < 5; i++) { const a = i * 1.26 + e.x * 7, r1 = 2 + p * 4, r2 = 5 + p * 9; c.beginPath(); c.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); c.stroke(); } c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 3 * (1 - p), 0, 7); c.fill(); }
       else if (e.kind === "poof") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 4 + p * 10, 0, 7); c.fill(); }
       c.globalAlpha = 1; }

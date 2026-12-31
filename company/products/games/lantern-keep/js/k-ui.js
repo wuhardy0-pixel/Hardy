@@ -154,7 +154,7 @@
     if (!b.done) return h + '<div class="row"><button data-act="demolish">Cancel (get 80% back)</button></div>';
     if (D.workers) { const rate = b.workers ? D.rate * b.workers : 0; const want = b.want !== undefined ? Math.min(b.want, D.workers) : D.workers; h += '<div class="jobrow">' + ICON.people + ' Workers: <b>' + b.workers + ' / ' + want + '</b><button data-act="wless" ' + (want > 0 ? "" : "disabled") + ' aria-label="Fewer workers">−</button><button data-act="wmore" ' + (want < D.workers ? "" : "disabled") + ' aria-label="More workers">+</button>' + (b.want !== undefined ? '<button class="auto" data-act="wauto">Auto</button>' : "") + '</div>' + (b.workers < want ? '<p class="sub">Needs ' + (want - b.workers) + ' more ' + (want - b.workers > 1 ? "people" : "person") + (S.k[0].idle ? " (coming now)" : " — no one is free. Open Jobs (tap the people count) or build houses.") + '</p>' : "") + '<p><p>' + ICON[D.res] + ' Makes about <b>' + rate.toFixed(1) + '</b> ' + D.res + ' a second</p>' + (b.noRes > 3 ? '<p class="bad">Nothing left to gather here! Build a new one next to more ' + (D.needs === 1 ? "trees" : D.needs === 2 ? "rocks" : "gold") + '.</p>' : ""); }
     if (b.type === "tower") { const lv = b.lvl || 1, T = K.TOWER; h += '<p class="camp">' + ICON.sword + ' <b>Level ' + lv + ' of ' + T.max + '</b> · ' + T.dmg[lv - 1] + ' damage per arrow</p>' + (lv < T.max ? '<div class="row"><button class="primary" data-act="tup" ' + (K.afford(k, T.cost) ? "" : "disabled") + '><b>Upgrade to level ' + (lv + 1) + '</b><span class="cost">' + cost(T.cost) + '</span></button></div><p class="sub">Level ' + (lv + 1) + ' does ' + T.dmg[lv] + ' damage per arrow.</p>' : '<p class="sub">Fully upgraded!</p>'); }
-    if (b.type === "castle") { h += '<p>' + ICON.people + ' ' + k.pop + ' people · room for ' + k.cap + ' · land: ' + S.landN[0] + ' tiles</p>' + armyBox(k); }
+    if (b.type === "castle") { h += '<p>' + ICON.people + ' ' + k.pop + ' people · room for ' + k.cap + ' · land: ' + S.landN[0] + ' tiles</p>' + armyBox(k) + (K.fun ? K.fun.petBox(S, k) : ""); }
     if (b.type === "barracks") { h += (b.lvl ? '<p class="camp">' + ICON.sword + ' <b>War Camp</b> · trains 30% faster</p>' : "") + '<h4>Train soldiers <button data-act="many" class="many' + (ui.many ? " on" : "") + '" title="Train one at a time, or five with one tap">' + (ui.many ? "×5 at a time" : "×1 at a time") + '</button></h4><div class="row troops">' + K.TROOPS.map(t => { const T2 = K.U[t], locked = T2.camp && !b.lvl, tc = K.trainCost(S, 0, t), qm = K.queueMax(S, 0);
         return '<button data-act="train" data-k="' + t + '" title="' + esc(T2.desc || "") + '" ' + (!locked && !b.up && K.afford(k, tc) && b.q.length < qm ? "" : "disabled") + '><img src="' + K.iconU(t) + '" alt=""><b>' + T2.name + '</b><span class="cost">' + (locked ? "War Camp" : cost(tc)) + '</span></button>'; }).join("") + '</div>'
       + '<p class="sub">' + (k.idle ? "Next soldier: one of your " + k.idle + " resting villagers." : k.pop < k.cap ? "Next soldier: a new recruit walks in from outside — your workers keep working." : "<span class=\"bad\">No room for recruits, so a worker will be taken. Build houses!</span>") + ' Up to ' + K.queueMax(S, 0) + ' in line.</p>'
@@ -201,6 +201,7 @@
     else if (a === "uMove") { ui.mode = { kind: "move", who: o.id }; hint(); }
     else if (a === "uAttack") { ui.mode = { kind: "attack", who: o.id }; hint(); }
     else if (a === "uDefend") run({ a: "unit", u: o.id, o: { type: "defend" } });
+    else if (a === "pet") { const r = run({ a: "fun", w: "pet", p: d.p }); if (r) toast(r, "bad"); }
     else if (a === "eq") { const r = run({ a: "eq", w: d.w }); if (r) toast(r, "bad"); }
     else if (a === "tup") { const r = run({ a: "tup", b: o.id }); if (r) toast(r, "bad"); }
     else if (a === "camp") { const r = run({ a: "camp", b: o.id }); if (r) toast(r, "bad"); }
@@ -274,6 +275,7 @@
       if (!c.ok) { toast(c.why, "bad"); return; } if (!K.afford(S.k[0], D.cost)) { toast("Not enough " + Object.keys(D.cost).find(r => S.k[0].res[r] < D.cost[r]) + "!", "bad"); return; }
       const r = run({ a: "place", t: ui.place, x, y }); if (!r) { ui.ghost = touch ? null : ui.ghost; if (!K.afford(S.k[0], D.cost) || ui.place === "altar" || ui.place === "herohall" || ui.place === "castle") stopPlacing(); else hint(); } return; }
     const o = pick(w);
+    if (!ui.place && K.fun && K.fun.tap(S, ui, w)) return;
     if (ui.walk && K.walk.tap(S, ui, w, o)) return;
     if (ui.mode) { const m = ui.mode;
       if (m.kind === "attack") { if (o && o.f !== 0 && (o.type || o.hp > 0)) orderAttack(m.who, o); else toast("Tap an enemy or a monster lair.", "bad"); return; }
@@ -336,7 +338,7 @@
     if (ui.target && Date.now() > ui.target.until) ui.target = null;
     K.render(S, cx, cam, view, ui, ts / 1000);
     if ((K._achT = (K._achT || 0) + dt) > 2) { K._achT = 0; K.ach && K.ach.check(S); }
-    K.walk && K.walk.frame(S, dt, ui, cam, view, K._keys);
+    K.walk && K.walk.frame(S, dt, ui, cam, view, K._keys); K.fun && K.fun.frame(S);
     if ((hudT += dt) > 0.25) { hudT = 0; hud(); panel(false); K.drawMini(S, mcx, mini.width, cam, view); $("paused").hidden = !S.paused || $("modal").classList.contains("on"); }
     if ((saveT += dt) > 15) { saveT = 0; save(); }
   }
