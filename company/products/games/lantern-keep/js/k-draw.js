@@ -15,8 +15,8 @@
     const lf = P.big && k && k.look && LOOKF[k.look.castle]; if (lf) c.filter = lf; c.drawImage(im, left, top, w, h); if (lf) c.filter = "none";
     if (P.fx) pennant(c, left + w * P.fx, top - (P.big ? 14 : 8), col, P.big); else if (P.flat) pennant(c, x + s - 7, y + s - 20, col);
     return top; }
-  const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23, mage: 31, catapult: 30 };
-  for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"], ["mage", "troop_mage"], ["catapult", "troop_catapult"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
+  const TIMG = {}, TH = { soldier: 30, archer: 30, rider: 36, spear: 31, villager: 23, mage: 31, catapult: 30, knight: 32, healer: 30 };
+  for (const [kd, f] of [["soldier", "troop_soldier"], ["archer", "troop_archer"], ["rider", "troop_rider"], ["spear", "troop_spear"], ["villager", "villager"], ["mage", "troop_mage"], ["catapult", "troop_catapult"], ["knight", "troop_knight"], ["healer", "troop_healer"]]) { const i = new Image(); i.src = "art/" + f + ".png"; TIMG[kd] = i; }
   const timg = kd => { const i = TIMG[kd]; return i && i.complete && i.naturalWidth ? i : null; };
   K.unitImg = kd => TIMG[kd] ? TIMG[kd].src : null;
   const heroImg = {}; Object.entries(K.HERO).forEach(([k, h]) => { const i = new Image(); i.src = h.img; heroImg[k] = i; });
