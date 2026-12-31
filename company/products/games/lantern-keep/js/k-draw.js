@@ -21,35 +21,46 @@
   K.unitImg = kd => TIMG[kd] ? TIMG[kd].src : null;
   const heroImg = {}; Object.entries(K.HERO).forEach(([k, h]) => { const i = new Image(); i.src = h.img; heroImg[k] = i; });
   let ground = null, gctx = null;
-  /* Barbara's tree pictures (2026-12-30): drawn live with the buildings so they stay sharp and stand in front of / behind people.
-     Each picture gets a season version made once: autumn leaves for the leafy trees, frosty snow-tops in winter. */
-  const TREES = [["tree_pine", 1.2, 0], ["tree_oak", 1.25, 1], ["tree_leafy", 1.25, 1]].map(([f, w, leafy]) => { const i = new Image(); i.onload = () => { if (TREES.every(T => T.img.complete && T.img.naturalWidth)) ground = null; }; i.src = "art/" + f + ".png"; return { img: i, w, leafy, ver: null }; });   // repaint the ground once all trees are in
+  /* Barbara's landscape pictures (2026-12-30): trees, rocks, gold rocks and mountains are drawn live with the buildings so they
+     stay sharp and people can walk behind them; flowers and bushes are painted into the ground. Each live picture gets season
+     versions made once: autumn leaves for leafy trees, frosty tops in winter. */
+  const ALLPICS = [], pic = (f, w, leafy) => { const i = new Image(); const P = { img: i, w, leafy, ver: null }; ALLPICS.push(P); i.onload = () => { if (picsOn()) ground = null; }; i.src = "art/" + f + ".png"; return P; };   // repaint the ground once everything is in
+  const picsOn = () => ALLPICS.every(P => P.img.complete && P.img.naturalWidth);
+  const TREES = [pic("tree_pine", 1.2, 0), pic("tree_oak", 1.25, 1), pic("tree_leafy", 1.25, 1)];
+  const ROCKP = pic("rock", 0.82, 0), GOLDP = pic("goldrock", 0.78, 0), MOUNTP = pic("mountain", 1.6, 0), FLOWERP = pic("flower", 0, 0), BUSHP = pic("bush", 0, 0);
   function treeVers(T) { if (T.ver) return T.ver; const im = T.img; if (!im.complete || !im.naturalWidth) return null; const h = 96, w = Math.round(h * im.naturalWidth / im.naturalHeight);
     const mk = (filter, snow) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"); if (filter) c.filter = filter; c.drawImage(im, 0, 0, w, h); c.filter = "none";
       if (snow) { c.globalCompositeOperation = "source-atop"; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(.55, "rgba(240,248,255,.45)"); g.addColorStop(.8, "rgba(240,248,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "source-over"; }
       return cv; };
-    const base = mk(null); T.ver = [base, base, T.leafy ? mk("hue-rotate(-42deg) saturate(1.6) brightness(1.04)") : base, mk("saturate(.45) brightness(1.08)", 1)]; return T.ver; }
-  K.treeAt = (S, x, y) => { const T = TREES[Math.floor(hash(x, y, 77) * 3)], v = treeVers(T); if (!v) return null; return v[K.life ? K.life.season(S) : 0]; };
-  function drawTree(c, S, x, y) { const im = K.treeAt(S, x, y); if (!im) return false; const T = TREES[Math.floor(hash(x, y, 77) * 3)], sc = 0.92 + hash(x, y, 78) * 0.22, w = TILE * T.w * sc, h = w * im.height / im.width;
-    const bx = x * TILE + TILE / 2 + (hash(x, y, 79) - .5) * 8, by = y * TILE + TILE * 0.9 + (hash(x, y, 80) - .5) * 5;
-    c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(bx, by - 1, w * 0.32, 4, 0, 0, 7); c.fill(); c.drawImage(im, bx - w / 2, by - h, w, h); return true; }
+    const base = mk(null); T.ver = [base, base, T.leafy ? mk("hue-rotate(-42deg) saturate(1.6) brightness(1.04)") : base, mk(T === GOLDP ? null : "saturate(.45) brightness(1.08)", 1)]; return T.ver; }   // gold stays golden in winter
+  const picOf = (v, x, y) => v === T.FOREST ? TREES[Math.floor(hash(x, y, 77) * 3)] : v === T.ROCK ? ROCKP : v === T.GOLD ? GOLDP : v === T.MOUNT ? MOUNTP : null;
+  K.treeAt = (S, x, y) => { const P = picOf(S.map.t[K.idx(x, y)], x, y), v = P && treeVers(P); return v ? v[K.life ? K.life.season(S) : 0] : null; };
+  function drawTree(c, S, x, y) { const v = S.map.t[K.idx(x, y)], P = picOf(v, x, y), vs = P && treeVers(P); if (!vs) return false; const im = vs[K.life ? K.life.season(S) : 0];
+    const sc = 0.92 + hash(x, y, 78) * 0.22, w = TILE * P.w * sc, h = w * im.height / im.width, mnt = v === T.MOUNT;
+    const bx = x * TILE + TILE / 2 + (hash(x, y, 79) - .5) * (mnt ? 4 : 8), by = y * TILE + TILE * (mnt ? 1.05 : 0.9) + (hash(x, y, 80) - .5) * (mnt ? 3 : 5);
+    if (!mnt) { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(bx, by - 1, w * 0.32, 4, 0, 0, 7); c.fill(); }
+    if (mnt && hash(x, y, 81) < 0.5) { c.save(); c.translate(bx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, by - h, w, h); c.restore(); } else c.drawImage(im, bx - w / 2, by - h, w, h); return true; }
+  const FLVER = []; function flowerVers() { if (FLVER.length || !FLOWERP.img.complete || !FLOWERP.img.naturalWidth) return FLVER; for (const f of ["none", "hue-rotate(-35deg) saturate(1.2)", "hue-rotate(250deg)", "hue-rotate(20deg) brightness(1.15)", "saturate(0) brightness(1.6)"]) { const cv = document.createElement("canvas"); cv.width = cv.height = 24; const c = cv.getContext("2d"); c.filter = f; c.drawImage(FLOWERP.img, 0, 0, 24, 24); FLVER.push(cv); } return FLVER; }
   const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const shade = (hex, p) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r + p)); g = Math.max(0, Math.min(255, g + p)); b = Math.max(0, Math.min(255, b + p)); return "rgb(" + r + "," + g + "," + b + ")"; };
 
   function tile(c, S, x, y) {
     const v = S.map.t[K.idx(x, y)], px = x * TILE, py = y * TILE, r = n => hash(x, y, n), P = (K.life && K.life.pal(S)) || { grass: "#8fcf6a", meadow: "#b6e37f", tree: "#3f8f4a", water: "#5fb3e0", flowers: ["#ff8fa3", "#fff3a6", "#ffffff", "#c79bff"], fl: 0.5 };
     const grass = shade(P.grass, Math.round((r(1) - .5) * 14));
-    c.fillStyle = v === T.WATER ? P.water : v === T.MEADOW ? shade(P.meadow, Math.round((r(1) - .5) * 10)) : v === T.MOUNT ? "#a79a8c" : grass; c.fillRect(px, py, TILE, TILE);
+    const on = picsOn();
+    c.fillStyle = v === T.WATER ? P.water : v === T.MEADOW ? shade(P.meadow, Math.round((r(1) - .5) * 10)) : v === T.MOUNT ? (on ? shade(P.grass, -34) : "#a79a8c") : grass; c.fillRect(px, py, TILE, TILE);
     if (P.snow && v !== T.WATER && v !== T.MOUNT && r(7) < 0.2) { c.fillStyle = "#c9dbc6"; c.beginPath(); c.ellipse(px + r(8) * TILE, py + r(9) * TILE, 4, 2, 0, 0, 7); c.fill(); }
     if (v === T.GRASS && r(2) < 0.25 && !P.snow) { c.fillStyle = shade(P.grass, -18); c.beginPath(); c.ellipse(px + r(3) * TILE, py + r(4) * TILE, 3, 1.5, 0, 0, 7); c.fill(); }
-    if (v === T.MEADOW && r(2) < P.fl) { c.fillStyle = P.flowers[Math.floor(r(5) * P.flowers.length)]; c.beginPath(); c.arc(px + 6 + r(3) * 20, py + 6 + r(4) * 20, 2.2, 0, 7); c.fill(); }
+    if (on && (v === T.GRASS || v === T.MEADOW) && r(11) < (P.snow ? 0.02 : 0.07)) { const w = 13 + r(12) * 5; c.drawImage(BUSHP.img, px + 4 + r(13) * (TILE - 8 - w), py + 4 + r(14) * (TILE - 8 - w * .9), w, w * .89); }   // Barbara's spiky bush
+    if (on && v === T.MEADOW && r(2) < P.fl) { const fv = flowerVers(), n = 1 + Math.floor(r(15) * 3); for (let i = 0; i < n; i++) { const im = fv[P.snow ? 4 : Math.floor(r(5 + i * 7) * 4)], sz = 8 + r(16 + i) * 4; c.drawImage(im, px + 3 + r(3 + i * 5) * (TILE - 6 - sz), py + 3 + r(4 + i * 5) * (TILE - 6 - sz), sz, sz); } }   // Barbara's flower in four colours
+    else if (v === T.MEADOW && r(2) < P.fl) { c.fillStyle = P.flowers[Math.floor(r(5) * P.flowers.length)]; c.beginPath(); c.arc(px + 6 + r(3) * 20, py + 6 + r(4) * 20, 2.2, 0, 7); c.fill(); }
     if (v === T.WATER) { c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5; c.beginPath(); const yy = py + 10 + r(3) * 12; c.moveTo(px + 6, yy); c.quadraticCurveTo(px + 12, yy - 3, px + 18, yy); c.stroke(); }
-    if (v === T.MOUNT) { c.fillStyle = "#8c7f72"; c.beginPath(); c.moveTo(px - 2, py + TILE); c.lineTo(px + TILE / 2 + (r(3) - .5) * 6, py + 2); c.lineTo(px + TILE + 2, py + TILE); c.fill();
+    if (v === T.MOUNT && !on) { c.fillStyle = "#8c7f72"; c.beginPath(); c.moveTo(px - 2, py + TILE); c.lineTo(px + TILE / 2 + (r(3) - .5) * 6, py + 2); c.lineTo(px + TILE + 2, py + TILE); c.fill();
       c.fillStyle = "#f4f1ea"; c.beginPath(); const tx = px + TILE / 2 + (r(3) - .5) * 6; c.moveTo(tx, py + 2); c.lineTo(tx - 5, py + 10); c.lineTo(tx + 5, py + 10); c.fill(); }
-    if (v === T.FOREST && TREES.every(T => T.img.complete && T.img.naturalWidth)) { c.fillStyle = "rgba(0,0,0,.07)"; c.fillRect(px, py, TILE, TILE); }
+    if (v === T.FOREST && on) { c.fillStyle = "rgba(0,0,0,.07)"; c.fillRect(px, py, TILE, TILE); }
     else if (v === T.FOREST) for (let i = 0; i < 2; i++) { const tx = px + 8 + r(10 + i) * 16, ty = py + 9 + r(20 + i) * 14; c.fillStyle = "#7a5236"; c.fillRect(tx - 1.5, ty + 3, 3, 6);
       c.fillStyle = shade(P.tree || P.trees[Math.floor(r(40 + i) * P.trees.length)], Math.round((r(30 + i) - .5) * 20)); c.beginPath(); c.arc(tx, ty, 7, 0, 7); c.fill(); if (P.snow) { c.fillStyle = "#f4f8fa"; c.beginPath(); c.arc(tx, ty - 2.5, 5, Math.PI, 0); c.fill(); } c.fillStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.arc(tx - 2, ty - 2.5, 3, 0, 7); c.fill(); }
-    if (v === T.ROCK || v === T.GOLD) for (let i = 0; i < 2; i++) { const tx = px + 9 + r(10 + i) * 14, ty = py + 11 + r(20 + i) * 12; c.fillStyle = "#9aa3ad"; c.beginPath(); c.ellipse(tx, ty, 7, 5.5, 0, 0, 7); c.fill(); c.fillStyle = "#c3cbd3"; c.beginPath(); c.ellipse(tx - 2, ty - 2, 3, 2, 0, 0, 7); c.fill();
+    if ((v === T.ROCK || v === T.GOLD) && !on) for (let i = 0; i < 2; i++) { const tx = px + 9 + r(10 + i) * 14, ty = py + 11 + r(20 + i) * 12; c.fillStyle = "#9aa3ad"; c.beginPath(); c.ellipse(tx, ty, 7, 5.5, 0, 0, 7); c.fill(); c.fillStyle = "#c3cbd3"; c.beginPath(); c.ellipse(tx - 2, ty - 2, 3, 2, 0, 0, 7); c.fill();
       if (v === T.GOLD) { c.fillStyle = "#f5c45c"; c.beginPath(); c.arc(tx + 2, ty + 1, 2.2, 0, 7); c.arc(tx - 3, ty + 2, 1.6, 0, 7); c.fill(); } }
   }
   K.drawGround = function (S) { ground = document.createElement("canvas"); ground.width = W * TILE; ground.height = H * TILE; gctx = ground.getContext("2d"); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) tile(gctx, S, x, y); };
@@ -221,7 +232,7 @@
     const sh = K.life ? o => K.life.shown(S, o) : () => true;
     for (const b of S.bld) if (inView(b.x, b.y, 3) && sh(b)) draw.push([b.y + B[b.type].size, 0, b]);
     for (const u of S.units) if (inView(u.x, u.y, 2) && sh(u)) draw.push([u.y, 1, u]);
-    const treesOn = TREES.every(T => T.img.complete && T.img.naturalWidth); if (treesOn) for (let y = y0; y <= Math.min(H - 1, y1 + 2); y++) for (let x = x0; x <= x1; x++) if (S.map.t[K.idx(x, y)] === T.FOREST) draw.push([y + 0.9, -1, x, y]);
+    if (picsOn()) for (let y = y0; y <= Math.min(H - 1, y1 + 2); y++) for (let x = x0; x <= x1; x++) { const v = S.map.t[K.idx(x, y)]; if (v === T.FOREST || v === T.ROCK || v === T.GOLD || v === T.MOUNT) draw.push([y + (v === T.MOUNT ? 0.5 : 0.9), -1, x, y]); }
     draw.sort((a, b) => a[0] - b[0]);
     K.adv && K.adv.draw(S, c, t); K.life && K.life.drawSpots(S, c, t);
     for (const [, kind, o, ty] of draw) kind === -1 ? drawTree(c, S, o, ty) : kind ? drawU(c, S, o, t) : drawB(c, S, o, t);
