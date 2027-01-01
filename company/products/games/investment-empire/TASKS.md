@@ -113,3 +113,4 @@
   - Tested: 5,600 generated steps (every formula gives its answer; 615 good / 585 bad deals), all 4 offers played by clicking (wrong formula and wrong decision refused, 2 good ones bought, bad ones passed), year-end payouts for market bonds (cash = ledger = profit), new offers, and the earlier Bonds tests.
 - 2027-01-01 Bonds round 7: rivals buy from the same Bond Market (only bonds that make money on average, leaving a quarter of each supply), one fate per bond company, the three big rivals start with 1–2 buildings, and a Calculator button fills in the number after a correct formula.
 - 2027-01-01 Bond Market: passing on a bond brings in a new company in its spot (bondReplace); rivals check the newcomer too.
+- 2027-01-01 Bond Market: 600 possible bond company names (bondIssuer, no repeats of the last 80); rivals record passes (bad deal / too risky), shown after Hardy decides and in the pass message.
