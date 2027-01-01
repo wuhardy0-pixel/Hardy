@@ -924,7 +924,11 @@ function rivalsInit(){if(!Array.isArray(E.rivals))E.rivals=[];if(!Array.isArray(
  // older saves: turn a rival's list of building prices into real buildings with loans, keeping its net worth
  E.rivals.forEach(r=>{if(Array.isArray(r.hold))return;const vals=Array.isArray(r.vals)?r.vals:[],names=Array.isArray(r.props)?r.props:[];
   r.hold=vals.map((v,k)=>({name:names[k]||"Building",kind:"Building",value:v,cost:v,loan:Math.round(v*.6/1000)*1000,rate:.055,bank:"Metro Credit",inc:Math.round(v*.1),exp:Math.round(v*.035),reno:false,fixer:false,boughtY:E.year}));
-  const eq=r.hold.reduce((n,h)=>n+h.value-h.loan,0);r.cash=Math.max(60000,(r.worth||300000)-eq);r.bonds=[];r.fac=null;rivSync(r)})}
+  const eq=r.hold.reduce((n,h)=>n+h.value-h.loan,0);r.cash=Math.max(60000,(r.worth||300000)-eq);r.bonds=[];r.fac=null;rivSync(r)});
+ // 2027-01-01 Barbara: "the big business already should have 1-2 buildings that is why it is so hard to get on" — the three big companies start with 1–2 buildings (early saves get them once)
+ E.rivals.forEach((r,i)=>{const R=RIVALS[i];if(R.small||r.seeded)return;r.seeded=true;if(r.hold.length||(E.year||1)>3)return;const n=1+(Math.random()<.5?1:0);
+  for(let k=0;k<n;k++){const v=Math.round((450000+Math.random()*450000)/1000)*1000,noi=Math.round(v*(.065+Math.random()*.015)),b=banks[R.name==="Redbrick Capital"?3:R.name==="Harborline Homes"?0:2],loan=Math.round(v*b.ltv/1000)*1000,inc=Math.round(noi*1.55);
+   r.hold.push({name:freshName(Math.random,Math.floor(Math.random()*3)),kind:"Building",value:v,cost:v,loan,rate:b.rate,bank:b.name,inc,exp:inc-noi,reno:false,fixer:false,boughtY:0})}rivSync(r)})}
 // 2027-01-01 Barbara: "make the startups buy bonds and factories too and all the other stuff the player can do. Make the companies smarter and when they
 // bid and they are the highest bidder then they actually get the building and its rent and stuff and it chooses its own bank just like player".
 // Every rival is now a real company: cash, buildings (price paid, value, bank loan from the same 4 banks, rent, running costs), bonds that can
@@ -961,7 +965,7 @@ function rivTurn(r,i,downturn,growth){const R=RIVALS[i],A=aiOf(r),out=[],say=(t,
  r.hold.forEach(h=>{r.cash+=Math.round(h.inc*(downturn?.9:1)-h.exp-h.loan*h.rate)});
  r.hold.forEach(h=>h.value=Math.round(h.value*(1+growth+(Math.random()-.5)*.03)));
  // bonds pay (same rules as Hardy's)
- r.bonds.forEach(b=>{if(b.done)return;if(!b.fate)b.fate=Math.random()<b.def/100?"default":"ok";
+ r.bonds.forEach(b=>{if(b.done)return;if(!b.fate)b.fate=fateOf(b);
   if(b.fate==="default"){r.cash+=b.qty*b.rec;b.done=true;say(r.name+" lost "+dollar(b.qty*(b.price-b.rec))+" when "+b.co+" defaulted on its bonds.",1);return}
   b.paid++;r.cash+=b.qty*b.face*b.coupon/100;if(b.paid>=b.years){r.cash+=b.qty*b.face;b.done=true;say(r.name+" was paid back in full by "+b.co+" bonds.")}});r.bonds=r.bonds.filter(b=>!b.done||E.year-b.y<3);
  // factory profit, upgrades
@@ -978,8 +982,7 @@ function rivTurn(r,i,downturn,growth){const R=RIVALS[i],A=aiOf(r),out=[],say=(t,
  // buy a factory
  if(!r.fac&&r.cash>=150000+60000&&((R.factory&&Math.random()<.8)||(r.cash>500000&&Math.random()<.15))){r.cash-=150000;r.fac={value:150000,lvl:1,y:E.year};say(r.name+" bought a factory.",1)}
  // bonds: compare a few offers, buy the best one only if it is worth it on average
- if((R.bonds&&Math.random()<.75)||(r.cash>260000&&Math.random()<.3)){const o=[rivBondOffer(),rivBondOffer(),rivBondOffer()].filter(x=>x.ev>0&&x.def<=(A.bank==="safe"?25:40)).sort((a,c)=>c.ev/c.price-a.ev/a.price)[0];
-  if(o){const qty=Math.floor(r.cash*(R.bonds?.2:.1)/o.price);if(qty>0){r.cash-=qty*o.price;r.bonds.push({...o,qty,paid:0,fate:null,done:false,y:E.year});if(Math.random()<.6)say(r.name+" bought "+qty+" "+o.co+" bonds.")}}}
+ // bonds: bought from the shared Bond Market when new offers appear (bondShop)
  // private deals that never reach the market, bought with a bank loan
  if(!downturn&&r.cash>120000&&Math.random()<.35){const ask=Math.round(Math.min(r.cash*(1.5+Math.random()*1.1),2500000)/1000)*1000,noi=Math.round(ask*(.05+Math.random()*.04)),fixer=Math.random()<(A.flip?.6:.15);
   if(noi/ask>=A.cap){const n=freshName(Math.random,Math.floor(Math.random()*3)),h=rivBuy(r,n,ask,noi,fixer?"Fixer-upper":"Building",fixer);if(h&&Math.random()<.6)say(r.name+" bought "+n+" in a private sale for "+dollar(ask)+" with a "+h.bank+" loan.")}}
@@ -991,6 +994,7 @@ function rivalsYear(year,downturn){rivalsInit();const news=[],big=[],bids=E.riva
  Object.entries(bids).forEach(([id,h])=>{if(E.acquired.includes(id))return;const r=E.rivals[h.r];if(!r)return;const k=rivBuy(r,h.name,h.bid,h.noi||h.bid*.065,h.kind,h.fixer);
   const m=k?r.name+" bought "+h.name+" for "+dollar(h.bid)+" with a "+k.bank+" loan.":r.name+" could not get a bank loan for "+h.name+", so the deal fell through.";big.push(m);rivalNews(m)});
  E.rivals.forEach((r,i)=>rivTurn(r,i,downturn,growth).forEach(o=>{rivalNews(o.t);if(o.big)big.push(o.t)}));
+ bondNewBatch();
  news.push(...big.slice(0,4));
  // sometimes a rival wants one of your buildings
  E.rivalOffer=null;
@@ -1618,17 +1622,38 @@ window.__ieTrophies=()=>checkBadges();
 // 2027-01-01 Barbara: "if the company succeeds then you get money back to the company ... to get first on the leaderboard".
 // Hardy buys a case's bonds with company cash (Investing). At each year-end: the first year decides the company's fate (its default chance);
 // a default pays only the recovery, once; otherwise interest every year and the face value at the end. Bonds count in net worth at the price paid.
-function bondYear(){(E.bonds||[]).forEach(b=>{if(b.done)return;const q=b.qty;if(!b.fate)b.fate=Math.random()<b.def/100?"default":"ok";
+function bondYear(){(E.bonds||[]).forEach(b=>{if(b.done)return;const q=b.qty;if(!b.fate)b.fate=fateOf(b);
  if(b.fate==="default"){E.cash+=q*b.rec;L("bondback",q*b.price,"Bonds: "+b.co+" defaulted, bond money back at the price paid");L("bond",q*(b.rec-b.price),"Bonds: loss on "+b.co+" (got back "+dollar(q*b.rec)+" of "+dollar(q*b.price)+")");
   b.got=(b.got||0)+q*b.rec;b.done=true;b.end=E.year;log(b.co+" defaulted on its bonds: got back "+dollar(q*b.rec)+" of "+dollar(q*b.price)+".");setTimeout(()=>toast(b.co+" defaulted!","Your "+q+" bonds paid back only "+dollar(q*b.rec)+"."),1200);return}
  b.paid=(b.paid||0)+1;const int=q*b.face*b.coupon/100;E.cash+=int;L("bond",int,"Bonds: interest from "+b.co);b.got=(b.got||0)+int;
  if(b.paid>=b.years){E.cash+=q*b.face;L("bondback",q*b.price,"Bonds: "+b.co+" paid back, money at the price paid");L("bond",q*(b.face-b.price),"Bonds: gain when "+b.co+" paid back "+dollar(q*b.face));b.got+=q*b.face;b.done=true;b.end=E.year;
   log(b.co+" paid back its bonds in full: "+dollar(b.got)+" for "+dollar(q*b.price)+".");setTimeout(()=>toast(b.co+" paid back in full!","Your "+q+" bonds brought in "+dollar(b.got)+" for "+dollar(q*b.price)+"."),1200);celebrate(120)}});checkBadges()}
 window.__ieBondYear=bondYear;window.__ieRivalsYear=rivalsYear;   // test hook
+// 2027-01-01 Barbara: "make the rival companies buy bonds from the market too and make them very smart". The Bond Market now lives here:
+// 4 offers a batch, each with a limited supply. Rivals check every offer the moment it appears and buy only bonds that make money on average,
+// best expected return first (careful rivals skip risky ones); they leave a quarter of each supply for the public. One fate per bond company.
+const ISSUERS_IE=[["Titan Robotics","⚙"],["Aurora Solar","☀"],["Blue Harbor Shipping","⚓"],["Redwood Construction","🏗"],["Orbit Instruments","✦"],["Summit Rail","🚆"],["Cedar Foods","🌿"],["Lunar Motors","⚡"],["Pinecrest Hospital","✚"],["Nimbus Airlines","✈"],["Coral Reef Resorts","🐚"],["Granite Bridge Co.","🌉"],["Willow Water Works","💧"],["Comet Games","★"]];
+function fateOf(b){if(!E.bondFates)E.bondFates={};const k=b.oid;if(k&&E.bondFates[k])return E.bondFates[k];const f=Math.random()<b.def/100?"default":"ok";if(k)E.bondFates[k]=f;return f}
+function bondGen(tr,k,co,icon){const pk=a=>a[Math.floor(Math.random()*a.length)];for(let g=0;g<200;g++){let face,coupon,years,def,rec;
+ if(tr===1){face=pk([500,800,1000,1200]);coupon=pk([5,6,8,10]);years=pk([1,2,3]);def=pk([10,20,25,30,40]);rec=pk([0,0,50,100])}
+ else if(tr===2){face=pk([900,1000,1250,1500,2000]);coupon=pk([4,6,7.5,8,12]);years=pk([2,3,4]);def=pk([15,20,35,45]);rec=Math.round(face*pk([0,.1,.15])/10)*10}
+ else{face=pk([1250,1750,2000,2500,3000]);coupon=pk([4.5,6.5,7.5,9,12.5]);years=pk([3,4,5]);def=pk([12,18,35,45,55]);rec=Math.round(face*pk([0,.1,.15,.25])/10)*10}
+ const total=face+face*coupon/100*years,exp=((100-def)*total+def*rec)/100,want=k===0?1:k===1?-1:pk([1,-1]),price=Math.round(exp*(want>0?.8+Math.random()*.15:1.05+Math.random()*.15)/10)*10,ev=exp-price;
+ if(price<=0||Math.abs(ev)<price*.02)continue;const supply=(2+Math.floor(Math.random()*5))*100;
+ return {id:"o"+Date.now().toString(36)+k+Math.floor(Math.random()*1e4),co,icon,face,coupon,years,def,rec,price,tier:tr,oldDef:Math.max(5,Math.min(80,def+pk([-15,-10,10,15]))),workers:Math.round(40+Math.random()*860),total,exp,ev,supply,left:supply,taken:[]}}}
+function bondShop(){const mk=E.bondMkt;if(!mk)return;rivalsInit();E.rivals.forEach((r,i)=>{const R=RIVALS[i],A=aiOf(r);if(!Array.isArray(r.bonds))return;if(r.cash<60000)return;
+ const budget=r.cash*(R.bonds?.25:.12);let spent=0;const maxDef=A.bank==="safe"?30:A.bank==="max"?55:45;
+ mk.offers.filter(o=>o.ev>0&&o.def<=maxDef).sort((a,c)=>c.ev/c.price-a.ev/a.price).forEach(o=>{const keep=Math.ceil(o.supply*.25),q=Math.min(Math.floor((budget-spent)/o.price),Math.floor(o.supply*.3),o.left-keep);if(q<=0)return;
+  o.left-=q;spent+=q*o.price;r.cash-=q*o.price;r.bonds.push({oid:o.id,co:o.co,face:o.face,coupon:o.coupon,years:o.years,def:o.def,rec:o.rec,price:o.price,qty:q,paid:0,fate:null,done:false,y:E.year});o.taken.push([r.name,q]);
+  rivalNews(r.name+" bought "+q+" "+o.co+" bonds from the Bond Market.")});rivSync(r)})}
+function bondNewBatch(tr){tr=tr||E.bondTier||1;E.bondTier=tr;const pool=ISSUERS_IE.slice().sort(()=>Math.random()-.5).slice(0,4);
+ const offers=pool.map(([co,icon],k)=>bondGen(tr,k,co,icon)).sort(()=>Math.random()-.5);E.bondMkt={year:E.year,batch:((E.bondMkt&&E.bondMkt.batch)||0)+1,offers};bondShop();save();return E.bondMkt}
 window.__ieBonds={
+ market:()=>JSON.parse(JSON.stringify(E.bondMkt||{year:null,batch:0,offers:[]})),
+ newBatch:tr=>JSON.parse(JSON.stringify(bondNewBatch(tr))),
  info:()=>({cash:E.cash,year:E.year,hasBuildings:E.properties.length>0,bonds:(E.bonds||[]).map(b=>({...b}))}),
- buy:o=>{const q=Math.floor(+o.qty),cost=q*o.price;if(!(q>0)||!(o.price>0))return {ok:false,msg:"Choose how many bonds."};if(cost>E.cash*o.cap+.5)return {ok:false,msg:"That is more than this level lets you spend."};if(cost>E.cash)return {ok:false,msg:"Not enough company cash."};
-  if(!Array.isArray(E.bonds))E.bonds=[];E.cash-=cost;L("bondbuy",-cost,"Bought "+q+" "+o.co+" bonds at "+dollar(o.price));E.bonds.push({id:"b"+Date.now().toString(36),co:o.co,qty:q,price:o.price,face:o.face,coupon:o.coupon,years:o.years,def:o.def,rec:o.rec,bought:E.year,paid:0,got:0,fate:null,done:false});
+ buy:o=>{const q=Math.floor(+o.qty),cost=q*o.price,mo=o.oid&&E.bondMkt?E.bondMkt.offers.find(x=>x.id===o.oid):null;if(!(q>0)||!(o.price>0))return {ok:false,msg:"Choose how many bonds."};if(mo&&q>mo.left)return {ok:false,msg:"Only "+mo.left+" of these bonds are left."};if(cost>E.cash*o.cap+.5)return {ok:false,msg:"That is more than this level lets you spend."};if(cost>E.cash)return {ok:false,msg:"Not enough company cash."};
+  if(!Array.isArray(E.bonds))E.bonds=[];E.cash-=cost;L("bondbuy",-cost,"Bought "+q+" "+o.co+" bonds at "+dollar(o.price));if(mo){mo.left-=q;mo.taken.push(["You",q])}E.bonds.push({id:"b"+Date.now().toString(36),oid:o.oid||null,co:o.co,qty:q,price:o.price,face:o.face,coupon:o.coupon,years:o.years,def:o.def,rec:o.rec,bought:E.year,paid:0,got:0,fate:null,done:false});
   log("Bought "+q+" "+o.co+" bonds for "+dollar(cost)+".");record("bond-buy",{company:o.co,qty:q,price:o.price,cost});save();const c=eid("cash");if(c)c.textContent=dollar(E.cash);checkBadges();toast("You bought "+q+" "+o.co+" bonds","They pay at the end of each year. Close the year on the Empire page.");return {ok:true,cash:E.cash}}};
 BADGES.push(["bondbuyer","Bond investor","Buy bonds with company money",()=>(E.bonds||[]).length>=1],
  ["bondpaid","Paid in full","Get a bond paid back in full",()=>(E.bonds||[]).some(b=>b.done&&b.fate==="ok")],
