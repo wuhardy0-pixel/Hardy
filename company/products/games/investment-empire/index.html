@@ -1641,14 +1641,19 @@ function bondGen(tr,k,co,icon){const pk=a=>a[Math.floor(Math.random()*a.length)]
  const total=face+face*coupon/100*years,exp=((100-def)*total+def*rec)/100,want=k===0?1:k===1?-1:pk([1,-1]),price=Math.round(exp*(want>0?.8+Math.random()*.15:1.05+Math.random()*.15)/10)*10,ev=exp-price;
  if(price<=0||Math.abs(ev)<price*.02)continue;const supply=(2+Math.floor(Math.random()*5))*100;
  return {id:"o"+Date.now().toString(36)+k+Math.floor(Math.random()*1e4),co,icon,face,coupon,years,def,rec,price,tier:tr,oldDef:Math.max(5,Math.min(80,def+pk([-15,-10,10,15]))),workers:Math.round(40+Math.random()*860),total,exp,ev,supply,left:supply,taken:[]}}}
-function bondShop(){const mk=E.bondMkt;if(!mk)return;rivalsInit();E.rivals.forEach((r,i)=>{const R=RIVALS[i],A=aiOf(r);if(!Array.isArray(r.bonds))return;if(r.cash<60000)return;
+function bondShop(only){const mk=E.bondMkt;if(!mk)return;rivalsInit();E.rivals.forEach((r,i)=>{const R=RIVALS[i],A=aiOf(r);if(!Array.isArray(r.bonds))return;if(r.cash<60000)return;
  const budget=r.cash*(R.bonds?.25:.12);let spent=0;const maxDef=A.bank==="safe"?30:A.bank==="max"?55:45;
- mk.offers.filter(o=>o.ev>0&&o.def<=maxDef).sort((a,c)=>c.ev/c.price-a.ev/a.price).forEach(o=>{const keep=Math.ceil(o.supply*.25),q=Math.min(Math.floor((budget-spent)/o.price),Math.floor(o.supply*.3),o.left-keep);if(q<=0)return;
+ (only?[only]:mk.offers).filter(o=>o.ev>0&&o.def<=maxDef).sort((a,c)=>c.ev/c.price-a.ev/a.price).forEach(o=>{const keep=Math.ceil(o.supply*.25),q=Math.min(Math.floor((budget-spent)/o.price),Math.floor(o.supply*.3),o.left-keep);if(q<=0)return;
   o.left-=q;spent+=q*o.price;r.cash-=q*o.price;r.bonds.push({oid:o.id,co:o.co,face:o.face,coupon:o.coupon,years:o.years,def:o.def,rec:o.rec,price:o.price,qty:q,paid:0,fate:null,done:false,y:E.year});o.taken.push([r.name,q]);
   rivalNews(r.name+" bought "+q+" "+o.co+" bonds from the Bond Market.")});rivSync(r)})}
 function bondNewBatch(tr){tr=tr||E.bondTier||1;E.bondTier=tr;const pool=ISSUERS_IE.slice().sort(()=>Math.random()-.5).slice(0,4);
  const offers=pool.map(([co,icon],k)=>bondGen(tr,k,co,icon)).sort(()=>Math.random()-.5);E.bondMkt={year:E.year,batch:((E.bondMkt&&E.bondMkt.batch)||0)+1,offers};bondShop();save();return E.bondMkt}
+// 2027-01-01 Barbara: "if passed then a new company should take its spot": a passed offer leaves the market and a company not seen this batch takes its place (rivals check it too)
+function bondReplace(oid,tr){const mk=E.bondMkt;if(!mk)return null;const i=mk.offers.findIndex(o=>o.id===oid);if(i<0)return null;const old=mk.offers[i];mk.gone=(mk.gone||[]).concat(old.co);
+ const used=new Set(mk.offers.map(o=>o.co).concat(mk.gone));let pool=ISSUERS_IE.filter(x=>!used.has(x[0]));if(!pool.length){mk.gone=[];pool=ISSUERS_IE.filter(x=>!mk.offers.some(o=>o.co===x[0]))}
+ const [co,icon]=pool[Math.floor(Math.random()*pool.length)],o=bondGen(tr||E.bondTier||1,2,co,icon);mk.offers[i]=o;bondShop(o);save();return JSON.parse(JSON.stringify(o))}
 window.__ieBonds={
+ replace:(oid,tr)=>bondReplace(oid,tr),
  market:()=>JSON.parse(JSON.stringify(E.bondMkt||{year:null,batch:0,offers:[]})),
  newBatch:tr=>JSON.parse(JSON.stringify(bondNewBatch(tr))),
  info:()=>({cash:E.cash,year:E.year,hasBuildings:E.properties.length>0,bonds:(E.bonds||[]).map(b=>({...b}))}),
