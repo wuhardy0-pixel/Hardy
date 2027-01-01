@@ -3119,9 +3119,14 @@ def play_hosted(game):
 
 @app.get("/play/<any(strike, pokemon, freecell, siren, keep, swim, board, math, invest):game>/<path:name>")
 def play_hosted_asset(game, name):
+    if (game, name) in _GAME_PAGES:   # extra pages a game opens itself (served fresh, like index.html)
+        return _nocache(send_from_directory(HOSTED_GAMES[game], name, max_age=0))
     if not name.endswith(_GAME_FILES) or ".." in name:
         return jsonify(error="Not found."), 404
     return send_from_directory(HOSTED_GAMES[game], name, max_age=3600)
+
+# 2027-01-01 Barbara: Bond Detective Academy, opened by Investment Empire's Bonds tab
+_GAME_PAGES = {("invest", "bond.html")}
 
 # 2026-12-24 (owner): Nova Blast, Pokémon Adventure, Splash Dash, Nova Strike and Zheng Shang You are off
 # the website — not on the Games page, and their play pages answer "not found". Game files stay on disk.
