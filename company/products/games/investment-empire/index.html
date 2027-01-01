@@ -1529,6 +1529,20 @@ BADGES.push(["hotstreak","Hot streak","Get 5 good factory orders in a row",()=>(
  ["speedy","Beat the clock","Win the speed bonus 10 times",()=>(fac().speedWins||0)>=10],
  ["vipdone","VIP service","Finish a VIP order",()=>(fac().vipDone||0)>=1],
  ["upgrader","Modern factory","Buy 5 factory upgrades",()=>FAC_UP.reduce((n,u)=>n+facLvl(u.k),0)>=5]);
+// 2027-01-01 Barbara: "make it worth something like an achievement ... like in the factory" — Bond Detective trophies (read from its save)
+function bondSt(){try{return JSON.parse(localStorage.getItem("bond-detective-academy-v1"))||{}}catch(e){return {}}}
+function bondGoals(){const g=bondSt().goals||{};return Object.values(g).reduce((n,x)=>n+(x.closed>=1)+(x.solo>=3)+(x.perfect>=1),0)}
+function bondAll(t){const x=(bondSt().goals||{})[t]||{};return x.closed>=1&&x.solo>=3&&x.perfect>=1}
+function bondSolo(){return Object.values(bondSt().goals||{}).reduce((n,x)=>n+(x.solo||0),0)}
+BADGES.push(["bondcase","Bond detective","Close your first Bond Detective investigation",()=>(bondSt().completed||0)>=1],
+ ["bondsolo","Sharp eye","Solve 10 bond clues on your own",()=>bondSolo()>=10],
+ ["bondperfect","Perfect case","Close a whole bond case with every clue on your own",()=>Object.values(bondSt().goals||{}).some(x=>x.perfect>=1)],
+ ["bondflow","Follow the money","Get all 3 objectives in the Money flow lab",()=>bondAll("flow")],
+ ["bondmodel","Formula builder","Get all 3 objectives in the Equation workshop",()=>bondAll("model")],
+ ["bondvault","Vault cracker","Get all 3 objectives in the Price vault",()=>bondAll("reverse")],
+ ["bondhalf","Senior detective","Reach 12 of 24 Bond Detective objectives",()=>bondGoals()>=12],
+ ["bondchief","Chief detective","Reach all 24 Bond Detective objectives",()=>bondGoals()>=24]);
+window.__ieTrophies=()=>checkBadges();   // the Bonds page calls this when its progress changes
 function facBuyUp(k){const f=fac(),u=FAC_UP.find(x=>x.k===k),lv=facLvl(k),cost=u&&u.cost[lv];if(!cost||E.cash<cost)return;
  openDeal("FACTORY UPGRADE",escapeHtml(u.name)+(u.cost.length>1?" · level "+(lv+1):""),'<p>'+escapeHtml(u.what)+'.</p>'+facts([["Cost",dollar(cost)],["Your cash",dollar(E.cash)],["Factory value after",dollar(f.value+cost)]])+lessonBox("capex")+buttons("Not now","Buy it"));
  handlers(closeDeal,()=>{if(E.cash<cost)return closeDeal();E.cash-=cost;L("buy",-cost,"Factory upgrade: "+u.name);f.value+=cost;f.up[k]=lv+1;learn("capex");record("factory-upgrade",{upgrade:u.name,level:lv+1,cost});save();closeDeal();facCoins();celebrate(70);toast(u.name+" installed!",u.what+".");checkBadges();renderFactory()})}

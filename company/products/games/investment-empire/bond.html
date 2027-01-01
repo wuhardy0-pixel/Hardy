@@ -59,7 +59,7 @@ function unlocked(t){const i=TYPES.findIndex(x=>x.id===t);if(i<=0||state.visited
 function backfill(){if(state.goals)return;state.goals={};const byCase={};for(const h of state.history){(byCase[h.case]=byCase[h.case]||[]).push(h);if(h.result==="Independent"&&h.type)goalsOf(h.type).solo++}
  for(const n in byCase){if(+n>state.completed)continue;const hs=byCase[n],t=hs[hs.length-1].type;if(!t)continue;const g=goalsOf(t);g.closed++;if(hs.filter(h=>h.type===t).every(h=>h.result==="Independent"))g.perfect++}save()}
 function goalSnap(){return TYPES.map(t=>[goalDone(t.id),unlocked(t.id)])}
-function goalNews(before){const msgs=[];TYPES.forEach((t,i)=>{const [d,o]=before[i],nd=goalDone(t.id);nd.forEach((x,k)=>{if(x&&!d[k])msgs.push("Objective complete: "+GOALS[k]+" ("+t.name+")")});if(!o&&unlocked(t.id))msgs.push("New investigation unlocked: "+t.name+"!")});if(msgs.length)toast(msgs.join(" · "))}
+function goalNews(before){const msgs=[];TYPES.forEach((t,i)=>{const [d,o]=before[i],nd=goalDone(t.id);nd.forEach((x,k)=>{if(x&&!d[k])msgs.push("Objective complete: "+GOALS[k]+" ("+t.name+")")});if(!o&&unlocked(t.id))msgs.push("New investigation unlocked: "+t.name+"!")});if(msgs.length)toast(msgs.join(" · "));try{parent!==window&&parent.__ieTrophies&&setTimeout(()=>parent.__ieTrophies(),400)}catch(e){}}
 let toastT=0;function toast(m){const e=$("toast");e.textContent=m;e.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.add("hidden"),4200)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
